@@ -4243,6 +4243,7 @@ const AssistantConversation = memo(function AssistantConversation({
     agentIdentity: assistantIdentity,
     processingLabel: t("assistant.conversation.processing"),
     dialogueOnly: true,
+    hideGuidanceWaitingStatus: isMainConversation,
     timeSeparators: true,
     suppressScrollRestore,
     cornerAction,

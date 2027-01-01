@@ -497,7 +497,7 @@ export interface ThreadUnreadRecap {
   }): ReactNode;
 }
 
-const ThreadConversationContent = memo(function ThreadConversationContent({ service, externalPendingConfirmations, hidePendingConfirmationCue = false, agentIdentity, empty, topBanner, trailingFooter, runAttachments, runAttachmentLocatorRef, quoteJumpRef, returnToLatestRef, onUserScrollIntent, ensureTargetReady, runActivities, taskStatuses, resumedTaskIds = EMPTY_STRING_SET, taskEnvironments, handoffAgents, unreadTaskTones, onAcknowledgeUnreadTask, renderMessageAction, routerBackup, renderRunFailureActions, renderReferenceMessage, referenceMessageSignature, canRenderReferenceMessage, cornerAction, webPreviewInCorner = true, pinHubSlot = null, registerPreviewCatalog = true, catalogVisible, annotationContext, scrollVisible: scrollVisibleOverride, deferScrollRestore, suppressScrollRestore = false, workDispatches = EMPTY_WORK_DISPATCHES, pendingReports = EMPTY_PENDING_REPORTS, runLinks = EMPTY_RUN_LINKS, runLinkedThreads = EMPTY_RUN_LINKED_THREADS, runTaskTitles = EMPTY_TASK_TITLES, replyTaskTitles = EMPTY_TASK_TITLES, hideSettledRunDuration, hideSettledRunWork, timeSeparators, processingLabel, dialogueOnly = false, keepProcessingIndicator = false, publishedReplies = EMPTY_PUBLISHED_REPLIES, ownerDecisionRunIds, toolSettledRunIds, suppressedNativeReplyRunIds, dispatchReceiptRunIds, focusedMatterByInputId, focusedMatterSlice, handoffReadRunIds, unreadRecap, onSelectChoice, choicesDisabled, suppressChoiceEnterMessageIds, onOpenAgentThread, locatingInputId, onLocateInputSource, enteringMessageIds, sidebarScopeKey, onOpenAttachmentInSidebar, onOpenDriveItemInSidebar, onOpenImageUrlInSidebar, onCiteAttachment, activeAttachmentId, activeDriveItemId }: {
+const ThreadConversationContent = memo(function ThreadConversationContent({ service, externalPendingConfirmations, hidePendingConfirmationCue = false, agentIdentity, empty, topBanner, trailingFooter, runAttachments, runAttachmentLocatorRef, quoteJumpRef, returnToLatestRef, onUserScrollIntent, ensureTargetReady, runActivities, taskStatuses, resumedTaskIds = EMPTY_STRING_SET, taskEnvironments, handoffAgents, unreadTaskTones, onAcknowledgeUnreadTask, renderMessageAction, routerBackup, renderRunFailureActions, renderReferenceMessage, referenceMessageSignature, canRenderReferenceMessage, cornerAction, webPreviewInCorner = true, pinHubSlot = null, registerPreviewCatalog = true, catalogVisible, annotationContext, scrollVisible: scrollVisibleOverride, deferScrollRestore, suppressScrollRestore = false, workDispatches = EMPTY_WORK_DISPATCHES, pendingReports = EMPTY_PENDING_REPORTS, runLinks = EMPTY_RUN_LINKS, runLinkedThreads = EMPTY_RUN_LINKED_THREADS, runTaskTitles = EMPTY_TASK_TITLES, replyTaskTitles = EMPTY_TASK_TITLES, hideSettledRunDuration, hideSettledRunWork, timeSeparators, processingLabel, dialogueOnly = false, hideGuidanceWaitingStatus = false, keepProcessingIndicator = false, publishedReplies = EMPTY_PUBLISHED_REPLIES, ownerDecisionRunIds, toolSettledRunIds, suppressedNativeReplyRunIds, dispatchReceiptRunIds, focusedMatterByInputId, focusedMatterSlice, handoffReadRunIds, unreadRecap, onSelectChoice, choicesDisabled, suppressChoiceEnterMessageIds, onOpenAgentThread, locatingInputId, onLocateInputSource, enteringMessageIds, sidebarScopeKey, onOpenAttachmentInSidebar, onOpenDriveItemInSidebar, onOpenImageUrlInSidebar, onCiteAttachment, activeAttachmentId, activeDriveItemId }: {
   /** Authoritative pending confirmation items and unified locate handler supplied by the parent surface (e.g. unified Needs you selector). */
   externalPendingConfirmations?: {
     readonly items: readonly BlockingConfirmationItem[];
@@ -566,6 +566,8 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
   processingLabel?: string;
   /** Dialogue-only surface (e.g. Router Home): hides process work while preserving live activity labels. */
   dialogueOnly?: boolean;
+  /** Leaves out the "waiting to be read" line under the owner's messages. */
+  hideGuidanceWaitingStatus?: boolean;
   keepProcessingIndicator?: boolean;
   publishedReplies?: readonly PublishedReply[];
   /** Run IDs carrying an owner_decision card whose inline choices should be suppressed. */
@@ -1943,13 +1945,14 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
         onLinkClick={openLink}
         onJumpToQuote={jumpToMessage}
         disableReplyQuoteJump={Boolean(focusedMatterSlice)}
+        hideGuidanceWaitingStatus={hideGuidanceWaitingStatus}
         silentlyCompleted={silentAutomationIds.has(message.id)}
         locatingSource={Boolean(locatingInputId) && message.input?.inputId === locatingInputId}
         onLocateSource={onLocateInputSource}
         footer={footer}
       />
     );
-  }, [focusedMatterSlice, jumpToMessage, locatingInputId, onLocateInputSource, service, openLink, silentAutomationIds]);
+  }, [focusedMatterSlice, hideGuidanceWaitingStatus, jumpToMessage, locatingInputId, onLocateInputSource, service, openLink, silentAutomationIds]);
   const navigableChoiceIds = useMemo(
     () =>
       onSelectChoice && !readOnlyCards
