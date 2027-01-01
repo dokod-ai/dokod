@@ -72,8 +72,10 @@ export interface AccountScope {
   readonly lifetime: AbortSignal;
 }
 
-// How often the Mac app's window asks again whether Server still admits its version.
-const desktopRecheckMs = 60_000;
+// How often the Mac app's window asks again whether Server still admits its version. A refused
+// window asks more often, to open again soon after the minimum is lowered.
+const desktopRecheckMs = 10 * 60_000;
+const refusedDesktopRecheckMs = 60_000;
 
 /** The Root host validates identity on startup and BFCache return; capability pages lease Account children. */
 export class DokodApplication {
@@ -97,7 +99,7 @@ export class DokodApplication {
     promise: Promise<void>;
   } | null = null;
   private readonly stopWatchingReturn: () => void;
-  private readonly desktopRecheck?: ReturnType<typeof setInterval>;
+  private desktopRecheck?: ReturnType<typeof setTimeout>;
   constructor(
     private readonly root: IInstantiationService,
     private readonly identity: AccountIdentityPort = createWebAccountIdentity(),
@@ -117,13 +119,24 @@ export class DokodApplication {
       this.suspend();
       void this.start();
     });
-    if (isDesktopShell()) this.desktopRecheck = setInterval(() => void this.recheckDesktop(), desktopRecheckMs);
+  }
+
+  // A signed-out window does not ask: signing in loads the page, which reads the session.
+  private scheduleDesktopRecheck(): void {
+    clearTimeout(this.desktopRecheck);
+    const { phase } = this.store;
+    if (this.lifetime.signal.aborted || !isDesktopShell() || phase === "loading" || phase === "signed-out") return;
+    this.desktopRecheck = setTimeout(
+      () => void this.recheckDesktop(),
+      phase === "upgrade-required" ? refusedDesktopRecheckMs : desktopRecheckMs,
+    );
   }
 
   // Server decides on the session read, before it looks at the login. Only its
   // answer locks the window or lets it work again; a failed read changes neither.
   private async recheckDesktop(): Promise<void> {
-    if (this.lifetime.signal.aborted || this.store.phase === "loading") return;
+    const { phase } = this.store;
+    if (this.lifetime.signal.aborted || phase === "loading" || phase === "signed-out") return;
     const session = this.startup;
     try {
       await this.identity.account(this.lifetime.signal);
@@ -131,6 +144,8 @@ export class DokodApplication {
       if (this.lifetime.signal.aborted || this.startup !== session) return;
       if (hasReason(error, "DESKTOP_UPGRADE_REQUIRED")) return this.requireUpgrade();
       if (!isUnauthenticated(error)) return;
+    } finally {
+      this.scheduleDesktopRecheck();
     }
     if (this.startup === session && this.store.phase === "upgrade-required") void this.start();
   }
@@ -139,6 +154,7 @@ export class DokodApplication {
   private requireUpgrade(): void {
     this.suspend();
     this.store.phase = "upgrade-required";
+    this.scheduleDesktopRecheck();
   }
 
   // A frozen document may return under different cookies. Retire services
@@ -322,6 +338,8 @@ export class DokodApplication {
           ? (this.hadAuthenticatedSession ? errorMessage(error) : "")
           : errorMessage(error);
         this.store.phase = unauthenticated ? "signed-out" : "error";
+      } finally {
+        this.scheduleDesktopRecheck();
       }
     })();
     return this.running;
@@ -466,7 +484,7 @@ export class DokodApplication {
     this.startup.abort();
     this.logoutOperation?.controller.abort();
     this.stopWatchingReturn();
-    clearInterval(this.desktopRecheck);
+    clearTimeout(this.desktopRecheck);
     this.retireAccount();
   }
 }
