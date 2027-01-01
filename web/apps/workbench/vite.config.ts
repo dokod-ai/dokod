@@ -656,17 +656,25 @@ export default defineConfig({
               priority: 29,
             },
             {
-              // These controls are only used in secondary panels.
+              // These controls are only used in secondary panels or on some pages.
               name: (id) => "vendor-ui-" + id.split(/[\\/]/).at(-2),
               includeDependenciesRecursively: false,
-              test: /packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:empty|image-with-fallback|progress|search-input)[\\/]/,
+              test: /packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:(?:empty|image-with-fallback|progress|search-input|viewport-menu-surface)[\\/]|highlighted-code[\\/]codeHighlighter\.ts)/,
+              priority: 29,
+              minSize: 0,
+            },
+            {
+              // Only the settings and computer dialogs use checkboxes.
+              name: "vendor-ui-checkbox",
+              includeDependenciesRecursively: false,
+              test: /(?:node_modules[\\/]@radix-ui[\\/]react-checkbox|packages[\\/]ui-system[\\/]src[\\/]components[\\/]checkbox)[\\/]/,
               priority: 29,
               minSize: 0,
             },
             {
               name: "vendor-ui",
               test(id) {
-                return /(node_modules[\\/](radix-ui|@radix-ui|@floating-ui|sonner|class-variance-authority|clsx|tailwind-merge)[\\/]|packages[\\/]ui-i18n-runtime[\\/]|packages[\\/]ui-rich-text[\\/]src[\\/](core[\\/]|extensions[\\/]names\.ts)|packages[\\/]ui-system[\\/]src[\\/](components[\\/](avatar|badge|bare-icon-button|button|card|confirmation-dialog|content-loading-skeleton|context-menu|copy-feedback|dialog|dropdown-menu|highlighted-code[\\/]codeHighlighter\.ts|input|mention-pill|menu-surface|page-header|popover|rolling-number|segment-bar|select|separator|skeleton|sonner|spinner|status-dot|switch|textarea|themed-image|toast|tooltip|underline-tabs[\\/]horizontalTabDrag|viewport-menu-surface)|icons[\\/](linear-icons|runtime-location-icons)\.tsx|lib[\\/]))/.test(id);
+                return /(node_modules[\\/](radix-ui|@radix-ui|@floating-ui|sonner|class-variance-authority|clsx|tailwind-merge)[\\/]|packages[\\/]ui-i18n-runtime[\\/]|packages[\\/]ui-rich-text[\\/]src[\\/](core[\\/]|extensions[\\/]names\.ts)|packages[\\/]ui-system[\\/]src[\\/](components[\\/](avatar|badge|bare-icon-button|button|card|confirmation-dialog|content-loading-skeleton|context-menu|copy-feedback|dialog|dropdown-menu|input|mention-pill|menu-surface|page-header|popover|rolling-number|segment-bar|select|separator|skeleton|sonner|spinner|status-dot|switch|textarea|themed-image|toast|tooltip|underline-tabs[\\/]horizontalTabDrag)|icons[\\/](linear-icons|runtime-location-icons)\.tsx|lib[\\/]))/.test(id);
               },
               priority: 28,
             },
@@ -686,8 +694,9 @@ export default defineConfig({
               priority: 24,
             },
             {
+              // hast-util-to-html writes HTML for the code highlighter only, which loads on demand.
               name: "vendor-markdown",
-              test: /node_modules[\\/](@assistant-ui|assistant-stream|react-markdown|remark-[^\\/]+|unified|micromark(?:-[^\\/]+)?|mdast-[^\\/]+|hast-[^\\/]+|unist-[^\\/]+|vfile(?:-[^\\/]+)?|property-information|comma-separated-tokens|space-separated-tokens|devlop|decode-named-character-reference|character-entities|bail|trough|is-plain-obj)[\\/]/,
+              test: /node_modules[\\/](@assistant-ui|assistant-stream|react-markdown|remark-[^\\/]+|unified|micromark(?:-[^\\/]+)?|mdast-[^\\/]+|hast-(?!util-to-html[\\/])[^\\/]+|unist-[^\\/]+|vfile(?:-[^\\/]+)?|property-information|comma-separated-tokens|space-separated-tokens|devlop|decode-named-character-reference|character-entities|bail|trough|is-plain-obj)[\\/]/,
               priority: 22,
             },
             {
@@ -758,13 +767,6 @@ export default defineConfig({
             {
               name: "composed-input",
               test: /packages[\\/]ui-react-hooks[\\/]/,
-              priority: 20,
-              minSize: 0,
-            },
-            {
-              // Only the settings and computer dialogs use checkboxes.
-              name: "vendor-ui-checkbox",
-              test: /packages[\\/]ui-system[\\/]src[\\/]components[\\/]checkbox[\\/]/,
               priority: 20,
               minSize: 0,
             },
