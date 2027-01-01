@@ -3,9 +3,7 @@ import { findRichTextMarkdownLinks } from "@dokod/ui-rich-text/core";
 import { defaultPublicOrigin, peekWebConfig } from "../webConfig";
 import { createAgentThreadMarkdownLink } from "./mentions";
 
-const KNOWN_DOKOD_HOST_SUFFIXES: readonly string[] = [
-  "dokod.ai",
-];
+const DOKOD_HOST_SUFFIX = "dokod.ai";
 
 const TRAILING_PUNCTUATION_RE = /[.,;:!?。，；：！？、」』）)\]}'"`>]+$/u;
 const BARE_THREAD_TOKEN_RE = /(?:https?:\/\/[^\s<>()（）]+|mention:\/\/agent-session\/[^\s<>()（）]+)/gi;
@@ -33,8 +31,9 @@ function isAllowedDokodThreadUrl(url: URL, currentOrigin: string): boolean {
   }
 
   const hostname = url.hostname.toLowerCase();
-  return KNOWN_DOKOD_HOST_SUFFIXES.some(
-    (suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`),
+  return (
+    hostname === DOKOD_HOST_SUFFIX ||
+    hostname.endsWith(`.${DOKOD_HOST_SUFFIX}`)
   );
 }
 
