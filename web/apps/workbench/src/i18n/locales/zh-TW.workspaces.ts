@@ -158,7 +158,6 @@ export const zhTWWorkspaces = {
   card: {
     refreshMetrics: "重新整理資源用量",
     metricsRefreshed: "資源用量已重新整理",
-    metricsNotUpdated: "暫未取得最新資料",
     metricsRefreshFailed: "無法重新整理資源用量",
     moreActionsAria: "{{name}} 更多操作",
     rename: "重新命名",

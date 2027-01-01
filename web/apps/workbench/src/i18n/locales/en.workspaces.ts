@@ -155,7 +155,6 @@ export const enWorkspaces = {
   card: {
     refreshMetrics: "Refresh resource usage",
     metricsRefreshed: "Resource usage refreshed",
-    metricsNotUpdated: "No newer readings available yet",
     metricsRefreshFailed: "Couldn't refresh resource usage",
     moreActionsAria: "More actions for {{name}}",
     rename: "Rename",

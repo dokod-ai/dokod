@@ -158,7 +158,6 @@ export const esWorkspaces = {
   card: {
     refreshMetrics: "Actualizar el uso de recursos",
     metricsRefreshed: "Uso de recursos actualizado",
-    metricsNotUpdated: "Aún no hay datos más recientes",
     metricsRefreshFailed: "No se pudo actualizar el uso de recursos",
     moreActionsAria: "Más acciones para {{name}}",
     rename: "Renombrar",

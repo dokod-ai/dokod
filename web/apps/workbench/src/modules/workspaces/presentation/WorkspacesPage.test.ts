@@ -267,7 +267,10 @@ const fixtures: Record<string, string> = {
   "../../work-region/contract": `export const IWorkRegion = "work-region";`,
   "../../work-region/presentation": `export const WorkRegionLabel = () => null;`,
   "../../../shared/useSurfaceBootReady": `export const useSurfaceBootReady = () => {};`,
-  "../../../shared/QuickTooltip": `export const QuickTooltip = ({ children }) => children;`,
+  "../../../shared/QuickTooltip": `
+    export const QuickTooltip = ({ label, children }) =>
+      label ? <span data-tooltip={label}>{children}</span> : children;
+  `,
   "../../../shared/LoadingSkeleton": `export const PanelLoadingSkeleton = () => null;`,
   "../../../shared/ResizableDrawerHandle": `
     export const ResizableDrawerHandle = () => null;
@@ -298,6 +301,16 @@ const fixtures: Record<string, string> = {
   `,
   "../../../shared/chat/ModelSource": `
     export const ModelSourceKeyGlyph = () => null;
+  `,
+  "@dokod/ui-system/components/sonner": `
+    const record = (type, message) => {
+      (globalThis.__workspacesToasts ??= []).push({ type, message });
+    };
+    export const toast = {
+      success: (message) => record("success", message),
+      info: (message) => record("info", message),
+      error: (message) => record("error", message),
+    };
   `,
   "./WorkspaceUsage": `export const WorkspaceUsage = () => null;`,
   "./DetailHeader": `
@@ -511,11 +524,14 @@ describe("WorkspacesPage iPhone-style simplification & 12-locale copy", () => {
     const originalRefresh = catalog.refreshCardMetrics;
     const requested: string[] = [];
     const { promise, resolve } = Promise.withResolvers<void>();
+    const toasts = ((globalThis as unknown as { __workspacesToasts?: { type: string; message: string }[] })
+      .__workspacesToasts = []);
     catalog.refreshCardMetrics = async (id) => {
       requested.push(id);
       catalog.store.cardMetricsRefreshing[id] = true;
       await promise;
       delete catalog.store.cardMetricsRefreshing[id];
+      return "unchanged" as const;
     };
 
     const container = document.createElement("div");
@@ -550,10 +566,64 @@ describe("WorkspacesPage iPhone-style simplification & 12-locale copy", () => {
       assert.deepEqual(requested, ["ws-1"]);
       await act(async () => { resolve(); });
       assert.equal(trigger.getAttribute("aria-busy"), null);
+      assert.deepEqual(toasts, [
+        { type: "success", message: zhCNWorkspaces.card.metricsRefreshed },
+      ]);
     } finally {
       resolve();
       await act(async () => { root.unmount(); });
       catalog.refreshCardMetrics = originalRefresh;
+      container.remove();
+      delete (globalThis as unknown as { __workspacesToasts?: unknown }).__workspacesToasts;
+    }
+  });
+
+  it("shows the resource reading time instead of the status tab name", async () => {
+    const directory = stubServices.computerDirectory.store.directory;
+    const original = directory.computers;
+    const { cardMetrics } = stubServices.workspaceCatalog.store;
+    const sampledAt = Date.parse("2026-06-01T03:04:05Z");
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      directory.computers = [{
+        ...original[0]!,
+        cpuCount: 4,
+        memoryMib: 8192,
+        diskMib: 51200,
+      }];
+      cardMetrics["ws-1"] = {
+        available: true,
+        observation: {
+          sampledAt,
+          cpuUsedPct: 12,
+          cpuCount: 4,
+          memUsed: 1,
+          memTotal: 2,
+          diskUsed: 1,
+          diskTotal: 2,
+        },
+      };
+      await act(async () => {
+        root.render(h(MemoryRouter, {}, h(WorkspacesPage, { unifiedAgents })));
+      });
+      const pill = container.querySelector(".dokod-ws-inline-metrics");
+      assert.ok(pill);
+      const tooltip = pill.closest("[data-tooltip]")?.getAttribute("data-tooltip");
+      assert.equal(tooltip, `${zhCNWorkspaces.metrics.sampledAt} ${sampledAt}`);
+      assert.equal(tooltip?.toLowerCase().includes("status"), false);
+
+      await act(async () => {
+        Reflect.deleteProperty(cardMetrics, "ws-1");
+      });
+      const bare = container.querySelector(".dokod-ws-inline-metrics");
+      assert.ok(bare);
+      assert.equal(bare.closest("[data-tooltip]"), null);
+    } finally {
+      await act(async () => { root.unmount(); });
+      directory.computers = original;
+      Reflect.deleteProperty(cardMetrics, "ws-1");
       container.remove();
     }
   });
@@ -710,7 +780,6 @@ describe("WorkspacesPage iPhone-style simplification & 12-locale copy", () => {
         "groupLocalEmptyHint",
         "refreshMetrics",
         "metricsRefreshed",
-        "metricsNotUpdated",
         "metricsRefreshFailed",
       ]) {
         assert.ok(content.includes(`${key}: "`), `Missing ${key} in ${file}`);

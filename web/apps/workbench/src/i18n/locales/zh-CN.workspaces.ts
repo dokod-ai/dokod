@@ -158,7 +158,6 @@ export const zhCNWorkspaces = {
   card: {
     refreshMetrics: "刷新资源占用",
     metricsRefreshed: "资源占用已刷新",
-    metricsNotUpdated: "暂未获取到最新数据",
     metricsRefreshFailed: "刷新资源占用失败",
     moreActionsAria: "{{name}} 更多操作",
     rename: "重命名",

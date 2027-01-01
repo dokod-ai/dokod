@@ -26,7 +26,7 @@ import {
   MoreHorizontalIcon,
   RefreshIcon,
 } from "@dokod/ui-system/icons/system-icons";
-import { formatLocaleNumber, useDokodI18n } from "../../../i18n";
+import { formatLocaleDateTime, formatLocaleNumber, useDokodI18n, type DokodLocale } from "../../../i18n";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { RunningBars } from "../../../shared/RunningBars";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
@@ -277,6 +277,20 @@ export function WorkspaceLocationIcon({
   );
 }
 
+function recordedAtLabel(
+  sampledAt: number | undefined,
+  locale: DokodLocale,
+  translate: (key: string) => string,
+): string {
+  if (!sampledAt || !Number.isFinite(sampledAt)) return "";
+  const formatted = formatLocaleDateTime(
+    sampledAt,
+    { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false },
+    locale,
+  );
+  return formatted ? `${translate("workspaces.metrics.sampledAt")} ${formatted}` : "";
+}
+
 /** Compact bar card for one computer. Never wakes sandboxes. */
 export const WorkspaceCard = memo(function WorkspaceCard({
   workspace,
@@ -329,7 +343,7 @@ export const WorkspaceCard = memo(function WorkspaceCard({
   onDelete?: (workspace: Computer) => void;
   diskResize?: WorkspaceDiskResize;
 }) {
-  const { t } = useDokodI18n();
+  const { t, locale } = useDokodI18n();
   const cardRef = useRef<HTMLElement>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
   const renameComposingRef = useRef(false);
@@ -755,6 +769,7 @@ export const WorkspaceCard = memo(function WorkspaceCard({
         </div>
         {!renaming && compactMetrics.length > 0 ? (() => {
           const statusTabLabel = t("workspaces.page.tabs.status");
+          const recordedLabel = recordedAtLabel(sample?.sampledAt, locale, t);
           const metricsPill = (
             <div
               className="dokod-ws-inline-metrics"
@@ -847,8 +862,8 @@ export const WorkspaceCard = memo(function WorkspaceCard({
               })}
             </div>
           );
-          return onOpenStatus ? (
-            <QuickTooltip label={statusTabLabel}>{metricsPill}</QuickTooltip>
+          return recordedLabel ? (
+            <QuickTooltip label={recordedLabel}>{metricsPill}</QuickTooltip>
           ) : (
             metricsPill
           );

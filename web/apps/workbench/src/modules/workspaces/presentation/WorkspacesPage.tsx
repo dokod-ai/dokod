@@ -89,8 +89,7 @@ const DirectoryCard = memo(function DirectoryCard({
   const id = props.workspace.computerId;
   const refreshMetrics = useCallback(async () => {
     const result = await service.refreshCardMetrics(id);
-    if (result === "updated") toast.success(t("workspaces.card.metricsRefreshed"));
-    if (result === "unchanged") toast.info(t("workspaces.card.metricsNotUpdated"));
+    if (result === "updated" || result === "unchanged") toast.success(t("workspaces.card.metricsRefreshed"));
     if (result === "failed") toast.error(t("workspaces.card.metricsRefreshFailed"));
   }, [service, id, t]);
   const diskResize = useMemo(() => diskResizeFor?.(props.workspace), [diskResizeFor, props.workspace]);

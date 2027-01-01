@@ -158,7 +158,6 @@ export const jaWorkspaces = {
   card: {
     refreshMetrics: "リソース使用状況を更新",
     metricsRefreshed: "リソース使用状況を更新しました",
-    metricsNotUpdated: "最新のデータはまだ取得できていません",
     metricsRefreshFailed: "リソース使用状況を更新できませんでした",
     moreActionsAria: "{{name}} のその他の操作",
     rename: "名前を変更",
