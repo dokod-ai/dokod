@@ -6,6 +6,8 @@ import { isAgentInstalledAndAvailable, isReadyAgent } from "./computer";
 export interface SharedAgents {
   /** Usable Agent kinds, each counted once however many computers hold it. */
   readonly agentKeys: readonly string[];
+  /** Total usable Agent instances across reachable computers. */
+  readonly count: number;
   /** The computers holding them, in the order given. */
   readonly hosts: readonly {
     readonly computerId: string;
@@ -58,6 +60,7 @@ export function sharedAgents(
     .filter((host) => host.agentKeys.length > 0);
   return {
     agentKeys: [...new Set(hosts.flatMap((host) => host.agentKeys))].sort(compareKeys),
+    count: hosts.reduce((total, host) => total + host.agentKeys.length, 0),
     hosts,
     someOffline: reachable.length < computers.length,
   };

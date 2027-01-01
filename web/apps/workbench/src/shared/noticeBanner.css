@@ -58,8 +58,8 @@
   gap: 6px;
   max-width: 100%;
 }
-.notice-banner :is(.chat-recovery__actions, .dokod-computer-onboarding-strip__actions) button,
-.notice-banner > button:not(.notice-banner__close) {
+.notice-banner :is(.chat-recovery__actions, .dokod-computer-onboarding-strip__actions) button:not([data-slot="bare-icon-button"]),
+.notice-banner > button:not(.notice-banner__close):not([data-slot="bare-icon-button"]) {
   height: auto;
   min-height: 28px;
   max-width: 100%;
@@ -77,8 +77,8 @@
   overflow-wrap: anywhere;
   text-decoration: none;
 }
-.notice-banner :is(.chat-recovery__actions, .dokod-computer-onboarding-strip__actions) button:is(:hover, [aria-expanded="true"]):enabled,
-.notice-banner > button:not(.notice-banner__close):hover:enabled {
+.notice-banner :is(.chat-recovery__actions, .dokod-computer-onboarding-strip__actions) button:not([data-slot="bare-icon-button"]):is(:hover, [aria-expanded="true"]):enabled,
+.notice-banner > button:not(.notice-banner__close):not([data-slot="bare-icon-button"]):hover:enabled {
   border-color: var(--notice-color);
 }
 .notice-banner button:focus-visible {

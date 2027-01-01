@@ -1,14 +1,14 @@
-import { Button } from "@dokod/ui-system/components/button";
 import { NoticeBanner } from "../../../shared/NoticeBanner";
 import { useId, useState } from "react";
 import {
   ChevronDownIcon,
-  ChevronUpIcon,
   CloudLinedIcon,
   LaptopLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
+import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
+import { formatPlanBadge, isAccentPlan } from "../../agent-management/contract";
 import type { SharedAgents } from "../domain/sharedAgents";
 
 const STACKED_AVATARS = 3;
@@ -18,22 +18,38 @@ export function SharedAgentsBar({
   agents,
   labelOf,
   hostOf,
+  planOf,
 }: {
   agents: SharedAgents;
   labelOf(agentKey: string): string;
   hostOf(computerId: string): { readonly name: string; readonly local: boolean };
+  planOf?(computerId: string, agentKey: string): string;
 }) {
   const { t } = useDokodI18n();
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const count = agents.agentKeys.length;
-  const hiddenCount = count - STACKED_AVATARS;
-  const Chevron = open ? ChevronUpIcon : ChevronDownIcon;
+  const count = agents.count;
+  const hiddenCount = agents.agentKeys.length - STACKED_AVATARS;
 
   return (
-    <NoticeBanner tone="info" data-testid="shared-agents-bar">
-      <div className="chat-recovery__text">
-        <div className="dokod-shared-agents__summary">
+    <NoticeBanner
+      tone="info"
+      icon={null}
+      dismissible={false}
+      className="dokod-shared-agents"
+      data-testid="shared-agents-bar"
+    >
+      <div className="dokod-shared-agents__body">
+        <button
+          type="button"
+          className="dokod-shared-agents__summary"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => {
+            playUiSound("tick");
+            setOpen((value) => !value);
+          }}
+        >
           <span className="dokod-shared-agents__stack" aria-hidden="true">
             {agents.agentKeys.slice(0, STACKED_AVATARS).map((agentKey) => (
               <span key={agentKey} className="dokod-agent-avatar-ring">
@@ -52,7 +68,10 @@ export function SharedAgentsBar({
               { count },
             )}
           </span>
-        </div>
+          <span className="dokod-shared-agents__toggle" aria-hidden="true">
+            <ChevronDownIcon aria-hidden size={14} className="dokod-shared-agents__chevron size-3.5" />
+          </span>
+        </button>
         <div id={listId} className="dokod-reveal-grid" data-open={open} inert={!open}>
           <div className="dokod-reveal-clip">
             <div className="dokod-shared-agents__details">
@@ -68,14 +87,26 @@ export function SharedAgentsBar({
                         <span>{t("agent.unifiedPage.sharedAgentsInstalledOn", { computer: name })}</span>
                       </span>
                       <span className="dokod-shared-agents__host-agents">
-                        {host.agentKeys.map((agentKey) => (
-                          <span key={agentKey} className="dokod-shared-agents__agent">
-                            <span className="dokod-agent-avatar-ring">
-                              <AgentTileAvatar agentKey={agentKey} label={labelOf(agentKey)} size={20} />
+                        {host.agentKeys.map((agentKey) => {
+                          const planLabel = formatPlanBadge(planOf?.(host.computerId, agentKey) ?? "");
+                          return (
+                            <span key={agentKey} className="dokod-shared-agents__agent">
+                              <span className="dokod-agent-avatar-ring">
+                                <AgentTileAvatar agentKey={agentKey} label={labelOf(agentKey)} size={20} />
+                              </span>
+                              <span>{labelOf(agentKey)}</span>
+                              {planLabel ? (
+                                <span
+                                  data-testid="shared-agent-plan"
+                                  data-tier={isAccentPlan(planLabel) ? "accent" : undefined}
+                                  className="dokod-agent-plan-pill"
+                                >
+                                  {planLabel}
+                                </span>
+                              ) : null}
                             </span>
-                            {labelOf(agentKey)}
-                          </span>
-                        ))}
+                          );
+                        })}
                       </span>
                     </li>
                   );
@@ -84,13 +115,6 @@ export function SharedAgentsBar({
             </div>
           </div>
         </div>
-      </div>
-      <div className="chat-recovery__actions">
-        <Button type="button" variant="outline" size="xs" aria-expanded={open} aria-controls={listId}
-          onClick={() => setOpen(value => !value)}>
-          {t(open ? "common.actions.collapse" : "common.chat.recovery.viewSources")}
-          <Chevron aria-hidden size={14} className="dokod-shared-agents__chevron" />
-        </Button>
       </div>
     </NoticeBanner>
   );
