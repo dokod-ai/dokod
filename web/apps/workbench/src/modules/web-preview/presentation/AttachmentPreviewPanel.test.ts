@@ -546,6 +546,7 @@ function setupServices(webPreview: {
 
   serviceInstances.clear();
   serviceInstances.set(IWebPreview, {
+    tabs: new PreviewTabs(null, "").store,
     attachmentResolverFor: (bindingId: number) => webPreview.attachmentResolverFor(bindingId),
     driveItemResolverFor: () => null,
     citeImageUrl: () => false,
