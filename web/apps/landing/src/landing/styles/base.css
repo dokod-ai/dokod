@@ -174,7 +174,7 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 .up .tick { width: 34px; height: 34px; border-radius: 9px; background: #fff; color: var(--fg); --y: -40px; }
 
 /* 下载弹窗：关得比开得快。点外面、按 Esc 由浏览器的 popover 负责，见 main.mjs */
-#desktop { border: 0; border-radius: 32px; max-height: calc(100% - 38px); padding: 36px; color: var(--fg); width: min(432px, calc(100vw - 32px)); box-shadow: 0 30px 80px -40px #10121766; opacity: 0; transform: scale(0.98); transition: opacity 0.13s, transform 0.13s, overlay 0.13s allow-discrete, display 0.13s allow-discrete; }
+#desktop { border: 0; border-radius: 32px; max-height: calc(100% - 38px); overflow-y: auto; padding: 36px; color: var(--fg); width: min(432px, calc(100vw - 32px)); box-shadow: 0 30px 80px -40px #10121766; opacity: 0; transform: scale(0.98); transition: opacity 0.13s, transform 0.13s, overlay 0.13s allow-discrete, display 0.13s allow-discrete; }
 #desktop:popover-open { opacity: 1; transform: none; transition-duration: 0.28s; transition-timing-function: var(--ease); }
 @starting-style { #desktop:popover-open { opacity: 0; transform: translateY(10px) scale(0.97); } }
 #desktop::backdrop { background: #10121752; opacity: 0; transition: opacity 0.13s, overlay 0.13s allow-discrete, display 0.13s allow-discrete; }
@@ -184,9 +184,14 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 #desktop .btn { width: 100%; height: auto; min-height: calc(var(--cell) + 2 * var(--gap)); padding: 12px var(--gap) 12px 20px; gap: 14px; line-height: 1.2; white-space: normal; text-align: left; }
 #desktop .dl-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 #desktop .dl-copy small { font-size: 12px; font-weight: 400; line-height: 1.35; opacity: 0.72; overflow-wrap: anywhere; }
+#desktop .dl-mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+#desktop .dl-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px 10px; border-radius: var(--br); background: var(--pale); color: var(--fg); font-size: var(--t5); line-height: 1.25; text-align: center; transition: background 0.18s var(--ease); }
+#desktop .dl-qr img { display: block; width: 136px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 6px; border-radius: 10px; background: var(--bg); }
+#desktop .dl-qr strong { font-weight: 500; }
+#desktop .dl-qr small { font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--sub); overflow-wrap: anywhere; }
 /* 还没上线的系统：只是告知，不是按钮，所以没有悬停和按下的效果 */
-#desktop .dl-soon { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
-#desktop .dl-soon li { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 6px; border-radius: var(--br); background: var(--pale); color: var(--sub); font-size: var(--t5); font-weight: 500; line-height: 1.2; text-align: center; cursor: default; }
+#desktop .dl-soon { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+#desktop .dl-soon li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: var(--br); background: var(--pale); color: var(--sub); font-size: var(--t5); font-weight: 500; line-height: 1.2; cursor: default; }
 #desktop .dl-soon small { font-size: 12px; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
 #desktop .alt { margin: 20px 0 0; text-align: center; font-size: var(--t5); line-height: 1.5; color: var(--sub); }
 #desktop .alt a { color: var(--fg); font-weight: 500; text-decoration: underline; text-decoration-color: #10121740; text-underline-offset: 4px; padding: 8px 2px; }
@@ -199,6 +204,7 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 
 @media (hover: hover) and (pointer: fine) {
   .ways a:hover, .nav-b:hover, #langs a:hover, .dismiss:hover { background: #1012170f; }
+  #desktop .dl-qr:hover { background: var(--line); }
   .btn:hover::before { clip-path: inset(0 round var(--br)); }
   .actions .btn + .btn:hover { --on: var(--bg); --tile: var(--fg); --tick: var(--bg); }
   .btn:hover .tick .i { transform: translate(var(--x), var(--y)); }

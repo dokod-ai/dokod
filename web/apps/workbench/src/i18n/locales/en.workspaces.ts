@@ -683,7 +683,7 @@ export const enWorkspaces = {
       zoomScaleAria: "Zoom level",
       showActualSize: "Show actual size (100%)",
       fitToWindow: "Fit to window",
-      openGlobalPreview: "Open full preview",
+      openGlobalPreview: "Global preview",
       openInNewTab: "Open in new tab",
       imageLoadFailed: "Couldn't load image. The link may have expired or is unreachable.",
     },
