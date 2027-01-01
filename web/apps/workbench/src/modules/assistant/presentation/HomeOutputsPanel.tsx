@@ -649,25 +649,23 @@ export const HomeOutputsPanel = memo(function HomeOutputsPanel({
                 </span>
               </span>
               <div className="dokod-inspector-toolbar-right">
-                <QuickTooltip label={t("assistant.outputsRail.refresh")}>
-                  <BareIconButton
-                    size="sm"
-                    aria-label={t("assistant.outputsRail.refresh")}
-                    title=""
-                    disabled={state.refreshing || state.loading}
-                    onClick={() => {
-                      playUiSound("tick");
-                      homeOutputs.refresh();
-                    }}
-                  >
-                    <RefreshIcon
-                      aria-hidden
-                      size={13}
-                      className="dokod-inbox-refresh-icon"
-                      data-spinning={state.refreshing ? "true" : undefined}
-                    />
-                  </BareIconButton>
-                </QuickTooltip>
+                <BareIconButton
+                  size="sm"
+                  aria-label={t("assistant.outputsRail.refresh")}
+                  title=""
+                  disabled={state.refreshing || state.loading}
+                  onClick={() => {
+                    playUiSound("tick");
+                    homeOutputs.refresh();
+                  }}
+                >
+                  <RefreshIcon
+                    aria-hidden
+                    size={13}
+                    className="dokod-inbox-refresh-icon"
+                    data-spinning={state.refreshing ? "true" : undefined}
+                  />
+                </BareIconButton>
               </div>
             </div>
 

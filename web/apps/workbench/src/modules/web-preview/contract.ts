@@ -228,6 +228,8 @@ export interface PreviewTabFiles {
   verifiedMacPathOf?(attachmentId: string): string | undefined;
   /** Checks once per session whether an attachment's delivered file is still present on this Mac. */
   verifyMacPath?(attachmentId: string, options?: { readonly forceRefresh?: boolean }): Promise<string | null>;
+  /** Whether an attachment originated on a cloud computer (`true`) or local computer (`false`), or `undefined` when unknown. */
+  sourceIsCloudOf?(attachmentId: string, threadId?: string): boolean | undefined;
   /** The way to cite in a sidebar scope; `undefined` when its conversation takes no input. */
   citeIn(scopeKey: CompanionSidebarScopeKey): ((target: SidebarCiteTarget) => void) | undefined;
 }
@@ -266,6 +268,7 @@ export interface SidebarAttachmentState {
   readonly mimeType?: string;
   readonly sizeBytes?: string | number;
   readonly resourceId?: string;
+  readonly threadId?: string;
   readonly url?: string;
   readonly previewUrl?: string;
   readonly previewFailed?: boolean;
@@ -290,6 +293,7 @@ export interface SidebarAttachmentResolver {
     mimeType: string;
     sizeBytes?: string;
     resourceId?: string;
+    threadId?: string;
     width?: number;
     height?: number;
     durationMs?: number;
@@ -348,6 +352,8 @@ export interface IWebPreview {
   describeTab(scopeKey: CompanionSidebarScopeKey, key: string, facts: PreviewTabFacts): void;
   /** Verifies once on file open whether an attachment's local copy still exists on this Mac. */
   verifyTabMacPath?(attachmentId: string, options?: { readonly forceRefresh?: boolean }): void;
+  /** Whether an attachment originated on a cloud computer (`true`) or local computer (`false`), or `undefined` when unknown. */
+  attachmentSourceIsCloud?(attachmentId: string, threadId?: string): boolean | undefined;
   /** Switches between the opened content and what the sidebar covers. `fallback` shows without tabs. */
   toggleOpened(
     scopeKey: CompanionSidebarScopeKey,

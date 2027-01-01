@@ -328,17 +328,15 @@ export function WebsiteAnnotationOverlay({ context }: { context: WebsitePreviewC
           className="absolute bottom-3 left-3 right-3 z-20 mx-auto flex max-w-md items-center justify-between gap-2 rounded-lg border border-[var(--border-1)] bg-[var(--background)] px-3 py-2 type-small text-[var(--state-danger)] shadow-lg"
         >
           <span className="min-w-0 flex-1">{state.error}</span>
-          <QuickTooltip label={t("workspaces.preview.annotations.cancel")} side="top">
-            <BareIconButton
-              size="sm"
-              aria-label={t("workspaces.preview.annotations.cancel")}
-              sound="off"
-              title=""
-              onClick={() => service.cancel()}
-            >
-              <CloseIcon size={13} aria-hidden />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            size="sm"
+            aria-label={t("workspaces.preview.annotations.cancel")}
+            sound="off"
+            title=""
+            onClick={() => service.cancel()}
+          >
+            <CloseIcon size={13} aria-hidden />
+          </BareIconButton>
         </div>
       ) : null}
     </>

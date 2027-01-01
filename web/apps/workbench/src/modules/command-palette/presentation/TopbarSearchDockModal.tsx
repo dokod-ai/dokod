@@ -70,7 +70,6 @@ import {
 import { playUiSound } from "@dokod/ui-system/sound";
 import { formatLocaleDateTime, useDokodI18n, type DokodLocale } from "../../../i18n";
 import { MarkdownPullRequestContext } from "../../../shared/chat/MarkdownPullRequestContext";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { createPointerAim, POINTER_AIM_REST_MS } from "../../../shared/pointerAim";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { useShortcuts } from "../../../shared/useShortcuts";
@@ -1708,58 +1707,54 @@ function TopbarSearchDockExpanded({
                   ) : null}
 
                   {inputValue ? (
-                    <QuickTooltip label={t("common.commandPalette.clearAriaLabel")}>
-                      <BareIconButton
-                        type="button"
-                        size="md"
-                        aria-label={t("common.commandPalette.clearAriaLabel")}
-                        sound="off"
-                        onMouseDown={event => event.preventDefault()}
-                        onClick={() => {
-                          const wasComposing = composingRef.current;
-                          composingRef.current = false;
-                          setInputValue("");
-                          commitQuery("");
-                          if (wasComposing && inputRef.current) {
-                            clearingCompositionRef.current = true;
-                            if (clearingTimerRef.current !== null) {
-                              clearTimeout(clearingTimerRef.current);
-                            }
-                            inputRef.current.value = "";
-                            inputRef.current.blur();
-                            clearingTimerRef.current = setTimeout(() => {
-                              clearingTimerRef.current = null;
-                              clearingCompositionRef.current = false;
-                            }, 0);
-                            inputRef.current.focus();
-                            return;
-                          }
-                          inputRef.current?.focus();
-                        }}
-                      >
-                        <CloseIcon size={13} aria-hidden />
-                      </BareIconButton>
-                    </QuickTooltip>
-                  ) : null}
-
-                  <QuickTooltip label={t("common.commandPalette.closeLabel")}>
                     <BareIconButton
                       type="button"
                       size="md"
-                      className="dokod-search-chevron-btn is-open"
-                      aria-label={t("common.commandPalette.closeLabel")}
+                      aria-label={t("common.commandPalette.clearAriaLabel")}
                       sound="off"
-                      onMouseDown={event => {
-                        event.preventDefault();
-                      }}
-                      onClick={event => {
-                        event.stopPropagation();
-                        service.close({ restoreFocus: true });
+                      onMouseDown={event => event.preventDefault()}
+                      onClick={() => {
+                        const wasComposing = composingRef.current;
+                        composingRef.current = false;
+                        setInputValue("");
+                        commitQuery("");
+                        if (wasComposing && inputRef.current) {
+                          clearingCompositionRef.current = true;
+                          if (clearingTimerRef.current !== null) {
+                            clearTimeout(clearingTimerRef.current);
+                          }
+                          inputRef.current.value = "";
+                          inputRef.current.blur();
+                          clearingTimerRef.current = setTimeout(() => {
+                            clearingTimerRef.current = null;
+                            clearingCompositionRef.current = false;
+                          }, 0);
+                          inputRef.current.focus();
+                          return;
+                        }
+                        inputRef.current?.focus();
                       }}
                     >
-                      <ChevronDownIcon size={14} aria-hidden />
+                      <CloseIcon size={13} aria-hidden />
                     </BareIconButton>
-                  </QuickTooltip>
+                  ) : null}
+
+                  <BareIconButton
+                    type="button"
+                    size="md"
+                    className="dokod-search-chevron-btn is-open"
+                    aria-label={t("common.commandPalette.closeLabel")}
+                    sound="off"
+                    onMouseDown={event => {
+                      event.preventDefault();
+                    }}
+                    onClick={event => {
+                      event.stopPropagation();
+                      service.close({ restoreFocus: true });
+                    }}
+                  >
+                    <ChevronDownIcon size={14} aria-hidden />
+                  </BareIconButton>
                 </div>
               </div>
 

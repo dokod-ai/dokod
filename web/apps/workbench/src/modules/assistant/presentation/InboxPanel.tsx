@@ -1355,25 +1355,23 @@ export const InboxPanel = memo(function InboxPanel({
   const panelToolbarActions = (
     <div className="dokod-inspector-toolbar-right">
       {!sharedHeader?.actionsHost ? archiveRecentAction : null}
-      <QuickTooltip label={t(showRefreshing ? "assistant.inbox.refreshing" : "assistant.inbox.refresh")}>
-        <BareIconButton
-          size="sm"
-          aria-label={t(showRefreshing ? "assistant.inbox.refreshing" : "assistant.inbox.refresh")}
-          disabled={showRefreshing}
-          title=""
-          onClick={() => {
-            playUiSound("tick");
-            handleRefresh();
-          }}
-        >
-          <RefreshIcon
-            aria-hidden
-            size={14}
-            className="dokod-inbox-refresh-icon"
-            data-spinning={showRefreshing ? "true" : undefined}
-          />
-        </BareIconButton>
-      </QuickTooltip>
+      <BareIconButton
+        size="sm"
+        aria-label={t(showRefreshing ? "assistant.inbox.refreshing" : "assistant.inbox.refresh")}
+        disabled={showRefreshing}
+        title=""
+        onClick={() => {
+          playUiSound("tick");
+          handleRefresh();
+        }}
+      >
+        <RefreshIcon
+          aria-hidden
+          size={14}
+          className="dokod-inbox-refresh-icon"
+          data-spinning={showRefreshing ? "true" : undefined}
+        />
+      </BareIconButton>
       <QuickTooltip label={t("assistant.inbox.manageDenoise")}>
         <BareIconButton
           size="sm"

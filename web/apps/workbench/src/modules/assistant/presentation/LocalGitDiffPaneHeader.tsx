@@ -166,35 +166,31 @@ export function LocalGitDiffPaneHeader({
                   {`${activeFileIndex + 1} / ${navigableFiles.length}`}
                 </span>
               ) : null}
-              <QuickTooltip label={t("assistant.localGitDiff.previousFile")}>
-                <BareIconButton
-                  size="sm"
-                  aria-label={t("assistant.localGitDiff.previousFile")}
-                  title=""
-                  disabled={
-                    navigableFiles.length === 0 ||
-                    (activeFileIndex >= 0 && activeFileIndex <= 0)
-                  }
-                  onClick={() => stepFile(-1)}
-                >
-                  <ChevronUpIcon aria-hidden size={13.5} />
-                </BareIconButton>
-              </QuickTooltip>
-              <QuickTooltip label={t("assistant.localGitDiff.nextFile")}>
-                <BareIconButton
-                  size="sm"
-                  aria-label={t("assistant.localGitDiff.nextFile")}
-                  title=""
-                  disabled={
-                    navigableFiles.length === 0 ||
-                    (activeFileIndex >= 0 &&
-                      activeFileIndex >= navigableFiles.length - 1)
-                  }
-                  onClick={() => stepFile(1)}
-                >
-                  <ChevronDownIcon aria-hidden size={13.5} />
-                </BareIconButton>
-              </QuickTooltip>
+              <BareIconButton
+                size="sm"
+                aria-label={t("assistant.localGitDiff.previousFile")}
+                title=""
+                disabled={
+                  navigableFiles.length === 0 ||
+                  (activeFileIndex >= 0 && activeFileIndex <= 0)
+                }
+                onClick={() => stepFile(-1)}
+              >
+                <ChevronUpIcon aria-hidden size={13.5} />
+              </BareIconButton>
+              <BareIconButton
+                size="sm"
+                aria-label={t("assistant.localGitDiff.nextFile")}
+                title=""
+                disabled={
+                  navigableFiles.length === 0 ||
+                  (activeFileIndex >= 0 &&
+                    activeFileIndex >= navigableFiles.length - 1)
+                }
+                onClick={() => stepFile(1)}
+              >
+                <ChevronDownIcon aria-hidden size={13.5} />
+              </BareIconButton>
             </div>
           </>
         ) : null}

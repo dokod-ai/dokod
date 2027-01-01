@@ -22,7 +22,6 @@ import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { ComposerModelBrandIcon } from "../../../shared/chat/ModelBrandIcon";
 import type { ExtraUsageRefresh } from "../../agent-management/contract";
@@ -523,21 +522,19 @@ export function AssistantModelPicker({
               }
             }}
           />
-          <QuickTooltip label={t("assistant.settings.modelConfig.refreshModelsAria")}>
-            <BareIconButton
-              aria-label={t("assistant.settings.modelConfig.refreshModelsAria")}
-              title=""
-              size="sm"
-              disabled={disabled || loading}
-              onClick={() => onRefresh()}
-            >
-              {showLoadingSpinner ? (
-                <Spinner size={14} />
-              ) : (
-                <RefreshIcon aria-hidden className="size-3.5" />
-              )}
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            aria-label={t("assistant.settings.modelConfig.refreshModelsAria")}
+            title=""
+            size="sm"
+            disabled={disabled || loading}
+            onClick={() => onRefresh()}
+          >
+            {showLoadingSpinner ? (
+              <Spinner size={14} />
+            ) : (
+              <RefreshIcon aria-hidden className="size-3.5" />
+            )}
+          </BareIconButton>
         </div>
         {useTabs ? (
           <div className="shrink-0 border-b border-[var(--border-1)] px-2 pb-1.5">

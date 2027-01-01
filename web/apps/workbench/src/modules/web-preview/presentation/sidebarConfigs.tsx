@@ -63,7 +63,7 @@ const LazyOpenedTabStrip = openedTabStrip.Component;
  */
 export function OpenedTabs(props: CompanionSidebarTabStripProps) {
   return (
-    <div className="dokod-desktop-browser-tabbar flex h-8 shrink-0 items-center bg-[var(--background)] pr-2">
+    <div className="dokod-desktop-browser-tabbar flex h-9 shrink-0 items-center bg-[var(--background)] pr-2">
       <div className="min-w-0 flex-1">
         <FallbackErrorBoundary fallback={null}>
           <Suspense fallback={null}>

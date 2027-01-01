@@ -21,7 +21,6 @@ import {
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { preloadPlanUpgrade, requestPlanUpgrade, type PlanRefusal } from "../../../shared/planUpgrade";
 import { useUpgradeOffered } from "../../../shared/useUpgradeOffered";
 import { PaywallActions } from "../../account-credits/presentation/PaywallActions";
@@ -260,27 +259,23 @@ export function WorkspaceFileBrowser({
               );
             })}
           </nav>
-          <QuickTooltip
-            label={pathCopied ? t("common.actions.copied") : t("common.actions.copy")}
+          <BareIconButton
+            size="sm"
+            aria-label={t("common.actions.copy")}
+            title=""
+            className={
+              pathCopied
+                ? "shrink-0 text-[var(--status-success-strong)]"
+                : "shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            }
+            onClick={(event) => handleCopyPath(shown.path, event.currentTarget)}
           >
-            <BareIconButton
-              size="sm"
-              aria-label={t("common.actions.copy")}
-              title=""
-              className={
-                pathCopied
-                  ? "shrink-0 text-[var(--status-success-strong)]"
-                  : "shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-              }
-              onClick={(event) => handleCopyPath(shown.path, event.currentTarget)}
-            >
-              <CopyStateIcon
-                copied={pathCopied}
-                idleIcon={<CopyIcon aria-hidden size={13} />}
-                copiedIcon={<CheckIcon aria-hidden size={13} />}
-              />
-            </BareIconButton>
-          </QuickTooltip>
+            <CopyStateIcon
+              copied={pathCopied}
+              idleIcon={<CopyIcon aria-hidden size={13} />}
+              copiedIcon={<CheckIcon aria-hidden size={13} />}
+            />
+          </BareIconButton>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {onQueryChange ? (
@@ -386,35 +381,31 @@ export function WorkspaceFileBrowser({
                   {entry.kind === "file" && isCloudComputer(workspace.kind) && workspaceIsRunning(workspace.status) ? (
                     <DriveSaveAction input={{ kind: "workspace", computerId: workspace.computerId, path: entry.path, version: listing }} />
                   ) : null}
-                  <QuickTooltip
-                    label={rowCopied ? t("common.actions.copied") : t("common.actions.copy")}
-                  >
-                    <BareIconButton
-                      size="sm"
-                      aria-label={`${t("common.actions.copy")} ${entry.path}`}
-                      title=""
-                      className={`size-6 shrink-0 transition-opacity ${
-                        rowCopied
-                          ? "pointer-events-auto opacity-100 text-[var(--status-success-strong)]"
-                          : "pointer-events-none opacity-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:none),(pointer:coarse)]:pointer-events-auto [@media(hover:none),(pointer:coarse)]:opacity-100"
-                      }`}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.stopPropagation();
-                        }
-                      }}
-                      onClick={(event) => {
+                  <BareIconButton
+                    size="sm"
+                    aria-label={`${t("common.actions.copy")} ${entry.path}`}
+                    title=""
+                    className={`size-6 shrink-0 transition-opacity ${
+                      rowCopied
+                        ? "pointer-events-auto opacity-100 text-[var(--status-success-strong)]"
+                        : "pointer-events-none opacity-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:none),(pointer:coarse)]:pointer-events-auto [@media(hover:none),(pointer:coarse)]:opacity-100"
+                    }`}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
                         event.stopPropagation();
-                        handleCopyPath(entry.path, event.currentTarget);
-                      }}
-                    >
-                      <CopyStateIcon
-                        copied={rowCopied}
-                        idleIcon={<CopyIcon aria-hidden size={12} />}
-                        copiedIcon={<CheckIcon aria-hidden size={12} />}
-                      />
-                    </BareIconButton>
-                  </QuickTooltip>
+                      }
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleCopyPath(entry.path, event.currentTarget);
+                    }}
+                  >
+                    <CopyStateIcon
+                      copied={rowCopied}
+                      idleIcon={<CopyIcon aria-hidden size={12} />}
+                      copiedIcon={<CheckIcon aria-hidden size={12} />}
+                    />
+                  </BareIconButton>
                 </div>
               </li>
             );

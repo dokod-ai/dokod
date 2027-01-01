@@ -82,6 +82,7 @@ export function LightboxActionButton({
   disabled = false,
   tone = "default",
   sound,
+  tooltip = true,
 }: {
   label: string;
   icon: ReactNode;
@@ -89,31 +90,34 @@ export function LightboxActionButton({
   disabled?: boolean;
   tone?: "default" | "success";
   sound?: UiSoundAttributeValue;
+  tooltip?: boolean;
 }) {
+  const button = (
+    <button
+      type="button"
+      className={`drive-lightbox-circle${tone === "success" ? " is-success" : ""}`}
+      aria-label={label}
+      data-sound={sound}
+      disabled={disabled}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (!disabled) {
+          const cue = parseUiSoundAttribute(sound);
+          if (cue) {
+            playUiSound(cue, { event });
+          }
+        }
+        onClick?.();
+      }}
+    >
+      {icon}
+    </button>
+  );
+  if (!tooltip) return button;
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <button
-          type="button"
-          className={`drive-lightbox-circle${tone === "success" ? " is-success" : ""}`}
-          aria-label={label}
-          data-sound={sound}
-          disabled={disabled}
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation();
-            if (!disabled) {
-              const cue = parseUiSoundAttribute(sound);
-              if (cue) {
-                playUiSound(cue, { event });
-              }
-            }
-            onClick?.();
-          }}
-        >
-          {icon}
-        </button>
-      </TooltipTrigger>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
   );
@@ -451,6 +455,7 @@ export function DriveLightboxFrame({
                     }
                     icon={copied ? <CheckIcon size={15} /> : <CopyIcon size={15} />}
                     tone={copied ? "success" : "default"}
+                    tooltip={false}
                     onClick={() => void handleCopyImage()}
                   />
                 ) : null}
@@ -458,6 +463,7 @@ export function DriveLightboxFrame({
                   label={t("drive.preview.closePreview")}
                   icon={<CloseIcon size={15} />}
                   sound="off"
+                  tooltip={false}
                   onClick={onClose}
                 />
               </div>
@@ -465,51 +471,37 @@ export function DriveLightboxFrame({
               {/* Left & Right prev/next floating arrows when browsing a multi-item collection */}
               {hasGallery && !annotating ? (
                 <>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="drive-lightbox-nav drive-lightbox-nav--prev"
-                        data-lightbox-chrome="true"
-                        aria-label={t("drive.preview.previousItem")}
-                        disabled={!canPrev}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          playUiSound("tick", { event });
-                          onPrevious?.();
-                        }}
-                      >
-                        <ArrowLeftIcon size={18} aria-hidden="true" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="right">
-                      {t("drive.preview.previousItem")}
-                    </TooltipContent>
-                  </Tooltip>
+                  <button
+                    type="button"
+                    className="drive-lightbox-nav drive-lightbox-nav--prev"
+                    data-lightbox-chrome="true"
+                    aria-label={t("drive.preview.previousItem")}
+                    disabled={!canPrev}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      playUiSound("tick", { event });
+                      onPrevious?.();
+                    }}
+                  >
+                    <ArrowLeftIcon size={18} aria-hidden="true" />
+                  </button>
 
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="drive-lightbox-nav drive-lightbox-nav--next"
-                        data-lightbox-chrome="true"
-                        aria-label={t("drive.preview.nextItem")}
-                        disabled={!canNext}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          playUiSound("tick", { event });
-                          onNext?.();
-                        }}
-                      >
-                        <ArrowRightIcon size={18} aria-hidden="true" />
-                      </button>
-                    </TooltipTrigger>
-                    <TooltipContent side="left">
-                      {t("drive.preview.nextItem")}
-                    </TooltipContent>
-                  </Tooltip>
+                  <button
+                    type="button"
+                    className="drive-lightbox-nav drive-lightbox-nav--next"
+                    data-lightbox-chrome="true"
+                    aria-label={t("drive.preview.nextItem")}
+                    disabled={!canNext}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      playUiSound("tick", { event });
+                      onNext?.();
+                    }}
+                  >
+                    <ArrowRightIcon size={18} aria-hidden="true" />
+                  </button>
                 </>
               ) : null}
 
@@ -543,22 +535,15 @@ export function DriveLightboxFrame({
                   onPointerDown={(event) => event.stopPropagation()}
                 >
                   <div className="drive-lightbox-zoom-pill">
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          className="drive-lightbox-zoom-btn"
-                          aria-label={t("drive.preview.zoomOut")}
-                          disabled={!canZoomOut}
-                          onClick={() => imageRef.current?.zoomOut()}
-                        >
-                          <ZoomOutIcon size={15} aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        {t("drive.preview.zoomOut")}
-                      </TooltipContent>
-                    </Tooltip>
+                    <button
+                      type="button"
+                      className="drive-lightbox-zoom-btn"
+                      aria-label={t("drive.preview.zoomOut")}
+                      disabled={!canZoomOut}
+                      onClick={() => imageRef.current?.zoomOut()}
+                    >
+                      <ZoomOutIcon size={15} aria-hidden="true" />
+                    </button>
 
                     <Tooltip>
                       <TooltipTrigger asChild>
@@ -605,22 +590,15 @@ export function DriveLightboxFrame({
                       </TooltipContent>
                     </Tooltip>
 
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <button
-                          type="button"
-                          className="drive-lightbox-zoom-btn"
-                          aria-label={t("drive.preview.zoomIn")}
-                          disabled={!canZoomIn}
-                          onClick={() => imageRef.current?.zoomIn()}
-                        >
-                          <ZoomInIcon size={15} aria-hidden="true" />
-                        </button>
-                      </TooltipTrigger>
-                      <TooltipContent side="top">
-                        {t("drive.preview.zoomIn")}
-                      </TooltipContent>
-                    </Tooltip>
+                    <button
+                      type="button"
+                      className="drive-lightbox-zoom-btn"
+                      aria-label={t("drive.preview.zoomIn")}
+                      disabled={!canZoomIn}
+                      onClick={() => imageRef.current?.zoomIn()}
+                    >
+                      <ZoomInIcon size={15} aria-hidden="true" />
+                    </button>
                   </div>
 
                   {hasGallery ? (

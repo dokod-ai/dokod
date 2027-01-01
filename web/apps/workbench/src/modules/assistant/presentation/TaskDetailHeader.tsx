@@ -257,16 +257,14 @@ function TaskDetailHeaderView({
               </QuickTooltip>
             ) : null}
             <DropdownMenu modal={false}>
-              <QuickTooltip label={t("assistant.inbox.moreAria")}>
-                <DropdownMenuTrigger asChild>
-                  <BareIconButton
-                    aria-label={t("assistant.inbox.moreAria")}
-                    title=""
-                  >
-                    <MoreHorizontalIcon aria-hidden size={15} />
-                  </BareIconButton>
-                </DropdownMenuTrigger>
-              </QuickTooltip>
+              <DropdownMenuTrigger asChild>
+                <BareIconButton
+                  aria-label={t("assistant.inbox.moreAria")}
+                  title=""
+                >
+                  <MoreHorizontalIcon aria-hidden size={15} />
+                </BareIconButton>
+              </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-[176px] p-1">
                 {thread?.id && !composerShown && !isGuestReadOnly ? (
                   <DropdownMenuItem onSelect={() => onHandoffTask(thread.id, title)}>

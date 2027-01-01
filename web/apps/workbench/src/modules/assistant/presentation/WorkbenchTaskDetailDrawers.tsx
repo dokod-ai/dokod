@@ -135,8 +135,9 @@ export function WorkbenchTaskDetailDrawers({
     detailSplitSlot,
     setActiveDetailDrawerWidth,
     setLiveDetailDrawerWidth,
+    setSuspendedDetailWidth,
   } = useWorkbenchShell();
-  const { companionSplitOpen } = useWorkbenchDetailTrack();
+  const { companionSplitOpen, companionFloatingWidth } = useWorkbenchDetailTrack();
   const isHomeSurface = workbenchSurface === "home";
   const taskTier = RIGHT_PANEL_TIERS.conversation;
   const liveTier = RIGHT_PANEL_TIERS["code-preview"];
@@ -201,10 +202,13 @@ export function WorkbenchTaskDetailDrawers({
   });
 
   // Under a floating preview the suspended drawer keeps its place, so the conversation keeps its width.
+  // It takes no more than the preview covers: the preview keeps the width that the user gave it.
   const taskHoldsSplit = Boolean(selectedThreadId) || (taskDrawerSuspended && !companionSplitOpen);
   const activeHomeDrawerWidth = isHomeSurface
     ? taskHoldsSplit && taskCanSplit
-      ? detailDrawerSize.width
+      ? taskDrawerSuspended && companionFloatingWidth > 0
+        ? Math.min(detailDrawerSize.width, companionFloatingWidth)
+        : detailDrawerSize.width
       : liveOverviewOpen && liveCanSplit
         ? liveDrawerSize.width
         : 0
@@ -217,6 +221,14 @@ export function WorkbenchTaskDetailDrawers({
       setLiveDetailDrawerWidth(null);
     };
   }, [activeHomeDrawerWidth, setActiveDetailDrawerWidth, setLiveDetailDrawerWidth]);
+
+  const suspendedDetailWidth =
+    isHomeSurface && taskDrawerSuspended && !companionSplitOpen && taskCanSplit ? detailDrawerSize.width : 0;
+  useLayoutEffect(() => {
+    if (!suspendedDetailWidth) return;
+    setSuspendedDetailWidth(suspendedDetailWidth);
+    return () => setSuspendedDetailWidth(0);
+  }, [setSuspendedDetailWidth, suspendedDetailWidth]);
 
   const [drawerPortalContainer, setDrawerPortalContainer] = useState<HTMLElement | undefined>(
     undefined,

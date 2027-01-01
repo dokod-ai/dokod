@@ -5,7 +5,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@dokod/ui-system/components/dropdown-menu";
-import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { Layers2LinedIcon } from "@dokod/ui-system/icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
@@ -121,26 +120,24 @@ const TaskMatterBreadcrumb = memo(function TaskMatterBreadcrumb({
       data-task-actions
       onPointerEnter={onDismissPeek}
     >
-      <QuickTooltip label={tooltip} side="top" disableHoverableContent>
-        <button
-          type="button"
-          className="dokod-task-matter-crumb"
-          aria-label={tooltip}
-          onPointerDown={(event) => {
-            event.stopPropagation();
-            onDismissPeek();
-          }}
-          onClick={(event) => {
-            event.stopPropagation();
-            playUiSound("tick", { event });
-            onDismissPeek();
-            onOpenMatter(matter.id, locate);
-          }}
-        >
-          <Layers2LinedIcon size={12} aria-hidden className="dokod-task-matter-crumb__icon" />
-          <span className="dokod-task-matter-crumb__label">{label}</span>
-        </button>
-      </QuickTooltip>
+      <button
+        type="button"
+        className="dokod-task-matter-crumb"
+        aria-label={tooltip}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+          onDismissPeek();
+        }}
+        onClick={(event) => {
+          event.stopPropagation();
+          playUiSound("tick", { event });
+          onDismissPeek();
+          onOpenMatter(matter.id, locate);
+        }}
+      >
+        <Layers2LinedIcon size={12} aria-hidden className="dokod-task-matter-crumb__icon" />
+        <span className="dokod-task-matter-crumb__label">{label}</span>
+      </button>
       <span className="dokod-task-matter-sep" aria-hidden="true">/</span>
     </span>
   );
@@ -166,25 +163,23 @@ const TaskMatterIconButton = memo(function TaskMatterIconButton({
       data-task-actions
       onPointerEnter={onDismissPeek}
     >
-      <QuickTooltip label={tooltip} side="top" disableHoverableContent>
-        <button
-          type="button"
-          className="dokod-task-matter-icon-btn"
-          aria-label={tooltip}
-          onPointerDown={(event) => {
-            event.stopPropagation();
-            onDismissPeek();
-          }}
-          onClick={(event) => {
-            event.stopPropagation();
-            playUiSound("tick", { event });
-            onDismissPeek();
-            onOpenMatter(matter.id, locate);
-          }}
-        >
-          <Layers2LinedIcon size={12} aria-hidden />
-        </button>
-      </QuickTooltip>
+      <button
+        type="button"
+        className="dokod-task-matter-icon-btn"
+        aria-label={tooltip}
+        onPointerDown={(event) => {
+          event.stopPropagation();
+          onDismissPeek();
+        }}
+        onClick={(event) => {
+          event.stopPropagation();
+          playUiSound("tick", { event });
+          onDismissPeek();
+          onOpenMatter(matter.id, locate);
+        }}
+      >
+        <Layers2LinedIcon size={12} aria-hidden />
+      </button>
       <span className="dokod-task-matter-sep" aria-hidden="true">/</span>
     </span>
   );
@@ -218,6 +213,7 @@ function renderTaskSlots(
   if (!display) return null;
   if (display.mode === "breadcrumb") {
     return {
+      matterId: display.matter.id,
       leading: (
         <TaskMatterBreadcrumb
           matter={display.matter}
@@ -229,6 +225,7 @@ function renderTaskSlots(
     };
   }
   return {
+    matterId: display.matter.id,
     leading: (
       <TaskMatterIconButton
         matter={display.matter}

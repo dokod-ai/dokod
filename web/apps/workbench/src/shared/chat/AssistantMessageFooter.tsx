@@ -4,7 +4,6 @@ import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
 import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { CheckIcon, CopyIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
-import { MessageActionTooltip } from "./MessageActionTooltip";
 import { formatCompactMessageTimestamp, formatFullMessageTimestamp, parseMessageTimestampMs } from "./messageTimestamp";
 import { AssistantReplyButton } from "./ReplyButton";
 import { SaveToInboxButton } from "./SaveToInboxButton";
@@ -40,20 +39,18 @@ export function AssistantMessageFooter({
             </span>
           ) : null}
           {copy ? (
-            <MessageActionTooltip label={copy.label}>
-              <button
-                type="button"
-                data-sound="none"
-                aria-label={copy.label}
-                onClick={(event) => copy.onCopy(event.currentTarget)}
-              >
-                <CopyStateIcon
-                  copied={copy.copied}
-                  idleIcon={<CopyIcon size={14} aria-hidden />}
-                  copiedIcon={<CheckIcon size={14} aria-hidden />}
-                />
-              </button>
-            </MessageActionTooltip>
+            <button
+              type="button"
+              data-sound="none"
+              aria-label={copy.label}
+              onClick={(event) => copy.onCopy(event.currentTarget)}
+            >
+              <CopyStateIcon
+                copied={copy.copied}
+                idleIcon={<CopyIcon size={14} aria-hidden />}
+                copiedIcon={<CheckIcon size={14} aria-hidden />}
+              />
+            </button>
           ) : null}
           {saveToInbox ? (
             <SaveToInboxButton {...saveToInbox} />

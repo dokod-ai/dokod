@@ -135,27 +135,19 @@ function WebsiteEmbedBlockedView({
               </QuickTooltip>
             ) : null}
           </span>
-          <QuickTooltip
-            label={
-              copied
-                ? t("workspaces.preview.embedBlocked.copiedTitle")
-                : t("workspaces.preview.embedBlocked.copyLinkTitle")
-            }
+          <BareIconButton
+            size="sm"
+            aria-label={t("workspaces.preview.embedBlocked.copyLinkAria")}
+            title=""
+            className={copied ? "shrink-0 text-[var(--status-success-strong)]" : "shrink-0"}
+            onClick={(event) => handleCopy(event.currentTarget)}
           >
-            <BareIconButton
-              size="sm"
-              aria-label={t("workspaces.preview.embedBlocked.copyLinkAria")}
-              title=""
-              className={copied ? "shrink-0 text-[var(--status-success-strong)]" : "shrink-0"}
-              onClick={(event) => handleCopy(event.currentTarget)}
-            >
-              <CopyStateIcon
-                copied={copied}
-                idleIcon={<CopyIcon aria-hidden size={14} />}
-                copiedIcon={<CheckIcon aria-hidden size={14} />}
-              />
-            </BareIconButton>
-          </QuickTooltip>
+            <CopyStateIcon
+              copied={copied}
+              idleIcon={<CopyIcon aria-hidden size={14} />}
+              copiedIcon={<CheckIcon aria-hidden size={14} />}
+            />
+          </BareIconButton>
         </div>
 
         <div className="flex w-full flex-col items-center gap-2.5">
@@ -245,17 +237,15 @@ function WebsiteAddress({ url, visible, open, setError, reload }: {
         />
       </OverflowTooltip>
       {reload ? (
-        <QuickTooltip label={t("workspaces.preview.reloadTitle")}>
-          <BareIconButton
-            size="sm"
-            className="size-6 shrink-0 rounded-full"
-            aria-label={t("workspaces.preview.reloadSiteAria")}
-            title=""
-            onClick={reload}
-          >
-            <RefreshIcon aria-hidden size={13} />
-          </BareIconButton>
-        </QuickTooltip>
+        <BareIconButton
+          size="sm"
+          className="size-6 shrink-0 rounded-full"
+          aria-label={t("workspaces.preview.reloadSiteAria")}
+          title=""
+          onClick={reload}
+        >
+          <RefreshIcon aria-hidden size={13} />
+        </BareIconButton>
       ) : null}
     </form>
   );
@@ -340,16 +330,14 @@ export function WebsitePreviewPanel({
         aria-label={t("workspaces.preview.siteToolbarAria")}
       >
         {canGoBack ? (
-          <QuickTooltip label={t("workspaces.preview.backPreviousTitle")}>
-            <BareIconButton
-              aria-label={t("workspaces.preview.backPreviousAria")}
-              title=""
-              className="shrink-0"
-              onClick={onBack}
-            >
-              <ArrowLeftIcon aria-hidden size={15} />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            aria-label={t("workspaces.preview.backPreviousAria")}
+            title=""
+            className="shrink-0"
+            onClick={onBack}
+          >
+            <ArrowLeftIcon aria-hidden size={15} />
+          </BareIconButton>
         ) : null}
 
         <WebsiteAddress
@@ -363,16 +351,14 @@ export function WebsitePreviewPanel({
         <div className="flex shrink-0 items-center gap-0.5">
           {!showEmbedBlocked && annotationContext ? <WebsiteAnnotationTools context={annotationContext} /> : null}
           <DropdownMenu modal={false}>
-            <QuickTooltip label={t("common.actions.more")}>
-              <DropdownMenuTrigger asChild>
-                <BareIconButton
-                  aria-label={t("common.actions.more")}
-                  title=""
-                >
-                  <MoreHorizontalIcon aria-hidden size={15} />
-                </BareIconButton>
-              </DropdownMenuTrigger>
-            </QuickTooltip>
+            <DropdownMenuTrigger asChild>
+              <BareIconButton
+                aria-label={t("common.actions.more")}
+                title=""
+              >
+                <MoreHorizontalIcon aria-hidden size={15} />
+              </BareIconButton>
+            </DropdownMenuTrigger>
             <DropdownMenuContent align="end" mobilePresentation="anchored" className="w-max min-w-[180px] p-1">
               {!showEmbedBlocked ? (
                 <>

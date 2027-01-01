@@ -1158,16 +1158,14 @@ function CopyableToolText({
     <div className="chat-tool-copyable">
       <pre className={className}>{children}</pre>
       {complete ? (
-        <QuickTooltip label={label} side="top">
-          <BareIconButton
-            size="sm"
-            className="chat-tool-copyable__button"
-            aria-label={label}
-            onClick={() => void copy(text, { inlineSuccess: true })}
-          >
-            <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={13} />} />
-          </BareIconButton>
-        </QuickTooltip>
+        <BareIconButton
+          size="sm"
+          className="chat-tool-copyable__button"
+          aria-label={label}
+          onClick={() => void copy(text, { inlineSuccess: true })}
+        >
+          <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={13} />} />
+        </BareIconButton>
       ) : null}
     </div>
   );

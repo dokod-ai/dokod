@@ -538,7 +538,7 @@ export function BrowserTabStrip({
   };
 
   return (
-    <div className="dokod-desktop-browser-tabbar flex h-8 shrink-0 items-center justify-between gap-2 bg-[var(--background)] px-2">
+    <div className="dokod-desktop-browser-tabbar flex h-9 shrink-0 items-center justify-between gap-2 bg-[var(--background)] px-2">
       <div className="relative flex min-w-0 flex-1 items-center overflow-hidden">
         <div
           ref={stripRef}

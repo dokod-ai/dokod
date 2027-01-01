@@ -819,16 +819,14 @@ function InlineHtmlLightbox({
           {t("common.chat.markdown.inlineHtmlExpandedTitle", { title })}
         </DialogTitle>
         <div className="flex w-full justify-end">
-          <QuickTooltip label={t("common.chat.markdown.inlineHtmlClose")}>
-            <BareIconButton
-              aria-label={t("common.chat.markdown.inlineHtmlClose")}
-              className={GLASS_BUTTON}
-              sound="off"
-              onClick={onClose}
-            >
-              <CloseIcon />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            aria-label={t("common.chat.markdown.inlineHtmlClose")}
+            className={GLASS_BUTTON}
+            sound="off"
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </BareIconButton>
         </div>
         <div
           data-inline-html-lightbox-surface=""
@@ -879,18 +877,16 @@ function InlineHtmlLightbox({
           <span className="max-w-[240px] truncate px-2 type-small text-[var(--text-primary)]">
             {title}
           </span>
-          <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomOut")}>
-            <span className="inline-flex">
-              <BareIconButton
-                aria-label={t("common.chat.markdown.inlineHtmlZoomOut")}
-                className={LIGHTBOX_TOOLBAR_BUTTON}
-                disabled={zoom <= MIN_ZOOM}
-                onClick={() => setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))}
-              >
-                <ZoomOutIcon />
-              </BareIconButton>
-            </span>
-          </QuickTooltip>
+          <span className="inline-flex">
+            <BareIconButton
+              aria-label={t("common.chat.markdown.inlineHtmlZoomOut")}
+              className={LIGHTBOX_TOOLBAR_BUTTON}
+              disabled={zoom <= MIN_ZOOM}
+              onClick={() => setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))}
+            >
+              <ZoomOutIcon />
+            </BareIconButton>
+          </span>
           <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomReset")}>
             <button
               type="button"
@@ -901,18 +897,16 @@ function InlineHtmlLightbox({
               <RollingNumber value={Math.round(zoom * 100)} />%
             </button>
           </QuickTooltip>
-          <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomIn")}>
-            <span className="inline-flex">
-              <BareIconButton
-                aria-label={t("common.chat.markdown.inlineHtmlZoomIn")}
-                className={LIGHTBOX_TOOLBAR_BUTTON}
-                disabled={zoom >= MAX_ZOOM}
-                onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))}
-              >
-                <ZoomInIcon />
-              </BareIconButton>
-            </span>
-          </QuickTooltip>
+          <span className="inline-flex">
+            <BareIconButton
+              aria-label={t("common.chat.markdown.inlineHtmlZoomIn")}
+              className={LIGHTBOX_TOOLBAR_BUTTON}
+              disabled={zoom >= MAX_ZOOM}
+              onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))}
+            >
+              <ZoomInIcon />
+            </BareIconButton>
+          </span>
           {themeMenu}
         </div>
       </DialogContent>

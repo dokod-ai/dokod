@@ -14,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@dokod/ui-system/components/dropdown-menu";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import {
   AddIcon,
   ConnectorLinedIcon,
@@ -312,20 +311,18 @@ export function CustomMCPServersPanel({
                               : t("common.actions.connect")}
                         </button>
                         <DropdownMenu>
-                          <QuickTooltip label={t("computers.connectors.builtIn.moreActionsAria", { name: server.displayName })}>
-                            <DropdownMenuTrigger asChild>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                aria-label={t("computers.connectors.builtIn.moreActionsAria", {
-                                  name: server.displayName,
-                                })}
-                                className={CONNECTOR_ICON_MENU_CLASS}
-                              >
-                                <MoreHorizontalIcon aria-hidden size={16} />
-                              </button>
-                            </DropdownMenuTrigger>
-                          </QuickTooltip>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              aria-label={t("computers.connectors.builtIn.moreActionsAria", {
+                                name: server.displayName,
+                              })}
+                              className={CONNECTOR_ICON_MENU_CLASS}
+                            >
+                              <MoreHorizontalIcon aria-hidden size={16} />
+                            </button>
+                          </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="min-w-36">
                             {renderMenuItems()}
                           </DropdownMenuContent>

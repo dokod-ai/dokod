@@ -62,6 +62,7 @@ import {
 import { preloadDriveItemViewerDialog } from "../../drive/presentation";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
 import { openDesktopBrowserPanel } from "../../browser/application/openPanel";
+import { PageBadges } from "../../browser/presentation/PageBadges";
 import {
   IWebsiteAnnotations,
   IWebPreview,
@@ -443,6 +444,7 @@ function ResolvedDriveItemPreview({
       name={name}
       mimeType={mimeType}
       sizeBytes={resolved?.sizeBytes}
+      sourceCloud
       url={resolved?.url ?? ""}
       resolveUrl={resolveUrl}
       thumbnailUrl={resolved?.previewUrl}
@@ -500,6 +502,7 @@ function ResolvedAttachmentPreview({
   const previews = useService(IWebPreview);
   const driveViewer = useService(IDriveItemViewer);
   const snapshot = useVisibleSnapshot(resolver.store, visible);
+  const tabsSnapshot = useVisibleSnapshot(previews.tabs, visible);
   const peeked = resolver.peekContent(attachmentId);
   const item = snapshot.items[attachmentId];
   const preview = snapshot.localPreviews[attachmentId];
@@ -528,6 +531,7 @@ function ResolvedAttachmentPreview({
     width: item?.width ?? peeked?.width,
     height: item?.height ?? peeked?.height,
     resourceId: item?.resourceId || peeked?.resourceId,
+    threadId: item?.threadId || peeked?.threadId,
   };
   // The link expires while the file is on screen. What is shown keeps the link it
   // loaded with; only a reload or a failed load asks for a new one.
@@ -599,6 +603,12 @@ function ResolvedAttachmentPreview({
     });
   }, [attachmentId, driveViewer, mimeType, name, opening.canSaveToDrive, resolver]);
 
+  const sourceThreadId =
+    shown.threadId ?? (annotationContext?.kind === "thread" ? annotationContext.threadId : undefined);
+  const sourceCloud =
+    previews.attachmentSourceIsCloud?.(attachmentId, sourceThreadId) ??
+    (tabsSnapshot.verifiedMacPaths[attachmentId] ? false : undefined);
+
   return (
     <PreviewPanelBody
       stableKey={`attachment:${attachmentId}`}
@@ -613,6 +623,7 @@ function ResolvedAttachmentPreview({
       name={name}
       mimeType={mimeType}
       sizeBytes={shown.sizeBytes}
+      sourceCloud={sourceCloud}
       documentTitle={shown.documentTitle}
       mediaWidth={shown.width}
       mediaHeight={shown.height}
@@ -653,6 +664,7 @@ function PreviewPanelBody({
   documentTitle,
   mimeType,
   sizeBytes,
+  sourceCloud,
   mediaWidth,
   mediaHeight,
   url,
@@ -689,6 +701,7 @@ function PreviewPanelBody({
   documentTitle?: string;
   mimeType?: string;
   sizeBytes?: string | number;
+  sourceCloud?: boolean;
   mediaWidth?: number;
   mediaHeight?: number;
   url: string;
@@ -1421,7 +1434,7 @@ function PreviewPanelBody({
       {htmlMode ? (
         <HtmlPreviewHeader
           title={title}
-          meta={metaParts}
+          badge={sourceCloud !== undefined ? <PageBadges cloud={sourceCloud} isPrivate={false} /> : undefined}
           toolbarLabel={t("workspaces.preview.htmlToolbarAria")}
           downloading={downloading}
           tools={tools}

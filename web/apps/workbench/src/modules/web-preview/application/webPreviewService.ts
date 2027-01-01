@@ -229,6 +229,11 @@ export class WebPreviewService implements IWebPreview {
       .catch(() => undefined);
   }
 
+  attachmentSourceIsCloud(attachmentId: string, threadId?: string): boolean | undefined {
+    if (this.disposed || !attachmentId) return undefined;
+    return this.tabFiles?.sourceIsCloudOf?.(attachmentId, threadId);
+  }
+
   toggleOpened(
     scopeKey: CompanionSidebarScopeKey,
     options?: { opener?: HTMLElement | null; fallback?: CompanionSidebarContent | null },

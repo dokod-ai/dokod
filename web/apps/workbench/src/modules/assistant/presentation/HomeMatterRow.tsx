@@ -176,6 +176,18 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   const locateLabel = locating
     ? t("assistant.tasksRail.actions.locating")
     : t("assistant.matters.locateLatest");
+  const matterTaskIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const taskId of item.taskThreadIds) {
+      const trimmed = taskId.trim();
+      if (trimmed && !/\s/.test(trimmed)) ids.add(trimmed);
+    }
+    for (const task of item.previewTasks) {
+      const trimmed = task.id?.trim();
+      if (trimmed && !/\s/.test(trimmed)) ids.add(trimmed);
+    }
+    return ids.size > 0 ? [...ids].join(" ") : undefined;
+  }, [item.previewTasks, item.taskThreadIds]);
   const canHandoff = item.taskThreadIds.length > 0;
   const trailActionCount = canHandoff ? 2 : 1;
   const hasRunningElapsed = Boolean(liveProgress);
@@ -258,6 +270,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       className="dokod-inbox-card dokod-home-task-card dokod-matter-row"
       data-home-task-id={id}
       data-matter-id={id}
+      data-matter-task-ids={matterTaskIds}
       data-leading-status={status === "running" || status === "waiting" ? undefined : (status ?? undefined)}
       data-can-locate="true"
       data-locating={locating ? "true" : undefined}

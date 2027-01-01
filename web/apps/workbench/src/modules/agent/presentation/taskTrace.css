@@ -488,8 +488,16 @@
  * Bottom full-width single-line task attribution row (Scheme 3 footer)
  * ============================================================================ */
 
+.dokod-dispatch-tail:has(+ .dokod-task-footer) {
+  padding-block-end: 5px;
+}
+
 .dokod-dispatch-tail + .dokod-task-footer {
   border-top: 0;
+}
+
+.dokod-dispatch-tail + .dokod-task-footer > .dokod-task-footer__row {
+  padding-top: 5px;
 }
 
 .dokod-task-footer {
@@ -520,6 +528,16 @@
   --dokod-task-footer-pad-x: 6px;
   margin-top: 10px;
   padding-top: 6px;
+}
+
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail + .dokod-task-footer {
+  margin-top: 0;
+  padding-top: 0;
 }
 
 :root[data-assistant-message-style="plain"]
@@ -998,6 +1016,24 @@
   .chat-row
   [data-agent-quote-role="assistant"]
   > .chat-markdown
+  > .dokod-dispatch-tail:has(+ .dokod-task-footer) {
+  padding-block-end: 5px;
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail[data-layout="list"]:has(+ .dokod-task-footer) {
+  padding-block-end: 1px;
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
   > .dokod-dispatch-tail:nth-last-child(1 of :where(:not([data-chat-markdown-overlay]))) {
   overflow: hidden;
   border-radius: 0 0 14px 12px;
@@ -1013,6 +1049,15 @@
     --dokod-dispatch-tail-pad-y: 6px;
     --dokod-dispatch-tail-end-bleed: 8px;
   }
+
+  :root:not([data-assistant-message-style="plain"])
+    :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+    .chat-row
+    [data-agent-quote-role="assistant"]
+    > .chat-markdown
+    > .dokod-dispatch-tail:has(+ .dokod-task-footer) {
+    padding-block-end: 1px;
+  }
 }
 
 :root[data-assistant-message-style="plain"]
@@ -1026,10 +1071,37 @@
   padding: 9px 0;
 }
 
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail:has(+ .dokod-task-footer) {
+  padding-block-end: 6px;
+}
+
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail[data-layout="list"]:has(+ .dokod-task-footer) {
+  padding-block-end: 2px;
+}
+
 @container chat-pane (max-width: 520px) {
   .dokod-dispatch-tail {
     --dokod-dispatch-tail-pad-y: 8px;
     --dokod-dispatch-tail-pad-x: 14px;
+  }
+
+  :root[data-assistant-message-style="plain"]
+    .dokod-assistant-conversation
+    .chat-row
+    [data-agent-quote-role="assistant"]
+    > .chat-markdown
+    > .dokod-dispatch-tail:has(+ .dokod-task-footer) {
+    padding-block-end: 2px;
   }
 }
 

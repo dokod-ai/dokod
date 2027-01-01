@@ -502,7 +502,20 @@ export interface HomeTaskRowTooltipAnchorLike {
     readonly taskRowTooltip?: string;
     readonly taskRowTooltipAlign?: string;
     readonly taskRowTooltipKind?: string;
+    readonly taskRowTooltipOnce?: string;
+    readonly stopping?: string;
   };
+  matches?(selector: string): boolean;
+  querySelector?<T extends HomeTaskRowTooltipAnchorLike = HomeTaskRowTooltipAnchorLike>(
+    selector: string,
+  ): T | null;
+  getAttribute?(name: string): string | null;
+  hasAttribute?(name: string): boolean;
+}
+
+export interface HomeTaskRowTooltipVisitScope {
+  canShow(key: string): boolean;
+  markShown(key: string): void;
 }
 
 export interface HomeTaskRowTooltipTarget<
@@ -569,19 +582,44 @@ export interface HomeTaskRowTooltipSession<
   handleEscape(): boolean;
 }
 
+function isControlDisabledOrBusy(node: HomeTaskRowTooltipAnchorLike): boolean {
+  return (
+    node.getAttribute?.("aria-busy") === "true" ||
+    node.getAttribute?.("aria-disabled") === "true" ||
+    node.hasAttribute?.("disabled") === true
+  );
+}
+
+function isVolatileRowTooltipAnchor(anchor: HomeTaskRowTooltipAnchorLike): boolean {
+  if (anchor.dataset.taskRowTooltipOnce === "false") return true;
+  if (anchor.dataset.stopping === "true") return true;
+  if (isControlDisabledOrBusy(anchor)) return true;
+  const control =
+    anchor.matches?.(TOOLTIP_CONTROL_SELECTOR)
+      ? anchor
+      : anchor.querySelector?.(TOOLTIP_CONTROL_SELECTOR);
+  return Boolean(control && isControlDisabledOrBusy(control));
+}
+
 export function createHomeTaskRowTooltipSession<
   TAnchor extends HomeTaskRowTooltipAnchorLike = HTMLElement,
 >(options: {
   readonly controller?: HomeTaskRowTooltipController<TAnchor>;
   readonly timers?: Pick<HomeTaskHoverTimerApi, "setTimeout" | "clearTimeout">;
   readonly isPeekBridgeActive?: () => boolean;
+  readonly getTooltipVisitScope?: () => HomeTaskRowTooltipVisitScope | null;
 } = {}): HomeTaskRowTooltipSession<TAnchor> {
   const controller = options.controller ?? createHomeTaskRowTooltipController<TAnchor>();
   const timers = options.timers ?? DEFAULT_TIMER_API;
   const isPeekBridgeActive = options.isPeekBridgeActive ?? (() => false);
+  const getTooltipVisitScope = options.getTooltipVisitScope;
 
   let timerId: number | null = null;
   let activeAnchor: TAnchor | null = null;
+  let activeImmediate = false;
+
+  const resolveOnceKey = (anchor: TAnchor, label: string): string | null =>
+    isVolatileRowTooltipAnchor(anchor) ? null : label;
 
   const cancelTimer = () => {
     if (timerId !== null) {
@@ -593,7 +631,37 @@ export function createHomeTaskRowTooltipSession<
   const clear = () => {
     cancelTimer();
     activeAnchor = null;
+    activeImmediate = false;
     controller.set(null);
+  };
+
+  const updateOpenTooltip = (
+    anchor: TAnchor,
+    label: string,
+    align: HomeTaskRowTooltipAlign,
+  ) => {
+    const current = controller.get();
+    if (current?.anchorElement !== anchor) return;
+    if (current.label === label) {
+      if (current.align !== align) {
+        controller.set({ label, anchorElement: anchor, align });
+      }
+      return;
+    }
+    if (!activeImmediate) {
+      const onceKey = resolveOnceKey(anchor, label);
+      const visitScope = onceKey ? getTooltipVisitScope?.() ?? null : null;
+      if (onceKey && visitScope) {
+        if (!visitScope.canShow(onceKey)) {
+          clear();
+          return;
+        }
+        controller.set({ label, anchorElement: anchor, align });
+        visitScope.markShown(onceKey);
+        return;
+      }
+    }
+    controller.set({ label, anchorElement: anchor, align });
   };
 
   return {
@@ -620,15 +688,25 @@ export function createHomeTaskRowTooltipSession<
       const align = parseTooltipAlign(anchor.dataset.taskRowTooltipAlign);
       if (activeAnchor === anchor) {
         if (controller.get()?.anchorElement === anchor) {
-          controller.set({ label, anchorElement: anchor, align });
+          if (immediate) activeImmediate = true;
+          updateOpenTooltip(anchor, label, align);
           return;
         }
         if (!immediate && timerId !== null) {
           return;
         }
       }
+      if (!immediate) {
+        const onceKey = resolveOnceKey(anchor, label);
+        const visitScope = onceKey ? getTooltipVisitScope?.() ?? null : null;
+        if (onceKey && visitScope && !visitScope.canShow(onceKey)) {
+          clear();
+          return;
+        }
+      }
       cancelTimer();
       activeAnchor = anchor;
+      activeImmediate = immediate;
       if (immediate) {
         controller.set({ label, anchorElement: anchor, align });
         return;
@@ -648,11 +726,20 @@ export function createHomeTaskRowTooltipSession<
           clear();
           return;
         }
+        const liveOnceKey = resolveOnceKey(anchor, liveLabel);
+        const liveVisitScope = liveOnceKey ? getTooltipVisitScope?.() ?? null : null;
+        if (liveOnceKey && liveVisitScope && !liveVisitScope.canShow(liveOnceKey)) {
+          clear();
+          return;
+        }
         controller.set({
           label: liveLabel,
           anchorElement: anchor,
           align: parseTooltipAlign(anchor.dataset.taskRowTooltipAlign),
         });
+        if (liveOnceKey && liveVisitScope) {
+          liveVisitScope.markShown(liveOnceKey);
+        }
       }, TASK_ROW_TOOLTIP_OPEN_DELAY_MS);
     },
 
@@ -672,13 +759,11 @@ export function createHomeTaskRowTooltipSession<
         clear();
         return;
       }
-      if (controller.get()?.anchorElement === activeAnchor) {
-        controller.set({
-          label: liveLabel,
-          anchorElement: activeAnchor,
-          align: parseTooltipAlign(activeAnchor.dataset.taskRowTooltipAlign),
-        });
-      }
+      updateOpenTooltip(
+        activeAnchor,
+        liveLabel,
+        parseTooltipAlign(activeAnchor.dataset.taskRowTooltipAlign),
+      );
     },
 
     clear,

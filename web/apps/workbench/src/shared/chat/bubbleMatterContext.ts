@@ -22,6 +22,7 @@ export interface MatterLocateSource {
 }
 
 export interface TaskMatterSlots {
+  readonly matterId?: string;
   readonly leading?: ReactNode;
 }
 

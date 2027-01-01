@@ -70,6 +70,7 @@ interface WorkbenchShellContextValue {
   readonly setRightInspectorOpen: (open: boolean) => void;
   readonly setRightRailDocked: (docked: boolean | null) => void;
   readonly setCompanionSplitOpen: (open: boolean) => void;
+  readonly setCompanionFloatingWidth: (width: number) => void;
   readonly setCompanionOverlayOpen: (open: boolean) => void;
   readonly detailDrawerPinned: boolean;
   readonly toggleDetailDrawerPinned: () => void;
@@ -78,6 +79,8 @@ interface WorkbenchShellContextValue {
   readonly toggleCompanionSidebarPinned: () => void;
   readonly setActiveDetailDrawerWidth: (width: number, owner?: string) => void;
   readonly setLiveDetailDrawerWidth: (width: number | null) => void;
+  /** The full width of a task drawer hidden under a floating companion panel, else 0. */
+  readonly setSuspendedDetailWidth: (width: number) => void;
   readonly syncHomeRailChrome: (state: HomeRailChromeState | null) => void;
   readonly syncLiveHomeRailWidth: (width: number) => void;
   readonly syncCompanionSplitTrack: (width: number | null) => void;
@@ -95,12 +98,15 @@ interface WorkbenchShellDetailTrackValue {
   /** Null while no conversation is on screen or its rail is not laid out yet. */
   readonly rightRailDocked: boolean | null;
   readonly companionSplitOpen: boolean;
+  /** The width of the companion panel while it floats over the page, else 0. */
+  readonly companionFloatingWidth: number;
   readonly activeDetailDrawerWidth: number;
 }
 
 const WorkbenchShellDetailTrackContext = createContext<WorkbenchShellDetailTrackValue>({
   rightRailDocked: null,
   companionSplitOpen: false,
+  companionFloatingWidth: 0,
   activeDetailDrawerWidth: 0,
 });
 
@@ -121,6 +127,7 @@ const WorkbenchShellContext = createContext<WorkbenchShellContextValue>({
   setRightInspectorOpen: () => {},
   setRightRailDocked: () => {},
   setCompanionSplitOpen: () => {},
+  setCompanionFloatingWidth: () => {},
   setCompanionOverlayOpen: () => {},
   detailDrawerPinned: true,
   toggleDetailDrawerPinned: () => {},
@@ -128,6 +135,7 @@ const WorkbenchShellContext = createContext<WorkbenchShellContextValue>({
   toggleCompanionSidebarPinned: () => {},
   setActiveDetailDrawerWidth: () => {},
   setLiveDetailDrawerWidth: () => {},
+  setSuspendedDetailWidth: () => {},
   syncHomeRailChrome: () => {},
   syncLiveHomeRailWidth: () => {},
   syncCompanionSplitTrack: () => {},
@@ -266,6 +274,7 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
   const getRightInspectorOpen = useCallback(() => rightInspectorOpenRef.current, []);
   const [rightRailDocked, setRightRailDockedState] = useState<boolean | null>(null);
   const [companionSplitOpen, setCompanionSplitOpenState] = useState<boolean>(false);
+  const [companionFloatingWidth, setCompanionFloatingWidth] = useState<number>(0);
   const [detailDrawerPinned, setDetailDrawerPinned] = useState<boolean>(() =>
     readStoredFlag(DETAIL_PINNED_STORAGE_KEY, true),
   );
@@ -450,14 +459,37 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
     },
     [flushColumnChromeStyles],
   );
+  const setLiveDetailDrawerWidth = useCallback(
+    (width: number | null) => {
+      const next = width !== null && width > 0 ? Math.round(width) : null;
+      if (chromeTrackRef.current.liveDetailTrack === next) return;
+      runWithTranscriptLayoutLock(assistantPageRef.current, () => {
+        chromeTrackRef.current.liveDetailTrack = next;
+        flushColumnChromeStyles();
+      });
+    },
+    [flushColumnChromeStyles],
+  );
+
+  const suspendedDetailWidthRef = useRef(0);
+  const setSuspendedDetailWidth = useCallback(
+    (width: number) => {
+      suspendedDetailWidthRef.current = width;
+      if (width <= 0) setLiveDetailDrawerWidth(null);
+    },
+    [setLiveDetailDrawerWidth],
+  );
   const syncCompanionSplitTrack = useCallback(
     (width: number | null) => {
       const next = width !== null && width > 0 ? Math.round(width) : null;
+      const suspended = suspendedDetailWidthRef.current;
+      // The room of the drawer under a floating panel follows a drag of the panel.
+      if (suspended > 0) setLiveDetailDrawerWidth(next === null ? null : Math.min(suspended, next));
       if (chromeTrackRef.current.companionSplitTrack === next) return;
       chromeTrackRef.current.companionSplitTrack = next;
       flushColumnChromeStyles();
     },
-    [flushColumnChromeStyles],
+    [flushColumnChromeStyles, setLiveDetailDrawerWidth],
   );
   const setCompanionOverlayOpen = useCallback(
     (open: boolean) => {
@@ -621,25 +653,14 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setLiveDetailDrawerWidth = useCallback(
-    (width: number | null) => {
-      const next = width !== null && width > 0 ? Math.round(width) : null;
-      if (chromeTrackRef.current.liveDetailTrack === next) return;
-      runWithTranscriptLayoutLock(assistantPageRef.current, () => {
-        chromeTrackRef.current.liveDetailTrack = next;
-        flushColumnChromeStyles();
-      });
-    },
-    [flushColumnChromeStyles],
-  );
-
   const detailTrackValue = useMemo<WorkbenchShellDetailTrackValue>(
     () => ({
       rightRailDocked,
       companionSplitOpen,
+      companionFloatingWidth,
       activeDetailDrawerWidth,
     }),
-    [activeDetailDrawerWidth, companionSplitOpen, rightRailDocked],
+    [activeDetailDrawerWidth, companionFloatingWidth, companionSplitOpen, rightRailDocked],
   );
 
   const contextValue = useMemo<WorkbenchShellContextValue>(
@@ -658,6 +679,7 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
       setRightInspectorOpen,
       setRightRailDocked,
       setCompanionSplitOpen,
+      setCompanionFloatingWidth,
       setCompanionOverlayOpen,
       detailDrawerPinned,
       toggleDetailDrawerPinned,
@@ -665,6 +687,7 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
       toggleCompanionSidebarPinned,
       setActiveDetailDrawerWidth,
       setLiveDetailDrawerWidth,
+      setSuspendedDetailWidth,
       syncHomeRailChrome,
       syncLiveHomeRailWidth,
       syncCompanionSplitTrack,
@@ -691,6 +714,7 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
       setRightInspectorOpen,
       setRightRailDocked,
       setCompanionSplitOpen,
+      setCompanionFloatingWidth,
       setCompanionOverlayOpen,
       detailDrawerPinned,
       toggleDetailDrawerPinned,
@@ -698,6 +722,7 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
       toggleCompanionSidebarPinned,
       setActiveDetailDrawerWidth,
       setLiveDetailDrawerWidth,
+      setSuspendedDetailWidth,
       syncHomeRailChrome,
       syncLiveHomeRailWidth,
       syncCompanionSplitTrack,

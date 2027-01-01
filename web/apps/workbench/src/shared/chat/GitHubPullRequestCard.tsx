@@ -1,11 +1,11 @@
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import {
+  ArrowUpRightIcon,
   GitMergeIcon,
   GitPullRequestClosedIcon,
   GitPullRequestDraftIcon,
   GitPullRequestIcon,
-  OpenLinkLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
 import { HoverCopyBar } from "./HoverCopyBar";
@@ -137,6 +137,8 @@ function GitHubPullRequestCardView({
     );
   };
 
+  const statusLabel = glyph && t(`assistant.inbox.cards.pullRequest.badges.${glyph}`);
+  const numberedLabel = customLabel?.match(/^(.*?)(#\d+)$/);
   const card = (
     <span
       ref={cardRef}
@@ -155,9 +157,21 @@ function GitHubPullRequestCardView({
           }
         }}
       >
-        {pullRequestGlyphIcon(glyph, 13, "chat-gh-pr-card__glyph")}
+        <span className="chat-gh-pr-card__status">
+          {pullRequestGlyphIcon(glyph, 13)}
+          {statusLabel}
+        </span>
         {customLabel ? (
-          <span className="chat-gh-pr-card__label">{customLabel}</span>
+          <span className="chat-gh-pr-card__label">
+            {numberedLabel ? (
+              <>
+                {numberedLabel[1]}
+                <span className="chat-gh-pr-card__num">{numberedLabel[2]}</span>
+              </>
+            ) : (
+              customLabel
+            )}
+          </span>
         ) : (
           <>
             <span className="chat-gh-pr-card__repo">{repository}</span>
@@ -174,7 +188,7 @@ function GitHubPullRequestCardView({
         onFocus={(event) => event.stopPropagation()}
         aria-label={t("assistant.inbox.pullRequestDetail.viewOnGitHub")}
       >
-        <OpenLinkLinedIcon aria-hidden size={11.5} className="chat-gh-pr-card__ext" />
+        <ArrowUpRightIcon aria-hidden size={13} className="chat-gh-pr-card__ext" />
       </a>
     </span>
   );
@@ -196,9 +210,7 @@ function GitHubPullRequestCardView({
           )}
           <span className="flex min-w-0 gap-2">
             <span className="min-w-0 tabular-nums">{repository} #{numberText}</span>
-            {glyph ? (
-              <span className="shrink-0">{t(`assistant.inbox.cards.pullRequest.badges.${glyph}`)}</span>
-            ) : null}
+            {statusLabel && <span className="shrink-0">{statusLabel}</span>}
           </span>
         </>
       }

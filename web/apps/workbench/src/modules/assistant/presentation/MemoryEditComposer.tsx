@@ -253,7 +253,7 @@ export function MemoryEditComposer({
           data-testid="memory-edit-input"
         />
         <div className="dokod-memory-composer-footer">
-          <QuickTooltip label={sendLabel} side="top">
+          <QuickTooltip label={isRunning || setup ? sendLabel : undefined} side="top">
             <button
               type="button"
               className="dokod-memory-composer-send"

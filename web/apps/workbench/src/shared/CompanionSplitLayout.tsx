@@ -85,12 +85,12 @@ export function CompanionSplitLayout({
   minPanelWidth,
   minMainWidth = COMPANION_MAIN_MINIMUM_WIDTH,
   pinned = true,
-  coveredWidth = 0,
   className = "",
   skipOpenAnimation = false,
   onSplitDockedChange,
   onOverlayChange,
   onSplitTrackWidthChange,
+  onFloatingWidthChange,
   onClose,
   onAfterClose,
   renderPanel,
@@ -109,14 +109,14 @@ export function CompanionSplitLayout({
   minMainWidth?: number;
   /** Beside the page where both fit. Otherwise the panel floats over the page, which keeps its full width. */
   pinned?: boolean;
-  /** What a floating panel has to hide under it, measured from the right edge. */
-  coveredWidth?: number;
   className?: string;
   /** Suppresses the split slide-in when replacing an already-open right sidebar. */
   skipOpenAnimation?: boolean;
   onSplitDockedChange?(docked: boolean): void;
   onOverlayChange?(overlay: boolean): void;
   onSplitTrackWidthChange?(width: number | null): void;
+  /** The settled width of a floating panel, kept while it is maximized; 0 when it does not float. */
+  onFloatingWidthChange?(width: number): void;
   onClose(options?: { restoreFocus?: boolean }): void;
   onAfterClose?(): void;
   renderPanel(props: CompanionPanelRenderProps): ReactNode;
@@ -183,10 +183,7 @@ export function CompanionSplitLayout({
   const lowestPanelWidth = isFloating
     ? Math.max(
         resolvedMinPanelWidth,
-        Math.min(
-          Math.max(COMPANION_FLOATING_MINIMUM_WIDTH, coveredWidth),
-          containerWidth - geometry.mainMinimumWidth,
-        ),
+        Math.min(COMPANION_FLOATING_MINIMUM_WIDTH, containerWidth - geometry.mainMinimumWidth),
       )
     : resolvedMinPanelWidth;
   const maxPanelWidth = Math.max(lowestPanelWidth, containerWidth - geometry.mainMinimumWidth);
@@ -394,6 +391,11 @@ export function CompanionSplitLayout({
   }, [effectivePanelWidth, isFloating, isSplitDocked, onSplitDockedChange, pinned, syncWorkbenchColumnSplit, visible]);
 
   useLayoutEffect(() => {
+    if (isOverlayOpen) return;
+    onFloatingWidthChange?.(isFloating ? effectivePanelWidth : 0);
+  }, [effectivePanelWidth, isFloating, isOverlayOpen, onFloatingWidthChange]);
+
+  useLayoutEffect(() => {
     onOverlayChange?.(isOverlayOpen);
   }, [isOverlayOpen, onOverlayChange]);
 
@@ -402,9 +404,10 @@ export function CompanionSplitLayout({
       onSplitDockedChange?.(false);
       onOverlayChange?.(false);
       onSplitTrackWidthChange?.(null);
+      onFloatingWidthChange?.(0);
       setCompanionCover(null, 0);
     };
-  }, [onOverlayChange, onSplitDockedChange, onSplitTrackWidthChange]);
+  }, [onFloatingWidthChange, onOverlayChange, onSplitDockedChange, onSplitTrackWidthChange]);
 
   const lastCommittedWidthRef = useRef(0);
 

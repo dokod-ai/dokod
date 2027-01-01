@@ -9,7 +9,6 @@ import { StatusBadge, type StatusBadgeTone } from "@dokod/ui-system/components/s
 import { ArrowRightIcon, RefreshIcon } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
 import { useActionPreview, type ShowActionPreview } from "../../../shared/actionPreview";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
 import { automationRunReasonLabel, automationRunWaitLabel } from "../domain/runReasons";
@@ -134,26 +133,24 @@ export function AutomationRunHistory({ item, activeId, onOpenAssistantSettings }
               />
             </span>
           )}
-          <QuickTooltip label={t("automations.history.refreshAria")}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("automations.history.refreshAria")}
-              aria-busy={state.historyLoading}
-              disabled={state.historyLoading}
-              onClick={() => void service.refreshHistory()}
-            >
-              <RefreshIcon
-                size={14}
-                className={
-                  state.historyLoading
-                    ? "animate-spin motion-reduce:animate-none"
-                    : undefined
-                }
-              />
-            </Button>
-          </QuickTooltip>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("automations.history.refreshAria")}
+            aria-busy={state.historyLoading}
+            disabled={state.historyLoading}
+            onClick={() => void service.refreshHistory()}
+          >
+            <RefreshIcon
+              size={14}
+              className={
+                state.historyLoading
+                  ? "animate-spin motion-reduce:animate-none"
+                  : undefined
+              }
+            />
+          </Button>
         </div>
       </header>
       <Problem

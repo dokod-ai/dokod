@@ -409,18 +409,16 @@ export const EnabledConnectorRow = memo(function EnabledConnectorRow({
       ) : null}
 
       <DropdownMenu>
-        <QuickTooltip label={t("computers.connectors.builtIn.moreActionsAria", { name: row.name })}>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              aria-label={t("computers.connectors.builtIn.moreActionsAria", { name: row.name })}
-              disabled={busy}
-              className={CONNECTOR_ICON_MENU_CLASS}
-            >
-              <MoreHorizontalIcon aria-hidden size={16} />
-            </button>
-          </DropdownMenuTrigger>
-        </QuickTooltip>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={t("computers.connectors.builtIn.moreActionsAria", { name: row.name })}
+            disabled={busy}
+            className={CONNECTOR_ICON_MENU_CLASS}
+          >
+            <MoreHorizontalIcon aria-hidden size={16} />
+          </button>
+        </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-36">
           {renderMenuItems()}
         </DropdownMenuContent>

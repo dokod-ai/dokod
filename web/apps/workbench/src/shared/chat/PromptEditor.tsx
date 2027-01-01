@@ -1378,21 +1378,19 @@ function PromptEditor(p: AgentPromptComposerProps) {
                   e.target.value = "";
                 }}
               />
-              <QuickTooltip label={labels?.attach || t("common.chat.composer.attachAria")} side="top">
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-label={
-                    labels?.attach || t("common.chat.composer.attachAria")
-                  }
-                  onClick={() => {
-                    playUiSound("tick");
-                    picker.current?.click();
-                  }}
-                >
-                  <PaperclipIcon size={16} strokeWidth={COMPOSER_ACTION_ICON_STROKE_WIDTH} aria-hidden />
-                </button>
-              </QuickTooltip>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={
+                  labels?.attach || t("common.chat.composer.attachAria")
+                }
+                onClick={() => {
+                  playUiSound("tick");
+                  picker.current?.click();
+                }}
+              >
+                <PaperclipIcon size={16} strokeWidth={COMPOSER_ACTION_ICON_STROKE_WIDTH} aria-hidden />
+              </button>
               {showMentionTrigger && (
                 <QuickTooltip label={mentionTriggerLabel} side="top">
                   <button
@@ -1479,10 +1477,7 @@ function PromptEditor(p: AgentPromptComposerProps) {
                   label={
                     showStop
                       ? cancelLabel
-                      : setup?.label || p.submitDisabledReason ||
-                        p.disabledReason ||
-                        labels?.send ||
-                        t("common.chat.composer.send")
+                      : setup?.label || p.submitDisabledReason || p.disabledReason || undefined
                   }
                   side="top"
                 >

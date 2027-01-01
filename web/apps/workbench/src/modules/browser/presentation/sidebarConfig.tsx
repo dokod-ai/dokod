@@ -42,7 +42,7 @@ function preloadDesktopBrowserPanel(): void {
 }
 
 /** The row of tabs of both browser panels. */
-const TAB_ROW = "dokod-desktop-browser-tabbar h-8 px-2";
+const TAB_ROW = "dokod-desktop-browser-tabbar h-9 px-2";
 
 /**
  * The panel borrows the existing right-hand sidebar: width tiers, drag-to-resize

@@ -19,7 +19,6 @@ import { ArrowLeftIcon } from "@dokod/ui-system/icons/system-icons";
 import { Button } from "@dokod/ui-system/components/button";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { Dialog, DialogContent, useDialogStep } from "@dokod/ui-system/components/dialog";
-import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { useDokodI18n } from "../../../i18n";
 import { AgentTranscriptSkeleton } from "../../../shared/chat/ConversationMessages";
 import { syncChatComposerDockHeight } from "../../../shared/chat/ChatLayout";
@@ -457,16 +456,14 @@ function MatterTaskPanel({ threadId, onBack }: { threadId?: string; onBack: () =
   const backRef = useDialogStep({ active: Boolean(threadId), onBack });
   const backLabel = t("assistant.matters.backToList");
   const backButton = (
-    <QuickTooltip label={backLabel}>
-      <BareIconButton
-        ref={backRef}
-        type="button"
-        aria-label={backLabel}
-        onClick={onBack}
-      >
-        <ArrowLeftIcon size={16} aria-hidden />
-      </BareIconButton>
-    </QuickTooltip>
+    <BareIconButton
+      ref={backRef}
+      type="button"
+      aria-label={backLabel}
+      onClick={onBack}
+    >
+      <ArrowLeftIcon size={16} aria-hidden />
+    </BareIconButton>
   );
   const panelRef = useRef<HTMLDivElement>(null);
   const [renderedId, setRenderedId] = useState(threadId);
