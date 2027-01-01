@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import type { DaemonLog, GatewayRecord } from "../log.js";
+import type { DaemonLog } from "../log.js";
 
 // An Agent thinks between its commands, so a hold that ended with each command
 // would let an idle Mac sleep in the middle of a task.
@@ -12,33 +12,50 @@ function caffeinate(log: DaemonLog) {
   return () => { child.kill(); };
 }
 
-/**
- * Keeps the Mac from idle sleep while the gateway runs a command. Closing the
- * lid still sleeps it. One per gateway process: its commands end with it.
- */
-export function keepAwake(log: DaemonLog, hold = caffeinate, graceMs = RELEASE_GRACE_MS) {
-  const running = new Set<unknown>();
+// One assertion per connected computer. Turn activity is refreshed by the
+// server. The gateway reports its foreground state only when that state changes.
+export function keepAwake(log: DaemonLog, hold = caffeinate) {
   let release: (() => void) | undefined;
-  let timer: NodeJS.Timeout | undefined;
-  function stop() {
-    clearTimeout(timer);
-    if (!release) return;
-    release();
-    release = undefined;
-    log.component({ event: "keep_awake", held: false });
+  let turn: NodeJS.Timeout | undefined;
+  let grace: NodeJS.Timeout | undefined;
+  let foreground = false;
+
+  function update() {
+    const needed = foreground || !!turn || !!grace;
+    if (needed === !!release) return;
+    if (needed) release = hold(log);
+    else {
+      release?.();
+      release = undefined;
+    }
+    log.component({ event: "keep_awake", held: needed });
   }
+
+  function gatewayExited() {
+    clearTimeout(grace);
+    grace = undefined;
+    foreground = false;
+    update();
+  }
+
   return {
-    record({ event, execution_id }: GatewayRecord & { execution_id?: unknown }) {
-      if (event === "command_gateway.exec.started") running.add(execution_id);
-      else if (event === "command_gateway.exec.finished") running.delete(execution_id);
-      else return;
-      clearTimeout(timer);
-      if (!running.size) timer = setTimeout(stop, graceMs);
-      else if (!release) {
-        release = hold(log);
-        log.component({ event: "keep_awake", held: true });
-      }
+    turnActivity() {
+      clearTimeout(turn);
+      turn = setTimeout(() => { turn = undefined; update(); }, RELEASE_GRACE_MS);
+      update();
     },
-    close: stop,
+    foreground(active: boolean) {
+      if (active === foreground) return;
+      foreground = active;
+      clearTimeout(grace);
+      grace = active ? undefined : setTimeout(() => { grace = undefined; update(); }, RELEASE_GRACE_MS);
+      update();
+    },
+    gatewayExited,
+    close() {
+      clearTimeout(turn);
+      turn = undefined;
+      gatewayExited();
+    },
   };
 }

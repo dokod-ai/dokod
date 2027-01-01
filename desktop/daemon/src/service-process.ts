@@ -1,7 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { failure } from "./diagnostic-fields.js";
-import type { DaemonLog, GatewayRecord } from "./log.js";
+import type { Readable } from "node:stream";
+import type { DaemonLog } from "./log.js";
 
 type Run = (ready: () => void) => Promise<void>;
 
@@ -27,7 +28,7 @@ export type Program = {
   env?: NodeJS.ProcessEnv;
   shutdownMs?: number;
   input?: (stream: NodeJS.WritableStream, active: AbortSignal) => void;
-  onGateway?: (record: GatewayRecord) => void;
+  status?: (pipe: Readable) => void; // Additional child output on fd 3.
 };
 
 // Abort pending readiness and RPCs as soon as the child exits. Gateway's
@@ -38,7 +39,9 @@ export async function runChild(program: Program, log: DaemonLog, signal: AbortSi
   const { name, binary, args, env } = program;
   const started = performance.now();
   let terminating = false;
-  const child = spawn(binary, args, { env, stdio: "pipe" });
+  const child = program.status
+    ? spawn(binary, args, { env, stdio: ["pipe", "pipe", "pipe", "pipe"] })
+    : spawn(binary, args, { env, stdio: "pipe" });
   const stop = new AbortController();
   const active = AbortSignal.any([signal, stop.signal]);
   const exited = new Promise<void>(resolve => {
@@ -62,14 +65,17 @@ export async function runChild(program: Program, log: DaemonLog, signal: AbortSi
     if (!active.aborted) log.component({ event: "component.input_error", component: name, reason: failure(error) });
     stop.abort(error);
   });
-  log.capture(name, child.stderr, program.onGateway);
+  log.capture(name, child.stderr);
+  const status = child.stdio[3];
   try {
+    if (status) program.status?.(status as Readable);
     await run(child, active);
   } finally {
     if (child.pid && child.exitCode === null && !child.signalCode) terminating = child.kill("SIGTERM");
     const kill = setTimeout(() => child.kill("SIGKILL"), program.shutdownMs ?? 5000);
     await exited;
     clearTimeout(kill);
+    status?.destroy();
     child.stdout.destroy();
     child.stderr.destroy();
   }

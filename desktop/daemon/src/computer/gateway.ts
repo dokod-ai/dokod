@@ -12,7 +12,7 @@ import { isMissing, writePrivate } from "../private-files.js";
 import { runChild, supervise } from "../service-process.js";
 import type { ComputerComponent } from "./components.js";
 import type { Configuration } from "./entry.js";
-import { keepAwake } from "./keep-awake.js";
+import type { keepAwake } from "./keep-awake.js";
 
 // Resolve once on the target Mac. Only the command search path and agent
 // socket travel to the native gateway. Never persist the shell environment.
@@ -43,7 +43,7 @@ async function memoryPressure(root: string, log: DaemonLog) {
 
 export async function runGateway(programs: ComputerComponent & { root: string }, environment: ReturnType<typeof loginEnvironment>, cliBin: string, directory: string,
   config: Configuration, signingDocumentFile: string, clock: ServerClock, log: DaemonLog, signal: AbortSignal,
-  serve: (address: string, running: AbortSignal) => Promise<void>) {
+  awake: ReturnType<typeof keepAwake>, serve: (address: string, running: AbortSignal) => Promise<void>) {
   const login = await environment.catch(error => {
     if (!signal.aborted) throw error;
   });
@@ -52,12 +52,11 @@ export async function runGateway(programs: ComputerComponent & { root: string },
     const { stdout } = await promisify(execFile)("/usr/bin/getconf", ["DARWIN_USER_DIR"], { signal });
     const shadow = await realpath(stdout.trim());
     const work = await mkdtemp(join(directory, "gateway-"));
-    const awake = keepAwake(log);
     try {
       const id = config.computerId;
       const attachment = join(work, "attachment.json");
       await writePrivate(attachment, JSON.stringify({
-        workspaceId: id, authorityId: id, listen: "127.0.0.1:0", signingDocumentFile, clockFromStdin: true,
+        workspaceId: id, authorityId: id, listen: "127.0.0.1:0", signingDocumentFile, clockFromStdin: true, foregroundFd: 3,
         stateDirectory: join(directory, "runtime-" + createHash("sha256").update(id).digest("hex")),
         shadowHomeRoot: join(shadow, "dokod", "shadow-home"),
         // The Agent is told these paths when a command outlives its connection;
@@ -70,7 +69,18 @@ export async function runGateway(programs: ComputerComponent & { root: string },
         memoryPressure: await memoryPressure(programs.root, log),
       }));
       const { HOME, USER, TMPDIR } = process.env;
-      await runChild({ name: "gateway", binary: programs.access, shutdownMs: 40_000, onGateway: awake.record,
+      await runChild({ name: "gateway", binary: programs.access, shutdownMs: 40_000,
+        status(pipe) {
+          const lines = createInterface({ input: pipe });
+          // A lost observation does not tell us that a command has stopped.
+          lines.on("error", error => log.error("gateway status", error));
+          lines.on("line", line => {
+            try {
+              const state = JSON.parse(line)?.foregroundActive;
+              if (typeof state === "boolean") awake.foreground(state);
+            } catch (error) { log.error("gateway status", error); }
+          });
+        },
         args: ["exec", programs.gateway, "--config", attachment],
         env: { HOME, USER, TMPDIR, SSH_AUTH_SOCK: login.SSH_AUTH_SOCK, PATH: "/usr/bin:/bin:/usr/sbin:/sbin", TSH_STREAM_COMPRESSION: "1" },
       }, log, signal, async (child, active) => {
@@ -82,7 +92,7 @@ export async function runGateway(programs: ComputerComponent & { root: string },
         await serve(address, active);
       });
     } finally {
-      awake.close();
+      awake.gatewayExited();
       await rm(work, { recursive: true, force: true });
     }
   });
