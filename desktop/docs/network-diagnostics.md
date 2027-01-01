@@ -1,6 +1,6 @@
 # 读懂 Computer 本地网络日志
 
-在 Mac 的 `~/Library/Logs/dokod/` 中按 `daemon.log.1`、`daemon.log` 的顺序读。日志目录 0700，文件 0600，每份上限 5 MiB，较忙的 Mac 约能留一天多。Daemon 启动时写 `daemon: started <版本>`，换新文件时在开头写 `daemon: continued <版本>`。升级前的历史行可能含旧版字段，分享前需检查。daemon 不上传日志。
+在 Mac 的 `~/Library/Logs/dokod/` 中按 `daemon.log.1`、`daemon.log` 的顺序读。日志目录 0700，文件 0600，每份上限 5 MiB，较忙的 Mac 约能留一天多。Daemon 启动时写 `daemon: started <版本>`，换新文件时在开头写 `daemon: continued <版本>`。升级前的历史行可能含旧版字段，分享前需检查。daemon 不上传日志，只向 dokod 上报[三件事](#上报给-dokod-的事实)的耗时、原因和内存占用。
 
 每行开头是写入队列时的 UTC，`network: ` 后是 JSON。按随机的 `run` 和递增 `seq` 排序，`mono_ms` 来自进程单调时钟。跨进程、跨睡眠不要直接相减，结合 UTC、sleep/wake 和 gateway、Agent Host 的原始事件时间 `time`（已转为 UTC）判断。进程内随机密钥生成的短别名只用于本地等值关联，无法拿去直接查服务端。
 
@@ -54,13 +54,19 @@
 {"event":"rpc.failed","method":"dokod.agent.v1.AgentService/ReadLogin","reason":"unavailable","duration_ms":1}
 ```
 
-1. **看哪一层还在运行。** `agent: true` 表示宿主进程通过探针。VM 从 `vm.starting`（镜像版本）到 `vm.ready`（启动耗时）后可以执行。宿主可在 VM 停止后继续运行并返回 `vm.unavailable`，其中有方法名和 VM 状态。
-2. **看停止前的原因。** `vm.stopped` 区分 `idle`、`shutdown`、`failure`，附运行时长和在途调用数。`vm.vz` 的 `failed` 表示虚拟化框架报告了 error 或 stopped。上例管理连接写超时后已经恢复，随后 VZ 报错才导致停机。若只有 `control_read` 的 `eof`，只能确认宿主读到了流结束，无法据此判断对端为何退出。
+1. **看哪一层还在运行。** `agent: true` 表示宿主进程通过探针。VM 从 `vm.starting`（镜像版本）到 `vm.ready`（启动耗时）后可以执行，`prepare_ms`、`boot_ms`、`agent_ready_ms` 依次是准备并启动虚拟机、Linux 启动、Agent 服务就绪的用时。宿主可在 VM 停止后继续运行并返回 `vm.unavailable`，其中有方法名和 VM 状态。
+2. **看停止前的原因。** `vm.stopped` 区分 `idle`、`shutdown`、`failure`，附运行时长和在途调用数。可用过的 VM 另附 `uptime_ms`（可用了多久）、`memory_mb`（关闭前占用的 Mac 内存，认不准 VM 的进程时没有）和 `memory_limit_mb`。启动失败时 `step` 是停在哪个阶段（`prepare`、`boot`、`agent_ready`），并附已走完阶段的用时。`vm.vz` 的 `failed` 表示虚拟化框架报告了 error 或 stopped。上例管理连接写超时后已经恢复，随后 VZ 报错才导致停机。若只有 `control_read` 的 `eof`，只能确认宿主读到了流结束，无法据此判断对端为何退出。
 3. **按阶段定位。** `activity_write` 是写入失败，`activity_reply` 表示到下一次查询时仍然缺少有效回复。`control_connect` 记录重连失败。新连接收到活动回复时记录 `vm.reconnected`，`duration_ms` 是此次失联时长。 `vm.failure` 的 `stage` 区分启动配置、磁盘、虚拟化、握手、控制连接读取、活动查询写入、网络通知、关机、RPC 代理和工作区转发等。按需带 HTTP 状态、业务码、系统 errno 或原生错误码。`vm.network` 记录休眠唤醒、路径变化、虚拟网关无响应和网络子进程恢复。
 4. **区分执行和回传。** `rpc.failed` 记录过期、并发已满、传输失败和业务拒绝。`rpc.slow` 记录耗时至少 5 秒的成功调用，传完的上传（`PutFile` 等）附 `size_bytes`，没有它说明没传成、文件没变或大小为 0。回传失败、跨代、重试或耗时至少 5 秒时看 `result`，按 `call` 别名关联。其 `duration_ms` 只计算回传，`attempts` 是投递次数，`reason` 是最近的失败原因。`ack` 只说明结果已送达，可能送达的是拒绝。
 5. **若进程直接消失。** `component.exit` 涵盖 agent、workspace、gateway 和 owner，包含运行时长、退出码或信号。`requested` 表示 Daemon 发过终止信号，`stopping` 表示组件的停止信号已触发。启动和输入管道错误看 `component.error`、`component.input_error`，服务就绪探测失败看 `component.probe_failed`。进程被系统直接杀死时可能来不及写出自身的最后一条事件。
 6. **任务在升级或重启后一直未结束。** 每个新 Agent Host 就绪后，以及断线重连时 VM 已停止，看 `agent.recovery` 的 `outcome`。`not_needed` 表示 Server 没有未结算的任务，补报流程无需启动 VM。`started` 表示已为补报启动 VM，或 VM 已在运行。`unanswered` 表示查询失败，下次建流重查，同一个 Agent Host 只记第一次，`reason: NOT_FOUND` 说明 Server 还没有这个接口。`start_failed` 表示 VM 启动失败，至多出现 3 次，原因看同时段的 `vm.failure`。
 7. **打开客户端后首次任务仍需等待。** 查 `agent.prewarm`，`started` 表示 VM 已就绪，`start_failed` 表示本次预热失败。与 `vm.ready` 对照可判断是否经历了冷启动。适配器更新独立进行，预热成功不能证明已切换版本。
+
+## 上报给 dokod 的事实
+
+VM 启动（成功或失败）、可用过的 VM 停止、节点通道断开超过 15 秒后连回来，各向 `POST /v1/local-computers/{computer_id}/report` 发一次，附应用版本。内容只有时长、阶段、原因和内存占用，没有日志原文、路径或任务内容。发不出去就丢弃，不重试。正常轮换不上报。应用退出时停掉的 VM 也发一次，最多用 2 秒。
+
+掉线原因优先看睡眠：期间 Mac 睡眠过记 `sleep`。否则看第一次异常，Server 主动关闭或应答错误记 `server`，连接断开、静默或连不上记 `network`，其他记 `unknown`。电源监视器不可用时一律记 `unknown`。睡眠和静默断开从最后一帧算起，可能多算至多 10 秒。实现在 `daemon/src/telemetry.ts` 和 `agent-host/facts_darwin.go`。
 
 ## 资源和隐私
 

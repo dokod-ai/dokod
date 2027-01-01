@@ -3602,6 +3602,116 @@ test("VM diagnostics keep original host time, failure stage and stop reason with
   assert.doesNotMatch(await readFile(internal.logPath(root), "utf8"), /secret|Users/);
 });
 
+function telemetryHarness(t) {
+  const facts = [];
+  const clock = {wall: 1_000_000};
+  const log = {network() {}};
+  const trace = new internal.NetworkDiagnostics(log, "http://localhost", t.signal, {wall: () => clock.wall});
+  t.after(() => trace.close());
+  trace.telemetry.report = fact => facts.push(fact);
+  const connect = () => { trace.begin(); trace.received(false); trace.connected("c"); };
+  return {trace, log, clock, connect, take: () => facts.splice(0)};
+}
+
+test("telemetry reports only the breaks of an open channel over 15 seconds, once it is back", t => {
+  const {trace, clock, connect, take} = telemetryHarness(t);
+  trace.hostEvent("initial v4 off");
+  trace.begin();
+  trace.lost("request");
+  clock.wall += 60_000;
+  connect();
+  assert.deepEqual(take(), [], "the first stream of a run is no return");
+
+  const broken = (reason, gap, retry) => {
+    clock.wall += 5000;
+    trace.lost(reason);
+    clock.wall += gap;
+    if (retry) { trace.begin(); trace.lost(retry); }
+    connect();
+    return take();
+  };
+  assert.deepEqual(broken("lifetime", 300), []);
+  assert.deepEqual(broken("read", 15_000), []);
+  const offline = (reason, offline_ms) => [{offline: {offline_ms, reason}}];
+  assert.deepEqual(broken("read", 15_001), offline("network", 15_001));
+  // A silent stream ended with its last frame, not when the idle timeout saw it.
+  assert.deepEqual(broken("idle", 20_000), offline("network", 25_000));
+  assert.deepEqual(broken("shutdown", 20_000, "request"), offline("server", 20_000));
+  assert.deepEqual(broken("lifetime", 20_000, "http"), offline("server", 20_000));
+  assert.deepEqual(broken("snapshot", 20_000), offline("unknown", 20_000));
+
+  clock.wall += 5000;
+  trace.lost("read");
+  clock.wall += 60_000;
+  trace.close();
+  assert.deepEqual(take(), [], "a run that ends offline never came back");
+});
+
+test("telemetry tells sleep from a lost network and admits when it cannot", t => {
+  const {trace, clock, connect, take} = telemetryHarness(t);
+  trace.hostEvent("initial v4 off");
+  connect();
+  clock.wall += 1000;
+  trace.hostEvent("sleep");
+  clock.wall += 3_600_000;
+  trace.hostEvent("wake");
+  trace.lost("read");
+  clock.wall += 2000;
+  connect();
+  assert.deepEqual(take(), [{offline: {offline_ms: 3_603_000, reason: "sleep"}}]);
+
+  trace.lost("read");
+  clock.wall += 5000;
+  trace.hostEvent("sleep");
+  clock.wall += 60_000;
+  trace.hostEvent("wake");
+  connect();
+  assert.deepEqual(take(), [{offline: {offline_ms: 65_000, reason: "sleep"}}]);
+
+  trace.hostEvent("unavailable");
+  trace.lost("read");
+  clock.wall += 20_000;
+  connect();
+  assert.deepEqual(take(), [{offline: {offline_ms: 20_000, reason: "unknown"}}]);
+});
+
+test("telemetry turns VM lines into one start or one stop", t => {
+  const {log, take} = telemetryHarness(t);
+  const line = value => { const record = internal.vmRecord(JSON.stringify(value)); if (record) log.onComponent(record); return JSON.parse(JSON.stringify(take())); };
+  assert.deepEqual(line({msg: "vm.starting"}), []);
+  assert.deepEqual(line({msg: "vm.ready", duration_ms: 4200, prepare_ms: 300, boot_ms: 2400, agent_ready_ms: 1500}),
+    [{vm_start: {total_ms: 4200, prepare_ms: 300, boot_ms: 2400, agent_ready_ms: 1500}}]);
+  assert.deepEqual(line({msg: "vm.stopped", cause: "failure", step: "boot", duration_ms: 60300, prepare_ms: 300, error: "secret"}),
+    [{vm_start: {failed_step: "boot", total_ms: 60300, prepare_ms: 300}}]);
+  assert.deepEqual(line({msg: "vm.stopped", cause: "idle", duration_ms: 904200, uptime_ms: 900000, memory_mb: 3100, memory_limit_mb: 8192}),
+    [{vm_stop: {reason: "idle", uptime_ms: 900000, memory_mb: 3100, memory_limit_mb: 8192}}]);
+  assert.deepEqual(line({msg: "vm.stopped", cause: "shutdown", duration_ms: 900}), [], "a cancelled start");
+  assert.deepEqual(line({msg: "vm.stopped", cause: "failure", step: "/Users/secret", duration_ms: 900}), []);
+});
+
+test("Computer sends each VM start and stop to dokod once, the last one while it stops", {timeout: 15_000}, async t => {
+  const { f, start, d } = await computerFixture(t);
+  await start();
+  const sent = () => f.requests.filter(r => r.path.endsWith("/report") && (r.body.vm_start || r.body.vm_stop)).map(r => r.body);
+  let calls = 0;
+  // The host refuses calls until its process answers.
+  const prewarm = () => waitFor(async () => {
+    const id = "prewarm-" + ++calls;
+    f.streams.at(-1).send({...call(id, "", {}), method: "dokod.agentvm.v1.AgentVM/Prewarm"});
+    await waitFor(() => f.results().some(r => r.call_id === id));
+    return f.results().find(r => r.call_id === id).code === "OK";
+  });
+  await prewarm();
+  await prewarm();
+  await waitFor(() => sent().length);
+  const { app_version, ...started } = sent()[0];
+  assert.ok(app_version);
+  assert.deepEqual(started, {vm_start: {total_ms: 900, prepare_ms: 100, boot_ms: 500, agent_ready_ms: 300}});
+  await d.call("POST /components/computer/stop");
+  await waitFor(() => sent().length === 2);
+  assert.deepEqual(sent()[1], {app_version, vm_stop: {reason: "shutdown", uptime_ms: 5000, memory_mb: 538, memory_limit_mb: 8192}});
+});
+
 test("RPC diagnostics distinguish execution failures, expired calls and lost results without logging payloads", async t => {
   const f = await fixture(t);
   const log = internal.DaemonLog.open(f.root);

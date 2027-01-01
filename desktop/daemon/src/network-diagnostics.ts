@@ -4,6 +4,7 @@ import { measure, PathMeasure } from "./path-measure.js";
 import { diagnosticFetch, watchNetwork } from "./mac-fetch.js";
 import { defaultEndpoints } from "./config.js";
 import type { DaemonLog } from "./log.js";
+import { Telemetry } from "./telemetry.js";
 
 type Service = "workspace" | "agent" | "owner" | "gateway" | "published" | "session" | "environment";
 type Sample = [mono: number, generation: number, lag: number, beats: number, rxAge: number | string, host: string, proxy: string];
@@ -11,6 +12,7 @@ type Outage = { since: number; incident?: string };
 type Gateway = NonNullable<ReturnType<typeof gatewayRecord>>;
 type Options = {
   now?: () => number;
+  wall?: () => number;
   probe?: (url: URL, signal: AbortSignal) => Promise<object>;
 };
 
@@ -52,13 +54,18 @@ export class NetworkDiagnostics {
   private proxy = unknown;
   private power = unknown;
   path?: PathMeasure;
+  readonly telemetry;
   cause?: "missing_snapshot" | "snapshot" | "request" | "open_timeout" | "idle" | "http" | "content_type" | "read" | "invalid_frame" | "oversize";
 
   constructor(private log: DaemonLog, private origin: string, private signal: AbortSignal, private options: Options = {}) {
     this.now = options.now ?? (() => Math.round(performance.now()));
+    this.telemetry = new Telemetry(options.wall);
     this.started = this.previousTick = this.now();
     this.timer = setInterval(() => this.tick(), 2000).unref();
-    log.onComponent = record => this.emit(record.event, record, record.event + (record.stage ?? record.component ?? ""));
+    log.onComponent = record => {
+      this.emit(record.event, record, record.event + (record.stage ?? record.component ?? ""));
+      this.telemetry.vm(record);
+    };
     log.onGateway = record => this.gateway(record);
     this.emit("start", this.state());
     this.unwatch = watchNetwork(line => this.hostEvent(line));
@@ -103,14 +110,19 @@ export class NetworkDiagnostics {
 
   hostEvent(line: string) {
     if (this.closed) return;
-    if (line === "sleep" || line === "wake") this.power = line;
-    else if (line === "unavailable") this.host = this.proxy = this.power = unknown;
-    else {
+    if (line === "sleep" || line === "wake") {
+      this.power = line;
+      this.telemetry.power(line === "sleep" ? line : "awake");
+    } else if (line === "unavailable") {
+      this.host = this.proxy = this.power = unknown;
+      this.telemetry.power("unknown");
+    } else {
       const match = /^(initial|interface|route|proxy) (v4|v6|dual|none|unknown) (configured|off|unknown)$/.exec(line);
       if (!match) return;
       this.host = match[2];
       this.proxy = match[3];
       line = match[1];
+      if (line === "initial") this.telemetry.power("awake");
     }
     this.emit(line, { host: this.host, proxy: this.proxy, power: this.power });
   }
@@ -145,6 +157,7 @@ export class NetworkDiagnostics {
 
   received(noop: boolean) {
     this.rx = this.now();
+    this.telemetry.received();
     if (noop) { this.heartbeat = this.rx; this.beats++; }
   }
 
@@ -172,6 +185,7 @@ export class NetworkDiagnostics {
   connected(connection: unknown) {
     this.connection = alias(connection);
     this.control = "connected";
+    this.telemetry.connected();
     const opened = { path: this.path?.summary(), incident: this.disconnected?.incident ?? this.incident,
       open_ms: this.age(this.opening), reconnect_ms: this.age(this.disconnected?.since) };
     // The Server ends every stream after about a minute. One line is enough
@@ -190,6 +204,7 @@ export class NetworkDiagnostics {
 
   lost(reason: string, retry_ms?: number) {
     this.rotationFailed();
+    this.telemetry.lost(reason);
     const planned = reason === "lifetime" || reason === "revoked";
     if (!planned) this.fault("control");
     this.disconnected ??= { since: this.now() };

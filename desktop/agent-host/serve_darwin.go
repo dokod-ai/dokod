@@ -78,6 +78,7 @@ type run struct {
 	cancel      context.CancelFunc
 	agent       *httputil.ReverseProxy
 	stopReason  string
+	facts       *runFacts
 }
 
 type host struct {
@@ -108,6 +109,7 @@ func (h *host) activity(now time.Time, busy bool) {
 		h.lastUse = now
 	}
 	h.lastSample = now
+	h.vm.facts.sample()
 	if now.Sub(h.lastUse) >= idleWindow {
 		h.state = "STATE_STOPPING"
 		h.vm.stopReason = "idle"
@@ -156,6 +158,9 @@ func (h *host) start(ctx context.Context) bool {
 func (h *host) run(active context.Context, r *run) {
 	defer r.cancel()
 	started := time.Now()
+	r.facts = &runFacts{started: started}
+	// The guest still holds its memory when it is asked to stop.
+	defer context.AfterFunc(active, r.facts.sample)()
 	slog.Info("vm.starting", "version", h.version)
 	err := h.launch(active, func(p *httputil.ReverseProxy) {
 		h.mu.Lock()
@@ -167,7 +172,7 @@ func (h *host) run(active context.Context, r *run) {
 		h.lastUse = time.Now()
 		h.lastSample = h.lastUse
 		h.state = "STATE_RUNNING"
-		slog.Info("vm.ready", "duration_ms", elapsed(started))
+		slog.Info("vm.ready", append([]any{"duration_ms", elapsed(started)}, r.facts.ready()...)...)
 		close(r.ready)
 	})
 	h.mu.Lock()
@@ -185,6 +190,11 @@ func (h *host) run(active context.Context, r *run) {
 		r.stopReason = "shutdown"
 	}
 	fields := []any{"cause", r.stopReason, "duration_ms", elapsed(started), "inflight", h.inflight}
+	if r.agent != nil {
+		fields = append(fields, r.facts.stopped()...)
+	} else if r.stopReason == "failure" {
+		fields = append(fields, r.facts.failed()...)
+	}
 	slog.Info("vm.stopped", append(fields, diagnosticError(err)...)...)
 	close(r.done)
 }
@@ -344,7 +354,8 @@ func serve(ctx context.Context, socket, image, data, tunnel string) error {
 		if err != nil {
 			return err
 		}
-		return start(active, image, data, tunnel, boot, &gateway, func(device *vz.VirtioSocketDevice) {
+		// This runs inside h.run, which owns h.vm until it returns.
+		return start(active, image, data, tunnel, boot, &gateway, h.vm.facts, func(device *vz.VirtioSocketDevice) {
 			ready(proxy(key, func(context.Context, string, string) (net.Conn, error) { return device.Connect(17834) }))
 		})
 	}
