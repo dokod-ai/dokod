@@ -207,18 +207,16 @@ function MediaMoreMenu({
 
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
-      <QuickTooltip label={labels.moreOptions} portalContainer={portalContainer}>
-        {/* The player focuses its container on pointer-up, dismissing the portaled menu. */}
-        <DropdownMenuTrigger asChild onPointerUp={(event) => event.stopPropagation()}>
-          <button
-            type="button"
-            className={buttonClass}
-            aria-label={labels.moreOptions}
-          >
-            <MoreHorizontalIcon size={16} />
-          </button>
-        </DropdownMenuTrigger>
-      </QuickTooltip>
+      {/* The player focuses its container on pointer-up, dismissing the portaled menu. */}
+      <DropdownMenuTrigger asChild onPointerUp={(event) => event.stopPropagation()}>
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={labels.moreOptions}
+        >
+          <MoreHorizontalIcon size={16} />
+        </button>
+      </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="w-max min-w-[180px]"
@@ -444,46 +442,36 @@ function VideoControlsOverlay({
           <div className="flex items-center gap-1">
             <PlayButton
               render={(props, state) => (
-                <QuickTooltip
-                  label={state.paused ? labels.play : labels.pause}
-                  portalContainer={portalContainer}
+                <button
+                  {...props}
+                  type="button"
+                  aria-label={state.paused ? labels.play : labels.pause}
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-white/70"
                 >
-                  <button
-                    {...props}
-                    type="button"
-                    aria-label={state.paused ? labels.play : labels.pause}
-                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-white/70"
-                  >
-                    {state.paused ? (
-                      <PlayIcon size={16} />
-                    ) : (
-                      <PauseIcon size={16} />
-                    )}
-                  </button>
-                </QuickTooltip>
+                  {state.paused ? (
+                    <PlayIcon size={16} />
+                  ) : (
+                    <PauseIcon size={16} />
+                  )}
+                </button>
               )}
             />
 
             <div className="group/vol flex items-center gap-1">
               <MuteButton
                 render={(props, state) => (
-                  <QuickTooltip
-                    label={state.muted ? labels.unmute : labels.mute}
-                    portalContainer={portalContainer}
+                  <button
+                    {...props}
+                    type="button"
+                    aria-label={state.muted ? labels.unmute : labels.mute}
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-white/70"
                   >
-                    <button
-                      {...props}
-                      type="button"
-                      aria-label={state.muted ? labels.unmute : labels.mute}
-                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-white/70"
-                    >
-                      {state.muted ? (
-                        <VolumeOffIcon size={16} />
-                      ) : (
-                        <VolumeOnIcon size={16} />
-                      )}
-                    </button>
-                  </QuickTooltip>
+                    {state.muted ? (
+                      <VolumeOffIcon size={16} />
+                    ) : (
+                      <VolumeOnIcon size={16} />
+                    )}
+                  </button>
                 )}
               />
               <VolumeSlider.Root
@@ -594,16 +582,14 @@ function AudioControlsBar({
       <Controls.Content className="flex w-full items-center gap-2 rounded-[var(--radius-control)] border border-[var(--border-1)] bg-[var(--background-fronted)] px-2.5 py-2 text-[var(--text-primary)] shadow-sm">
       <PlayButton
         render={(props, state) => (
-          <QuickTooltip label={state.paused ? labels.play : labels.pause}>
-            <button
-              {...props}
-              type="button"
-              aria-label={state.paused ? labels.play : labels.pause}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--text-primary)] transition-colors hover:bg-[var(--background-hover)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
-            >
-              {state.paused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
-            </button>
-          </QuickTooltip>
+          <button
+            {...props}
+            type="button"
+            aria-label={state.paused ? labels.play : labels.pause}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--text-primary)] transition-colors hover:bg-[var(--background-hover)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
+          >
+            {state.paused ? <PlayIcon size={16} /> : <PauseIcon size={16} />}
+          </button>
         )}
       />
 
@@ -635,20 +621,18 @@ function AudioControlsBar({
 
       <MuteButton
         render={(props, state) => (
-          <QuickTooltip label={state.muted ? labels.unmute : labels.mute}>
-            <button
-              {...props}
-              type="button"
-              aria-label={state.muted ? labels.unmute : labels.mute}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--background-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
-            >
-              {state.muted ? (
-                <VolumeOffIcon size={16} />
-              ) : (
-                <VolumeOnIcon size={16} />
-              )}
-            </button>
-          </QuickTooltip>
+          <button
+            {...props}
+            type="button"
+            aria-label={state.muted ? labels.unmute : labels.mute}
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--background-hover)] hover:text-[var(--text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--border-focus)]"
+          >
+            {state.muted ? (
+              <VolumeOffIcon size={16} />
+            ) : (
+              <VolumeOnIcon size={16} />
+            )}
+          </button>
         )}
       />
 

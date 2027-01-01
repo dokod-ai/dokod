@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 
 import { BareIconButton } from "#components/bare-icon-button";
-import { OverflowTooltip, QuickTooltip } from "#components/tooltip";
+import { OverflowTooltip } from "#components/tooltip";
 import { CloseIcon } from "#icons/system-icons";
 import { cn } from "#lib/utils";
 import { playUiSound, type UiSoundEffect } from "#sound";
@@ -162,31 +162,29 @@ function WorkbenchTabs<TValue extends string>({
                 </TabsPrimitive.Trigger>
               </OverflowTooltip>
               {onClose && tab.closeLabel ? (
-                <QuickTooltip label={tab.closeLabel}>
-                  <BareIconButton
-                    aria-label={tab.closeLabel}
-                    className={
-                      tab.leading
-                        ? "pointer-events-none absolute left-1.5 top-0.5 size-5 opacity-0 transition-opacity duration-[var(--duration-tactile)] ease-[var(--ease-out)] motion-reduce:transition-none group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
-                        : // A tab without a leading mark keeps its close button
-                          // in view.
-                          "mr-0.5 size-5"
-                    }
-                    data-slot="workbench-tabs-close"
-                    sound={resolvedCloseSound}
-                    onClick={() => {
-                      pendingCloseFocusRef.current = {
-                        index: tabIndex,
-                        tabId: tab.value,
-                        wasSelected: selected
-                      };
-                      onClose(tab.value);
-                    }}
-                    size="sm"
-                  >
-                    <CloseIcon aria-hidden className="size-4" />
-                  </BareIconButton>
-                </QuickTooltip>
+                <BareIconButton
+                  aria-label={tab.closeLabel}
+                  className={
+                    tab.leading
+                      ? "pointer-events-none absolute left-1.5 top-0.5 size-5 opacity-0 transition-opacity duration-[var(--duration-tactile)] ease-[var(--ease-out)] motion-reduce:transition-none group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100"
+                      : // A tab without a leading mark keeps its close button
+                        // in view.
+                        "mr-0.5 size-5"
+                  }
+                  data-slot="workbench-tabs-close"
+                  sound={resolvedCloseSound}
+                  onClick={() => {
+                    pendingCloseFocusRef.current = {
+                      index: tabIndex,
+                      tabId: tab.value,
+                      wasSelected: selected
+                    };
+                    onClose(tab.value);
+                  }}
+                  size="sm"
+                >
+                  <CloseIcon aria-hidden className="size-4" />
+                </BareIconButton>
               ) : null}
             </div>
           );

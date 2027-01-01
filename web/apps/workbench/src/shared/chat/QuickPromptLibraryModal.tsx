@@ -20,7 +20,6 @@ import {
   SortableItem,
 } from "@dokod/ui-system/components/sortable";
 import { Textarea } from "@dokod/ui-system/components/textarea";
-import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 import {
   AddLinedIcon,
@@ -973,44 +972,36 @@ export function QuickPromptLibraryModal({
                                 </div>
                               )}
                               <div className="quick-prompt-row__trailing">
-                                <QuickTooltip
-                                  label={
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  sound={false}
+                                  className={
                                     copied
-                                      ? t("common.actions.copied")
-                                      : t("common.actions.copy")
+                                      ? "quick-prompt-row__copy quick-prompt-row__copy--copied"
+                                      : "quick-prompt-row__copy"
                                   }
+                                  data-testid={`quick-prompt-copy-${template.id}`}
+                                  data-copied={copied ? "true" : undefined}
+                                  aria-label={t(
+                                    "common.chat.composer.promptLibrary.copyAria",
+                                    { title: template.title },
+                                  )}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    void copyTemplate(template.content, {
+                                      key: template.id,
+                                      anchor: event.currentTarget,
+                                    });
+                                  }}
                                 >
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon-xs"
-                                    sound={false}
-                                    className={
-                                      copied
-                                        ? "quick-prompt-row__copy quick-prompt-row__copy--copied"
-                                        : "quick-prompt-row__copy"
-                                    }
-                                    data-testid={`quick-prompt-copy-${template.id}`}
-                                    data-copied={copied ? "true" : undefined}
-                                    aria-label={t(
-                                      "common.chat.composer.promptLibrary.copyAria",
-                                      { title: template.title },
-                                    )}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      void copyTemplate(template.content, {
-                                        key: template.id,
-                                        anchor: event.currentTarget,
-                                      });
-                                    }}
-                                  >
-                                    <CopyStateIcon
-                                      copied={copied}
-                                      idleIcon={<CopyIcon size={14} aria-hidden />}
-                                      copiedIcon={<CheckIcon size={14} aria-hidden />}
-                                    />
-                                  </Button>
-                                </QuickTooltip>
+                                  <CopyStateIcon
+                                    copied={copied}
+                                    idleIcon={<CopyIcon size={14} aria-hidden />}
+                                    copiedIcon={<CheckIcon size={14} aria-hidden />}
+                                  />
+                                </Button>
                                 {isAdded ? (
                                   <span
                                     className="quick-prompt-added-state"

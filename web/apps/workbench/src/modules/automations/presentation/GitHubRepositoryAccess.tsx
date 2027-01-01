@@ -20,7 +20,6 @@ import { cn, isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils
 import { playUiSound } from "@dokod/ui-system/sound";
 import type { GitHubRepository } from "@dokod/sdk";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { Problem, useAutomations } from "./shared";
 
 const optionItemClassName =
@@ -142,33 +141,31 @@ function GitHubRepositorySearchField({
         }}
       />
       {hasDraft ? (
-        <QuickTooltip label={clearLabel}>
-          <button
-            type="button"
-            aria-label={clearLabel}
-            className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[var(--text-tertiary)] transition-colors hover:bg-[var(--transparency-hover)] hover:text-[var(--text-primary)]"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              const wasComposing = searchInput.isComposing;
-              searchInput.clearValue();
-              if (wasComposing && inputRef.current) {
-                clearClearingGuard();
-                clearingCompositionRef.current = true;
-                inputRef.current.value = "";
-                inputRef.current.blur();
-                clearingTimerRef.current = setTimeout(() => {
-                  clearingTimerRef.current = null;
-                  clearingCompositionRef.current = false;
-                }, 0);
-                inputRef.current.focus();
-                return;
-              }
-              inputRef.current?.focus();
-            }}
-          >
-            <CloseIcon className="size-3.5" />
-          </button>
-        </QuickTooltip>
+        <button
+          type="button"
+          aria-label={clearLabel}
+          className="absolute top-1/2 right-2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[var(--radius-control)] text-[var(--text-tertiary)] transition-colors hover:bg-[var(--transparency-hover)] hover:text-[var(--text-primary)]"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            const wasComposing = searchInput.isComposing;
+            searchInput.clearValue();
+            if (wasComposing && inputRef.current) {
+              clearClearingGuard();
+              clearingCompositionRef.current = true;
+              inputRef.current.value = "";
+              inputRef.current.blur();
+              clearingTimerRef.current = setTimeout(() => {
+                clearingTimerRef.current = null;
+                clearingCompositionRef.current = false;
+              }, 0);
+              inputRef.current.focus();
+              return;
+            }
+            inputRef.current?.focus();
+          }}
+        >
+          <CloseIcon className="size-3.5" />
+        </button>
       ) : null}
     </div>
   );

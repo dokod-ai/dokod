@@ -29,12 +29,9 @@ export function PreviewToolButton({
   label,
   tooltip = label,
   ...props
-}: { label: string; tooltip?: string } & Omit<ComponentProps<typeof BareIconButton>, "title" | "aria-label">) {
-  return (
-    <QuickTooltip label={tooltip}>
-      <BareIconButton aria-label={label} title="" {...props} />
-    </QuickTooltip>
-  );
+}: { label: string; tooltip?: string | false } & Omit<ComponentProps<typeof BareIconButton>, "title" | "aria-label">) {
+  const button = <BareIconButton aria-label={label} title="" {...props} />;
+  return tooltip ? <QuickTooltip label={tooltip}>{button}</QuickTooltip> : button;
 }
 
 function PreviewHeaderActions({
@@ -52,13 +49,11 @@ function PreviewHeaderActions({
       {tools}
       {menu ? (
         <DropdownMenu modal={false}>
-          <QuickTooltip label={t("common.actions.more")}>
-            <DropdownMenuTrigger asChild>
-              <BareIconButton aria-label={t("common.actions.more")} title="" aria-busy={downloading || undefined}>
-                {downloading ? <Spinner size={15} /> : <MoreHorizontalIcon aria-hidden size={15} />}
-              </BareIconButton>
-            </DropdownMenuTrigger>
-          </QuickTooltip>
+          <DropdownMenuTrigger asChild>
+            <BareIconButton aria-label={t("common.actions.more")} title="" aria-busy={downloading || undefined}>
+              {downloading ? <Spinner size={15} /> : <MoreHorizontalIcon aria-hidden size={15} />}
+            </BareIconButton>
+          </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
             mobilePresentation="anchored"
@@ -75,7 +70,7 @@ function PreviewHeaderActions({
 /** Browser-style toolbar for HTML files rendered as pages, matching browser tabs in height and layout. */
 export function HtmlPreviewHeader({
   title,
-  meta,
+  badge,
   toolbarLabel,
   downloading,
   tools,
@@ -85,7 +80,7 @@ export function HtmlPreviewHeader({
   onReload,
 }: {
   title: string;
-  meta: string;
+  badge?: ReactNode;
   toolbarLabel: string;
   downloading: boolean;
   tools?: ReactNode;
@@ -105,7 +100,7 @@ export function HtmlPreviewHeader({
       {onBack ? (
         <PreviewToolButton
           label={backLabel || t("workspaces.preview.backPreviousAria")}
-          tooltip={backLabel || t("workspaces.preview.backPreviousTitle")}
+          tooltip={backLabel || false}
           className="shrink-0"
           onClick={onBack}
         >
@@ -122,25 +117,17 @@ export function HtmlPreviewHeader({
             {title}
           </span>
         </OverflowTooltip>
-        {meta ? (
-          <OverflowTooltip label={meta}>
-            <span className="max-w-[120px] shrink-0 truncate whitespace-nowrap text-[11px] tabular-nums text-[var(--text-tertiary)] @max-[240px]:hidden">
-              {meta}
-            </span>
-          </OverflowTooltip>
-        ) : null}
-        <QuickTooltip label={t("workspaces.preview.attachment.reload")}>
-          <BareIconButton
-            size="sm"
-            className="size-6 shrink-0 rounded-full"
-            aria-label={t("workspaces.preview.attachment.reload")}
-            title=""
-            disabled={!onReload}
-            onClick={onReload}
-          >
-            <RefreshIcon aria-hidden size={13} />
-          </BareIconButton>
-        </QuickTooltip>
+        {badge}
+        <BareIconButton
+          size="sm"
+          className="size-6 shrink-0 rounded-full"
+          aria-label={t("workspaces.preview.attachment.reload")}
+          title=""
+          disabled={!onReload}
+          onClick={onReload}
+        >
+          <RefreshIcon aria-hidden size={13} />
+        </BareIconButton>
       </div>
       <PreviewHeaderActions downloading={downloading} tools={tools} menu={menu} />
     </header>
@@ -191,7 +178,7 @@ export function PreviewPanelHeader({
           {onBack ? (
             <PreviewToolButton
               label={backLabel || t("workspaces.preview.backPreviousAria")}
-              tooltip={backLabel || t("workspaces.preview.backPreviousTitle")}
+              tooltip={backLabel || false}
               className="shrink-0"
               onClick={onBack}
             >
@@ -219,6 +206,7 @@ export function PreviewPanelHeader({
           {onReload ? (
             <PreviewToolButton
               label={t("workspaces.preview.attachment.reload")}
+              tooltip={false}
               className="-ml-1 shrink-0"
               onClick={onReload}
             >
@@ -317,6 +305,7 @@ export function SlowPageNotice({
         <PreviewToolButton
           size="sm"
           label={t("common.actions.close")}
+          tooltip={false}
           sound="off"
           onClick={onDismiss}
         >

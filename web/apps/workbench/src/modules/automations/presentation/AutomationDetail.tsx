@@ -29,7 +29,6 @@ import {
 import { AgentMessageMarkdown } from "../../../shared/chat/ChatMarkdown";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
 import { OverflowTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { AssistantMonochromeIcon } from "../../../shared/WorkbenchSurfaceIcons";
@@ -249,20 +248,18 @@ export function AutomationDetail({
             anchor={
               <span className="inline-flex">
                 <DropdownMenu modal={false}>
-                  <QuickTooltip label={t("automations.detail.moreActionsAria", { title: item.title })}>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("automations.detail.moreActionsAria", {
-                          title: item.title,
-                        })}
-                      >
-                        <MoreHorizontalIcon />
-                      </Button>
-                    </DropdownMenuTrigger>
-                  </QuickTooltip>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("automations.detail.moreActionsAria", {
+                        title: item.title,
+                      })}
+                    >
+                      <MoreHorizontalIcon />
+                    </Button>
+                  </DropdownMenuTrigger>
                   <DropdownMenuContent
                     align="end"
                     onCloseAutoFocus={(event) => {

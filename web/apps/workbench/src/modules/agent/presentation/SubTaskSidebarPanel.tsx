@@ -562,16 +562,14 @@ export function SubTaskSidebarPanel({
           leading={
             <>
               {onBack ? (
-                <QuickTooltip label={t("agent.conversation.subtask.backToParent")}>
-                  <BareIconButton
-                    aria-label={t("agent.conversation.subtask.backToParent")}
-                    title=""
-                    className="shrink-0"
-                    onClick={onBack}
-                  >
-                    <ArrowLeftIcon aria-hidden size={15} />
-                  </BareIconButton>
-                </QuickTooltip>
+                <BareIconButton
+                  aria-label={t("agent.conversation.subtask.backToParent")}
+                  title=""
+                  className="shrink-0"
+                  onClick={onBack}
+                >
+                  <ArrowLeftIcon aria-hidden size={15} />
+                </BareIconButton>
               ) : null}
               {parentTitle ? (
                 <>

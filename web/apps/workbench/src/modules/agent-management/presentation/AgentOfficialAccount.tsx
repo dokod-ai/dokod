@@ -838,33 +838,31 @@ function AgentAccountLogin({
               </span>
             ) : null}
           </div>
-          <QuickTooltip label={t("computers.management.officialAccount.copyCodeTitle")}>
-            <button
-              type="button"
-              onClick={(event) => copyUserCode(event.currentTarget)}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] border border-dashed border-[var(--border-1)] bg-[var(--card)] px-3 py-2 text-left transition-colors hover:border-[var(--border-focus)]"
+          <button
+            type="button"
+            onClick={(event) => copyUserCode(event.currentTarget)}
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] border border-dashed border-[var(--border-1)] bg-[var(--card)] px-3 py-2 text-left transition-colors hover:border-[var(--border-focus)]"
+          >
+            <code className="select-all font-mono text-[13px] font-semibold tracking-[0.16em] text-[var(--text-primary)]">
+              {login.userCode}
+            </code>
+            <span
+              className={`inline-flex items-center gap-1 type-meta ${
+                copied
+                  ? "font-medium text-[var(--state-success)]"
+                  : "text-[var(--text-tertiary)]"
+              }`}
             >
-              <code className="select-all font-mono text-[13px] font-semibold tracking-[0.16em] text-[var(--text-primary)]">
-                {login.userCode}
-              </code>
-              <span
-                className={`inline-flex items-center gap-1 type-meta ${
-                  copied
-                    ? "font-medium text-[var(--state-success)]"
-                    : "text-[var(--text-tertiary)]"
-                }`}
-              >
-                <CopyStateIcon
-                  copied={copied}
-                  idleIcon={<CopyIcon aria-hidden size={13} />}
-                  copiedIcon={<CheckIcon aria-hidden size={13} />}
-                />
-                {copied
-                  ? t("common.actions.copied")
-                  : t("computers.management.officialAccount.clickToCopy")}
-              </span>
-            </button>
-          </QuickTooltip>
+              <CopyStateIcon
+                copied={copied}
+                idleIcon={<CopyIcon aria-hidden size={13} />}
+                copiedIcon={<CheckIcon aria-hidden size={13} />}
+              />
+              {copied
+                ? t("common.actions.copied")
+                : t("computers.management.officialAccount.clickToCopy")}
+            </span>
+          </button>
         </div>
       ) : null}
       {needsCode ? (

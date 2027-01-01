@@ -176,25 +176,20 @@ function MermaidDiagramFigure({
             <CodeXmlIcon size={14} aria-hidden="true" />
           </button>
         </QuickTooltip>
-        <QuickTooltip
-          label={copied ? t("common.actions.copied") : t("common.chat.markdown.copyCode")}
-          side="top"
+        <button
+          type="button"
+          className="chat-code-diagram-action"
+          data-sound="none"
+          data-testid="markdown-code-copy"
+          aria-label={copied ? t("common.actions.copied") : t("common.chat.markdown.copyCode")}
+          onClick={(event) => onCopy(event.currentTarget)}
         >
-          <button
-            type="button"
-            className="chat-code-diagram-action"
-            data-sound="none"
-            data-testid="markdown-code-copy"
-            aria-label={copied ? t("common.actions.copied") : t("common.chat.markdown.copyCode")}
-            onClick={(event) => onCopy(event.currentTarget)}
-          >
-            <CopyStateIcon
-              copied={copied}
-              idleIcon={<CopyIcon size={14} aria-hidden="true" />}
-              copiedIcon={<CheckIcon size={14} aria-hidden="true" />}
-            />
-          </button>
-        </QuickTooltip>
+          <CopyStateIcon
+            copied={copied}
+            idleIcon={<CopyIcon size={14} aria-hidden="true" />}
+            copiedIcon={<CheckIcon size={14} aria-hidden="true" />}
+          />
+        </button>
         {openLightbox ? (
           <QuickTooltip label={t("common.chat.markdown.expandDiagram")} side="top">
             <button
@@ -544,20 +539,18 @@ export const CodeBlock = memo(function CodeBlock({ language, code }: CodeBlockPr
             </button>
           ) : null}
           {!streaming && isMermaid && mermaidDiagram ? (
-            <QuickTooltip label={t("common.chat.markdown.showDiagramPreview")} side="top">
-              <button
-                type="button"
-                data-testid="mermaid-toggle-diagram"
-                aria-label={t("common.chat.markdown.showDiagramPreview")}
-                onClick={() => {
-                  playUiSound("tick", { volume: 0.55 });
-                  setShowMermaidCode(false);
-                }}
-              >
-                <WorkflowLinedIcon size={13} aria-hidden="true" />
-                <span>{t("common.chat.markdown.showDiagramPreview")}</span>
-              </button>
-            </QuickTooltip>
+            <button
+              type="button"
+              data-testid="mermaid-toggle-diagram"
+              aria-label={t("common.chat.markdown.showDiagramPreview")}
+              onClick={() => {
+                playUiSound("tick", { volume: 0.55 });
+                setShowMermaidCode(false);
+              }}
+            >
+              <WorkflowLinedIcon size={13} aria-hidden="true" />
+              <span>{t("common.chat.markdown.showDiagramPreview")}</span>
+            </button>
           ) : null}
           <QuickTooltip
             label={t(wrapped ? "common.chat.markdown.unwrapCode" : "common.chat.markdown.wrapCode")}
@@ -592,24 +585,22 @@ export const CodeBlock = memo(function CodeBlock({ language, code }: CodeBlockPr
               </svg>
             </button>
           </QuickTooltip>
-          <QuickTooltip label={copyLabel} side="top">
-            <button
-              type="button"
-              className="chat-code-icon-btn"
-              data-sound="none"
-              data-testid="markdown-code-copy"
-              aria-label={copyLabel}
-              onClick={(event) => {
-                void copyWithFeedback(code, { anchor: event.currentTarget });
-              }}
-            >
-              <CopyStateIcon
-                copied={copied}
-                idleIcon={<CopyIcon size={13} aria-hidden="true" />}
-                copiedIcon={<CheckIcon size={13} aria-hidden="true" />}
-              />
-            </button>
-          </QuickTooltip>
+          <button
+            type="button"
+            className="chat-code-icon-btn"
+            data-sound="none"
+            data-testid="markdown-code-copy"
+            aria-label={copyLabel}
+            onClick={(event) => {
+              void copyWithFeedback(code, { anchor: event.currentTarget });
+            }}
+          >
+            <CopyStateIcon
+              copied={copied}
+              idleIcon={<CopyIcon size={13} aria-hidden="true" />}
+              copiedIcon={<CheckIcon size={13} aria-hidden="true" />}
+            />
+          </button>
         </span>
       </figcaption>
       <div ref={bodyRef} className="chat-code-body">

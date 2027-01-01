@@ -131,28 +131,10 @@ function buildDispatchAttachment({
         className="dokod-dispatch-chip"
         data-status={dispatchStatus}
         data-dispatch-thread-id={taskThreadId}
-        onPointerEnter={(event) => {
-          if (event.pointerType !== "mouse" || event.buttons !== 0) return;
-          callbacksRef.current.threadPeek?.onRowPointerEnter(
-            taskThreadId,
-            event.currentTarget,
-            { placementMode: "conversation" },
-          );
+        onClick={() => {
+          callbacksRef.current.threadPeek?.onDismiss();
+          callbacksRef.current.openAgentThread(taskThreadId);
         }}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "mouse") return;
-          callbacksRef.current.threadPeek?.onRowPointerLeave(
-            taskThreadId,
-            event.relatedTarget,
-          );
-        }}
-        onPointerDown={() => {
-          callbacksRef.current.threadPeek?.onDismiss(taskThreadId);
-        }}
-        onPointerCancel={() => {
-          callbacksRef.current.threadPeek?.onDismiss(taskThreadId);
-        }}
-        onClick={() => callbacksRef.current.openAgentThread(taskThreadId)}
       >
         <DispatchKindBadge />
         <span className="truncate">

@@ -33,7 +33,6 @@ import { isDesktopShell } from "../../../shared/desktopShell";
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { usePaneSnapshot, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import { syncImConnectionState } from "../../../shared/imConnectionState";
 import { ChannelsNavigationIcon } from "../../../shared/WorkbenchSurfaceIcons";
@@ -933,19 +932,17 @@ function BindingOverflowMenu({
 
   return (
     <DropdownMenu modal={false}>
-      <QuickTooltip label={t("assistant.settings.channels.moreActionsAria", { brand: ariaTarget })}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-            aria-label={t("assistant.settings.channels.moreActionsAria", { brand: ariaTarget })}
-          >
-            <MoreHorizontalIcon aria-hidden size={15} />
-          </Button>
-        </DropdownMenuTrigger>
-      </QuickTooltip>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+          aria-label={t("assistant.settings.channels.moreActionsAria", { brand: ariaTarget })}
+        >
+          <MoreHorizontalIcon aria-hidden size={15} />
+        </Button>
+      </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="w-max min-w-[164px] max-w-[min(300px,calc(100vw-24px))]"

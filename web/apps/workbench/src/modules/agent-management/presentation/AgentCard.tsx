@@ -1085,22 +1085,20 @@ export function AgentCard({
                     {hasCardActions ? (
                       <div className="dokod-agent-card-actions flex shrink-0 items-center gap-1">
                         <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-                          <QuickTooltip label={t("computers.management.card.moreActionsTitle")}>
-                            <DropdownMenuTrigger asChild>
-                              <BareIconButton
-                                aria-label={t("computers.management.card.moreActionsAria", { label })}
-                                title=""
-                                size="sm"
-                                className="dokod-card-more-btn size-6 shrink-0 text-[var(--text-tertiary)] hover:bg-[var(--transparency-hover)] hover:text-[var(--text-primary)]"
-                                onPointerDown={(event) => event.stopPropagation()}
-                                onMouseDown={(event) => event.stopPropagation()}
-                                onTouchStart={(event) => event.stopPropagation()}
-                                onClick={(event) => event.stopPropagation()}
-                              >
-                                <MoreHorizontalIcon aria-hidden size={15} className="size-3.5" />
-                              </BareIconButton>
-                            </DropdownMenuTrigger>
-                          </QuickTooltip>
+                          <DropdownMenuTrigger asChild>
+                            <BareIconButton
+                              aria-label={t("computers.management.card.moreActionsAria", { label })}
+                              title=""
+                              size="sm"
+                              className="dokod-card-more-btn size-6 shrink-0 text-[var(--text-tertiary)] hover:bg-[var(--transparency-hover)] hover:text-[var(--text-primary)]"
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onMouseDown={(event) => event.stopPropagation()}
+                              onTouchStart={(event) => event.stopPropagation()}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <MoreHorizontalIcon aria-hidden size={15} className="size-3.5" />
+                            </BareIconButton>
+                          </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
                             className="min-w-[164px]"

@@ -711,28 +711,24 @@ export function CloudBrowserTabPanel({
             </Badge>
           ) : null}
           <PageBadges cloud isPrivate={tab.isEphemeral} />
-          <QuickTooltip label={t("workspaces.preview.reloadTitle")} side="left">
-            <BareIconButton
-              size="sm"
-              className="size-6 shrink-0 rounded-full"
-              aria-label={t("workspaces.preview.reloadSiteAria")}
-              title=""
-              disabled={!usable}
-              onClick={() => act("reload")}
-            >
-              <RefreshIcon aria-hidden size={13} />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            size="sm"
+            className="size-6 shrink-0 rounded-full"
+            aria-label={t("workspaces.preview.reloadSiteAria")}
+            title=""
+            disabled={!usable}
+            onClick={() => act("reload")}
+          >
+            <RefreshIcon aria-hidden size={13} />
+          </BareIconButton>
         </form>
         {hasImported ? null : <BrowserImportButton />}
         <DropdownMenu modal={false}>
-          <QuickTooltip label={t("common.actions.more")} side="left">
-            <DropdownMenuTrigger asChild>
-              <BareIconButton aria-label={t("common.actions.more")} title="">
-                <MoreHorizontalIcon aria-hidden size={15} />
-              </BareIconButton>
-            </DropdownMenuTrigger>
-          </QuickTooltip>
+          <DropdownMenuTrigger asChild>
+            <BareIconButton aria-label={t("common.actions.more")} title="">
+              <MoreHorizontalIcon aria-hidden size={15} />
+            </BareIconButton>
+          </DropdownMenuTrigger>
           <DropdownMenuContent align="end" mobilePresentation="anchored" className="w-max min-w-[180px] p-1">
             {menuCommands.map(({ id, label, enabled, separatorBefore }) => {
               const Icon = menuIcons[id];

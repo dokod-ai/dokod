@@ -52,6 +52,7 @@ export function CompanionSidebarHost({
     setCompanionSplitOpen,
     setCompanionOverlayOpen,
     syncCompanionSplitTrack,
+    setCompanionFloatingWidth,
     setAutoCollapseRailForWidePanel,
     companionSidebarPinned,
     workbenchWidth,
@@ -252,11 +253,11 @@ export function CompanionSidebarHost({
       widthTier={widthTier}
       minPanelWidth={minPanelWidth}
       pinned={companionSidebarPinned}
-      coveredWidth={activeDetailDrawerWidth}
       skipOpenAnimation={companionSidebarPinned && (rightRailDocked || activeDetailDrawerWidth > 0)}
       onSplitDockedChange={setCompanionSplitOpen}
       onOverlayChange={setCompanionOverlayOpen}
       onSplitTrackWidthChange={syncCompanionSplitTrack}
+      onFloatingWidthChange={setCompanionFloatingWidth}
       onClose={handleClose}
       onAfterClose={handleAfterClose}
       renderPanel={({ compact, overlay, maximized, toggleMaximized, closing }) => {

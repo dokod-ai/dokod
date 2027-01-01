@@ -11,7 +11,6 @@ import {
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { playUiSound } from "@dokod/ui-system/sound";
-import { QuickTooltip } from "../QuickTooltip";
 import { CardReplyFrame, type CardReplyProps } from "./CardReplyFrame";
 import { QuoteSource } from "./QuoteSource";
 
@@ -74,18 +73,16 @@ export function CardRefreshButton({
   onRefresh: () => void;
 }) {
   return (
-    <QuickTooltip label={label}>
-      <button
-        type="button"
-        className="dokod-inline-card__refresh"
-        data-loading={loading ? "true" : undefined}
-        aria-label={label}
-        disabled={disabled || loading}
-        onClick={onRefresh}
-      >
-        <RefreshIcon aria-hidden size={13} />
-      </button>
-    </QuickTooltip>
+    <button
+      type="button"
+      className="dokod-inline-card__refresh"
+      data-loading={loading ? "true" : undefined}
+      aria-label={label}
+      disabled={disabled || loading}
+      onClick={onRefresh}
+    >
+      <RefreshIcon aria-hidden size={13} />
+    </button>
   );
 }
 

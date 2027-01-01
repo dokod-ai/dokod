@@ -4,7 +4,6 @@ import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { Input } from "@dokod/ui-system/components/input";
 import { Separator } from "@dokod/ui-system/components/separator";
-import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import {
   ArrowLeftIcon,
@@ -294,15 +293,13 @@ function PresentationToolbar({
       data-slot="presentation-toolbar"
     >
       <div className="flex min-w-0 flex-1 items-center justify-center gap-2">
-        <QuickTooltip label={labels?.previous ?? "Previous page"}>
-          <BareIconButton
-            aria-label={labels?.previous ?? "Previous page"}
-            disabled={page === 0}
-            onClick={() => onPageChange(page - 1)}
-          >
-            <ArrowLeftIcon />
-          </BareIconButton>
-        </QuickTooltip>
+        <BareIconButton
+          aria-label={labels?.previous ?? "Previous page"}
+          disabled={page === 0}
+          onClick={() => onPageChange(page - 1)}
+        >
+          <ArrowLeftIcon />
+        </BareIconButton>
         <Input
           size="sm"
           className="w-12 text-center"
@@ -329,25 +326,21 @@ function PresentationToolbar({
           }}
         />
         <span>/ {document.pages.length}</span>
-        <QuickTooltip label={labels?.next ?? "Next page"}>
-          <BareIconButton
-            aria-label={labels?.next ?? "Next page"}
-            disabled={page === document.pages.length - 1}
-            onClick={() => onPageChange(page + 1)}
-          >
-            <ArrowRightIcon />
-          </BareIconButton>
-        </QuickTooltip>
+        <BareIconButton
+          aria-label={labels?.next ?? "Next page"}
+          disabled={page === document.pages.length - 1}
+          onClick={() => onPageChange(page + 1)}
+        >
+          <ArrowRightIcon />
+        </BareIconButton>
         <Separator orientation="vertical" className="mx-1 !h-4" />
-        <QuickTooltip label={labels?.zoomOut ?? "Zoom out"}>
-          <BareIconButton
-            aria-label={labels?.zoomOut ?? "Zoom out"}
-            disabled={zoom <= 0.25}
-            onClick={() => onZoomChange(Math.max(0.25, zoom - 0.25))}
-          >
-            <ZoomOutIcon />
-          </BareIconButton>
-        </QuickTooltip>
+        <BareIconButton
+          aria-label={labels?.zoomOut ?? "Zoom out"}
+          disabled={zoom <= 0.25}
+          onClick={() => onZoomChange(Math.max(0.25, zoom - 0.25))}
+        >
+          <ZoomOutIcon />
+        </BareIconButton>
         <Button
           type="button"
           variant="ghost"
@@ -356,15 +349,13 @@ function PresentationToolbar({
         >
           {labels?.fit ?? "Fit"} <RollingNumber value={Math.round(zoom * 100)} identityKey={document} />%
         </Button>
-        <QuickTooltip label={labels?.zoomIn ?? "Zoom in"}>
-          <BareIconButton
-            aria-label={labels?.zoomIn ?? "Zoom in"}
-            disabled={zoom >= 4}
-            onClick={() => onZoomChange(Math.min(4, zoom + 0.25))}
-          >
-            <ZoomInIcon />
-          </BareIconButton>
-        </QuickTooltip>
+        <BareIconButton
+          aria-label={labels?.zoomIn ?? "Zoom in"}
+          disabled={zoom >= 4}
+          onClick={() => onZoomChange(Math.min(4, zoom + 0.25))}
+        >
+          <ZoomInIcon />
+        </BareIconButton>
       </div>
       {toolbarActions ? (
         <div

@@ -254,8 +254,8 @@ export function useImagePreview({
       ) : null}
       {canCopyImageReady ? (
         <PreviewToolButton
-          label={t("drive.preview.copyImage")}
-          tooltip={imageCopied ? t("drive.preview.imageCopied") : t("drive.preview.copyImage")}
+          label={imageCopied ? t("drive.preview.imageCopied") : t("drive.preview.copyImage")}
+          tooltip={false}
           className={imageCopied ? "text-[var(--status-success-strong)]" : undefined}
           onClick={() => void handleCopyImage()}
         >
@@ -349,17 +349,15 @@ export function useImagePreview({
           aria-label={t("workspaces.preview.attachment.zoomScaleAria")}
           className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--border-1)] bg-[var(--popover)]/92 px-1.5 py-1 shadow-[var(--shadow-popover)] backdrop-blur-md"
         >
-          <IconTooltip label={t("workspaces.preview.attachment.zoomOut")} side="top">
-            <BareIconButton
-              size="sm"
-              aria-label={t("workspaces.preview.attachment.zoomOut")}
-              title=""
-              disabled={!canZoomOut}
-              onClick={() => imageRef.current?.zoomOut()}
-            >
-              <ZoomOutIcon aria-hidden size={15} />
-            </BareIconButton>
-          </IconTooltip>
+          <BareIconButton
+            size="sm"
+            aria-label={t("workspaces.preview.attachment.zoomOut")}
+            title=""
+            disabled={!canZoomOut}
+            onClick={() => imageRef.current?.zoomOut()}
+          >
+            <ZoomOutIcon aria-hidden size={15} />
+          </BareIconButton>
           <IconTooltip
             label={
               metrics?.isAtFitScale
@@ -388,17 +386,15 @@ export function useImagePreview({
               )}
             </button>
           </IconTooltip>
-          <IconTooltip label={t("workspaces.preview.attachment.zoomIn")} side="top">
-            <BareIconButton
-              size="sm"
-              aria-label={t("workspaces.preview.attachment.zoomIn")}
-              title=""
-              disabled={!canZoomIn}
-              onClick={() => imageRef.current?.zoomIn()}
-            >
-              <ZoomInIcon aria-hidden size={15} />
-            </BareIconButton>
-          </IconTooltip>
+          <BareIconButton
+            size="sm"
+            aria-label={t("workspaces.preview.attachment.zoomIn")}
+            title=""
+            disabled={!canZoomIn}
+            onClick={() => imageRef.current?.zoomIn()}
+          >
+            <ZoomInIcon aria-hidden size={15} />
+          </BareIconButton>
         </div>
       ) : null}
       {!imageLoaded && !thumbnailReady ? (

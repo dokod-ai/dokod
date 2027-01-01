@@ -769,44 +769,38 @@ export function DesktopBrowserPanel({
             clearsSignIn={Boolean(activeVisibleTab && tabsSnapshot && clearsSignInOnClose(activeVisibleTab, tabsSnapshot))}
           />
           {isLoading && !isAgentControlled && bridge?.stop ? (
-            <QuickTooltip label={t("workspaces.preview.desktopBrowserStopLoading")} side="left">
-              <BareIconButton
-                size="sm"
-                className="size-6 shrink-0 rounded-full"
-                aria-label={t("workspaces.preview.desktopBrowserStopLoading")}
-                title=""
-                onClick={() => void bridge.stop?.()}
-              >
-                <CloseIcon aria-hidden size={13} />
-              </BareIconButton>
-            </QuickTooltip>
+            <BareIconButton
+              size="sm"
+              className="size-6 shrink-0 rounded-full"
+              aria-label={t("workspaces.preview.desktopBrowserStopLoading")}
+              title=""
+              onClick={() => void bridge.stop?.()}
+            >
+              <CloseIcon aria-hidden size={13} />
+            </BareIconButton>
           ) : (
-            <QuickTooltip label={t("workspaces.preview.reloadTitle")} side="left">
-              <BareIconButton
-                size="sm"
-                className="size-6 shrink-0 rounded-full"
-                aria-label={t("workspaces.preview.reloadSiteAria")}
-                title=""
-                onClick={() => void bridge?.reload()}
-              >
-                <RefreshIcon aria-hidden size={13} />
-              </BareIconButton>
-            </QuickTooltip>
+            <BareIconButton
+              size="sm"
+              className="size-6 shrink-0 rounded-full"
+              aria-label={t("workspaces.preview.reloadSiteAria")}
+              title=""
+              onClick={() => void bridge?.reload()}
+            >
+              <RefreshIcon aria-hidden size={13} />
+            </BareIconButton>
           )}
         </form>
 
         <div className="flex shrink-0 items-center gap-0.5">
           {hasImported ? null : <BrowserImportButton />}
-          <QuickTooltip label={t("common.actions.more")} side="left">
-            <BareIconButton
-              aria-label={t("common.actions.more")}
-              title=""
-              aria-haspopup="menu"
-              onClick={openMenu}
-            >
-              <MoreHorizontalIcon aria-hidden size={15} />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            aria-label={t("common.actions.more")}
+            title=""
+            aria-haspopup="menu"
+            onClick={openMenu}
+          >
+            <MoreHorizontalIcon aria-hidden size={15} />
+          </BareIconButton>
         </div>
         {isLoading ? (
           <div aria-hidden className="dokod-browser-loading-bar" data-slot="desktop-browser-loading-bar" />

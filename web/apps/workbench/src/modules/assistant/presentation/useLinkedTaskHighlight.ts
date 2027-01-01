@@ -1,26 +1,30 @@
 import { useEffect, type RefObject } from "react";
 
-const RAIL_TASK = "[data-home-task-id]";
 const DISPATCHED_TASK = "[data-dispatch-thread-id]";
 const MENTIONED_TASK = ".chat-thread-mention[data-agent-thread-id]";
-/** These show what their click does: archiving fades its own row, handing over previews in the composer. */
-const PREVIEWING_ACTION = "[data-archive-action], [data-handoff-action]";
 const CONVERSATION = ".dokod-assistant-conversation";
 /** A scroll counts as over once this long has passed without another scroll event. */
 const SCROLL_SETTLE_MS = 150;
 
-/** The other side's elements of the Task that `target` belongs to; empty when it belongs to none. */
+/** The right-rail row of the Task or Matter that a conversation `target` belongs to; empty otherwise. */
 function counterpartSelector(target: EventTarget | null): string {
-  if (!(target instanceof Element) || target.closest(PREVIEWING_ACTION)) return "";
-  const card = target.closest<HTMLElement>(`${RAIL_TASK}, ${DISPATCHED_TASK}, ${MENTIONED_TASK}`);
+  if (!(target instanceof Element)) return "";
+  const card = target.closest<HTMLElement>(`${DISPATCHED_TASK}, ${MENTIONED_TASK}`);
   if (!card) return "";
-  const { homeTaskId, dispatchThreadId, agentThreadId } = card.dataset;
-  if (homeTaskId) {
-    const id = CSS.escape(homeTaskId);
-    return `${DISPATCHED_TASK}[data-dispatch-thread-id="${id}"], ${MENTIONED_TASK}[data-agent-thread-id="${id}"]`;
+  const { dispatchThreadId, dispatchMatterId, agentThreadId } = card.dataset;
+  const selectors: string[] = [];
+  if (dispatchMatterId) {
+    selectors.push(`.dokod-home-task-card[data-matter-id="${CSS.escape(dispatchMatterId)}"]`);
   }
   const id = dispatchThreadId || agentThreadId;
-  return id ? `[data-home-task-id="${CSS.escape(id)}"]` : "";
+  if (id) {
+    const escaped = CSS.escape(id);
+    selectors.push(
+      `[data-home-task-id="${escaped}"]`,
+      `.dokod-home-task-card[data-matter-task-ids~="${escaped}"]`,
+    );
+  }
+  return selectors.join(", ");
 }
 
 function isShown(element: Element): boolean {
@@ -28,9 +32,10 @@ function isShown(element: Element): boolean {
 }
 
 /**
- * While a Task is pointed at or has keyboard focus in the task list, marks its cards in the
- * conversation, and the other way round. The element under the pointer keeps its own hover
- * look: only the other side is marked, so a Task without a counterpart looks no different.
+ * While a Task card or mention in the conversation is pointed at or has keyboard focus, marks
+ * its corresponding row in the right-rail list. Highlighting is one-way (conversation to right
+ * rail only): the hovered conversation row keeps its own hover look, other conversation rows
+ * stay unhighlighted, and hovering a right-rail row does not highlight the conversation.
  * Cards that scroll past a resting pointer are not pointed at: scrolling the conversation
  * clears the mark until the pointer itself moves again. Nothing scrolls. It writes to the
  * elements directly: a hover in a long conversation must not render the messages again.
@@ -83,7 +88,6 @@ export function useLinkedTaskHighlight(rootRef: RefObject<HTMLElement | null>): 
     };
     const onScroll = (event: Event) => {
       const scroller = event.target;
-      // A reply that scrolls the conversation must not clear a Task pointed at in the task list.
       if (!(scroller instanceof Element) || !scroller.closest(CONVERSATION) || !scroller.matches(":hover")) return;
       lastScrollAt = performance.now();
       if (scrollHeld) return;

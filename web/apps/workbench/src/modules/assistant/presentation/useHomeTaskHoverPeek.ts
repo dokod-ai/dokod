@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useTooltipOncePerVisitScope } from "@dokod/ui-system/components/tooltip";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { createPointerAim, POINTER_AIM_REST_MS } from "../../../shared/pointerAim";
 import { usePromptThreadPeek } from "../../../shared/chat/promptThreadPeekContext";
@@ -72,9 +73,13 @@ export function useHomeTaskHoverPeek({
   const [peekController] = useState(createHomeTaskPeekController);
   const peekBridgeActiveRef = useRef(false);
   const peekBridgeStartedAtRef = useRef(0);
+  const tooltipVisitScope = useTooltipOncePerVisitScope();
+  const tooltipVisitScopeRef = useRef(tooltipVisitScope);
+  tooltipVisitScopeRef.current = tooltipVisitScope;
   const [rowTooltipSession] = useState(() =>
     createHomeTaskRowTooltipSession<HTMLElement>({
       isPeekBridgeActive: () => peekBridgeActiveRef.current,
+      getTooltipVisitScope: () => tooltipVisitScopeRef.current,
     }),
   );
   const clearRowTooltip = useCallback(() => {

@@ -1258,21 +1258,19 @@ export function InboxItemDetailDrawer({
                   ) : null}
                 </div>
                 {pr && prRequestKey ? (
-                  <QuickTooltip label={t("assistant.inbox.pullRequestDetail.refresh")}>
-                    <BareIconButton
-                      aria-label={t("assistant.inbox.pullRequestDetail.refresh")}
-                      title=""
-                      className="-ml-1"
-                      disabled={prStatus === "loading" || writing}
-                      onClick={() => pullRequestViewer.refresh(prRequestKey, true)}
-                    >
-                      <RefreshIcon
-                        aria-hidden
-                        size={15}
-                        className={prDetail?.status === "loading" && prDetail.manual ? "animate-spin motion-reduce:animate-none" : undefined}
-                      />
-                    </BareIconButton>
-                  </QuickTooltip>
+                  <BareIconButton
+                    aria-label={t("assistant.inbox.pullRequestDetail.refresh")}
+                    title=""
+                    className="-ml-1"
+                    disabled={prStatus === "loading" || writing}
+                    onClick={() => pullRequestViewer.refresh(prRequestKey, true)}
+                  >
+                    <RefreshIcon
+                      aria-hidden
+                      size={15}
+                      className={prDetail?.status === "loading" && prDetail.manual ? "animate-spin motion-reduce:animate-none" : undefined}
+                    />
+                  </BareIconButton>
                 ) : null}
                 <div className="dokod-inbox-detail-header-tools">
                   {navControls}
@@ -1950,13 +1948,11 @@ export function InboxItemDetailDrawer({
               <DrawerTitle className="dokod-inbox-detail-title min-w-0 flex-1 truncate">{displayPreview.name}</DrawerTitle>
               <div className="dokod-inbox-detail-header-tools">
                 <DropdownMenu modal={false}>
-                  <QuickTooltip label={t("assistant.inbox.moreAria")}>
-                    <DropdownMenuTrigger asChild>
-                      <BareIconButton aria-label={t("assistant.inbox.moreAria")} title="">
-                        <MoreHorizontalIcon aria-hidden size={15} />
-                      </BareIconButton>
-                    </DropdownMenuTrigger>
-                  </QuickTooltip>
+                  <DropdownMenuTrigger asChild>
+                    <BareIconButton aria-label={t("assistant.inbox.moreAria")} title="">
+                      <MoreHorizontalIcon aria-hidden size={15} />
+                    </BareIconButton>
+                  </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-[152px] p-1">
                     <DriveSaveAction variant="menu" input={displayPreview.quote
                       ? { kind: "attachment", id: displayPreview.quote.id }

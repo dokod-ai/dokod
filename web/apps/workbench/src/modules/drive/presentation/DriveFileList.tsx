@@ -39,7 +39,6 @@ import { useDokodI18n } from "../../../i18n";
 import { usePaneSnapshot, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { formatFileSize } from "../../../shared/formatFileSize";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { AssistantMonochromeIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import type {
@@ -1060,18 +1059,16 @@ function ItemMenu({
       onOpen();
       setHasOpened(true);
     }}>
-      <QuickTooltip label={t("drive.list.menu.itemActionsAria", { name: item.name })}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="chrome"
-            size="icon-sm"
-            className="drive-row-menu"
-            aria-label={t("drive.list.menu.itemActionsAria", { name: item.name })}
-          >
-            <MoreHorizontalIcon size={16} />
-          </Button>
-        </DropdownMenuTrigger>
-      </QuickTooltip>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="chrome"
+          size="icon-sm"
+          className="drive-row-menu"
+          aria-label={t("drive.list.menu.itemActionsAria", { name: item.name })}
+        >
+          <MoreHorizontalIcon size={16} />
+        </Button>
+      </DropdownMenuTrigger>
       {hasOpened && (
         <DropdownMenuContent
           align="end"

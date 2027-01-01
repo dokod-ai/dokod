@@ -85,7 +85,7 @@ import {
   type AgentManagementService,
   type AgentRef,
 } from "../../agent-management/contract";
-import type { IComputerDirectory } from "../../computer-directory/contract";
+import { isLocalComputer, type IComputerDirectory } from "../../computer-directory/contract";
 
 const UNKNOWN_THREAD_RETRY_MS = 1_000;
 
@@ -2082,6 +2082,41 @@ export class AccountService implements AgentWorkbenchService {
     });
     this.verifyingMacAttachmentPaths.set(attachmentId, work);
     return work;
+  }
+  attachmentSourceIsCloud(attachmentId: string, threadId?: string): boolean | undefined {
+    if (!attachmentId || this.disposed) return undefined;
+    if (isLocalRunFileId(attachmentId) || this.verifiedMacAttachmentPath(attachmentId)) {
+      return false;
+    }
+    const resolvedThreadId =
+      threadId ||
+      this.sharedAttachmentCache.get(attachmentId)?.attachment.threadId ||
+      this.previewAttachments.peekContent(attachmentId)?.threadId;
+    if (!resolvedThreadId) return undefined;
+    let computerId: string | undefined;
+    const published = this.sharedDeliveredRunOutputs.published(attachmentId);
+    if (published?.runId) {
+      for (const { runs } of this.loadedConversations(resolvedThreadId)) {
+        const match = runs.find(({ run }) => run.id === published.runId);
+        if (match?.run.workspaceComputerId) {
+          computerId = match.run.workspaceComputerId;
+          break;
+        }
+      }
+    }
+    if (!computerId) {
+      const thread = this.findKnownThread(resolvedThreadId);
+      computerId = thread?.workspaceComputerId || thread?.agentComputerId || undefined;
+    }
+    if (!computerId) return undefined;
+    const computer = this.computers.find(computerId);
+    if (computer) {
+      return !isLocalComputer(computer.kind);
+    }
+    if (this.localRunFiles.computerId && computerId === this.localRunFiles.computerId) {
+      return false;
+    }
+    return undefined;
   }
   peekLoadedThread(id: string): ThreadService | null {
     if (!id || this.disposed) return null;

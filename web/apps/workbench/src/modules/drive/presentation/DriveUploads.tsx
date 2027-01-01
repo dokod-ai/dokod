@@ -256,16 +256,14 @@ export function DriveUploads() {
                 {t("common.actions.clear")}
               </Button>
             ) : null}
-            <QuickTooltip label={t("drive.uploads.collapseAria")}>
-              <PopoverClose asChild>
-                <BareIconButton
-                  size="md"
-                  aria-label={t("drive.uploads.collapseAria")}
-                >
-                  <ChevronDownIcon size={15} />
-                </BareIconButton>
-              </PopoverClose>
-            </QuickTooltip>
+            <PopoverClose asChild>
+              <BareIconButton
+                size="md"
+                aria-label={t("drive.uploads.collapseAria")}
+              >
+                <ChevronDownIcon size={15} />
+              </BareIconButton>
+            </PopoverClose>
           </div>
         </header>
         <div className="drive-upload-list">
@@ -380,16 +378,14 @@ export function DriveUploads() {
                         </BareIconButton>
                       </QuickTooltip>
                     ) : (
-                      <QuickTooltip label={t("common.actions.close")}>
-                        <BareIconButton
-                          size="md"
-                          className="drive-upload-dismiss"
-                          aria-label={t("common.actions.close")}
-                          onClick={() => service.dismiss(task.id)}
-                        >
-                          <CloseIcon size={14} />
-                        </BareIconButton>
-                      </QuickTooltip>
+                      <BareIconButton
+                        size="md"
+                        className="drive-upload-dismiss"
+                        aria-label={t("common.actions.close")}
+                        onClick={() => service.dismiss(task.id)}
+                      >
+                        <CloseIcon size={14} />
+                      </BareIconButton>
                     )}
                   </div>
                 ) : null}

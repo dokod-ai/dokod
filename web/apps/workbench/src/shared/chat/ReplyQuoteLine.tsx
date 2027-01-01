@@ -1,7 +1,6 @@
 import type { ReplyQuote } from "@dokod/sdk";
 import type { ReactNode } from "react";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import { QuickTooltip } from "../QuickTooltip";
 import { CloseIcon, ReplyIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
 import { extractInlineChoices } from "./inlineChoices";
@@ -39,16 +38,14 @@ export function ReplyQuoteBar({
       )}
       {note ? <span className="dokod-reply-quote__note">{note}</span> : null}
       {onClear ? (
-        <QuickTooltip label={t("agent.conversation.replyQuote.clearAria")} side="top">
-          <BareIconButton
-            title=""
-            aria-label={t("agent.conversation.replyQuote.clearAria")}
-            sound="off"
-            onClick={onClear}
-          >
-            <CloseIcon size={14} aria-hidden />
-          </BareIconButton>
-        </QuickTooltip>
+        <BareIconButton
+          title=""
+          aria-label={t("agent.conversation.replyQuote.clearAria")}
+          sound="off"
+          onClick={onClear}
+        >
+          <CloseIcon size={14} aria-hidden />
+        </BareIconButton>
       ) : null}
     </section>
   );
