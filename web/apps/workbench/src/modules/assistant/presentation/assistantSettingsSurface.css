@@ -115,13 +115,12 @@
 }
 .dokod-persona-reveal > .dokod-reveal-clip {
   padding-inline: 6px;
-  /* Only the settings pane should scroll, including when a preview is waiting for Apply. */
   overflow: clip;
 }
 .dokod-persona-reveal > .dokod-reveal-clip > * { padding-block-start: var(--space-3); }
 .dokod-assistant-settings-pane-body[data-section="general"] {
   position: relative;
-  scroll-padding-block: var(--space-4) calc(var(--persona-preview-height, 0px) + var(--space-3));
+  scroll-padding-block: var(--space-4) var(--space-3);
 }
 
 .dokod-persona-intro {
@@ -201,9 +200,6 @@
 }
 .dokod-persona-form {
   padding: var(--space-1) 4px var(--space-3) 52px;
-}
-.dokod-persona-entry[data-selected="true"][data-current="false"] .dokod-persona-message {
-  background: var(--dokod-brand-soft);
 }
 @media (hover: hover) and (pointer: fine) {
   .dokod-persona-disclosure:hover .dokod-persona-browse,
@@ -309,15 +305,24 @@
 .dokod-persona-cards .dokod-persona-edit {
   align-self: center;
   margin-block-start: var(--reply-inset);
-  margin-inline-end: -2px;
+  margin-inline-end: 6px;
 }
 .dokod-persona-cards .dokod-persona-edit button {
   border-color: var(--border-1);
   color: var(--text-secondary);
 }
-.dokod-persona-cards .dokod-persona-edit button[data-visible="true"],
-.dokod-persona-cards .dokod-persona-entry:is(:hover, :has(:focus-visible)) .dokod-persona-edit button {
+/* A tag name after `:has()` restyles every button of the page on each inserted element. */
+.dokod-persona-cards .dokod-persona-edit__button[data-visible="true"],
+.dokod-persona-cards .dokod-persona-entry:is(:hover, :has(:focus-visible)) .dokod-persona-edit__button {
   opacity: 1;
+}
+/* Without hover every Edit stays visible, so only the selected card's keeps its outline. */
+@media (hover: none) {
+  .dokod-persona-cards .dokod-persona-edit__button:not([data-visible="true"]) {
+    border-color: transparent;
+    background: transparent;
+    color: var(--text-tertiary);
+  }
 }
 /* The open editor continues its card. The neighbor keeps its own height. */
 .dokod-persona-cards .dokod-persona-editor {

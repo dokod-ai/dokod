@@ -28,7 +28,7 @@ import { Textarea } from "@dokod/ui-system/components/textarea";
 import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { AddIcon, CheckIcon, ChevronDownIcon } from "@dokod/ui-system/icons/system-icons";
 import { playUiSound } from "@dokod/ui-system/sound";
-import { cn, preventImeSubmit } from "@dokod/ui-system/utils";
+import { preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
 import {
   IAssistantPersonas,
@@ -46,6 +46,8 @@ import {
 } from "../domain/personas";
 import { personaPresetText } from "../domain/personaPresetText";
 import { PersonaSettingsIcon } from "./PersonaSettingsIcon";
+
+const PERSONA_SWITCH_TOAST = { id: "assistant-persona-switch" };
 
 interface PersonaDraft {
   readonly name: string;
@@ -86,9 +88,30 @@ function fieldErrorText(
 }
 
 /**
- * One persona. Choosing a reply only previews it; the Edit button opens its prompt without
- * previewing. A draft survives collapsing the editor and is dropped on cancel or save.
+ * One persona. Choosing a reply switches to it immediately; the Edit button opens its prompt
+ * without switching. A draft survives collapsing the editor and is dropped on cancel or save.
  */
+/** The choice straight above or below, wrapping at the ends. Undefined when everything is on one row. */
+function choiceInNextRow(
+  choices: readonly HTMLElement[],
+  index: number,
+  down: boolean,
+): HTMLElement | undefined {
+  const places = choices.map((choice) => {
+    const { left, top } = choice.getBoundingClientRect();
+    return { choice, left, top };
+  });
+  const from = places[index]!;
+  const otherRows = places.filter(({ top }) => Math.abs(top - from.top) > 1);
+  const ahead = otherRows.filter(({ top }) => top > from.top === down);
+  const candidates = ahead.length > 0 ? ahead : otherRows;
+  const tops = candidates.map(({ top }) => top);
+  const rowTop = down ? Math.min(...tops) : Math.max(...tops);
+  return candidates
+    .filter(({ top }) => Math.abs(top - rowTop) <= 1)
+    .sort((a, b) => Math.abs(a.left - from.left) - Math.abs(b.left - from.left))[0]?.choice;
+}
+
 function PersonaChoice({
   id,
   testId,
@@ -119,9 +142,9 @@ function PersonaChoice({
   readonly example?: string;
   readonly preview?: string;
   readonly prompt: string;
-  /** In use now, as last confirmed by the server. */
+  /** Currently active (or switching to this persona while saving). */
   readonly current: boolean;
-  /** Chosen in the list. It differs from `current` while another persona is previewed. */
+  /** Selected in the radio group. Matches `current` in immediate-apply mode. */
   readonly selected: boolean;
   /** The one choice that Tab reaches; arrow keys reach the others. */
   readonly tabbable: boolean;
@@ -198,6 +221,7 @@ function PersonaChoice({
             (example || (!expanded && preview)) && `${labelId}-about`,
           ].filter(Boolean).join(" ") || undefined}
           tabIndex={tabbable ? 0 : -1}
+          data-persona-id={id}
           data-testid={`persona-radio-${id}`}
           onClick={onSelect}
           onFocus={onPoint && ((event) => event.currentTarget.matches(":focus-visible") && onPoint(true))}
@@ -234,9 +258,9 @@ function PersonaChoice({
             aria-label={`${expanded ? collapseLabel : editLabel} ${name}`}
             data-visible={selected || expanded || dirty ? "true" : undefined}
             data-testid={`persona-edit-${id}`}
-            tabIndex={selected || expanded ? 0 : -1}
+            tabIndex={selected || expanded || tabbable ? 0 : -1}
             onClick={onToggleExpanded}
-            className="opacity-0 group-hover/persona:opacity-100 group-has-[:focus-visible]/persona:opacity-100 data-[visible=true]:opacity-100 [@media(hover:none)]:opacity-100"
+            className="dokod-persona-edit__button opacity-0 group-hover/persona:opacity-100 group-has-[:focus-visible]/persona:opacity-100 data-[visible=true]:opacity-100 [@media(hover:none)]:opacity-100"
           >
             {/* Both labels share one cell, so the button keeps its width when they swap. */}
             <span className="grid justify-items-center [&>span]:col-start-1 [&>span]:row-start-1">
@@ -335,114 +359,6 @@ function PersonaChoice({
 }
 
 /**
- * Names the previewed persona and applies it. The bar follows the list while scrolling, and its
- * status line stays mounted so that screen readers hear each change.
- */
-function PersonaPreviewBar({
-  personaId,
-  targetName,
-  status,
-  error,
-  applying,
-  retrying,
-  actionable,
-  onCancel,
-  onApply,
-}: {
-  readonly personaId: string;
-  readonly targetName: string;
-  readonly status: string;
-  readonly error: string;
-  readonly applying: boolean;
-  readonly retrying: boolean;
-  readonly actionable: boolean;
-  readonly onCancel: () => void;
-  readonly onApply: () => void;
-}) {
-  const { t } = useDokodI18n();
-  const visible = Boolean(status || error);
-  const applyLabel = retrying ? t("assistant.settings.retry") : t("assistant.personas.preview.apply");
-  // aria-disabled, unlike disabled, keeps keyboard focus here while the switch is being saved.
-  const waitingClass = "aria-disabled:cursor-default aria-disabled:opacity-50";
-  const barRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const bar = barRef.current;
-    const pane = bar?.closest<HTMLElement>(".dokod-assistant-settings-pane-body");
-    if (!visible || !bar || !pane || typeof ResizeObserver === "undefined") return;
-    const update = () => {
-      pane.style.setProperty("--persona-preview-height", `${bar.offsetHeight}px`);
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-      pane.style.removeProperty("--persona-preview-height");
-    };
-  }, [visible]);
-  return (
-    <div
-      ref={barRef}
-      data-testid="persona-preview-bar"
-      data-visible={visible ? "true" : "false"}
-      className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2",
-        visible &&
-          "sticky bottom-0 z-[2] mt-4 border-t border-[var(--border-1)] bg-[var(--popover)] py-2",
-      )}
-    >
-      {/* A failure for a persona other than the one previewed below gets its own row. */}
-      {error && !retrying ? (
-        <p
-          role="alert"
-          className="m-0 basis-full border-b border-[var(--border-1)] pb-2 text-[12.5px] leading-[18px] text-[var(--state-danger)] [overflow-wrap:anywhere]"
-          data-testid="persona-apply-error"
-        >
-          {error}
-        </p>
-      ) : null}
-      {visible ? <PersonaSettingsIcon personaId={personaId} size={28} /> : null}
-      <div className="min-w-0 flex-[1_1_200px] text-[12.5px] leading-[18px] [overflow-wrap:anywhere]">
-        <p role="status" className="m-0 text-[var(--text-primary)]" data-testid="persona-preview-status">
-          {status}
-        </p>
-        {error && retrying ? (
-          <p role="alert" className="m-0 text-[var(--state-danger)]" data-testid="persona-apply-error">
-            {error}
-          </p>
-        ) : null}
-      </div>
-      {visible && actionable ? (
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-disabled={applying}
-            className={waitingClass}
-            onClick={applying ? undefined : onCancel}
-            data-testid="persona-preview-cancel"
-          >
-            {t("assistant.documents.cancel")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            aria-disabled={applying}
-            aria-label={`${applyLabel} ${targetName}`}
-            className={waitingClass}
-            onClick={applying ? undefined : onApply}
-            data-testid="persona-apply"
-          >
-            {applyLabel}
-          </Button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/**
  * The persona part of the identity area: a summary of the current persona that opens the list.
  * `requested` means a persona link opened settings, so the list starts open and focused.
  */
@@ -459,7 +375,8 @@ export function PersonaSettingsDisclosure({ requested, onPointPreset, portrait, 
   const [opened, setOpened] = useState(requested);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const { activePersonaId, presets, customPersonas } = state.data;
+  const { activePersonaId: confirmedPersonaId, presets, customPersonas } = state.data;
+  const activePersonaId = state.selectingId || confirmedPersonaId;
   const active = presets.find((item) => item.id === activePersonaId);
   const preset = active && personaPresetText(active, locale);
   const name = preset?.name ?? customPersonas.find((item) => item.id === activePersonaId)?.name;
@@ -547,11 +464,8 @@ export function PersonaSettingsSection({ onPointPreset }: {
   const [editorError, setEditorError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [deletingTarget, setDeletingTarget] = useState<AssistantCustomPersona | null>(null);
-  const [draftId, setDraftId] = useState("");
-  const [appliedId, setAppliedId] = useState("");
-  const [failure, setFailure] = useState<{ readonly id: string; readonly message: string; readonly uncertain?: boolean } | null>(null);
-  const [focusRequest, setFocusRequest] = useState(0);
-  const choicesRef = useRef<HTMLDivElement>(null);
+  const [focusedId, setFocusedId] = useState("");
+  const switchSeqRef = useRef(0);
 
   useEffect(() => {
     if (!personasService.store.loaded && !personasService.store.loading) {
@@ -562,6 +476,7 @@ export function PersonaSettingsSection({ onPointPreset }: {
   useEffect(() => () => onPointPreset?.(""), [onPointPreset]);
 
   const activeId = state.data.activePersonaId;
+  const effectiveId = state.selectingId || activeId;
   const presets = state.data.presets;
   const customPersonas = state.data.customPersonas;
   const customLimitReached = customPersonas.length >= MAX_CUSTOM_PERSONAS;
@@ -571,86 +486,55 @@ export function PersonaSettingsSection({ onPointPreset }: {
     if (preset) return personaPresetText(preset, locale).name;
     return customPersonas.find((item) => item.id === id)?.name ?? "";
   };
-  const applyingId = state.selectingId;
-  const previewId = draftId !== activeId && personaName(draftId) ? draftId : "";
-  const selectedId = previewId || activeId;
-  const tabbableId = personaName(selectedId) ? selectedId : (presets[0] ?? customPersonas[0])?.id;
-  const failed = failure && failure.id !== activeId && personaName(failure.id) ? failure : null;
-  // A failed switch can still be retried after going back to the current persona.
-  const targetId = previewId || failed?.id || "";
-
-  let previewStatus = "";
-  if (applyingId) {
-    previewStatus = t("assistant.personas.preview.applying", { name: personaName(applyingId) });
-  } else if (previewId && previewId !== failed?.id) {
-    previewStatus = t("assistant.personas.preview.draft", { name: personaName(previewId) });
-  } else if (appliedId && appliedId === activeId) {
-    previewStatus = t("assistant.personas.preview.applied", { name: personaName(appliedId) });
-  }
-  let applyError = "";
-  if (failed && !applyingId) {
-    applyError = t(failed.uncertain ? "assistant.personas.preview.uncertain" : "assistant.personas.preview.failed", {
-      name: personaName(failed.id),
-      current: personaName(activeId),
-    });
-    if (!failed.uncertain && failed.message) {
-      applyError += ` ${failed.message}`;
-    }
-  }
-
-  // The sticky actions take up space on first selection. Keep a reply near the
-  // bottom of the pane in view, without repositioning replies already in view.
-  useEffect(() => {
-    if (!previewId) return;
-    const frame = requestAnimationFrame(() => {
-      const choice = choicesRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
-      choice?.scrollIntoView?.({ block: "nearest" });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [previewId]);
-
-  /** Restore focus only if the previous control disappeared during the action. */
-  const restoreFocus = () => setFocusRequest((count) => count + 1);
-  // After the commit, so a control that the action removed has already lost focus.
-  useEffect(() => {
-    if (!focusRequest) return;
-    const active = document.activeElement;
-    if (active && active !== document.body && !active.matches('[role="dialog"]') && !active.closest("[hidden]")) return;
-    const choice = choicesRef.current?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
-    choice?.focus({ preventScroll: true });
-    choice?.scrollIntoView?.({ block: "nearest" });
-  }, [focusRequest]);
-
-  /** Only previews: doko keeps its current persona until Apply. */
-  const handlePreview = (personaId: string) => {
-    if (personaId === selectedId && !expandedId) return;
-    playUiSound("tick");
-    setExpandedId("");
-    setDraftId(personaId);
-    setFailure(null);
-    setAppliedId("");
+  const resolveLatestPersonaName = (id: string) => {
+    const { presets: latestPresets, customPersonas: latestCustom } = personasService.store.data;
+    const preset = latestPresets.find((item) => item.id === id);
+    if (preset) return personaPresetText(preset, locale).name;
+    return latestCustom.find((item) => item.id === id)?.name ?? "";
   };
+  const tabbableId =
+    (focusedId && personaName(focusedId) ? focusedId : "") ||
+    (personaName(effectiveId) ? effectiveId : "") ||
+    (presets[0] ?? customPersonas[0])?.id;
 
-  const handleApply = async (personaId: string) => {
-    if (!personaId || personasService.store.selectingId) return;
+  const handleSelect = async (
+    personaId: string,
+    options?: { readonly collapseEditor?: boolean },
+  ) => {
+    if (!personaId) return;
+    const collapseEditor = options?.collapseEditor ?? true;
+    const currentEffectiveId =
+      personasService.store.selectingId || personasService.store.data.activePersonaId;
+    if (personaId === currentEffectiveId) {
+      if (collapseEditor && expandedId) {
+        playUiSound("tick");
+        setExpandedId("");
+      }
+      return;
+    }
     playUiSound("tick");
-    setFailure(null);
-    setAppliedId("");
+    if (collapseEditor) setExpandedId("");
+    setFocusedId("");
+    const seq = ++switchSeqRef.current;
     const result = await personasService.select(personaId);
+    if (seq !== switchSeqRef.current) return;
     if (result.ok) {
-      setAppliedId(personaId);
-      setDraftId((id) => (id === personaId ? "" : id));
-      restoreFocus();
-    } else if (result.error) {
-      const message = result.error === t("assistant.personas.errors.selectFailed") ? "" : result.error;
-      setFailure({ id: personaId, message, uncertain: result.uncertain });
+      toast.success(
+        t("assistant.personas.preview.applied", { name: resolveLatestPersonaName(personaId) }),
+        PERSONA_SWITCH_TOAST,
+      );
+      return;
     }
-  };
-
-  const handleCancelPreview = () => {
-    setDraftId("");
-    setFailure(null);
-    restoreFocus();
+    if (result.error) {
+      const targetName = resolveLatestPersonaName(personaId);
+      const currentName = resolveLatestPersonaName(personasService.store.data.activePersonaId);
+      const detail = result.error === t("assistant.personas.errors.selectFailed") ? "" : result.error;
+      const base =
+        result.uncertain || !currentName
+          ? t("assistant.personas.preview.uncertain", { name: targetName })
+          : t("assistant.personas.preview.failed", { name: targetName, current: currentName });
+      toast.error(detail && !result.uncertain ? `${base} ${detail}` : base, PERSONA_SWITCH_TOAST);
+    }
   };
 
   const handleChoiceKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -660,9 +544,13 @@ export function PersonaSettingsSection({ onPointPreset }: {
     const index = choices.indexOf(event.target as HTMLElement);
     if (index < 0) return;
     event.preventDefault();
-    const next = choices[(index + (forward ? 1 : -1) + choices.length) % choices.length]!;
+    const vertical = event.key === "ArrowDown" || event.key === "ArrowUp";
+    const next =
+      (vertical && choiceInNextRow(choices, index, forward)) ||
+      choices[(index + (forward ? 1 : -1) + choices.length) % choices.length]!;
+    const nextId = next.dataset.personaId ?? "";
+    if (nextId) setFocusedId(nextId);
     next.focus();
-    next.click();
   };
 
   const openCreateEditor = () => {
@@ -721,19 +609,13 @@ export function PersonaSettingsSection({ onPointPreset }: {
       (item) => !knownIds.has(item.id),
     );
     if (created) {
-      // Keep an explicit preview attached to the edited copy, without applying it.
-      const wasPreviewed = previewId === preset.id;
-      setExpandedId((current) => (current === preset.id ? (wasPreviewed ? "" : created.id) : current));
-      if (wasPreviewed) {
-        setDraftId((id) => (id === preset.id ? created.id : id));
-        setFailure((error) => error?.id === preset.id ? null : error);
-        restoreFocus();
-      }
+      setExpandedId((current) => (current === preset.id ? created.id : current));
       if (
         activePersonaId === preset.id &&
-        personasService.store.data.activePersonaId === preset.id
+        personasService.store.data.activePersonaId === preset.id &&
+        !personasService.store.selectingId
       ) {
-        await handleApply(created.id);
+        await handleSelect(created.id, { collapseEditor: false });
       }
     }
     return true;
@@ -779,11 +661,15 @@ export function PersonaSettingsSection({ onPointPreset }: {
   return (
     <div className="@container" data-testid="persona-settings-section">
       <div
-        ref={choicesRef}
         role="radiogroup"
         aria-label={t("assistant.settings.tabs.persona")}
         className="flex flex-col gap-4"
         onKeyDown={handleChoiceKeyDown}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setFocusedId("");
+          }
+        }}
       >
         <section data-testid="persona-presets-section" className="dokod-persona-dialogue">
           <div className="dokod-persona-intro">
@@ -802,11 +688,11 @@ export function PersonaSettingsSection({ onPointPreset }: {
                 {...personaPresetText(preset, locale)}
                 example={personaExampleReply(preset.id, locale)}
                 prompt={preset.prompt}
-                current={activeId === preset.id}
-                selected={selectedId === preset.id}
+                current={effectiveId === preset.id}
+                selected={effectiveId === preset.id}
                 tabbable={tabbableId === preset.id}
                 expanded={expandedId === preset.id}
-                onSelect={() => handlePreview(preset.id)}
+                onSelect={() => void handleSelect(preset.id)}
                 onToggleExpanded={() => setExpandedId(expandedId === preset.id ? "" : preset.id)}
                 saving={state.saving}
                 saveHint={
@@ -876,11 +762,11 @@ export function PersonaSettingsSection({ onPointPreset }: {
                   name={custom.name}
                   preview={personaPromptPreview(custom.prompt)}
                   prompt={custom.prompt}
-                  current={activeId === custom.id}
-                  selected={selectedId === custom.id}
+                  current={effectiveId === custom.id}
+                  selected={effectiveId === custom.id}
                   tabbable={tabbableId === custom.id}
                   expanded={expandedId === custom.id}
-                  onSelect={() => handlePreview(custom.id)}
+                  onSelect={() => void handleSelect(custom.id)}
                   onToggleExpanded={() => setExpandedId(expandedId === custom.id ? "" : custom.id)}
                   saving={state.saving}
                   onSave={(draft) => handleSaveCustom(custom.id, draft)}
@@ -891,18 +777,6 @@ export function PersonaSettingsSection({ onPointPreset }: {
           )}
         </section>
       </div>
-
-      <PersonaPreviewBar
-        personaId={applyingId || targetId || appliedId}
-        targetName={personaName(applyingId || targetId)}
-        status={expandedId && !applyingId && !failed ? "" : previewStatus}
-        error={applyError}
-        applying={applyingId !== ""}
-        retrying={failed !== null && failed.id === targetId}
-        actionable={applyingId !== "" || targetId !== ""}
-        onCancel={handleCancelPreview}
-        onApply={() => void handleApply(targetId)}
-      />
 
       <Dialog
         open={editor !== null}

@@ -9,9 +9,9 @@ export const zhCNAssistantSettings = {
     preview: {
       draft: "正在预览「{{name}}」，尚未应用。",
       applying: "正在应用「{{name}}」…",
-      applied: "已切换为「{{name}}」。",
-      failed: "「{{name}}」应用失败，当前仍是「{{current}}」。",
-      uncertain: "暂时无法确认「{{name}}」是否已应用，请重试。",
+      applied: "已换成「{{name}}」，下一条回复开始生效",
+      failed: "切换到「{{name}}」失败，当前仍是「{{current}}」。",
+      uncertain: "切换到「{{name}}」失败，请重试。",
       apply: "应用",
     },
     presetsTitle: "官方预设",
@@ -22,16 +22,16 @@ export const zhCNAssistantSettings = {
     presetSaveHint: "会另存为自定义性格，原版不变",
     emptyCustomDescription: "还没有自定义性格，可以新建，或点上方预设的「编辑」修改。",
     deleteConfirmTitle: "删除自定义性格？",
-    deleteConfirmDescription: "将删除「{{name}}」。若当前正在使用，系统会自动切回「均衡」预设。",
+    deleteConfirmDescription: "将删除「{{name}}」。若当前正在使用，系统会自动切回「沉稳」预设。",
     editor: {
       createTitle: "新建自定义性格",
-      description: "助理名字与安全底线不随性格改变，仅调整篇幅、结构与表达风格。",
+      description: "性格影响 doko 的说话方式和思考角度，名字、能力与安全边界保持不变。",
     },
     fields: {
       nameLabel: "名称",
       namePlaceholder: "例如：犀利架构评审",
       promptLabel: "性格详细指令",
-      promptPlaceholder: "描述你希望的篇幅节奏、结构习惯、语气与判断风格…",
+      promptPlaceholder: "说说你喜欢的语气，以及希望 doko 怎么表达不同意见…",
     },
     validation: {
       required: "此项为必填项。",
