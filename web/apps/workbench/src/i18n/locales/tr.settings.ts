@@ -129,7 +129,7 @@ export const trSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "doko önizleme önbelleğini temizle",
-    clearDescription: "Yerel olarak kaydedilen doko önizleme anlık görüntüsünü hemen siler ve diğer sekmelerden eski yazmaları engeller.",
+    clearDescription: "Bu cihazda kaydedilen doko ana sayfa önizlemesini temizler.",
     clearAction: "Önbelleği temizle",
     clearedToast: "doko önizleme önbelleği temizlendi.",
     clearFailedToast: "doko önizleme önbelleği temizlenemedi. Lütfen tekrar deneyin.",

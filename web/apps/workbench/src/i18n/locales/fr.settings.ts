@@ -130,7 +130,7 @@ export const frSettings = {
   assistantLastScreenCache: {
     clearLabel: "Vider le cache d'aperçu de doko",
     clearDescription:
-      "Supprime immédiatement l'aperçu doko enregistré localement et empêche les écritures obsolètes depuis d'autres onglets.",
+      "Efface l’aperçu d’accueil de doko enregistré sur cet appareil.",
     clearAction: "Vider le cache",
     clearedToast: "Cache d'aperçu de doko vidé.",
     clearFailedToast: "Impossible de vider le cache d'aperçu de doko. Veuillez réessayer.",

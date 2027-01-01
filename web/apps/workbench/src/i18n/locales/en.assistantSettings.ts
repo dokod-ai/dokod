@@ -114,9 +114,9 @@ export const enAssistantSettings = {
         denoise: "Describe what Inbox should highlight, fold, or hide…",
       },
       errors: {
-        hostNotReady: "Please configure your default assistant and Agent host first.",
+        hostNotReady: "Please choose an Agent and an available computer for doko first.",
         quotaExhausted: "Model quota or rate limit reached. Please try again later.",
-        authFailed: "Model authentication failed. Please check your model source.",
+        authFailed: "Model authentication failed. Please check your sign-in status or API key.",
         sandboxUnavailable: "Agent sandbox could not be reached. Please try again.",
         conflict: "Memory was modified by another session while updating. Please try again.",
         timeout: "Memory update timed out. Please try again.",

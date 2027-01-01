@@ -137,9 +137,9 @@ export const ptBRWorkspaces = {
       descriptionLocalWorkspace:
         "O Mac será desconectado do dokod. Os arquivos no Mac serão mantidos. As sessões vinculadas a este computador não poderão mais ser executadas.",
       descriptionComputerWithAgents:
-        "Isso excluirá permanentemente este computador na nuvem e todos os Agents instalados nele. Essa ação não pode ser desfeita. As sessões de outros computadores na nuvem que trabalham nele serão interrompidas e não poderão continuar.",
+        "Isso excluirá permanentemente este computador na nuvem, todos os arquivos dentro dele e todos os Agents instalados nele. Essa ação não pode ser desfeita. As conversas em outros computadores na nuvem que estiverem usando este computador também serão interrompidas e não poderão continuar.",
       descriptionComputer:
-        "Isso excluirá permanentemente este computador na nuvem. Essa ação não pode ser desfeita. As sessões de outros computadores na nuvem que trabalham nele serão interrompidas e não poderão continuar.",
+        "Isso excluirá permanentemente este computador na nuvem e todos os arquivos dentro dele. Essa ação não pode ser desfeita. As conversas em outros computadores na nuvem que estiverem usando este computador também serão interrompidas e não poderão continuar.",
       installedAgentsHeading_one: "O seguinte {{count}} Agent instalado também será removido",
       installedAgentsHeading_other: "Os seguintes {{count}} Agents instalados também serão removidos",
       loadingAgentDetails: "Carregando…",
@@ -288,12 +288,12 @@ export const ptBRWorkspaces = {
       diskCriticalMessage:
         "Espaço em disco criticamente baixo pode impedir gravações. Limpe arquivos sem uso.",
       diskLow: "Espaço em disco ficando baixo",
-      memoryHigh: "Uso de memória alto (verifique o cache)",
+      memoryHigh: "O uso de memória está alto; parte disso pode ser cache",
       cpuHigh: "Carga de CPU alta no momento",
       concernSeparator: "; ",
       resourcePressure: "Uso elevado",
       resourcePressureMessage:
-        "{{concerns}} — reflete apenas uma leitura pontual.",
+        "{{concerns}}. Confira novamente em instantes para ver se muda.",
       healthy: "Saudável",
       healthyMessage: "O uso de recursos está normal.",
       fetchFailed: "Falha ao carregar",
@@ -685,7 +685,7 @@ export const ptBRWorkspaces = {
       zoomScaleAria: "Nível de zoom",
       showActualSize: "Mostrar tamanho real (100%)",
       fitToWindow: "Ajustar à janela",
-      openGlobalPreview: "Abrir visualização completa",
+      openGlobalPreview: "Prévia global",
       openInNewTab: "Abrir em nova aba",
       imageLoadFailed: "Não foi possível carregar a imagem. O link pode ter expirado ou estar inacessível.",
     },

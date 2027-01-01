@@ -67,7 +67,7 @@ export const ruAutomations = {
     pauseAria: "Поставить «{{title}}» на паузу",
     resumeAria: "Возобновить «{{title}}»",
     attachmentsAria: "Вложения",
-    syncFailedNotice: "Правило сохранено, но расписание не синхронизировано.",
+    syncFailedNotice: "Автоматизация сохранена, но ещё не синхронизирована. На странице деталей нажмите «Повторить синхронизацию».",
     pauseReason: "Причина паузы: {{reason}}",
     triggerLabel: "Триггер",
     nextRunLabel: "Следующий запуск",

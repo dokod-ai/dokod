@@ -68,7 +68,7 @@ export const trAutomations = {
     pauseAria: "{{title}} otomasyonunu duraklat",
     resumeAria: "{{title}} otomasyonunu sürdür",
     attachmentsAria: "Ekler",
-    syncFailedNotice: "Kural kaydedildi ancak zamanlama eşitlenemedi.",
+    syncFailedNotice: "Otomasyon kaydedildi ancak henüz eşitlenemedi. Ayrıntı sayfasında “Yeniden eşitle” düğmesine tıklayabilirsiniz.",
     pauseReason: "Duraklatma nedeni: {{reason}}",
     triggerLabel: "Tetikleyici",
     nextRunLabel: "Sonraki çalıştırma",

@@ -138,9 +138,9 @@ export const frWorkspaces = {
       descriptionLocalWorkspace:
         "Le Mac sera déconnecté de dokod. Les fichiers sur le Mac seront conservés. Les sessions liées à cet ordinateur ne pourront plus s’exécuter.",
       descriptionComputerWithAgents:
-        "Cela supprimera définitivement cet ordinateur cloud ainsi que tous les Agents qui y sont installés. Cette action est irréversible. Les sessions d'autres ordinateurs cloud qui travaillent dedans s'arrêteront et ne pourront pas continuer.",
+        "Cela supprimera définitivement cet ordinateur cloud, tous les fichiers qu’il contient et tous les Agents qui y sont installés. Cette action est irréversible. Les conversations sur d’autres ordinateurs cloud utilisant cet ordinateur seront interrompues et ne pourront pas reprendre.",
       descriptionComputer:
-        "Cela supprimera définitivement cet ordinateur cloud. Cette action est irréversible. Les sessions d'autres ordinateurs cloud qui travaillent dedans s'arrêteront et ne pourront pas continuer.",
+        "Cela supprimera définitivement cet ordinateur cloud ainsi que tous les fichiers qu’il contient. Cette action est irréversible. Les conversations sur d’autres ordinateurs cloud utilisant cet ordinateur seront interrompues et ne pourront pas reprendre.",
       installedAgentsHeading_one: "L'Agent installé suivant ({{count}}) sera également supprimé",
       installedAgentsHeading_other: "Les {{count}} Agents installés suivants seront également supprimés",
       loadingAgentDetails: "Chargement…",
@@ -292,12 +292,12 @@ export const frWorkspaces = {
       diskCriticalMessage:
         "Espace disque critique pouvant bloquer l'écriture. Nettoyez les fichiers inutiles.",
       diskLow: "Espace disque faible",
-      memoryHigh: "Utilisation mémoire élevée (vérifiez les caches)",
+      memoryHigh: "L’utilisation de la mémoire est élevée ; une partie peut venir du cache",
       cpuHigh: "Charge CPU actuellement élevée",
       concernSeparator: " ; ",
       resourcePressure: "Charge élevée",
       resourcePressureMessage:
-        "{{concerns}} — reflète uniquement un relevé instantané.",
+        "{{concerns}}. Vérifiez de nouveau dans un instant pour voir si cela évolue.",
       healthy: "Normal",
       healthyMessage: "L'utilisation des ressources est normale.",
       fetchFailed: "Échec du chargement",
@@ -695,7 +695,7 @@ export const frWorkspaces = {
       zoomScaleAria: "Niveau de zoom",
       showActualSize: "Taille réelle (100 %)",
       fitToWindow: "Ajuster à la fenêtre",
-      openGlobalPreview: "Ouvrir l'aperçu complet",
+      openGlobalPreview: "Aperçu global",
       openInNewTab: "Ouvrir dans un nouvel onglet",
       imageLoadFailed: "Impossible de charger l'image. Le lien a peut-être expiré ou est inaccessible.",
     },

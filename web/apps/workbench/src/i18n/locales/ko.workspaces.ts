@@ -137,9 +137,9 @@ export const koWorkspaces = {
       descriptionLocalWorkspace:
         "이 Mac이 dokod에서 연결 해제됩니다. Mac의 파일은 보존됩니다. 이 컴퓨터에 연결된 세션은 더 이상 실행할 수 없습니다.",
       descriptionComputerWithAgents:
-        "삭제하면 이 클라우드 컴퓨터와 설치된 모든 에이전트가 영구적으로 제거되며 복구할 수 없습니다. 이 클라우드 컴퓨터를 워크스페이스로 사용하는 다른 클라우드 컴퓨터의 세션은 중단되며 계속할 수 없습니다.",
+        "삭제하면 이 클라우드 컴퓨터, 내부 파일, 설치된 모든 에이전트가 영구적으로 삭제되며 복구할 수 없습니다. 다른 클라우드 컴퓨터에서 이 컴퓨터를 사용 중인 대화도 중단되며 계속할 수 없습니다.",
       descriptionComputer:
-        "삭제하면 이 클라우드 컴퓨터가 영구적으로 제거되며 복구할 수 없습니다. 이 클라우드 컴퓨터를 워크스페이스로 사용하는 다른 클라우드 컴퓨터의 세션은 중단되며 계속할 수 없습니다.",
+        "삭제하면 이 클라우드 컴퓨터와 내부 파일이 모두 영구적으로 삭제되며 복구할 수 없습니다. 다른 클라우드 컴퓨터에서 이 컴퓨터를 사용 중인 대화도 중단되며 계속할 수 없습니다.",
       installedAgentsHeading_one: "설치된 다음 에이전트 {{count}}개도 함께 제거됩니다",
       installedAgentsHeading_other: "설치된 다음 에이전트 {{count}}개도 함께 제거됩니다",
       loadingAgentDetails: "불러오는 중…",
@@ -288,12 +288,12 @@ export const koWorkspaces = {
       diskCriticalMessage:
         "디스크 여유 공간이 매우 부족해 파일 쓰기가 실패할 수 있습니다. 불필요한 파일을 정리해 주세요.",
       diskLow: "디스크 여유 공간 부족",
-      memoryHigh: "메모리 사용량 높음 (캐시 사용량 확인 필요)",
+      memoryHigh: "현재 메모리 사용량이 높으며 일부는 캐시일 수 있습니다",
       cpuHigh: "현재 CPU 부하 높음",
       concernSeparator: "; ",
       resourcePressure: "사용량 높음",
       resourcePressureMessage:
-        "{{concerns}} — 현재 순간의 상태만 반영합니다.",
+        "{{concerns}}. 잠시 후 변화가 있는지 다시 확인해 보세요.",
       healthy: "정상",
       healthyMessage: "리소스 사용량이 정상입니다.",
       fetchFailed: "불러오기 실패",
@@ -685,7 +685,7 @@ export const koWorkspaces = {
       zoomScaleAria: "확대/축소 배율",
       showActualSize: "실제 크기 보기 (100%)",
       fitToWindow: "창에 맞추기",
-      openGlobalPreview: "전체 미리보기 열기",
+      openGlobalPreview: "전체 미리보기",
       openInNewTab: "새 탭에서 열기",
       imageLoadFailed: "이미지를 불러오지 못했습니다. 링크가 만료되었거나 접근할 수 없습니다.",
     },

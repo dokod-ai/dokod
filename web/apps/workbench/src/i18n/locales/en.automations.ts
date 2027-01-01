@@ -65,7 +65,7 @@ export const enAutomations = {
     pauseAria: "Pause {{title}}",
     resumeAria: "Resume {{title}}",
     attachmentsAria: "Attachments",
-    syncFailedNotice: "Rule saved, but schedule sync failed.",
+    syncFailedNotice: "Automation saved, but sync hasn’t completed yet. You can click \"Sync again\" on the details page.",
     pauseReason: "Pause reason: {{reason}}",
     triggerLabel: "Trigger",
     nextRunLabel: "Next run",

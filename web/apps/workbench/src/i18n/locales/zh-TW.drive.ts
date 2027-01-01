@@ -113,7 +113,7 @@ export const zhTWDrive = {
     nameLabel: "名稱",
     createNamePlaceholder: "例如：專案資料",
     renamePlaceholder: "輸入新名稱",
-    nameHint: "名稱不能超過 255 位元組，且不能包含 / 等特殊字元。",
+    nameHint: "名稱最多 255 位元組（約 85 個常用中文字），不能包含 / 等特殊字元。",
     destinationPathAria: "目標目錄路徑",
     loadingDestination: "正在載入目標資料夾…",
     loadMoreFolders: "載入更多目錄",

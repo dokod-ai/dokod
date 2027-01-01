@@ -68,7 +68,7 @@ export const koAutomations = {
     pauseAria: "{{title}} 일시중지",
     resumeAria: "{{title}} 재개",
     attachmentsAria: "첨부 파일",
-    syncFailedNotice: "저장했지만 일정 동기화에 실패했습니다.",
+    syncFailedNotice: "자동화가 저장되었지만 아직 동기화되지 않았습니다. 상세 페이지에서 ‘다시 동기화’를 클릭할 수 있습니다.",
     pauseReason: "일시중지 사유: {{reason}}",
     triggerLabel: "트리거",
     nextRunLabel: "다음 실행",

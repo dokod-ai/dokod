@@ -129,7 +129,7 @@ export const zhTWSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "清除 doko 預覽快取",
-    clearDescription: "立即刪除本機儲存的 doko 初始畫面預覽快照，並阻止其他分頁寫回舊快取。",
+    clearDescription: "清除這台裝置上儲存的 doko 首頁預覽。",
     clearAction: "清除快取",
     clearedToast: "已清除 doko 預覽快取。",
     clearFailedToast: "無法清除 doko 預覽快取，請重試。",

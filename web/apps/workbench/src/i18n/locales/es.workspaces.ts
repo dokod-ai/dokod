@@ -137,9 +137,9 @@ export const esWorkspaces = {
       descriptionLocalWorkspace:
         "El Mac se desconectará de dokod. Los archivos del Mac se conservarán. Las sesiones vinculadas a este equipo ya no podrán ejecutarse.",
       descriptionComputerWithAgents:
-        "Esto eliminará permanentemente este equipo en la nube y todos los Agentes instalados en él. No se puede deshacer. Las sesiones de otros equipos en la nube que trabajan en él se detendrán y no podrán continuar.",
+        "Esto eliminará permanentemente este equipo en la nube, todos sus archivos y todos los Agentes instalados en él. Esta acción no se puede deshacer. Las conversaciones en otros equipos en la nube que estén usando este equipo se detendrán y no podrán continuar.",
       descriptionComputer:
-        "Esto eliminará permanentemente este equipo en la nube. No se puede deshacer. Las sesiones de otros equipos en la nube que trabajan en él se detendrán y no podrán continuar.",
+        "Esto eliminará permanentemente este equipo en la nube y todos sus archivos. Esta acción no se puede deshacer. Las conversaciones en otros equipos en la nube que estén usando este equipo se detendrán y no podrán continuar.",
       installedAgentsHeading_one: "También se eliminará el siguiente Agente instalado ({{count}})",
       installedAgentsHeading_other: "También se eliminarán los siguientes {{count}} Agentes instalados",
       loadingAgentDetails: "Cargando…",
@@ -288,12 +288,12 @@ export const esWorkspaces = {
       diskCriticalMessage:
         "El espacio en disco es crítico y puede impedir escribir archivos. Limpia archivos innecesarios.",
       diskLow: "Queda poco espacio en disco",
-      memoryHigh: "Uso de memoria alto (revisa la caché)",
+      memoryHigh: "El uso de memoria es alto; parte puede ser caché",
       cpuHigh: "Carga de CPU actualmente alta",
       concernSeparator: "; ",
       resourcePressure: "Uso elevado",
       resourcePressureMessage:
-        "{{concerns}}; refleja solo una lectura puntual.",
+        "{{concerns}}. Vuelve a comprobarlo en un momento para ver si cambia.",
       healthy: "Normal",
       healthyMessage: "El uso de recursos es normal.",
       fetchFailed: "Error al cargar",
@@ -686,7 +686,7 @@ export const esWorkspaces = {
       zoomScaleAria: "Nivel de zoom",
       showActualSize: "Mostrar tamaño real (100%)",
       fitToWindow: "Ajustar a la ventana",
-      openGlobalPreview: "Abrir vista previa completa",
+      openGlobalPreview: "Vista previa global",
       openInNewTab: "Abrir en pestaña nueva",
       imageLoadFailed: "No se pudo cargar la imagen. El enlace puede haber caducado o no ser accesible.",
     },

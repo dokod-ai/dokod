@@ -68,7 +68,7 @@ export const deAutomations = {
     pauseAria: "{{title}} pausieren",
     resumeAria: "{{title}} fortsetzen",
     attachmentsAria: "Anhänge",
-    syncFailedNotice: "Gespeichert, aber der Zeitplan konnte nicht synchronisiert werden.",
+    syncFailedNotice: "Automatisierung gespeichert, aber noch nicht synchronisiert. Auf der Detailseite kannst du auf „Erneut synchronisieren“ klicken.",
     pauseReason: "Pausengrund: {{reason}}",
     triggerLabel: "Auslöser",
     nextRunLabel: "Nächster Lauf",

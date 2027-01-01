@@ -218,7 +218,7 @@ export const deComputers = {
       planActive: "{{plan}} Abonnement aktiv",
       signedOutDescription: "Melde dich bei deinem offiziellen {{label}} Abonnement an, um das enthaltene Nutzungskontingent zu verwenden.",
       signInPrimary: "Bei offiziellem Konto anmelden",
-      credentialSafetyNote: "Konto-Zugangsdaten bleiben auf dem Ursprungsgerät und entsprechen den Abo-Richtlinien des Anbieters.",
+      credentialSafetyNote: "Deine Anmeldedaten bleiben auf dem Computer, auf dem du dich beim Agent anmeldest. Bitte beachte bei der Nutzung deines Kontos die Abo-Bedingungen des Anbieters.",
       statusUnsupported: "Nicht unterstützt",
       statusUnknown: "Anmeldestatus unbekannt",
       signOutAria: "Von {{label}} abmelden",
@@ -630,7 +630,7 @@ export const deComputers = {
       MCP_ALREADY_EXISTS: "Diese MCP-Server-URL wurde bereits hinzugefügt.",
       MCP_LIMIT_EXCEEDED: "Du hast die maximale Anzahl eigener MCP-Server erreicht.",
       MCP_OAUTH_CLIENT_REQUIRED: "Dieser Dienst erfordert eine OAuth-Client-ID. Gib in den erweiterten Optionen die ID ein, die du bei der Registrierung deiner App beim Dienst erhalten hast.",
-      MCP_OAUTH_REGISTRATION_REJECTED: "Der Remote-Server hat die dynamische OAuth-Client-Registrierung abgelehnt (z. B. weil die Callback-Domain nicht freigegeben ist). Gib in den erweiterten Optionen eine OAuth-Client-ID ein oder verwende statische Header.",
+      MCP_OAUTH_REGISTRATION_REJECTED: "Der Dienst hat die automatische Registrierung abgelehnt. Du kannst in den erweiterten Optionen eine OAuth-Client-ID eingeben oder eigene Header verwenden.",
       MCP_OAUTH_DENIED: "OAuth-Autorisierung wurde abgebrochen oder abgelehnt.",
       MCP_UNREACHABLE:
         "Remote-MCP-Server nicht erreichbar. Prüfe URL und Netzwerkzugriff.",

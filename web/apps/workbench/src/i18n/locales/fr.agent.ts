@@ -32,10 +32,10 @@ export const frAgent = {
     addComputerAction: "Ajouter un ordinateur",
     computersSectionTitle: "Mes ordinateurs",
     hostedAgentsLabel: "Agents hébergés",
-    sharedAgentsAll_one: "{{count}} type d’Agent utilisable sur tous vos ordinateurs",
-    sharedAgentsAll_other: "{{count}} types d’Agents utilisables sur tous vos ordinateurs",
-    sharedAgentsOnline_one: "{{count}} type d’Agent utilisable sur tous vos ordinateurs en ligne",
-    sharedAgentsOnline_other: "{{count}} types d’Agents utilisables sur tous vos ordinateurs en ligne",
+    sharedAgentsAll_one: "{{count}} Agent utilisable sur tous vos ordinateurs",
+    sharedAgentsAll_other: "{{count}} Agents utilisables sur tous vos ordinateurs",
+    sharedAgentsOnline_one: "{{count}} Agent utilisable sur tous vos ordinateurs en ligne",
+    sharedAgentsOnline_other: "{{count}} Agents utilisables sur tous vos ordinateurs en ligne",
     sharedAgentsInstalledOn: "Installé sur {{computer}}",
     sharedAgentsNote: "Les Agents déjà installés sur un ordinateur s’étendent nativement à vos autres ordinateurs via la virtualisation de l’environnement d’exécution tout en gardant comptes et identifiants sur leurs machines d’origine ; réinstaller ou vous reconnecter est généralement inutile.\nSi vous souhaitez héberger le compte sur un autre ordinateur ou connecter un autre compte, il suffit d’installer l’Agent sur cet ordinateur.",
     connectMacTitleWithAgents: "Connectez votre Mac et utilisez aussitôt vos Agents existants",
@@ -80,8 +80,8 @@ export const frAgent = {
     untitledTask: "Tâche sans titre",
     liveOverview: "Vue en direct des tâches",
     trailing: {
-      waiting: "Action requise",
-      later: "En attente de votre réponse",
+      waiting: "À vous de décider",
+      later: "À traiter",
       failed: "Échec",
       pinned: "Pin",
     },
@@ -100,7 +100,7 @@ export const frAgent = {
   },
   composer: {
     input: "Écrire à l'Agent",
-    placeholder: "Tapez @ pour mentionner tâches ou fichiers, / pour prompts et skills, $ pour Workflows",
+    placeholder: "Tapez @ pour les tâches, fichiers, prompts et skills, ou $ pour les Workflows",
     placeholders: {
       task1: "Précisez vos attentes ou demandez à l'Agent d'ajouter des tests et vérifier",
       task2: "@ pour les prompts rapides et skills, $ pour les Workflows",
@@ -137,20 +137,20 @@ export const frAgent = {
     },
     commandsError: {
       unavailable:
-        "L'environnement n'est pas actif ou ne permet pas de lister les commandes. Vous pouvez tout de même les saisir directement.",
+        "Impossible d’afficher la liste des commandes pour le moment. Vous pouvez toujours les saisir et les envoyer directement.",
       precondition:
-        "Impossible de lister les commandes dans l'état actuel de l'environnement. Vous pouvez tout de même les saisir directement.",
+        "Impossible d’afficher la liste des commandes pour le moment. Vous pouvez toujours les saisir et les envoyer directement.",
       notInstalled: "Installez d'abord cet Agent pour afficher ses commandes.",
       credentialsRejected:
         "Les identifiants du modèle sont invalides. Vérifiez votre configuration et réessayez.",
       agentBusy: "Cet Agent applique d'autres changements. Actualisez les commandes dans un instant.",
       aborted: "La configuration ou l'état vient de changer. Actualisez puis réessayez.",
       unimplemented:
-        "Cet environnement ne permet pas de lister les commandes. Vous pouvez tout de même les saisir directement.",
+        "Impossible d’afficher la liste des commandes pour le moment. Vous pouvez toujours les saisir et les envoyer directement.",
       timeout:
         "Délai dépassé lors du chargement des commandes. Actualisez pour réessayer ou saisissez directement votre message.",
       fallback:
-        "Impossible de charger les commandes pour le moment. Vous pouvez tout de même les saisir directement.",
+        "Impossible d’afficher la liste des commandes pour le moment. Vous pouvez toujours les saisir et les envoyer directement.",
       selectModelFirst: "Sélectionnez une source de modèle et un modèle pour voir les commandes.",
     },
     controls: {
@@ -192,7 +192,7 @@ export const frAgent = {
       computersLoadFailed: "Impossible de charger les ordinateurs cloud. Saisie temporairement désactivée.",
       routerTargetMissing:
         "L'environnement ou l'Agent de doko ({{agent}}) est indisponible. Reconfigurez-le sur la page doko.",
-      threadTargetMissing: "L'ordinateur cloud ou l'Agent de cette session ({{agent}}) est indisponible.",
+      threadTargetMissing: "L’ordinateur ou l’Agent ({{agent}}) utilisé par cette conversation est temporairement indisponible.",
       routerAgentNotInstalled:
         "L'Agent de doko ({{agent}}) n'est pas encore installé. Installez-le ou changez-le sur la page doko.",
       agentNotInstalled:
@@ -291,7 +291,7 @@ export const frAgent = {
       openTaskAria: "Ouvrir les détails de la tâche : {{title}}",
       openInboxAria: "Ouvrir les détails de la boîte de réception : {{title}}",
       statusRunning: "En cours",
-      statusWaiting: "En attente",
+      statusWaiting: "À décider",
       statusDone: "Terminée",
       statusFailed: "Échec",
       statusUnread: "Non lu",
@@ -320,9 +320,9 @@ export const frAgent = {
       stopFailed: "Impossible d'arrêter cette tâche. Veuillez réessayer.",
       todoProgress: "Tâches : {{completed}}/{{total}}",
       wrappedUp: "Archivée",
-      moreTasksWaiting: "+{{count}}, {{waiting}} en attente",
+      moreTasksWaiting: "+{{count}}, {{waiting}} en attente de décision",
       moreTasksFailed: "+{{count}}, {{failed}} en échec",
-      moreTasksWaitingAndFailed: "+{{count}}, {{waiting}} en attente, {{failed}} en échec",
+      moreTasksWaitingAndFailed: "+{{count}}, {{waiting}} à décider, {{failed}} en échec",
     },
     subtask: {
       panelLabel: "Sous-tâche",
@@ -374,7 +374,7 @@ export const frAgent = {
     needsYou_one: "À vous de décider : {{count}}",
     needsYou_other: "À vous de décider : {{count}}",
     pendingChoice: {
-      badge: "À confirmer",
+      badge: "À vous de décider",
     },
     unreadDivider: "Nouvelles réponses ci-dessous",
     collapsedClues: {
@@ -443,10 +443,10 @@ export const frAgent = {
   },
   interaction: {
     approvalTitle: "Confirmation requise",
-    approvalNoOptions: "Cette demande d'approbation ne comporte aucune option.",
-    questionNoQuestions: "Ce message ne comporte aucune question.",
+    approvalNoOptions: "Cette demande de confirmation est incomplète et ne peut pas être traitée pour le moment.",
+    questionNoQuestions: "Cette demande de confirmation est incomplète et ne peut pas être traitée pour le moment.",
     questionTitle: "L'Agent attend votre réponse",
-    questionInvalid: "Certaines questions n'ont pas d'identifiant ou d'énoncé.",
+    questionInvalid: "Cette demande de confirmation est incomplète et ne peut pas être traitée pour le moment.",
     unsupportedFormat:
       "Ce contenu interactif ne peut pas encore être affiché. Gardez cette conversation ouverte ou réessayez plus tard.",
     otherAnswerPlaceholder: "Autre réponse…",
@@ -487,7 +487,7 @@ export const frAgent = {
     toolDetailsMismatch: "Impossible de charger les détails de l'outil. Veuillez réessayer.",
     messageBodyMismatch: "Impossible de charger le contenu du message. Veuillez réessayer.",
     threadNotAcceptingInput: "Cette tâche n'accepte pas de nouvelles entrées pour le moment.",
-    noActiveRunToSteer: "Aucun tour actif à guider.",
+    noActiveRunToSteer: "Aucune tâche n’est en cours pour le moment. Vous pouvez envoyer un nouveau message directement.",
     replyNoSlashCommand:
       "Les commandes slash ne sont pas compatibles avec une citation de réponse. Effacez la citation ou envoyez un message normal.",
     commentScreenshotReleased: "La capture d'écran du commentaire n'est plus disponible. Sélectionnez de nouveau la zone.",

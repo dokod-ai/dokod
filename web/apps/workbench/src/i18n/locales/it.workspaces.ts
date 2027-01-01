@@ -137,9 +137,9 @@ export const itWorkspaces = {
       descriptionLocalWorkspace:
         "Il Mac verrà disconnesso da dokod. I file sul Mac verranno conservati. Le sessioni collegate a questo computer non potranno più essere eseguite.",
       descriptionComputerWithAgents:
-        "Questa operazione elimina definitivamente questo computer cloud e tutti gli Agent installati su di esso. Non può essere annullata. Le sessioni su altri computer cloud che lavorano al suo interno si interromperanno e non potranno continuare.",
+        "Questa operazione elimina definitivamente questo computer cloud, tutti i file al suo interno e tutti gli Agent installati su di esso. Non può essere annullata. Anche le conversazioni su altri computer cloud che stanno usando questo computer si interromperanno e non potranno continuare.",
       descriptionComputer:
-        "Questa operazione elimina definitivamente questo computer cloud. Non può essere annullata. Le sessioni su altri computer cloud che lavorano al suo interno si interromperanno e non potranno continuare.",
+        "Questa operazione elimina definitivamente questo computer cloud e tutti i file al suo interno. Non può essere annullata. Anche le conversazioni su altri computer cloud che stanno usando questo computer si interromperanno e non potranno continuare.",
       installedAgentsHeading_one: "Verrà rimosso anche {{count}} Agent installato",
       installedAgentsHeading_other: "Verranno rimossi anche i seguenti {{count}} Agent installati",
       loadingAgentDetails: "Caricamento…",
@@ -288,12 +288,12 @@ export const itWorkspaces = {
       diskCriticalMessage:
         "Spazio su disco criticamente basso: potrebbe impedire la scrittura di file. Elimina i file inutilizzati.",
       diskLow: "Spazio su disco in esaurimento",
-      memoryHigh: "Uso memoria elevato (controlla l'uso della cache)",
+      memoryHigh: "L’uso della memoria è elevato; una parte potrebbe essere cache",
       cpuHigh: "Carico CPU attualmente elevato",
       concernSeparator: "; ",
       resourcePressure: "Utilizzo elevato",
       resourcePressureMessage:
-        "{{concerns}} — riflette solo una rilevazione istantanea.",
+        "{{concerns}}. Ricontrolla tra poco per vedere se cambia.",
       healthy: "Regolare",
       healthyMessage: "L'uso delle risorse è normale.",
       fetchFailed: "Caricamento fallito",
@@ -686,7 +686,7 @@ export const itWorkspaces = {
       zoomScaleAria: "Livello di zoom",
       showActualSize: "Mostra dimensione reale (100%)",
       fitToWindow: "Adatta alla finestra",
-      openGlobalPreview: "Apri anteprima completa",
+      openGlobalPreview: "Anteprima globale",
       openInNewTab: "Apri in una nuova scheda",
       imageLoadFailed: "Impossibile caricare l'immagine. Il link potrebbe essere scaduto o irraggiungibile.",
     },

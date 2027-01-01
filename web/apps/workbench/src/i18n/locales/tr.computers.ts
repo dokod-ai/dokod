@@ -220,7 +220,7 @@ export const trComputers = {
       planActive: "{{plan}} aboneliği etkin",
       signedOutDescription: "Dahil edilen kullanım kotasını kullanmak için resmi {{label}} aboneliğinize giriş yapın.",
       signInPrimary: "Resmi hesaba giriş yap",
-      credentialSafetyNote: "Hesap kimlik bilgileri kaynak cihazda kalır ve sağlayıcının abonelik koşullarına uygundur.",
+      credentialSafetyNote: "Oturum bilgileriniz Agent’a giriş yaptığınız bilgisayarda saklanır. Hesabınızı kullanırken lütfen sağlayıcının abonelik koşullarına uyun.",
       statusUnsupported: "Desteklenmiyor",
       statusUnknown: "Giriş durumu bilinmiyor",
       signOutAria: "{{label}} oturumunu kapat",
@@ -628,7 +628,7 @@ export const trComputers = {
       MCP_ALREADY_EXISTS: "Bu MCP sunucu URL'si zaten ekli.",
       MCP_LIMIT_EXCEEDED: "Maksimum özel MCP sunucusu sayısına ulaştınız.",
       MCP_OAUTH_CLIENT_REQUIRED: "Bu hizmet için OAuth istemci kimliği gereklidir. Gelişmiş seçeneklere, uygulamanızı hizmete kaydederken aldığınız kimliği girin.",
-      MCP_OAUTH_REGISTRATION_REJECTED: "Uzak sunucu dinamik OAuth istemci kaydını reddetti (örneğin callback alan adı güvenilen listede değil). Gelişmiş seçeneklerde OAuth Client ID girin veya statik üstbilgiler kullanın.",
+      MCP_OAUTH_REGISTRATION_REJECTED: "Hizmet otomatik kaydı reddetti. “Gelişmiş seçenekler” bölümüne bir OAuth istemci kimliği girebilir veya özel üstbilgiler kullanabilirsiniz.",
       MCP_OAUTH_DENIED: "OAuth yetkilendirmesi iptal edildi veya reddedildi.",
       MCP_UNREACHABLE:
         "Uzak MCP sunucusuna ulaşılamadı. URL'yi ve ağ erişimini kontrol edin.",

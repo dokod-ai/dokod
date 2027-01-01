@@ -126,7 +126,7 @@ export const enSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "Clear doko preview cache",
-    clearDescription: "Remove the locally saved doko preview snapshot immediately and prevent stale writes from other tabs.",
+    clearDescription: "Clears the doko home preview saved on this device.",
     clearAction: "Clear cache",
     clearedToast: "doko preview cache cleared.",
     clearFailedToast: "Couldn't clear the doko preview cache. Please try again.",

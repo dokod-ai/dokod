@@ -137,9 +137,9 @@ export const deWorkspaces = {
       descriptionLocalWorkspace:
         "Dadurch wird der Mac von dokod getrennt. Die Dateien auf dem Mac bleiben erhalten. Sitzungen, die diesem Computer zugeordnet sind, können nicht fortgesetzt werden.",
       descriptionComputerWithAgents:
-        "Dadurch werden dieser Cloud-Computer und alle darauf installierten Agents dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Sessions auf anderen Cloud-Computern, die ihn als Workspace verwenden, werden beendet und können nicht fortgesetzt werden.",
+        "Dadurch werden dieser Cloud-Computer, alle darin gespeicherten Dateien und alle darauf installierten Agents dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Unterhaltungen auf anderen Cloud-Computern, die diesen Computer nutzen, werden unterbrochen und können nicht fortgesetzt werden.",
       descriptionComputer:
-        "Dadurch wird dieser Cloud-Computer dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Sessions auf anderen Cloud-Computern, die ihn als Workspace verwenden, werden beendet und können nicht fortgesetzt werden.",
+        "Dadurch werden dieser Cloud-Computer und alle darin gespeicherten Dateien dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Unterhaltungen auf anderen Cloud-Computern, die diesen Computer nutzen, werden unterbrochen und können nicht fortgesetzt werden.",
       installedAgentsHeading_one: "Folgender {{count}} installierter Agent wird ebenfalls entfernt",
       installedAgentsHeading_other: "Folgende {{count}} installierte Agents werden ebenfalls entfernt",
       loadingAgentDetails: "Laden…",
@@ -292,12 +292,12 @@ export const deWorkspaces = {
       diskCriticalMessage:
         "Kritisch wenig Speicherplatz kann Schreibvorgänge blockieren. Bereinige ungenutzte Dateien.",
       diskLow: "Speicherplatz wird knapp",
-      memoryHigh: "RAM-Auslastung ist hoch (Cache-Nutzung prüfen)",
+      memoryHigh: "Aktuell hohe RAM-Auslastung, teils möglicherweise durch Cache",
       cpuHigh: "CPU-Last ist derzeit hoch",
       concernSeparator: "; ",
       resourcePressure: "Hohe Auslastung",
       resourcePressureMessage:
-        "{{concerns}} — spiegelt nur eine Momentaufnahme wider.",
+        "{{concerns}}. Prüfe kurz darauf noch einmal, ob sich der Wert ändert.",
       healthy: "Normal",
       healthyMessage: "Die Ressourcennutzung ist normal.",
       fetchFailed: "Laden fehlgeschlagen",
@@ -699,7 +699,7 @@ export const deWorkspaces = {
       zoomScaleAria: "Zoomstufe",
       showActualSize: "Originalgröße anzeigen (100 %)",
       fitToWindow: "An Fenster anpassen",
-      openGlobalPreview: "Vollbildvorschau öffnen",
+      openGlobalPreview: "Globale Vorschau",
       openInNewTab: "In neuem Tab öffnen",
       imageLoadFailed:
         "Bild konnte nicht geladen werden. Der Link ist möglicherweise abgelaufen oder nicht erreichbar.",

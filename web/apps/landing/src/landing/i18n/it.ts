@@ -107,7 +107,7 @@ export const it: Dictionary = {
     'dl.local': 'Puoi usare dokod sul tuo Mac anche senza un computer cloud.',
     'dl.note': 'Per Mac con chip Apple, macOS 14 o versioni successive',
     'dl.mac': 'Scarica per Mac',
-    'dl.ios.note': 'Scansiona il codice — Richiede TestFlight',
+    'dl.ios.note': 'Scansiona il codice — richiede TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Scansiona per scaricare l’APK',
     'dl.soon': 'In arrivo',

@@ -137,9 +137,9 @@ export const jaWorkspaces = {
       descriptionLocalWorkspace:
         "この Mac は dokod から切断されます。Mac 上のファイルは保持されます。このコンピュータに紐づくセッションは実行できなくなります。",
       descriptionComputerWithAgents:
-        "削除すると、このクラウド PC とインストール済みの Agent がすべて完全に削除され、元に戻せません。このクラウド PC をワークスペースとして使っている他のクラウド PC 上のセッションは中断され、続行できなくなります。",
+        "削除すると、このクラウド PC、中のファイル、インストール済みの Agent がすべて完全に削除され、元に戻せません。他のクラウド PC 上でこのクラウド PC を使っている会話も中断され、続行できなくなります。",
       descriptionComputer:
-        "削除すると、このクラウド PC は完全に削除され、元に戻せません。このクラウド PC をワークスペースとして使っている他のクラウド PC 上のセッションは中断され、続行できなくなります。",
+        "削除すると、このクラウド PC と中のファイルがすべて完全に削除され、元に戻せません。他のクラウド PC 上でこのクラウド PC を使っている会話も中断され、続行できなくなります。",
       installedAgentsHeading_one: "以下の {{count}}件の導入済み Agent も同時に削除されます",
       installedAgentsHeading_other: "以下の {{count}}件の導入済み Agent も同時に削除されます",
       loadingAgentDetails: "読み込み中…",
@@ -270,8 +270,8 @@ export const jaWorkspaces = {
     terminalExited: "ターミナルが終了しました（終了コード {{code}}）",
     terminalEnded: "ターミナルは終了しました。",
     terminalUnauthorized: "ターミナルの接続許可の有効期限が切れました。再接続してください。",
-    terminalUnavailable: "ターミナルを利用できません。コンピュータが休止中の可能性があります。",
-    terminalDisconnected: "コンピュータとのターミナル接続が切れました。",
+    terminalUnavailable: "ターミナルを利用できません。コンピューターが休止中の可能性があります。",
+    terminalDisconnected: "コンピューターとのターミナル接続が切れました。",
     terminalTimedOut: "ターミナルへの接続がタイムアウトしました。もう一度お試しください。",
     terminalLinkTitle: "このリンクを開きますか？",
     terminalLinkDescription: "ターミナルに出力されたリンクです。アドレスを確認してから開いてください。",
@@ -288,12 +288,12 @@ export const jaWorkspaces = {
       diskCriticalMessage:
         "ディスク空き容量が極めて少ないため書き込みに失敗する可能性があります。不要なファイルを削除してください。",
       diskLow: "ディスク空き容量が少なくなっています",
-      memoryHigh: "メモリ使用率が高くなっています（キャッシュもご確認ください）",
+      memoryHigh: "現在のメモリ使用量が高めです（一部はキャッシュの可能性があります）",
       cpuHigh: "現在 CPU 負荷が高くなっています",
       concernSeparator: "、",
       resourcePressure: "高負荷",
       resourcePressureMessage:
-        "{{concerns}}（現時点の一時的な値です）。",
+        "{{concerns}}。少し時間をおいて変化を確認してみてください。",
       healthy: "正常",
       healthyMessage: "リソース使用状況は正常です。",
       fetchFailed: "取得失敗",
@@ -685,7 +685,7 @@ export const jaWorkspaces = {
       zoomScaleAria: "ズーム倍率",
       showActualSize: "原寸大で表示 (100%)",
       fitToWindow: "ウィンドウに合わせる",
-      openGlobalPreview: "全体プレビューを開く",
+      openGlobalPreview: "全体プレビュー",
       openInNewTab: "新しいタブで開く",
       imageLoadFailed: "画像を読み込めませんでした。リンクの期限切れまたは到達不可の可能性があります。",
     },

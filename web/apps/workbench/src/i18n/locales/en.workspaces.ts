@@ -134,9 +134,9 @@ export const enWorkspaces = {
       descriptionLocalWorkspace:
         "This disconnects the Mac from dokod. Files on the Mac are kept. Threads linked to this Computer can no longer run.",
       descriptionComputerWithAgents:
-        "This permanently deletes this Cloud Computer and all Agents installed on it. This can't be undone. Threads on other Cloud Computers that work in it will stop and can't continue.",
+        "This permanently deletes this Cloud Computer, all files inside it, and all Agents installed on it. This can't be undone. Conversations on other Cloud Computers using this computer will stop and can't continue.",
       descriptionComputer:
-        "This permanently deletes this Cloud Computer. This can't be undone. Threads on other Cloud Computers that work in it will stop and can't continue.",
+        "This permanently deletes this Cloud Computer and all files inside it. This can't be undone. Conversations on other Cloud Computers using this computer will stop and can't continue.",
       installedAgentsHeading_one: "The following {{count}} installed Agent will also be removed",
       installedAgentsHeading_other: "The following {{count}} installed Agents will also be removed",
       loadingAgentDetails: "Loading…",
@@ -285,12 +285,12 @@ export const enWorkspaces = {
       diskCriticalMessage:
         "Critically low disk space may prevent file writes. Clean up unused files.",
       diskLow: "Disk space is running low",
-      memoryHigh: "Memory usage is high (check cache usage)",
+      memoryHigh: "Memory usage is high; part of it may be cache",
       cpuHigh: "CPU load is currently high",
       concernSeparator: "; ",
       resourcePressure: "High usage",
       resourcePressureMessage:
-        "{{concerns}} — reflects a point-in-time reading.",
+        "{{concerns}}. Check again shortly to see if it changes.",
       healthy: "Healthy",
       healthyMessage: "Resource usage looks normal.",
       fetchFailed: "Failed to load",

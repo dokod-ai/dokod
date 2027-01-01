@@ -68,7 +68,7 @@ export const jaAutomations = {
     pauseAria: "{{title}} を一時停止",
     resumeAria: "{{title}} を再開",
     attachmentsAria: "添付ファイル",
-    syncFailedNotice: "保存しましたが、スケジュールの同期に失敗しました。",
+    syncFailedNotice: "自動化を保存しましたが、同期がまだ完了していません。詳細ページで「再同期」をクリックしてください。",
     pauseReason: "一時停止の理由：{{reason}}",
     triggerLabel: "トリガー",
     nextRunLabel: "次回実行",

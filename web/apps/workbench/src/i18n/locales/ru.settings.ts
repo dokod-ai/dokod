@@ -129,7 +129,7 @@ export const ruSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "Очистить кэш превью doko",
-    clearDescription: "Немедленно удаляет локально сохранённый снимок превью doko и блокирует устаревшие записи из других вкладок.",
+    clearDescription: "Очищает превью главной страницы doko, сохранённое на этом устройстве.",
     clearAction: "Очистить кэш",
     clearedToast: "Кэш превью doko очищен.",
     clearFailedToast: "Не удалось очистить кэш превью doko. Попробуйте снова.",

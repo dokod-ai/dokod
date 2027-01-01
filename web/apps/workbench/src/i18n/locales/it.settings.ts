@@ -129,7 +129,7 @@ export const itSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "Svuota cache anteprima di doko",
-    clearDescription: "Rimuove subito l'anteprima di doko salvata localmente e impedisce scritture obsolete da altre schede.",
+    clearDescription: "Cancella l’anteprima della home di doko salvata su questo dispositivo.",
     clearAction: "Svuota cache",
     clearedToast: "Cache anteprima di doko svuotata.",
     clearFailedToast: "Impossibile svuotare la cache anteprima di doko. Riprova.",

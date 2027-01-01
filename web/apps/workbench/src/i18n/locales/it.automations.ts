@@ -68,7 +68,7 @@ export const itAutomations = {
     pauseAria: "Metti in pausa {{title}}",
     resumeAria: "Riprendi {{title}}",
     attachmentsAria: "Allegati",
-    syncFailedNotice: "Regola salvata, ma sincronizzazione della pianificazione non riuscita.",
+    syncFailedNotice: "Automazione salvata, ma la sincronizzazione non è ancora riuscita. Puoi fare clic su «Sincronizza di nuovo» nella pagina dei dettagli.",
     pauseReason: "Motivo pausa: {{reason}}",
     triggerLabel: "Trigger",
     nextRunLabel: "Prossima esecuzione",
