@@ -198,4 +198,8 @@ export const trSettings = {
   assistantLink: {
     label: "doko ayarları",
   },
+  githubStarPreview: {
+    label: "GitHub yıldız kartını önizle",
+    description: "Sol alttaki kartı tekrar tekrar denemek için hemen gösterir; gösterim koşullarını ve kayıtlı durumu etkilemez.",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

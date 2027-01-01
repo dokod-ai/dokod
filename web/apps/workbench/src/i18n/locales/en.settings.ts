@@ -195,4 +195,8 @@ export const enSettings = {
   assistantLink: {
     label: "doko settings",
   },
+  githubStarPreview: {
+    label: "Preview GitHub Star card",
+    description: "Show the bottom-left Star card immediately for repeated testing without affecting eligibility or saved prompt state.",
+  },
 } as const;

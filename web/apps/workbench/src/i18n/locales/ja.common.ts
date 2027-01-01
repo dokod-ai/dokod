@@ -34,6 +34,13 @@ export const jaCommon = {
     connectAction: "チャットを接続",
     dismiss: "今はしない",
   },
+  githubStarPrompt: {
+    title: "dokod を気に入っていただけましたか？",
+    description: "dokod が時間の節約に役立ったなら、GitHub で Star を付けて、より多くの人に広めてください。",
+    starAction: "GitHub で Star を付ける",
+    laterAction: "また今度",
+    menuAction: "GitHub で Star を付ける",
+  },
   computer: {
     defaultName: "コンピュータ",
     label: "実行コンピュータ（{{shortId}}）",

@@ -198,4 +198,8 @@ export const zhTWSettings = {
   assistantLink: {
     label: "doko 設定",
   },
+  githubStarPreview: {
+    label: "預覽 GitHub Star 邀請卡",
+    description: "立即在左下角顯示邀請卡供反覆試用，不影響正式觸發條件與本機記錄。",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

@@ -13,6 +13,7 @@ import { AssistantChannelsPage, AssistantPage, AssistantPageSkeleton, AssistantF
 import { ServiceRegistry, type IInstantiationService } from "@dokod/infra/di";
 import { type ComponentProps, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WorkbenchProactiveHintHost } from "./host/WorkbenchProactiveHintHost";
+import { GitHubStarPromptHost } from "./host/GitHubStarPromptHost";
 import { useLocation, useNavigate } from "react-router";
 import { useSnapshot } from "valtio";
 import { proxy, subscribe } from "valtio/vanilla";
@@ -1766,13 +1767,19 @@ function WorkbenchProactiveHintHostGate({
     modal.createWorkspace.open ||
     modal.voiceLanguage.open;
   return (
-    <WorkbenchProactiveHintHost
-      accountId={accountId}
-      externalModalOpen={externalModalOpen}
-      onConnectLocal={onConnectLocal}
-      onPreloadConnectLocal={onPreloadConnectLocal}
-      onOpenChannels={onOpenChannels}
-    />
+    <>
+      <WorkbenchProactiveHintHost
+        accountId={accountId}
+        externalModalOpen={externalModalOpen}
+        onConnectLocal={onConnectLocal}
+        onPreloadConnectLocal={onPreloadConnectLocal}
+        onOpenChannels={onOpenChannels}
+      />
+      <GitHubStarPromptHost
+        accountId={accountId}
+        externalModalOpen={externalModalOpen}
+      />
+    </>
   );
 }
 

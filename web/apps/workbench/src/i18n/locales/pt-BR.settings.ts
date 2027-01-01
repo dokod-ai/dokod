@@ -198,4 +198,8 @@ export const ptBRSettings = {
   assistantLink: {
     label: "Configurações de doko",
   },
+  githubStarPreview: {
+    label: "Prévia do cartão de estrela do GitHub",
+    description: "Mostra na hora o cartão no canto inferior esquerdo para testes repetidos, sem alterar as condições nem o estado salvo.",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;
