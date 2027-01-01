@@ -15,7 +15,15 @@ export interface ScrollAnchorCandidate {
   readonly messageAnchor?: MessageRowAnchor;
 }
 
+/** Where the last row was while the transcript rested at its end. */
+export interface TranscriptEndAnchor {
+  readonly row: Element;
+  readonly contentTop: number;
+}
+
 export interface ScrollAnchorSnapshot {
+  /** Set when older rows are about to fill in above a transcript resting at its end. */
+  readonly end?: TranscriptEndAnchor | null;
   readonly candidates: readonly ScrollAnchorCandidate[];
   readonly scrollTop: number;
   readonly maxScrollTop: number;
@@ -327,6 +335,41 @@ export function captureScrollAnchorSnapshot(
     scrollHeight: viewport.scrollHeight,
     clientHeight: viewport.clientHeight,
   };
+}
+
+function readContentTop(row: Element, viewport: HTMLElement): number {
+  return row.getBoundingClientRect().top - viewport.getBoundingClientRect().top + viewport.scrollTop;
+}
+
+export function captureEndAnchor(
+  listEl: HTMLElement,
+  viewport: HTMLElement,
+): TranscriptEndAnchor | null {
+  const row = listEl.lastElementChild;
+  if (!row || viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop > 1) return null;
+  // A dialog scaling in or out reports scaled distances.
+  if (Math.abs(viewport.getBoundingClientRect().height - viewport.offsetHeight) > 1) return null;
+  return { row, contentTop: readContentTop(row, viewport) };
+}
+
+/**
+ * Keeps the end in place after rows were added above it. Rows have fractional heights but the end
+ * is a whole scroll offset, so less than a pixel of padding above the first row makes up the rest.
+ */
+export function keepEndAfterPrepend(
+  listEl: HTMLElement,
+  viewport: HTMLElement,
+  end: TranscriptEndAnchor,
+): boolean {
+  if (!end.row.isConnected) return false;
+  const added = readContentTop(end.row, viewport) - end.contentTop;
+  const padding = Number.parseFloat(listEl.style.paddingTop) || 0;
+  // Layout works in 1/64 px. Replacing the padding each time keeps the steps from adding up.
+  const sixtyFourths = Math.round((padding - added) * 64) % 64;
+  const nextPadding = (sixtyFourths < 0 ? sixtyFourths + 64 : sixtyFourths) / 64;
+  if (nextPadding !== padding) listEl.style.paddingTop = `${nextPadding}px`;
+  viewport.scrollTop = viewport.scrollHeight - viewport.clientHeight;
+  return true;
 }
 
 /**

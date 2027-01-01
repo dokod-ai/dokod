@@ -1,5 +1,5 @@
 import "./conversationFind.css";
-import type { KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Button } from "@dokod/ui-system/components/button";
 import { SearchInput } from "@dokod/ui-system/components/search-input";
@@ -8,6 +8,7 @@ import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon } from "@dokod/ui-system/icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { useClearOfCompanionCover } from "../../../shared/companionCover";
 import { useConversationFind, type ConversationFindInput } from "./useConversationFind";
 
 export function ConversationFindBar({ locating, belowCorner, ...input }: ConversationFindInput & {
@@ -17,6 +18,8 @@ export function ConversationFindBar({ locating, belowCorner, ...input }: Convers
 }) {
   const { t } = useDokodI18n();
   const find = useConversationFind(input);
+  const barRef = useRef<HTMLDivElement>(null);
+  useClearOfCompanionCover(barRef, { property: "right", gap: 16 });
   const { phase, current, total, truncated } = find;
   const onKeyDown = (event: KeyboardEvent) => {
     if (isImeKeyboardEvent(event)) return;
@@ -35,6 +38,7 @@ export function ConversationFindBar({ locating, belowCorner, ...input }: Convers
       t(truncated ? "agent.conversation.find.countNewest" : "agent.conversation.find.count", { current, total });
   return (
     <div
+      ref={barRef}
       role="search"
       aria-label={t("agent.conversation.find.label")}
       className="conversation-find-bar"

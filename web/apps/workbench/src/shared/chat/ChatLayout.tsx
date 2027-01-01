@@ -12,6 +12,7 @@ import {
   isSplitTransitionActive,
   subscribeSplitTransitionEnd,
 } from "../splitTransition";
+import { useClearOfCompanionCover } from "../companionCover";
 import { compensateTranscriptLayoutInScope } from "./layoutScrollLock";
 import { usePaneVisibility } from "../useVisibleSnapshot";
 export {
@@ -87,6 +88,7 @@ export function syncChatComposerDockHeight(node: HTMLElement | null) {
 export function AgentComposerDock({ children, inert }: { children: ReactNode; inert?: boolean }) {
   const dockRef = useRef<HTMLDivElement | null>(null);
   const paneVisible = usePaneVisibility();
+  useClearOfCompanionCover(dockRef, { property: "paddingRight", gap: 16 });
   useLayoutEffect(() => {
     const dock = dockRef.current;
     const pane = dock?.parentElement;
@@ -158,6 +160,7 @@ export function AgentTimelineViewport(p: {
   const topFadeRef = useRef<HTMLDivElement | null>(null);
   const floatingRef = useRef<HTMLDivElement | null>(null);
   const hasFloatingArea = Boolean(p.floatingBottom);
+  useClearOfCompanionCover(floatingRef, { property: "paddingRight", gap: 16, present: hasFloatingArea });
   const paneVisible = usePaneVisibility();
   const setViewportRef = useCallback(
     (node: HTMLDivElement | null) => {

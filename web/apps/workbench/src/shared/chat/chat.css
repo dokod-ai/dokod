@@ -6771,6 +6771,17 @@
   font-weight: 600;
   line-height: 1;
 }
+/* Collapsed replies clip via overflow: hidden on __viewport; disable stickiness inside them so the card header never offsets against the collapsed clip box. */
+.chat-markdown-collapsible[data-collapsed="true"]
+  :is(
+    .chat-html-card > .dokod-artifact-card-footer,
+    .chat-html-card > .chat-html-title,
+    .chat-html-card > .chat-html-footer:first-child,
+    .chat-media-card > .dokod-artifact-card-footer,
+    .chat-inline-html-file-footer
+  ) {
+  position: static;
+}
 .chat-html-card {
   position: relative;
   display: flex;
@@ -6781,7 +6792,7 @@
   border: 0;
   border-radius: var(--chat-card-radius, 12px);
   background: var(--chat-card-bg, var(--background-fronted));
-  overflow: hidden;
+  overflow: clip;
 }
 .chat-html-cover {
   position: relative;
@@ -6925,14 +6936,26 @@
   }
 }
 .chat-html-card > .dokod-artifact-card-footer {
-  border-top: 0;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  border-bottom: 1px solid var(--border-1);
   background: var(--chat-card-bg, var(--background-fronted));
 }
 .chat-html-card > .chat-html-footer,
 .chat-html-card > .chat-html-title {
   padding: 10px 14px;
-  border-top: 0;
   background: var(--chat-card-bg, var(--background-fronted));
+}
+.chat-html-card > .chat-html-title,
+.chat-html-card > .chat-html-footer:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  border-bottom: 1px solid var(--border-1);
+}
+.chat-html-card > .chat-html-footer:not(:first-child) {
+  border-top: 1px solid var(--border-1);
 }
 .chat-html-footer {
   display: flex;
@@ -7320,7 +7343,7 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   container: artifact-card / inline-size;
   border: 0;
   border-radius: var(--chat-card-radius, 12px);
-  overflow: hidden;
+  overflow: clip;
   background-color: var(--chat-card-bg, var(--background-fronted));
 }
 .chat-media-card[data-media-kind="audio"] {
@@ -7382,7 +7405,10 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   margin: 8px 10px;
 }
 .chat-media-card > .dokod-artifact-card-footer {
-  border-top: 1px solid var(--border-1);
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  border-bottom: 1px solid var(--border-1);
   background: var(--chat-card-bg, var(--background-fronted));
 }
 .chat-media-loading > .chat-image-placeholder {
@@ -7548,7 +7574,10 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   padding-left: 6px;
 }
 .chat-inline-html-file-footer {
-  margin-top: 6px;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  margin-bottom: 6px;
   container: artifact-card / inline-size;
   border: 1px solid var(--border-1);
   border-radius: var(--radius-card);

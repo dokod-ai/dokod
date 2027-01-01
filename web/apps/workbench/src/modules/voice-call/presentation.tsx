@@ -75,7 +75,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
           placement === "rail"
             ? // The topbar covers this spot while the rail is open as an overlay, and has the entry itself.
               // The entry also goes as the rail closes: a collapse button then moves the settings into its place.
-              "absolute end-[calc(var(--assistant-rail-gutter,16px)+28px+var(--space-1))] top-[6px] z-[3] inline-flex in-data-[overlay=open]:hidden not-data-active:in-data-[overlay]:hidden data-active:inset-x-0 data-active:top-[152px] data-active:justify-center"
+              "absolute end-[calc(var(--assistant-rail-gutter,16px)+28px+var(--space-1))] top-[calc((var(--dokod-topbar-h,36px)-28px)/2)] z-[3] inline-flex in-data-[overlay=open]:hidden not-data-active:in-data-[overlay]:hidden data-active:inset-x-0 data-active:top-[152px] data-active:justify-center"
             : "inline-flex not-last:me-[5px] data-active:order-1 data-active:not-first:ms-[7px] data-active:me-0"
         }
       >
@@ -86,7 +86,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
           <QuickTooltip label={t("common.voiceCall.label")} align={placement === "rail" ? "start" : "center"}>
             <BareIconButton
               aria-label={t("common.voiceCall.label")}
-              className={`text-[var(--text-secondary)] hover:text-[var(--text-primary)] ${
+              className={`text-[var(--text-tertiary)] hover:text-[var(--text-primary)] ${
                 placement === "rail" ? "size-7 rounded-full" : "size-[26px] rounded-[var(--radius-control)]"
               }`}
               onPointerLeave={(event) => call.pointAtEntry(event.currentTarget.matches(":focus-visible"))}
@@ -105,11 +105,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
               }}
               onClick={() => void dial()}
             >
-              {placement === "rail" ? (
-                <PhoneLinedIcon aria-hidden size={15} strokeWidth={1.15} className="size-[15px]" />
-              ) : (
-                <PhoneLinedIcon aria-hidden size={17} className="size-[17px]" />
-              )}
+              <PhoneLinedIcon aria-hidden size={16} strokeWidth={1.4} className="size-4" />
             </BareIconButton>
           </QuickTooltip>
         )}

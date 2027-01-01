@@ -1289,7 +1289,7 @@
 }
 .dokod-muse-corner-actions {
   position: absolute;
-  inset-block-start: 6px;
+  inset-block-start: calc((var(--dokod-topbar-h, 36px) - 28px) / 2);
   inset-inline: var(--assistant-rail-gutter, 16px);
   justify-self: stretch;
   align-self: start;
@@ -4001,7 +4001,7 @@
 }
 
 .dokod-home-task-card__leading-icon.is-waiting {
-  color: color-mix(in srgb, var(--status-warning-strong) 84%, var(--text-tertiary));
+  color: var(--state-warning);
 }
 
 .dokod-home-task-card__leading-icon.is-failed {

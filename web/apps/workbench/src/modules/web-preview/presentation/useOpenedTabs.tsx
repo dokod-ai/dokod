@@ -4,16 +4,30 @@ import { useSnapshot } from "valtio";
 import { WebIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
 import { createDesktopBrowserSidebarContent, desktopBrowserBridge, type DesktopBrowserTabSummary } from "../../browser/contract";
-import { StripTab } from "../../browser/presentation/BrowserTabStrip";
+import {
+  StripTab,
+  StripTabLabel,
+  formatTabTooltipLocation,
+} from "../../browser/presentation/BrowserTabStrip";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
 import { useWorkbenchShell } from "../../workbench-shell/presentation";
-import { IWebPreview, WEBSITE_SIDEBAR_KIND, previewTabKey, previewTabKeyOf, type PreviewTab } from "../contract";
+import {
+  ATTACHMENT_SIDEBAR_KIND,
+  DRIVE_ITEM_SIDEBAR_KIND,
+  IWebPreview,
+  WEBSITE_SIDEBAR_KIND,
+  previewTabKey,
+  previewTabKeyOf,
+  type PreviewTab,
+} from "../contract";
 import { shouldSkipBackgroundPreload } from "../../../shared/backgroundPreloadPolicy";
+import { buildPreviewOriginUrl } from "../../../shared/chat/previewOriginUrl";
 import { observeUserTypingActivity } from "../../../shared/idlePreloadQueue";
 import { IDriveItemViewer } from "../../drive/contract";
 import { preloadTabFile } from "../application/previewTabPreload";
 import { preloadAttachmentPreviewPanel, preloadWebsitePreviewPanel } from "./sidebarConfigs";
-import { resolveFileVisual } from "./fileVisual";
+import { HtmlFileIcon } from "./HtmlFileIcon";
+import { isHtmlFileVisual, resolveFileVisual } from "./fileVisual";
 
 function websiteLabel(address: string): string {
   const { host, pathname } = new URL(address);
@@ -31,9 +45,9 @@ export function useOpenedTabs(next?: DesktopBrowserTabSummary): {
   const { t } = useDokodI18n();
   const previews = useService(IWebPreview);
   const sidebar = useService(ICompanionSidebar);
-  const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSidebarPinned, setRightInspectorOpen } = useWorkbenchShell();
   const { scopeKey, content } = useSnapshot(sidebar.store);
-  const { scopes } = useSnapshot(previews.tabs);
+  const { scopes, verifiedMacPaths } = useSnapshot(previews.tabs);
   const tabs = scopeKey ? (scopes[scopeKey]?.tabs ?? []) : [];
   const shown = previewTabKeyOf(content);
   const drive = useService(IDriveItemViewer);
@@ -78,8 +92,27 @@ export function useOpenedTabs(next?: DesktopBrowserTabSummary): {
           const label = website
             ? websiteLabel(tab.id)
             : tab.title || tab.name || t("workspaces.preview.attachmentFallbackName");
-          const detail = website ? tab.id : tab.title && tab.name;
-          const Icon = website ? WebIcon : resolveFileVisual([tab.name], tab.mimeType).Icon;
+          const isHtmlFile = !website && isHtmlFileVisual([tab.name], tab.mimeType);
+          let location = "";
+          if (website) {
+            location = tab.id;
+          } else {
+            const macPath =
+              tab.kind === ATTACHMENT_SIDEBAR_KIND ? verifiedMacPaths[tab.id] : undefined;
+            if (macPath) {
+              location = macPath;
+            } else if (
+              tab.kind === DRIVE_ITEM_SIDEBAR_KIND ||
+              (tab.kind === ATTACHMENT_SIDEBAR_KIND && tab.canSaveToDrive !== false && !tab.id.includes(":"))
+            ) {
+              location = buildPreviewOriginUrl({ kind: tab.kind, id: tab.id }, { html: isHtmlFile });
+            } else if (tab.name && tab.name !== label) {
+              location = tab.name;
+            }
+          }
+          const { Icon, iconClass } = website
+            ? { Icon: WebIcon, iconClass: "text-[var(--status-info-strong)]" }
+            : resolveFileVisual([tab.name], tab.mimeType);
           return (
             <StripTab
               key={key}
@@ -87,7 +120,7 @@ export function useOpenedTabs(next?: DesktopBrowserTabSummary): {
               data-tab-id={key}
               selected={key === shown}
               title={website ? "" : label}
-              detail={detail ? <span className="truncate">{detail}</span> : null}
+              detail={location ? <span className="block break-all">{formatTabTooltipLocation(location)}</span> : null}
               onPointerEnter={(event) => {
                 if (event.pointerType === "mouse" && !event.buttons) schedule(key);
               }}
@@ -98,13 +131,17 @@ export function useOpenedTabs(next?: DesktopBrowserTabSummary): {
               onClose={() => {
                 if (next && key === shown && tabs.length === 1) void desktopBrowserBridge()?.selectTab?.(next.tabId);
                 previews.closeTab(scopeKey, key, next ? createDesktopBrowserSidebarContent() : null);
-                // The tasks come back even when the user had collapsed them before.
-                if (!sidebar.store.open) setRightInspectorOpen(true);
+                // In the place of a pinned sidebar the tasks come back, even when the user had collapsed them before.
+                if (!sidebar.store.open && companionSidebarPinned) setRightInspectorOpen(true);
               }}
               closeLabel={t("common.companionSidebar.closeTab", { name: label })}
             >
-              <Icon aria-hidden size={14} className="shrink-0" />
-              <span className="truncate">{label}</span>
+              {isHtmlFile ? (
+                <HtmlFileIcon aria-hidden size={14} className="shrink-0" />
+              ) : (
+                <Icon aria-hidden size={14} className={`shrink-0 ${iconClass}`} />
+              )}
+              <StripTabLabel>{label}</StripTabLabel>
             </StripTab>
           );
         })

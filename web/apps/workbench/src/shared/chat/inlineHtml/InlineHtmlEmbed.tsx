@@ -102,6 +102,12 @@ export type InlineHtmlEmbedProps = {
   openImage(image: InlineHtmlImage): void;
   openInSidePanel(opener: HTMLElement): void;
   replyHandlers?: InlineHtmlReplyHandlers;
+  /** When true, the outer header bar renders the collapse button instead of a bottom row. */
+  collapseInHeader?: boolean;
+  /** Reports whether an expanded collapsible page can currently be collapsed. */
+  onCanCollapseChange?(canCollapse: boolean): void;
+  /** Receives the collapse handler while `canCollapse` is true. */
+  collapseRef?: RefObject<(() => void) | null>;
   onPhaseChange(phase: InlineHtmlEmbedPhase): void;
 };
 
@@ -374,6 +380,9 @@ export default function InlineHtmlEmbed({
   openImage,
   openInSidePanel,
   replyHandlers,
+  collapseInHeader = false,
+  onCanCollapseChange,
+  collapseRef,
   onPhaseChange,
 }: InlineHtmlEmbedProps) {
   const { t } = useDokodI18n();
@@ -508,10 +517,6 @@ export default function InlineHtmlEmbed({
   const showSurface =
     canMountFrame && !failed && (hasLoadedPage || hasEverRenderedSurface);
 
-  if (!shouldMountSession && !showSurface) {
-    return null;
-  }
-
   const showChrome = ready || hasBeenReady;
   const effectiveHeight = naturalHeight ?? initialHeight;
   const collapsible =
@@ -529,16 +534,54 @@ export default function InlineHtmlEmbed({
     effectiveHeight ?? INLINE_HTML_INITIAL_HEIGHT,
     fullHeightExpanded,
   );
-  const setInPlaceExpanded = (next: boolean) => {
-    setFullHeightExpanded(next);
-    rememberInlineHtmlExpanded(artifactId, next);
-    if (!next) {
-      const container = containerRef.current;
-      if (container && container.getBoundingClientRect().top < 0) {
-        container.scrollIntoView({ block: "nearest", behavior: "auto" });
+  const setInPlaceExpanded = useCallback(
+    (next: boolean) => {
+      if (!next) {
+        const container = containerRef.current;
+        if (container) {
+          const scroller = container.closest<HTMLElement>(".chat-viewport");
+          if (scroller) {
+            const scrollerRect = scroller.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            const header = container.querySelector<HTMLElement>(".chat-inline-html-file-footer");
+            const visibleTop = header
+              ? Math.max(scrollerRect.top, header.getBoundingClientRect().top)
+              : scrollerRect.top;
+            if (containerRect.top < visibleTop) {
+              scroller.scrollTop = Math.max(
+                0,
+                scroller.scrollTop + (containerRect.top - visibleTop),
+              );
+            }
+          } else if (container.getBoundingClientRect().top < 0) {
+            container.scrollIntoView({ block: "nearest", behavior: "auto" });
+          }
+        }
       }
-    }
-  };
+      setFullHeightExpanded(next);
+      rememberInlineHtmlExpanded(artifactId, next);
+    },
+    [artifactId, containerRef],
+  );
+  const canCollapse = Boolean(showSurface && showChrome && collapsible && fullHeightExpanded);
+  useEffect(() => {
+    if (!collapseRef) return undefined;
+    collapseRef.current = canCollapse ? () => setInPlaceExpanded(false) : null;
+    return () => {
+      collapseRef.current = null;
+    };
+  }, [canCollapse, collapseRef, setInPlaceExpanded]);
+  useEffect(() => {
+    onCanCollapseChange?.(canCollapse);
+    return () => {
+      onCanCollapseChange?.(false);
+    };
+  }, [canCollapse, onCanCollapseChange]);
+
+  if (!shouldMountSession && !showSurface) {
+    return null;
+  }
+
   const onOpenLink = (url: string) => {
     window.open(url, "_blank", "noopener,noreferrer");
   };
@@ -664,7 +707,7 @@ export default function InlineHtmlEmbed({
           ) : null}
         </span>
       ) : null}
-      {showSurface && showChrome && collapsible && fullHeightExpanded ? (
+      {!collapseInHeader && canCollapse ? (
         <span className="inline-html-collapse-row col-start-1 row-start-2">
           <button
             type="button"

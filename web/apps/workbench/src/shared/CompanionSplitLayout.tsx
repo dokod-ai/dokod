@@ -11,8 +11,10 @@ import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../i18n";
 import { ResizableDrawerHandle } from "./ResizableDrawerHandle";
+import { setCompanionCover } from "./companionCover";
 import {
   COMPANION_CLOSE_DURATION_MS,
+  COMPANION_FLOATING_MINIMUM_WIDTH,
   COMPANION_MAIN_MINIMUM_WIDTH,
   COMPANION_OPEN_DURATION_MS,
   RIGHT_PANEL_TIERS,
@@ -82,6 +84,8 @@ export function CompanionSplitLayout({
   widthTier = "code-preview",
   minPanelWidth,
   minMainWidth = COMPANION_MAIN_MINIMUM_WIDTH,
+  pinned = true,
+  coveredWidth = 0,
   className = "",
   skipOpenAnimation = false,
   onSplitDockedChange,
@@ -103,6 +107,10 @@ export function CompanionSplitLayout({
   widthTier?: CompanionWidthTier;
   minPanelWidth?: number;
   minMainWidth?: number;
+  /** Beside the page where both fit. Otherwise the panel floats over the page, which keeps its full width. */
+  pinned?: boolean;
+  /** What a floating panel has to hide under it, measured from the right edge. */
+  coveredWidth?: number;
   className?: string;
   /** Suppresses the split slide-in when replacing an already-open right sidebar. */
   skipOpenAnimation?: boolean;
@@ -121,6 +129,7 @@ export function CompanionSplitLayout({
   const resolvedMinPanelWidth = minPanelWidth ?? tierSpec.minWidth;
   const widthStorageKey = tierSpec.storageKey;
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const mainRef = useRef<HTMLDivElement | null>(null);
   const panelElementRef = useRef<HTMLDivElement | null>(null);
   const dividerRef = useRef<HTMLDivElement | null>(null);
   const resizingRef = useRef(false);
@@ -164,19 +173,32 @@ export function CompanionSplitLayout({
     widthTier,
     minMainWidth,
     minPanelWidth: resolvedMinPanelWidth,
+    pinned,
   });
   const maximized = visible && requestedMaximized;
   const isOverlayOpen = visible && geometry.overlay;
-  const maxPanelWidth = Math.max(resolvedMinPanelWidth, containerWidth - minMainWidth);
-  const isSplitDocked = visible && !geometry.overlay;
+  const isFloating = visible && geometry.floating;
+  const isSplitDocked = visible && !geometry.overlay && !geometry.floating;
+  const isBeside = isSplitDocked || isFloating;
+  const lowestPanelWidth = isFloating
+    ? Math.max(
+        resolvedMinPanelWidth,
+        Math.min(
+          Math.max(COMPANION_FLOATING_MINIMUM_WIDTH, coveredWidth),
+          containerWidth - minMainWidth,
+        ),
+      )
+    : resolvedMinPanelWidth;
+  const maxPanelWidth = Math.max(lowestPanelWidth, containerWidth - minMainWidth);
   const effectivePanelWidth = Math.max(
-    resolvedMinPanelWidth,
+    lowestPanelWidth,
     Math.min(maxPanelWidth, geometry.panelWidth),
   );
 
   // The page takes its final layout at once. The panel fades out over it, where it was, and only
   // then lets go of its content.
   const dockedWidthRef = useRef<number | null>(null);
+  const floatedRef = useRef(false);
   const [closing, setClosing] = useState(false);
   const [shown, setShown] = useState({ visible, scopeKey, contentKey });
   if (shown.visible !== visible || shown.scopeKey !== scopeKey || shown.contentKey !== contentKey) {
@@ -191,8 +213,10 @@ export function CompanionSplitLayout({
     );
   }
   useLayoutEffect(() => {
-    if (visible) dockedWidthRef.current = isSplitDocked ? effectivePanelWidth : null;
-  }, [effectivePanelWidth, isSplitDocked, visible]);
+    if (!visible) return;
+    dockedWidthRef.current = isBeside ? effectivePanelWidth : null;
+    floatedRef.current = isFloating;
+  }, [effectivePanelWidth, isBeside, isFloating, visible]);
   useEffect(() => {
     if (!closing) return;
     // The fade starts with the first frame, which the new layout may hold up.
@@ -282,31 +306,37 @@ export function CompanionSplitLayout({
     [onSplitTrackWidthChange],
   );
 
+  const applyPanelWidth = useCallback(
+    (width: number) => {
+      if (panelElementRef.current) panelElementRef.current.style.width = `${width}px`;
+      syncWorkbenchColumnSplit(width);
+      if (!isFloating) return;
+      if (dividerRef.current) dividerRef.current.style.right = `${width}px`;
+      setCompanionCover(mainRef.current, width);
+    },
+    [isFloating, syncWorkbenchColumnSplit],
+  );
+
   const resizeFromHandle = useCallback(
     (width: number) => {
+      const resize = (next: number) => {
+        if (isFloating) applyPanelWidth(next);
+        else runWithTranscriptLayoutLock(containerRef.current, () => applyPanelWidth(next));
+        dividerRef.current?.setAttribute("aria-valuenow", String(next));
+      };
       resizedWidthRef.current = width;
       if (typeof window === "undefined") {
-        runWithTranscriptLayoutLock(containerRef.current, () => {
-          if (panelElementRef.current) panelElementRef.current.style.width = `${width}px`;
-          syncWorkbenchColumnSplit(width);
-        });
+        resize(width);
         return;
       }
       if (dragRafRef.current !== null) return;
       dragRafRef.current = window.requestAnimationFrame(() => {
         dragRafRef.current = null;
         const next = resizedWidthRef.current;
-        if (next === null) return;
-        runWithTranscriptLayoutLock(containerRef.current, () => {
-          if (panelElementRef.current) {
-            panelElementRef.current.style.width = `${next}px`;
-          }
-          syncWorkbenchColumnSplit(next);
-          dividerRef.current?.setAttribute("aria-valuenow", String(next));
-        });
+        if (next !== null) resize(next);
       });
     },
-    [syncWorkbenchColumnSplit],
+    [applyPanelWidth, isFloating],
   );
 
   const finishHandleResize = useCallback(
@@ -314,10 +344,7 @@ export function CompanionSplitLayout({
       cancelDragFrame();
       const target = width ?? resizedWidthRef.current ?? undefined;
       if (target !== undefined && target >= resolvedMinPanelWidth && containerWidth > 0) {
-        if (panelElementRef.current) {
-          panelElementRef.current.style.width = `${Math.round(target)}px`;
-        }
-        syncWorkbenchColumnSplit(target);
+        applyPanelWidth(Math.round(target));
         commitPreferredWidth(target);
       }
       clearResizingGuard();
@@ -326,12 +353,12 @@ export function CompanionSplitLayout({
       setDragging(false);
     },
     [
+      applyPanelWidth,
       cancelDragFrame,
       clearResizingGuard,
       commitPreferredWidth,
       containerWidth,
       resolvedMinPanelWidth,
-      syncWorkbenchColumnSplit,
     ],
   );
 
@@ -352,16 +379,19 @@ export function CompanionSplitLayout({
     const nextTrack = isSplitDocked && effectivePanelWidth > 0 ? effectivePanelWidth : null;
     const prevTrack = prevCompanionSplitTrackRef.current;
     prevCompanionSplitTrackRef.current = nextTrack;
-    syncWorkbenchColumnSplit(nextTrack);
+    syncWorkbenchColumnSplit(isFloating ? effectivePanelWidth : nextTrack);
     onSplitDockedChange?.(nextTrack !== null);
+    setCompanionCover(mainRef.current, isFloating ? effectivePanelWidth : 0);
     // A maximized panel has no track, but the conversation behind it may be unsettled too.
     const closed = !visible && wasVisibleRef.current;
-    if (closed && containerRef.current) {
+    if (closed && floatedRef.current && !pinned) {
+      // The page under a floating panel never changed its width.
+    } else if (closed && containerRef.current) {
       settleClosedPanelLayout(containerRef.current);
     } else if (prevTrack !== nextTrack) {
       compensateTranscriptLayoutInScope(containerRef.current);
     }
-  }, [effectivePanelWidth, isSplitDocked, onSplitDockedChange, syncWorkbenchColumnSplit, visible]);
+  }, [effectivePanelWidth, isFloating, isSplitDocked, onSplitDockedChange, pinned, syncWorkbenchColumnSplit, visible]);
 
   useLayoutEffect(() => {
     onOverlayChange?.(isOverlayOpen);
@@ -372,6 +402,7 @@ export function CompanionSplitLayout({
       onSplitDockedChange?.(false);
       onOverlayChange?.(false);
       onSplitTrackWidthChange?.(null);
+      setCompanionCover(null, 0);
     };
   }, [onOverlayChange, onSplitDockedChange, onSplitTrackWidthChange]);
 
@@ -574,6 +605,7 @@ export function CompanionSplitLayout({
         data-resizing={dragging || undefined}
       >
         <div
+          ref={mainRef}
           id={`${layoutId}-main`}
           className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden ${geometry.compact ? "!absolute inset-0 !h-full !w-full" : ""} ${geometry.mainHidden ? "invisible pointer-events-none" : ""}`}
           style={isSplitDocked ? { minWidth: `${geometry.mainMinimumWidth}px` } : undefined}
@@ -583,17 +615,20 @@ export function CompanionSplitLayout({
           {children}
         </div>
 
-        {isSplitDocked ? (
+        {isBeside ? (
           <div
             ref={dividerRef}
             id={`${layoutId}-companion-resize`}
             role="separator"
             aria-orientation="vertical"
             aria-controls={resolvedPanelId}
-            aria-valuemin={resolvedMinPanelWidth}
+            aria-valuemin={lowestPanelWidth}
             aria-valuemax={maxPanelWidth}
             aria-valuenow={effectivePanelWidth}
-            className="dokod-companion-divider relative z-[32] -ms-px w-px shrink-0 border-l border-[var(--border-1)]"
+            className={`dokod-companion-divider w-px shrink-0 border-l border-[var(--border-1)] ${
+              isFloating ? "absolute inset-y-0 z-[34]" : "relative z-[32] -ms-px"
+            }`}
+            style={isFloating ? { right: `${effectivePanelWidth}px` } : undefined}
           >
             <ResizableDrawerHandle
               className="dokod-drawer-resize-handle"
@@ -607,7 +642,7 @@ export function CompanionSplitLayout({
                   panelElementRef.current?.getBoundingClientRect().width ?? effectivePanelWidth,
                 )
               }
-              minWidth={resolvedMinPanelWidth}
+              minWidth={lowestPanelWidth}
               maxWidth={maxPanelWidth}
               onToggle={handleCollapse}
               onDragCollapse={handleCollapse}
@@ -626,9 +661,16 @@ export function CompanionSplitLayout({
             data-companion-panel="true"
             className={`relative min-h-0 min-w-0 shrink-0 overflow-hidden bg-[var(--background)] outline-none ${
               geometry.overlay ? "!absolute inset-0 z-10 !h-full !w-full" : ""
-            } ${closing ? "!absolute inset-y-0 right-0 z-10 pointer-events-none" : !visible ? "hidden invisible pointer-events-none" : ""}`}
+            } ${
+              // Above the rail, its divider and its handle, which all stay where they are under it.
+              isFloating || (closing && floatedRef.current)
+                ? "!absolute inset-y-0 right-0 z-[33] shadow-[var(--shadow-side-panel)]"
+                : closing
+                  ? "!absolute inset-y-0 right-0 z-10"
+                  : ""
+            } ${closing ? "pointer-events-none" : !visible ? "hidden invisible pointer-events-none" : ""}`}
             style={
-              isSplitDocked
+              isBeside
                 ? { width: `${effectivePanelWidth}px` }
                 : closing
                   ? { width: `${dockedWidthRef.current}px` }

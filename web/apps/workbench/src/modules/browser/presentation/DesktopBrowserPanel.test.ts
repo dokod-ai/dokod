@@ -100,10 +100,12 @@ export const IncognitoLinedIcon = Icon;
 export const LockFilledIcon = Icon;
 export const MaximizeIcon = Icon;
 export const MoreHorizontalIcon = Icon;
+export const NavAgentsIcon = Icon;
 export const OpenLinkLinedIcon = Icon;
 export const RefreshIcon = Icon;
 export const RestoreIcon = Icon;
 export const SignInIcon = Icon;
+export const SplitDockLinedIcon = Icon;
 export const WarningLinedIcon = Icon;
 export const WebIcon = Icon;
 export const prefersReducedMotion = () => true;
@@ -111,7 +113,7 @@ export const playUiSound = () => {};
 export const isImeKeyboardEvent = () => false;
 export const preventImeSubmit = () => {};`;
 const DI_STUB = `export const createDecorator = (id) => id;
-export const useService = (id) => id === "drive-saves" ? globalThis.__panelTestSaves : (id === "cloud-browser" ? globalThis.__panelTestCloud : globalThis.__panelTestSidebar);`;
+export const useService = (id) => id === "drive-saves" ? globalThis.__panelTestSaves : id === "browser-sign-ins" ? globalThis.__panelTestSignIns : (id === "cloud-browser" ? globalThis.__panelTestCloud : globalThis.__panelTestSidebar);`;
 const I18N_STUB = `const t = (key) => key;
 export { t };
 export const formatLocaleNumber = (value) => String(value);
@@ -136,6 +138,10 @@ registerHooks({
     }
     if (specifier === "../../web-preview/presentation/useOpenedTabs") {
       const source = "export const useOpenedTabs = () => ({ tabs: [], row: null });";
+      return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
+    }
+    if (specifier === "../../agent/presentation/useWorkingThreads") {
+      const source = `export const useWorkingThreads = () => (threadId) => threadId !== "idle-task";`;
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../workbench-shell/presentation") {
@@ -188,7 +194,8 @@ function Notices({ sentRevision = 0 }: { sentRevision?: number }) {
 }
 
 const { proxy } = await import("valtio/vanilla");
-Object.assign(globalThis, { __panelTestSaves: { store: proxy({}) } });
+const signInStore = proxy<{ requests: Record<string, unknown> }>({ requests: {} });
+Object.assign(globalThis, { __panelTestSaves: { store: proxy({}) }, __panelTestSignIns: { store: signInStore } });
 const cloudStore = proxy<{ running: boolean; tabs: unknown[] }>({ running: false, tabs: [] });
 const cloud = {
   store: cloudStore,
@@ -1041,6 +1048,48 @@ test("shows the tabs of the cloud Browser next to its own, and asks for help in 
   } finally {
     cloudStore.tabs = [];
     await act(async () => root.unmount());
+    await panel.unmount();
+  }
+});
+
+test("a tab says only whether an Agent works in it or it waits for the user", async () => {
+  Object.assign(globalThis, { __panelTestSidebar: { store: { scopeKey: "thread:1" }, open: () => {} } });
+  const tab = (tabId: string, more: Record<string, unknown> = {}) => ({
+    ...handedOverTabs().tabs[0]!, tabId, cloudContextId: "context-1", isEphemeral: true, title: `Site – ${tabId}`,
+    ownerKind: "agent", createdBy: "agent", handoffReason: undefined, pageCrashed: undefined, threadId: "task", ...more,
+  });
+  cloudStore.tabs = [
+    tab("working"),
+    tab("idle", { threadId: "idle-task" }),
+    tab("sign-in"),
+    tab("handed-over", { ownerKind: "human", handoffReason: "Enter the code" }),
+    tab("signing-in", { ownerKind: "human" }),
+    tab("taken-over", { ownerKind: "human" }),
+  ];
+  signInStore.requests = {
+    request: { id: "request", tabId: "sign-in", local: false, state: "pending" },
+    other: { id: "other", tabId: "signing-in", local: false, state: "pending" },
+    elsewhere: { id: "elsewhere", tabId: "taken-over", local: true, state: "pending" },
+  };
+  const panel = await mount(undefined, { tabsState: async () => ({ tabs: [], activeTabId: null, agentRunningCount: 0 }) });
+  try {
+    const marks = [...document.querySelectorAll<HTMLElement>('[data-slot="desktop-browser-tab"]')].map((entry) => [
+      entry.dataset.tabId,
+      entry.querySelector('[data-slot="desktop-browser-tab-working"]') ? "working"
+        : entry.querySelector('[data-slot="desktop-browser-tab-waiting"]') ? "waiting" : "",
+      entry.querySelector('[role="tab"]')!.lastElementChild!.textContent,
+    ]);
+    assert.deepEqual(marks, [
+      ["working", "working", "working"],
+      ["idle", "", "idle"],
+      ["sign-in", "waiting", "sign-in"],
+      ["handed-over", "waiting", "handed-over"],
+      ["signing-in", "waiting", "signing-in"],
+      ["taken-over", "", "taken-over"],
+    ]);
+  } finally {
+    cloudStore.tabs = [];
+    signInStore.requests = {};
     await panel.unmount();
   }
 });

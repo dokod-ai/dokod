@@ -734,6 +734,17 @@ function anatomy(m){
  const paintBase=[[0,'131418'],[.46,'17181c'],[.82,'0f1014'],[1,'08090c']]
  const paintThigh=[[0,'191a1f'],[.64,'17181c'],[1,'111216',0]]
  const paintTail=[[0,'08090b'],[.74,'121317'],[1,'14151a']]
+ // The part of a tail curve after its lower right bend, where it comes back in front of the cat.
+ // Nothing until the tip has turned back.
+ function fromBend(a,b,c,d){
+   const along=(p,q)=>q[0]-p[0]+q[1]-p[1],A=along(a,b),B=along(b,c),C=along(c,d)
+   if(C>=0)return null
+   const s=(B+Math.sqrt(B*B-A*C))/-C,t=s/(1+s)
+   const ab=tween(a,b,t),bc=tween(b,c,t),cd=tween(c,d,t),abc=tween(ab,bc,t),bcd=tween(bc,cd,t)
+   const z=new Path2D()
+   z.moveTo(...tween(abc,bcd,t));z.bezierCurveTo(...bcd,...cd,...d)
+   return z
+ }
  const paintFar=[[0,'08090c',0],[.6,'0f1014'],[.84,'111216'],[1,'0c0d10']]
  const paintNear=[[0,'16171c',0],[.62,'141519'],[.85,'16171b'],[1,'101115']]
  const jaw=[[0,'000105',.95],[.694,'000105',.94],[.73,'000105',.79],[.775,'000105',.44],[.84,'000105',.16],[.913,'000105',.034],[1,'000105',0]]
@@ -1008,7 +1019,7 @@ function anatomy(m){
      end[1]+=22*Math.sin(r*pi)
      arc.moveTo(236,265)
      arc.bezierCurveTo(262+q*18,272+q*13,282+q*16,261+82*q,end[0],end[1])
-     trail=arc;tip=end;across=arc
+     trail=arc;tip=end;across=pelt?fromBend([236,265],[262+q*18,272+q*13],[282+q*16,261+82*q],end):arc
    }
    Seat.tip=touch(tip)
    const local=M0.inverse().multiply(world)
@@ -1106,7 +1117,7 @@ function anatomy(m){
    if(across){
      g.save()
      // The root stays behind the hip. Only the lower curl crosses the paws.
-     const overlay=pelt?brush:linear(245,284,245,336,[[0,'16171b',0],[.31,'15161a',0],[.63,'1f2027'],[1,'14151a']])
+     const overlay=pelt?tailPaint(g,pelt,tip,root,19):linear(245,284,245,336,[[0,'16171b',0],[.31,'15161a',0],[.63,'1f2027'],[1,'14151a']])
      g.strokeStyle=overlay;g.lineWidth=34;g.stroke(across)
      g.restore()
    }
@@ -1240,6 +1251,10 @@ function hull(path,cs,n=44,sy=1){
     if(first){path.moveTo(x,y);first=false}else path.lineTo(x,y)}
   path.closePath()}
 
+// The hull of two circles, for the links of a tube.
+const RING=Array.from({length:22},(_,i)=>[Math.cos(i/22*TAU),Math.sin(i/22*TAU)]);
+function capsule(path,a,b){for(let i=0;i<22;i++){const [x,y]=RING[i],c=b[0]*x+b[1]*y+b[2]>a[0]*x+a[1]*y+a[2]?b:a,X=c[0]+c[2]*x,Y=c[1]+c[2]*y;i?path.lineTo(X,Y):path.moveTo(X,Y)}path.closePath()}
+
 const TAILN=18,TAILL=7.2;
 /* 粗尾巴：从头到尾差不多一样粗，尾端是圆的 */
 const TAILW={root:13,tip:12,len:7.5};
@@ -1318,34 +1333,44 @@ function blend(sk,ears,torso,limbs,headOnly){
   if(bufA.length<N){bufA=new Float32Array(N*1.4);bufB=new Float32Array(N*1.4);bufT=new Float32Array(N*1.4)}
   const A=bufA,B=bufB,T=bufT;A.fill(99,0,N);B.fill(99,0,N);
   const box=(ax,ay,bx,by,r)=>{const m=r+14;return [Math.max(0,((Math.min(ax,bx)-m-x0)/ST)|0),Math.max(0,((Math.min(ay,by)-m-y0)/ST)|0),Math.min(W-1,Math.ceil((Math.max(ax,bx)+m-x0)/ST)),Math.min(H-1,Math.ceil((Math.max(ay,by)+m-y0)/ST))]};
-  const chain=(D,c)=>{let u=[W,H,0,0];for(let i=1;i<c.length;i++){const [ax,ay,ar]=c[i-1],[bx,by,br]=c[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1e-6,b=box(ax,ay,bx,by,Math.max(ar,br));
-      u=[Math.min(u[0],b[0]),Math.min(u[1],b[1]),Math.max(u[2],b[2]),Math.max(u[3],b[3])];
+  const join=(u,b)=>[Math.min(u[0],b[0]),Math.min(u[1],b[1]),Math.max(u[2],b[2]),Math.max(u[3],b[3])];
+  // Each part is measured, and its scratch field cleared, only as far as it can reach.
+  const wipe=(D,u)=>{for(let j=u[1];j<=u[3];j++)D.fill(99,j*W+u[0],j*W+u[2]+1)};
+  const chain=(D,c)=>{let u=[W,H,0,0];const at=[];for(let i=1;i<c.length;i++)u=join(u,at[i]=box(c[i-1][0],c[i-1][1],c[i][0],c[i][1],Math.max(c[i-1][2],c[i][2])));
+    if(D===T)wipe(T,u);
+    for(let i=1;i<c.length;i++){const [ax,ay,ar]=c[i-1],[bx,by,br]=c[i],dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy||1e-6,b=at[i];
       for(let j=b[1];j<=b[3];j++){const py=y0+j*ST-ay;for(let i2=b[0];i2<=b[2];i2++){const px=x0+i2*ST-ax;let t=(px*dx+py*dy)/l;t=t<0?0:t>1?1:t;const ex=px-dx*t,ey=py-dy*t,d=Math.sqrt(ex*ex+ey*ey)-ar-(br-ar)*t,q=j*W+i2;if(d<D[q])D[q]=d}}}return u};
   if(!headOnly){chain(A,torso);
-  for(const l of limbs){T.fill(99,0,N);const u=chain(T,l.c);for(let j=u[1];j<=u[3];j++)for(let i=u[0];i<=u[2];i++){const q=j*W+i;A[q]=smin(A[q],T[q],l.k)}}
+  for(const l of limbs){const u=chain(T,l.c);for(let j=u[1];j<=u[3];j++)for(let i=u[0];i<=u[2];i++){const q=j*W+i;A[q]=smin(A[q],T[q],l.k)}}
   }
   // 头：椭圆 + 耳朵
-  const c=Math.cos(sk.t),sn=Math.sin(sk.t);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const px=x0+i*ST-sk.x,py=y0+j*ST-sk.y,u=(px*c+py*sn)/sk.a,v=(-px*sn+py*c)/sk.b,k0=Math.sqrt(u*u+v*v),du=u/sk.a,dv=v/sk.b,k1=Math.sqrt(du*du+dv*dv);B[j*W+i]=k1<1e-6?-Math.min(sk.a,sk.b):k0*(k0-1)/k1}
-  for(const g3 of ears){const T3=bufT;let U=[W,H,0,0];T3.fill(99,0,N);for(const e of g3){const [p,q,w]=e.p,b=[Math.min(p[0],q[0],w[0]),Math.min(p[1],q[1],w[1]),Math.max(p[0],q[0],w[0]),Math.max(p[1],q[1],w[1])],u=box(b[0],b[1],b[2],b[3],e.r),E=[[p,q],[q,w],[w,p]],sg=Math.sign((q[0]-p[0])*(w[1]-p[1])-(q[1]-p[1])*(w[0]-p[0]))||1;
+  // Further than 24 from the skull the field no longer bends any outline.
+  const c=Math.cos(sk.t),sn=Math.sin(sk.t);let near=box(sk.x,sk.y,sk.x,sk.y,Math.max(sk.a,sk.b)+10);for(let j=near[1];j<=near[3];j++)for(let i=near[0];i<=near[2];i++){const px=x0+i*ST-sk.x,py=y0+j*ST-sk.y,u=(px*c+py*sn)/sk.a,v=(-px*sn+py*c)/sk.b,k0=Math.sqrt(u*u+v*v),du=u/sk.a,dv=v/sk.b,k1=Math.sqrt(du*du+dv*dv);B[j*W+i]=k1<1e-6?-Math.min(sk.a,sk.b):k0*(k0-1)/k1}
+  for(const g3 of ears){const T3=T;let U=[W,H,0,0];const at=g3.map(({p:[p,q,w],r})=>box(Math.min(p[0],q[0],w[0]),Math.min(p[1],q[1],w[1]),Math.max(p[0],q[0],w[0]),Math.max(p[1],q[1],w[1]),r));for(const u of at)U=join(U,u);wipe(T3,U);near=join(near,U);for(const [m3,e] of g3.entries()){const [p,q,w]=e.p,u=at[m3],E=[[p,q],[q,w],[w,p]],sg=Math.sign((q[0]-p[0])*(w[1]-p[1])-(q[1]-p[1])*(w[0]-p[0]))||1;
     for(let j=u[1];j<=u[3];j++)for(let i=u[0];i<=u[2];i++){const X=x0+i*ST,Y=y0+j*ST;let m=1e9,inn=true;for(let n=0;n<3;n++){
         const a=E[n][0],z=E[n][1],dx=z[0]-a[0],dy=z[1]-a[1],px=X-a[0],py=Y-a[1];
         let t=(px*dx+py*dy)/(dx*dx+dy*dy||1e-6);t=t<0?0:t>1?1:t;
         const ex=px-dx*t,ey=py-dy*t; m=Math.min(m,ex*ex+ey*ey);if((dx*py-dy*px)*sg<0)inn=false
       }
-      const d=(inn?-1:1)*Math.sqrt(m)-e.r,k=j*W+i;if(d<T3[k])T3[k]=d}U=[Math.min(U[0],u[0]),Math.min(U[1],u[1]),Math.max(U[2],u[2]),Math.max(U[3],u[3])]}
+      const d=(inn?-1:1)*Math.sqrt(m)-e.r,k=j*W+i;if(d<T3[k])T3[k]=d}}
     for(let j=U[1];j<=U[3];j++)for(let i=U[0];i<=U[2];i++){const k=j*W+i;B[k]=smin(B[k],T3[k],7)}}
-  const head=trace(B,W,H,x0,y0);if(headOnly)return {head};for(let i=0;i<N;i++)A[i]=smin(A[i],B[i],8);
-  return {head,all:trace(A,W,H,x0,y0)}}
+  const head=trace(B,W,H,x0,y0);if(headOnly)return {head};for(let j=near[1];j<=near[3];j++)for(let i=j*W+near[0],end=j*W+near[2];i<=end;i++)A[i]=smin(A[i],B[i],8);
+  return {head,all:trace(A,W,H,x0,y0),box:[x0,y0,x1+PAD,y1+PAD]}}
 /* 行进方块，连成闭合曲线 */
-function trace(F,W,H,x0,y0){const next=new Map(),pt=new Map();
-  const e=(i,j,v)=>{const id=(j*W+i)*2+v;if(!pt.has(id)){const a=F[j*W+i],b=v?F[(j+1)*W+i]:F[j*W+i+1],t=a/(a-b);pt.set(id,v?[x0+i*ST,y0+(j+t)*ST]:[x0+(i+t)*ST,y0+j*ST])}return id};
-  for(let j=0;j<H-1;j++)for(let i=0;i<W-1;i++){const q=j*W+i,c=(F[q]<0?1:0)|(F[q+1]<0?2:0)|(F[q+W+1]<0?4:0)|(F[q+W]<0?8:0);if(!c||c===15)continue;
-    const T=()=>e(i,j,0),R=()=>e(i+1,j,1),B=()=>e(i,j+1,0),L=()=>e(i,j,1),l=(a,b)=>next.set(a,b);
-    switch(c){case 1:l(L(),T());break;case 2:l(T(),R());break;case 3:l(L(),R());break;case 4:l(R(),B());break;case 5:l(L(),T());l(R(),B());break;case 6:l(T(),B());break;case 7:l(L(),B());break;case 8:l(B(),L());break;case 9:l(B(),T());break;case 10:l(T(),R());l(B(),L());break;case 11:l(B(),R());break;case 12:l(R(),L());break;case 13:l(R(),T());break;case 14:l(T(),L());break}}
-  const P=new Path2D();while(next.size){const s=next.keys().next().value;let k=s;const o=[];while(next.has(k)){o.push(pt.get(k));const n=next.get(k);next.delete(k);k=n}const n=o.length;if(n<4)continue;let ar=0;for(let i=0;i<n;i++){const a=o[i],b=o[(i+1)%n];ar+=a[0]*b[1]-b[0]*a[1]}if(Math.abs(ar)<420)continue; // 填掉部件之间的小白洞
+let follow=new Int32Array(0),order=follow,ptX=new Float64Array(0),ptY=ptX,ringX=ptX,ringY=ptX;
+function trace(F,W,H,x0,y0){
+  if(follow.length<2*W*H){const n=Math.ceil(2.8*W*H);follow=new Int32Array(n).fill(-1);order=new Int32Array(n);ptX=new Float64Array(n);ptY=new Float64Array(n);ringX=new Float64Array(n);ringY=new Float64Array(n)}
+  let count=0;
+  // A crossing on the top (v=0) or left (v=1) side of a cell. Two cells share it and find the same point.
+  const e=(i,j,v)=>{const q=j*W+i,id=q*2+v,a=F[q],b=v?F[q+W]:F[q+1],t=a/(a-b);if(v){ptX[id]=x0+i*ST;ptY[id]=y0+(j+t)*ST}else{ptX[id]=x0+(i+t)*ST;ptY[id]=y0+j*ST}return id};
+  const l=(a,b)=>{follow[a]=b;order[count++]=a};
+  for(let j=0;j<H-1;j++){let q=j*W,c=(F[q]<0?2:0)|(F[q+W]<0?4:0);for(let i=0;i<W-1;i++,q++){c=(c&2?1:0)|(c&4?8:0)|(F[q+1]<0?2:0)|(F[q+W+1]<0?4:0);if(!c||c===15)continue;
+    const T=()=>e(i,j,0),R=()=>e(i+1,j,1),B=()=>e(i,j+1,0),L=()=>e(i,j,1);
+    switch(c){case 1:l(L(),T());break;case 2:l(T(),R());break;case 3:l(L(),R());break;case 4:l(R(),B());break;case 5:l(L(),T());l(R(),B());break;case 6:l(T(),B());break;case 7:l(L(),B());break;case 8:l(B(),L());break;case 9:l(B(),T());break;case 10:l(T(),R());l(B(),L());break;case 11:l(B(),R());break;case 12:l(R(),L());break;case 13:l(R(),T());break;case 14:l(T(),L());break}}}
+  const P=new Path2D();for(let s=0;s<count;s++){let k=order[s],n=0;while(follow[k]>=0){ringX[n]=ptX[k];ringY[n++]=ptY[k];const to=follow[k];follow[k]=-1;k=to}if(n<4)continue;let ar=0;for(let i=0;i<n;i++){const z=(i+1)%n;ar+=ringX[i]*ringY[z]-ringX[z]*ringY[i]}if(Math.abs(ar)<420)continue; // 填掉部件之间的小白洞
     // 轻微平滑后用中点二次曲线
-    const m=o.map((v,i)=>{const a=o[(i+n-1)%n],b=o[(i+1)%n];return [(a[0]+2*v[0]+b[0])/4,(a[1]+2*v[1]+b[1])/4]});
-    const z=m[n-1];P.moveTo((z[0]+m[0][0])/2,(z[1]+m[0][1])/2);for(let i=0;i<n;i++){const a=m[i],b=m[(i+1)%n];P.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}P.closePath()}
+    const mx=i=>(ringX[(i+n-1)%n]+2*ringX[i]+ringX[(i+1)%n])/4,my=i=>(ringY[(i+n-1)%n]+2*ringY[i]+ringY[(i+1)%n])/4;
+    let ax=mx(0),ay=my(0);P.moveTo((mx(n-1)+ax)/2,(my(n-1)+ay)/2);for(let i=0;i<n;i++){const z=(i+1)%n,bx=mx(z),by=my(z);P.quadraticCurveTo(ax,ay,(ax+bx)/2,(ay+by)/2);ax=bx;ay=by}P.closePath()}
   return P}
 
 function draw(g,p,o={}){
@@ -1387,8 +1412,8 @@ function draw(g,p,o={}){
   }
   const L=parts.legs,tc=curve([parts.tail[0][0],...parts.tail.map(h=>h[1])].map(c2),2),lc={};for(const k in L)lc[k]=curve([L[k].top,L[k].mid,L[k].paw,L[k].toe].map(c2),3);
   const tq=[parts.body[0][0],...parts.body.map(h=>h[1])].map(c2);
-  const tube=c=>{const d=new Path2D();for(let i=1;i<c.length;i++)hull(d,[c[i-1],c[i]],22);return d};
-  const {head,all:everything}=blend(sk,ears,tq,[...Object.values(lc).map(c=>({c,k:9})),{c:tc,k:11}],o.only==="head");
+  const tube=c=>{const d=new Path2D();for(let i=1;i<c.length;i++)capsule(d,c[i-1],c[i]);return d};
+  const {head,all:everything,box:extent}=blend(sk,ears,tq,[...Object.values(lc).map(c=>({c,k:9})),{c:tc,k:11}],o.only==="head");
   // 深色中心跟着脸走，白眼睛落在深的地方
   const fp=pr(s.hpnt(0,-4,50)),HF=T.body=coat(g,T,lerp(sk.x,fp[0],.55),lerp(sk.y,fp[1],.55),0,sk.a*1.2);
   if(o.only==="head"||(!lap&&Flow.stride(g,everything,pr(s.hc),edge,T.body))){if(edge){g.strokeStyle=T.edge;g.lineWidth=edge*2;g.stroke(head)}g.fillStyle=pelt?.fur||T.body;g.fill(head);face(g,s,T,head);g.restore();const q=pr(s.hc);return {head:[q[0]*sc,q[1]*sc],top:[pr(s.hpnt(0,58,0))[0]*sc,pr(s.hpnt(0,58,0))[1]*sc]}}
@@ -1398,7 +1423,8 @@ function draw(g,p,o={}){
   g.fillStyle=T.body;g.fill(everything);
   const skin=pelt&&dress(g,{tail,torso,legs:legP,head,tip:pr(s.tip),back:pr(parts.tail.at(-3)[0]),hip:pr(parts.body[0][0]),chest:pr(parts.body[3][1]),toes:Object.fromEntries(Object.keys(L).map(k=>[k,pr(L[k].toe)]))});
   // 内部结构线：只在部件互相遮挡处出现
-  const over=(top,under,fade,fill)=>{g.save();if(under){const c=new Path2D();under.forEach(u=>c.addPath(u));g.clip(c)}g.lineWidth=2.2;g.strokeStyle=fade||T.line;g.stroke(top);g.restore();if(skin){skin(top);return}g.fillStyle=top===head?HF:T.body;g.fill(top);if(fill&&HF!==T.body){g.save();g.clip(head);g.fillStyle=HF;g.fill(top);g.restore();g.fillStyle=fill;g.fill(top)}};
+  // On a canvas that holds only the cat, what is painted already bounds the line, without the cost of a clip.
+  const over=(top,under,fade,fill)=>{g.save();if(o.alone)g.globalCompositeOperation="source-atop";else{const c=new Path2D();under.forEach(u=>c.addPath(u));g.clip(c)}g.lineWidth=2.2;g.strokeStyle=fade||T.line;g.stroke(top);g.restore();if(skin){skin(top);return}g.fillStyle=top===head?HF:T.body;g.fill(top);if(fill&&HF!==T.body){g.save();g.clip(head);g.fillStyle=HF;g.fill(top);g.restore();g.fillStyle=fill;g.fill(top)}};
   const legLine=k=>{const l=L[k],a=pr(l.toe),b=pr(l.top),gr=g.createLinearGradient(a[0],a[1],b[0],b[1]);gr.addColorStop(0,T.line);gr.addColorStop(l.up>.4?.7:.42,T.line+(l.up>.4?"cc":"66"));gr.addColorStop(l.up>.4?1:.75,T.line+"00");return gr};
   const tailLine=()=>{const a=pr(parts.tail[0][0]),b=pr(parts.tail[6][1]),gr=g.createLinearGradient(a[0],a[1],b[0],b[1]);gr.addColorStop(0,T.line+"00");gr.addColorStop(.35,T.line+"00");gr.addColorStop(1,T.line);return gr};
   // 举到脸前的爪子：越往爪尖越亮，靠身体那头融进去
@@ -1412,7 +1438,8 @@ function draw(g,p,o={}){
   const order=[];
   order.push({z:td,f:()=>over(tail,[torso,head,legP.bl,legP.br],tailLine())});
   order.push({z:o.workArm?9000:hd+14,f:()=>{over(head,[torso,tail,legP.fl,legP.fr,legP.bl,legP.br]);face(g,s,T,head)}});
-  for(const k of fr)order.push({z:L[k].up>.35?hd+14+((L[k].toe[2]+L[k].mid[2])/2-s.hc[2]):s.depth(L[k].toe)-40,f:()=>{p.cover>.1&&L[k].up>.8?cover(k):L[k].up<.1||p.pad>.2||p.cover>.1?over(legP[k],[torso,legP[fr[0]],legP.bl,legP.br,...(L[k].up>.35?[head]:[])],legLine(k),L[k].up>.35?raised(k):0):skin?skin(legP[k]):L[k].up>.35&&(g.fillStyle=raised(k),g.fill(legP[k]));pads(g,s,T,L[k])}});
+  // A paw lifted by a step stays below the chin. Only one raised on purpose comes in front of the face.
+  for(const k of fr){const step=o.steps?.includes(k),high=L[k].up>.35&&!step,low=s.depth(L[k].toe)-40;order.push({z:high?hd+14+((L[k].toe[2]+L[k].mid[2])/2-s.hc[2]):step?Math.min(low,hd+13):low,f:()=>{p.cover>.1&&L[k].up>.8?cover(k):L[k].up<.1||p.pad>.2||p.cover>.1?over(legP[k],[torso,legP[fr[0]],legP.bl,legP.br,...(high?[head]:[])],legLine(k),high?raised(k):0):skin?skin(legP[k]):L[k].up>.35&&(g.fillStyle=raised(k),g.fill(legP[k]));pads(g,s,T,L[k])}})}
   for(const k of bk)if(Math.abs(p.roll)>.5)order.push({z:s.depth(L[k].toe)+20,f:()=>{over(legP[k],[torso,tail],legLine(k));pads(g,s,T,L[k])}});
   if(lap){const rim=d=>{g.strokeStyle=T.edge;g.lineWidth=(frameDark?o.edge??4.2:edge)*2;g.stroke(d)},fz=Math.min(...fr.map(k=>s.depth(L[k].toe)-40));
     order.push({z:fz-.01,f:()=>{rim(lap.base);if(o.lap.open>.2)rim(lap.lid);g.fillStyle=T.lapD;g.fill(lap.base);g.fillStyle="#8E98AA";lap.keys.forEach(k=>g.fill(k))}});
@@ -1421,7 +1448,7 @@ function draw(g,p,o={}){
   order.sort((a,b)=>a.z-b.z).forEach(q=>q.f());
   if(o.bones)bones(g,s);
   g.restore();
-  const H=pr(s.hc);return {head:[H[0]*sc,H[1]*sc],top:[pr(s.hpnt(0,58,0))[0]*sc,pr(s.hpnt(0,58,0))[1]*sc],paws:{fl:pr(L.fl.toe).map(v=>v*sc),fr:pr(L.fr.toe).map(v=>v*sc)}};
+  const H=pr(s.hc);return {box:lap||o.workArm||o.bones?null:extent.map(v=>v*sc),head:[H[0]*sc,H[1]*sc],top:[pr(s.hpnt(0,58,0))[0]*sc,pr(s.hpnt(0,58,0))[1]*sc],paws:{fl:pr(L.fl.toe).map(v=>v*sc),fr:pr(L.fr.toe).map(v=>v*sc)}};
 }
 
 /* 花色按部位上色，轮廓和遮挡仍由骨架决定。返回的函数给一个部件重新上色 */
@@ -1473,18 +1500,21 @@ const earRoots=ears=>{const part=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
 /* 脸贴在头的椭球面上，转过去就看不见。花色与眼睛同一投影，先画花色，眼睛六只猫共用 */
 function face(g,s,T,headPath){
   Flow.outline(g,headPath)
+  // Only the playing cat turns all the way round.
+  const round=s.o.v30&&!One.project;
   const p=s.p,A=67,B=57,C=53,V=[0,s.sa,s.ca],E=eyeOf(s.o.eye,p),lid=s.o.lid??1;
-  const pos=(x,y)=>{if(One.project)return One.project(x,y);const q=Math.max(0,1-(x/A)**2-(y/B)**2),z=C*Math.sqrt(q);
+  const pos=(x,y,flat)=>{if(One.project)return One.project(x,y);const q=Math.max(0,1-(x/A)**2-(y/B)**2),z=C*Math.sqrt(q);
     const n=s.hd(x/A/A,y/B/B,z/C/C),nl=Math.hypot(...n),v=(n[1]*V[1]+n[2]*V[2])/nl;
-    const w=s.hpnt(x,y,z),c=s.pr(w);if(v<0){const h=s.pr(s.hc);c[0]+=(c[0]-h[0])*-v*1.6;c[1]+=(c[1]-h[1])*-v*1.6}return [c[0],c[1],v]};
+    const w=s.hpnt(x,y,z),c=s.pr(w);if(v<0&&!flat){const h=s.pr(s.hc);c[0]+=(c[0]-h[0])*-v*1.6;c[1]+=(c[1]-h[1])*-v*1.6}return [c[0],c[1],v]};
   const shape=pts=>{const d=new Path2D();pts.forEach((q,i)=>{const c=pos(q[0],q[1]);i?d.lineTo(c[0],c[1]):d.moveTo(c[0],c[1])});d.closePath();return d};
-  if(pelt&&!One.project)paintMarks(g,pelt,{pos,clip:headPath,ears:earRoots(s.parts.head.slice(1).map(h=>h.map(s.pr)))});
+  if(pelt&&!One.project)paintMarks(g,pelt,{pos,clip:headPath,ears:earRoots(s.parts.head.slice(1).map(h=>h.map(s.pr))),centre:round&&s.pr(s.hc)});
   g.save();g.clip(One.clip||headPath);
   const lx=(s.o.px||0)*5.5+E.dx,ly=(s.o.py||0)*5-4+E.dy;
   g.strokeStyle=eyeInk;g.lineCap=g.lineJoin="round";
-  for(const i of[0,1]){const cx=(i?1:-1)*E.sp+lx,o=pos(cx,ly);if(o[2]<-.12)continue;
+  // At 0 the eye has closed to a line on the edge of the head. Past it the projection would open it again.
+  for(const i of[0,1]){const cx=(i?1:-1)*E.sp+lx,o=pos(cx,ly);if(o[2]<(round?0:-.12))continue;
     // 标准胶囊整体贴在脸上那一点的切面上，转到侧面也不变形
-    const D=5,x1=pos(cx-D,ly),x2=pos(cx+D,ly),y1=pos(cx,ly-D),y2=pos(cx,ly+D),w=E["w"+i],h0=E["h"+i],h=Math.max(Math.min(h0,7.5),h0*lid),
+    const D=5,x1=pos(cx-D,ly,round),x2=pos(cx+D,ly,round),y1=pos(cx,ly-D,round),y2=pos(cx,ly+D,round),w=E["w"+i],h0=E["h"+i],h=Math.max(Math.min(h0,7.5),h0*lid),
       // A round eye has no bend yet. It comes in as the eye gets wider than high.
       b=E["b"+i]*lerp(.1,1,lid)*ss((w-h)/14),r=Math.min(w,h)/2,L=Math.abs(w-h)/2,wide=w>=h,N=20;
     g.save();g.transform((x2[0]-x1[0])/D/2,(x2[1]-x1[1])/D/2,(y2[0]-y1[0])/D/2,(y2[1]-y1[1])/D/2,o[0],o[1]);g.rotate(E["t"+i]*Math.PI/180);
@@ -1766,7 +1796,7 @@ class Cat{
     this.bend+=(clamp(this.w*.0009,-.010,.010)-this.bend)*ez(16);
     this.feet(dt,p,yy,hitLegs,hop+tw);
     this.res=res;this.final=p;
-    this.view={yaw:yy,pitch:res.pitch||0,bend:this.bend,lookYaw:this.look+this.carriage.shown.look,lookPitch:this.lookP,px:this.ex,py:this.ey,eye:this.face,lid,lap:this.lap,time:this.time};
+    this.view={yaw:yy,pitch:res.pitch||0,bend:this.bend,lookYaw:this.look+this.carriage.shown.look,lookPitch:this.lookP,px:this.ex,py:this.ey,eye:this.face,lid,lap:this.lap,time:this.time,steps:this.state==="free"?LEGS.filter(n=>!hitLegs.includes(n)):null};
     this.view.tail=this.carriage.tail(this,dt,around)
   }
 
@@ -1784,8 +1814,10 @@ class Cat{
 
   /* 踩实的脚：落地就钉在地上，身体移开一段才抬脚换步，对角错开 */
   feet(dt,p,yaw,busyLegs,air){const {ss,lerp,clamp}=Rig,c=Math.cos(yaw),s=Math.sin(yaw),lock=Cat.LOCK.has(this.state)&&air<1.5&&p.lift<(this.go==="run"?13:5),ez=k=>1-Math.exp(-dt*k),v=Math.hypot(this.vx,this.vz*.62)+Math.abs(this.w)*40,dur=clamp(.17-v*1.4e-4,.085,.17),cand=[];
+    // In the float of a run a paw can be low under the body and still be off the ground.
+    const raise=this.go==="run"?p.lift:0;
     let n0=0;for(const n of LEGS){const F=p[n+"f"],U=p[n+"u"],Q=p[n+"r"],wx=this.x+F*c-Q*s,wz=this.z+F*s+Q*c,f=this.ft[n]??={x:wx,z:wz,dx:0,dz:0,h:0,on:1};f.wx=wx;f.wz=wz;
-      if(!lock||U>14.5||busyLegs.includes(n)){f.st=null;f.on=0;const k=1-ez(busyLegs.includes(n)?34:22);f.dx*=k;f.dz*=k;f.h*=k}
+      if(!lock||U+raise>14.5||busyLegs.includes(n)){f.st=null;f.on=0;const k=1-ez(busyLegs.includes(n)?34:22);f.dx*=k;f.dz*=k;f.h*=k}
       else if(f.st){const q=f.st;q.t=Math.min(1,q.t+dt/q.d);const ax=wx+clamp(this.vx*q.d*.5,-32,32),az=wz+clamp(this.vz*q.d*.5,-32,32),hold=q.ax==null?1:1-ss((q.t-.4)/.35);q.ax=q.ax==null?ax:lerp(q.ax,ax,hold);q.az=q.az==null?az:lerp(q.az,az,hold);const m=ss(q.t);f.dx=lerp(q.x,q.ax,m)-wx;f.dz=lerp(q.z,q.az,m)-wz;f.h=q.h*Math.sin(Math.PI*q.t);if(q.t>=1){f.st=null;f.h=0;f.on=1;f.x=wx+f.dx;f.z=wz+f.dz}else n0++}
       else{if(!f.on){f.on=1;f.x=wx+f.dx;f.z=wz+f.dz}f.dx=f.x-wx;f.dz=f.z-wz;f.h*=1-ez(30);if(this.slip>0){const k=1-ez(26*this.slip);f.dx*=k;f.dz*=k;f.x=wx+f.dx;f.z=wz+f.dz}cand.push([Math.hypot(f.dx,f.dz*.8),n,f])}}
     cand.sort((a,b)=>b[0]-a[0]);const calm=this.go==="idle"&&this.sp<30&&Math.abs(this.w)<.5,lim=calm?6:this.go==="run"?28:19,max=this.go==="run"?40:36;
@@ -2129,6 +2161,7 @@ function createPlay(){
     const f={...cat.final},v={...cat.view,v30:true,scale:S,edge:p.dark?2.9:0,dpr:g.getTransform().a,shadow:p.dark?0:.14};
     poseScene(p,f,v);
     posture(dt,p,f,v);
+    v.alone=p.dark&&!a;
     const [x,y]=scr(cat.x,cat.z);
     const homeVisible=kind==='home'&&t>=.26;
     // Rings, takes and the way out of the seat change with the clock. The frame
@@ -2161,7 +2194,7 @@ function createPlay(){
     const out=Rig.draw(g,f,v);g.restore();
     if(p.dark){
       const remotePoint=kind==='home'&&t>=.26?[p.homeX,p.homeY]:null;
-      lightPlay(g,frameCoat,x,y,remotePoint);
+      lightPlay(g,frameCoat,x,y,remotePoint,out.box);
     }
     head=[x+out.head[0],y+out.head[1]];
     for(const [evt,n,big] of cat.ev.splice(0)){

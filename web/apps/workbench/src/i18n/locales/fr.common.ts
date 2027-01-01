@@ -1259,6 +1259,8 @@ export const frCommon = {
         delegatingTaskNamed: "Délégation à {{name}}",
         runningCommand: "Exécution de commande",
         runningCommandNamed: "Exécution de {{command}}",
+        waitingSeconds_one: "Attente de {{count}} seconde",
+        waitingSeconds_other: "Attente de {{count}} secondes",
         readingFiles: "Lecture de fichiers",
         readingFileNamed: "Lecture de {{file}}",
         buildingPage: "Création de page",

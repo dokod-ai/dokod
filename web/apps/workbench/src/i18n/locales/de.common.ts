@@ -1263,6 +1263,8 @@ export const deCommon = {
         delegatingTaskNamed: "Delegiert an {{name}}",
         runningCommand: "Führt Befehl aus",
         runningCommandNamed: "Führt {{command}} aus",
+        waitingSeconds_one: "Warte {{count}} Sekunde",
+        waitingSeconds_other: "Warte {{count}} Sekunden",
         readingFiles: "Liest Dateien",
         readingFileNamed: "Liest {{file}}",
         buildingPage: "Erstellt Seite",

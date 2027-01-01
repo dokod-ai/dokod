@@ -56,6 +56,7 @@ function resolveCatalogItemVisual(item: CompanionSidebarCatalogEntry): FileVisua
     return {
       Icon: WebIcon,
       badgeClass: "bg-[color-mix(in_srgb,var(--status-info-strong)_12%,transparent)] text-[var(--status-info-strong)]",
+      iconClass: "text-[var(--status-info-strong)]",
     };
   }
   return resolveFileVisual(

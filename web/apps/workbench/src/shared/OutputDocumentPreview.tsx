@@ -387,8 +387,6 @@ export function OutputDocumentPreview({
           }}
           htmlLabels={{
             preview: t("drive.preview.htmlModePreview"),
-            code: t("drive.preview.htmlModeCode"),
-            mode: t("drive.preview.htmlModeLabel"),
             loading: t("common.chat.markdown.previewLoading"),
             error: t("common.chat.markdown.inlineHtmlFailed"),
           }}

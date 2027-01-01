@@ -11,12 +11,12 @@ import {
   AskLinedIcon,
   CheckAllLinedIcon,
   CloseIcon,
-  FailedLinedIcon,
   LocateCrosshairLinedIcon,
   PinIcon,
   SendToChatLinedIcon,
   ShieldLinedIcon,
   StopIcon,
+  WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
@@ -364,7 +364,7 @@ export const HomeTaskCard = memo(function HomeTaskCard({
         role="img"
         aria-label={peekSummary || t("assistant.tasksRail.status.failed")}
       >
-        <FailedLinedIcon aria-hidden size={15} />
+        <WarningLinedIcon aria-hidden size={15} />
       </span>
     ) : leadingRestingIcon === "unread-done" ? (
       <span

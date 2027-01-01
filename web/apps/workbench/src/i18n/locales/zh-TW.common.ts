@@ -1232,6 +1232,8 @@ export const zhTWCommon = {
         delegatingTaskNamed: "正在委派 {{name}}",
         runningCommand: "正在執行指令",
         runningCommandNamed: "正在執行 {{command}}",
+        waitingSeconds_one: "等待 {{count}} 秒",
+        waitingSeconds_other: "等待 {{count}} 秒",
         readingFiles: "正在檢視檔案",
         readingFileNamed: "正在檢視 {{file}}",
         buildingPage: "正在製作頁面",

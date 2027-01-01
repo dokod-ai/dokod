@@ -58,7 +58,7 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
   const buttonRef = useRef<HTMLButtonElement>(null);
   const sidebar = useService(ICompanionSidebar);
   const previews = useService(IWebPreview);
-  const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSidebarPinned, setRightInspectorOpen } = useWorkbenchShell();
   const { scopeKey, open, content, panelElementId } = useSnapshot(sidebar.store);
   const { scopes } = useSnapshot(previews.tabs);
   const desktop = useDesktopBrowserTabs();
@@ -117,7 +117,8 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
           openTab(target);
           return;
         }
-        if (shown) setRightInspectorOpen(true);
+        // A floating sidebar left the rail as it was.
+        if (shown && companionSidebarPinned) setRightInspectorOpen(true);
         const lastCloudTab =
           last?.kind === CLOUD_BROWSER_TAB_SIDEBAR_KIND
             ? cloudTabs.find((tab) => tab.tabId === shownCloudTabId(last))

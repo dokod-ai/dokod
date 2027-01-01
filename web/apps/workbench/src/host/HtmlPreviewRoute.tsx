@@ -227,8 +227,6 @@ function HtmlPreviewPage({
       }
       htmlLabels={{
         preview: t("workspaces.preview.attachment.htmlModePreview"),
-        code: t("workspaces.preview.attachment.htmlModeCode"),
-        mode: t("workspaces.preview.attachment.htmlModeLabel"),
         loading: t("workspaces.preview.attachment.htmlLoading"),
         error: t("workspaces.preview.attachment.htmlError"),
       }}

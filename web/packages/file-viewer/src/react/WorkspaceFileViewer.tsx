@@ -25,7 +25,6 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ZoomInIcon, ZoomOutIcon } from "./viewer-icons.tsx";
-import { SegmentBar } from "./controls.tsx";
 import type { FileViewerHandle, FileViewerProps } from "@file-viewer/react";
 import type {
   WorkspaceFileViewerCatalog,
@@ -96,15 +95,11 @@ export interface FileViewerResourceAdapter {
   resolveImage?(url: string, signal: AbortSignal): Promise<ResolvedFileViewerImage>;
 }
 
-export type FileViewerDocumentMode = "preview" | "code";
-
 type WorkspaceFileViewerProps = {
   readonly buffer?: ArrayBuffer;
   readonly archiveLabels?: WorkspaceFileViewerArchiveLabels;
   readonly catalog: WorkspaceFileViewerCatalog;
   readonly className?: string;
-  /** Host-controlled preview/source mode of Markdown; replaces the built-in switch. HTML is preview-only. */
-  readonly documentMode?: FileViewerDocumentMode;
   readonly fileName: string;
   readonly fallback?: ReactNode;
   readonly htmlLabels?: WorkspaceFileViewerHtmlLabels;
@@ -119,8 +114,6 @@ type WorkspaceFileViewerProps = {
   ) => void;
   readonly officeLabels?: WorkspaceFileViewerOfficeLabels;
   readonly onStateChange?: FileViewerProps["onStateChange"];
-  /** Whether Markdown documents expose their preview/source mode switch. */
-  readonly showMarkdownModeToggle?: boolean;
   readonly toolbarActions?: ReactNode;
   readonly url?: string;
   readonly variant?: WorkspaceFileViewerVariant;
@@ -333,30 +326,13 @@ export const WorkspaceFileViewer: ForwardRefExoticComponent<
     }
     return (
       <WorkspaceTextDocumentFileViewer
-        renderCode={() => (
-          <FlyfishRendererHost
-            buffer={input.buffer}
-            className={input.className}
-            fileName={`${input.fileName}.txt`}
-            forwardedRef={ref}
-            loadingFallback={input.loadingFallback}
-            fallback={input.fallback}
-            onStateChange={input.onStateChange}
-            renderer={renderer}
-            theme={theme}
-            url={input.url}
-            variant={input.variant}
-          />
-        )}
         markdownViewer={markdown ? viewer : undefined}
         resources={input.resources}
         buffer={input.buffer}
         fileName={input.fileName}
         labels={input.htmlLabels}
         loadingFallback={input.loadingFallback}
-        mode={input.documentMode}
         onStateChange={input.onStateChange}
-        showMarkdownModeToggle={input.showMarkdownModeToggle}
         toolbarActions={input.toolbarActions}
         url={input.url}
         variant={input.variant}
@@ -366,10 +342,8 @@ export const WorkspaceFileViewer: ForwardRefExoticComponent<
 );
 
 export interface WorkspaceFileViewerHtmlLabels {
-  readonly code: string;
   readonly error: string;
   readonly loading: string;
-  readonly mode: string;
   readonly preview: string;
 }
 
@@ -399,10 +373,8 @@ function WorkspaceFileViewerToolbar({
 }
 
 const DEFAULT_HTML_LABELS: WorkspaceFileViewerHtmlLabels = {
-  code: "Code",
   error: "This HTML file could not be previewed.",
   loading: "Loading HTML preview",
-  mode: "HTML view mode",
   preview: "Preview",
 };
 
@@ -978,30 +950,23 @@ function FlyfishRendererHost({
 
 function WorkspaceTextDocumentFileViewer({
   buffer,
-  renderCode,
   markdownViewer,
   resources,
   fileName,
   labels = DEFAULT_HTML_LABELS,
   loadingFallback,
-  mode: hostMode,
   onStateChange,
-  showMarkdownModeToggle = true,
   toolbarActions,
   url,
   variant,
 }: {
   readonly buffer?: ArrayBuffer;
-  /** Renders the Markdown source view. */
-  readonly renderCode: () => ReactNode;
   readonly markdownViewer?: ReactNode;
   readonly resources?: FileViewerResourceAdapter;
   readonly fileName: string;
   readonly labels?: WorkspaceFileViewerHtmlLabels;
   readonly loadingFallback?: ReactNode;
-  readonly mode?: FileViewerDocumentMode;
   readonly onStateChange?: FileViewerProps["onStateChange"];
-  readonly showMarkdownModeToggle?: boolean;
   readonly toolbarActions?: ReactNode;
   readonly url?: string;
   readonly variant?: WorkspaceFileViewerVariant;
@@ -1009,21 +974,12 @@ function WorkspaceTextDocumentFileViewer({
   const isMarkdown = markdownViewer !== undefined;
   const prepareHtml = resources?.prepareHtml;
   const resolveImageOption = resources?.resolveImage;
-  const [ownMode, setMode] = useState<FileViewerDocumentMode>("preview");
-  const mode = isMarkdown ? (hostMode ?? ownMode) : "preview";
-  const [codeViewerActivated, setCodeViewerActivated] = useState(false);
   const notifyStateChange = useRef(onStateChange);
   notifyStateChange.current = onStateChange;
   const [htmlSource, setHtmlSource] = useState<PreparedFileViewerHtml | null>(null);
   const [htmlFailed, setHtmlFailed] = useState(false);
 
   useEffect(() => {
-    if (mode === "code") setCodeViewerActivated(true);
-  }, [mode]);
-
-  useEffect(() => {
-    setMode("preview");
-    setCodeViewerActivated(false);
     setHtmlSource(null);
     setHtmlFailed(false);
     if (isMarkdown) return;
@@ -1107,49 +1063,14 @@ function WorkspaceTextDocumentFileViewer({
       />
     );
   if (variant === "card") return preview;
-  const showModeToggle = isMarkdown && showMarkdownModeToggle && hostMode === undefined;
-  const showToolbar = Boolean(toolbarActions) || showModeToggle;
   return (
     <div className="flex size-full min-h-0 flex-col bg-[var(--file-viewer-surface,var(--background-fronted))]">
-      {showToolbar ? (
+      {toolbarActions ? (
         <WorkspaceFileViewerToolbar>
           {toolbarActions}
-          {showModeToggle ? (
-            <SegmentBar<FileViewerDocumentMode>
-              ariaLabel={labels.mode}
-              onValueChange={setMode}
-              segments={[
-                { label: labels.preview, value: "preview" },
-                { label: labels.code, value: "code" },
-              ]}
-              size="compact"
-              value={mode}
-            />
-          ) : null}
         </WorkspaceFileViewerToolbar>
       ) : null}
-      <div className="relative min-h-0 flex-1">
-        <div
-          aria-hidden={mode !== "preview"}
-          className={
-            mode === "preview"
-              ? "size-full"
-              : "pointer-events-none invisible absolute inset-0"
-          }
-        >
-          {preview}
-        </div>
-        <div
-          aria-hidden={mode !== "code"}
-          className={
-            mode === "code"
-              ? "size-full"
-              : "pointer-events-none invisible absolute inset-0"
-          }
-        >
-          {codeViewerActivated || mode === "code" ? renderCode() : null}
-        </div>
-      </div>
+      <div className="relative min-h-0 flex-1">{preview}</div>
     </div>
   );
 }

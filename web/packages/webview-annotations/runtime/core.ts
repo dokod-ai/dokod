@@ -13,6 +13,7 @@ export interface BridgeErrorDetails {
   sameOrigin?: boolean;
   protocol?: string;
   cssFunction?: string;
+  errorName?: string;
   effectiveDirective?: string;
 }
 export const emptyImageDataURL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=";

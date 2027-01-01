@@ -39,6 +39,7 @@ import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import { ArchiveHistoryIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { IAgentWorkbench } from "../../agent/contract";
 import { agentDisplayName } from "../../agent-management/contract";
+import { PanelPinButton } from "../../companion-sidebar/presentation/PanelPinButton";
 import { IComputerDirectory, isLocalComputer, type LocalConnectionPath } from "../../computer-directory/contract";
 import {
   IWorkspaceCatalog,
@@ -293,6 +294,7 @@ export function ComputerDetailPanel({
             </DropdownMenuContent>
           </DropdownMenu>
           <span aria-hidden className="mx-0.5 h-4 w-px bg-[var(--border-1)]" />
+          <PanelPinButton />
           <QuickTooltip label={t("common.actions.collapse")}>
             <BareIconButton
               aria-label={t("workspaces.page.drawerCloseAria", { name: title })}

@@ -7,6 +7,7 @@ import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { useDokodI18n } from "../../../i18n";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import type { CompanionSidebarTabStripProps } from "../contract";
+import { PanelPinButton } from "./PanelPinButton";
 
 export type PanelWindowControlsProps = Omit<CompanionSidebarTabStripProps, "toggleMaximized"> & {
   /** Absent for a panel that cannot be maximized. */
@@ -27,6 +28,7 @@ export function PanelWindowControls({
   const { t } = useDokodI18n();
   return (
     <div className="flex shrink-0 items-center gap-0.5">
+      <PanelPinButton tooltipSide={tooltipSide} />
       {!compact && toggleMaximized ? (
         <QuickTooltip
           side={tooltipSide}

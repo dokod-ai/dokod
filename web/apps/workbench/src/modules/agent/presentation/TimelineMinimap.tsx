@@ -29,6 +29,7 @@ import {
 } from "../../../shared/splitTransition";
 import { extractInlineChoices } from "../../../shared/chat/inlineChoices";
 import { formatCompactMessageTimestamp } from "../../../shared/chat/messageTimestamp";
+import { TRANSCRIPT_TAIL_WINDOW_ROWS } from "../../../shared/chat/transcriptWindow";
 import type {
   ConversationMessage,
   HistoricalAttachment,
@@ -365,6 +366,22 @@ function normalizeWheelDelta(event: WheelEvent, viewport: HTMLElement): { dx: nu
   return { dx: event.deltaX * scale, dy: event.deltaY * scale };
 }
 
+/** A transcript opens with its last rows only; the ones about to fill in above count at the average height. */
+function readTimelineOverflow(viewport: HTMLElement): boolean {
+  if (hasTimelineOverflow(viewport)) return true;
+  const firstRow = viewport.querySelector<HTMLElement>("[data-row-key]");
+  const list = firstRow?.parentElement;
+  const column = viewport.querySelector<HTMLElement>(":scope > .chat-column");
+  if (!firstRow || !list || !column) return false;
+  const mounted = list.childElementCount;
+  const pending = Math.min(Number(firstRow.dataset.index) || 0, TRANSCRIPT_TAIL_WINDOW_ROWS - mounted);
+  if (pending <= 0) return false;
+  return hasTimelineOverflow({
+    clientHeight: viewport.clientHeight,
+    scrollHeight: column.offsetHeight + (list.offsetHeight / mounted) * pending,
+  });
+}
+
 export const ThreadTimelineMinimap = memo(function ThreadTimelineMinimap({
   threadId,
   messages,
@@ -559,6 +576,15 @@ export const ThreadTimelineMinimap = memo(function ThreadTimelineMinimap({
 
   const enoughTurns = hasEnoughTimelineTurns(items.length);
   const [overflowing, setOverflowing] = useState(false);
+  const [viewportMounted, setViewportMounted] = useState(false);
+  // The rail narrows the column beside it, so whether it shows is settled before the first paint.
+  useLayoutEffect(() => {
+    if (!enoughTurns) return;
+    const viewport = viewportRef.current;
+    if (viewport) setOverflowing(readTimelineOverflow(viewport));
+    // A viewport mounted in the same commit comes after the rail, so its ref is set one pass later.
+    else setViewportMounted(true);
+  }, [enoughTurns, threadId, viewportMounted, viewportRef]);
   const enabled = enoughTurns && overflowing;
   const windowSize = Math.min(items.length, TIMELINE_MINIMAP_MAX_VISIBLE_TICKS);
 
@@ -631,7 +657,7 @@ export const ThreadTimelineMinimap = memo(function ThreadTimelineMinimap({
 
     const sync = () => {
       // Phase 1: Batch ALL layout reads before any DOM writes to avoid forced synchronous reflow.
-      const overflow = hasTimelineOverflow(viewport);
+      const overflow = readTimelineOverflow(viewport);
       setOverflowing(overflow);
       if (!overflow) return;
       const viewportRect = viewport.getBoundingClientRect();

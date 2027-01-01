@@ -1233,6 +1233,8 @@ export const itCommon = {
         delegatingTaskNamed: "Delega a {{name}}",
         runningCommand: "Esecuzione comando",
         runningCommandNamed: "Esecuzione di {{command}}",
+        waitingSeconds_one: "Attesa di {{count}} secondo",
+        waitingSeconds_other: "Attesa di {{count}} secondi",
         readingFiles: "Lettura file",
         readingFileNamed: "Lettura di {{file}}",
         buildingPage: "Creazione pagina",

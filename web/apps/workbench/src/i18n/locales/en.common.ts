@@ -1230,6 +1230,8 @@ export const enCommon = {
         delegatingTaskNamed: "Delegating to {{name}}",
         runningCommand: "Running command",
         runningCommandNamed: "Running {{command}}",
+        waitingSeconds_one: "Waiting {{count}} second",
+        waitingSeconds_other: "Waiting {{count}} seconds",
         readingFiles: "Reading files",
         readingFileNamed: "Reading {{file}}",
         buildingPage: "Building page",

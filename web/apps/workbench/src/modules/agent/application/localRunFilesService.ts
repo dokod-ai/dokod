@@ -211,6 +211,16 @@ export class LocalRunFilesService implements LocalRunFilesContract {
     this.notify();
   }
 
+  /** The absolute path on this Mac once confirmed present on disk in this session. */
+  verifiedPathOf(id: string): string | undefined {
+    if (!this.available()) return undefined;
+    const direct = this.byId.get(id);
+    if (direct?.file) return direct.request.path;
+    const link = this.links.get(id);
+    if (link?.content) return link.entry.request.path;
+    return undefined;
+  }
+
   peek(id: string): LocalRunFileContent | null {
     return this.byId.get(id)?.content ?? null;
   }

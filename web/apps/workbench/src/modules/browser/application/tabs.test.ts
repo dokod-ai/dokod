@@ -7,6 +7,7 @@ import {
   agentWentOn,
   clearsSignInOnClose,
   desktopBrowserTabLabel,
+  distinctTabLabels,
   isHandedOver,
   showsNoticesOf,
   loadFailureReason,
@@ -80,3 +81,26 @@ it("says that closing clears the sign-in only for the last tab of a private cont
   assert.equal(clearsSignInOnClose(tab({ tabId: "u1" }), of()), false);
 });
 
+it("starts alike tab names where they differ, and names pages of the same title by their address", () => {
+  const labels = (...tabs: [label: string, url: string][]) => distinctTabLabels(tabs.map(([label, url]) => ({ label, url })));
+  assert.deepEqual(
+    labels(["dokod – Pricing", "https://dokod.ai/pricing"], ["dokod – FAQ", "https://dokod.ai/faq"], ["Mail", "https://mail.example"]),
+    ["Pricing", "FAQ", "Mail"],
+  );
+  assert.deepEqual(labels(["dokod", "https://dokod.ai/"], ["dokod", "https://dokod.ai/pricing"]), ["dokod.ai", "pricing"]);
+  assert.deepEqual(
+    labels(["Docs", "https://dokod.ai/docs"], ["Docs", "https://dokod.ai/docs/docs"]),
+    ["dokod.ai/docs", "dokod.ai/docs/docs"],
+  );
+  assert.deepEqual(
+    labels(["dokod - Home", "https://dokod.ai/"], ["dokod - FAQ", "https://dokod.ai/faq"], ["Home", "https://a.example/"]),
+    ["dokod - Home", "FAQ", "Home"],
+  );
+  const full = ["Team - Home", "Team - FAQ", "Home", "Docs - Team - Home", "Docs - Help"];
+  assert.deepEqual(
+    labels(...full.map((label, at): [string, string] => [label, `https://a.example/${at}`])),
+    ["Team - Home", "FAQ", "Home", "Docs - Team - Home", "Help"],
+  );
+  assert.deepEqual(labels(["New Tab", ""], ["New Tab", ""]), ["New Tab", "New Tab"]);
+  assert.deepEqual(labels(["Issue", "https://a.example/i?id=1"], ["Issue", "https://a.example/i?id=2"]), ["Issue", "Issue"]);
+});

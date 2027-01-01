@@ -145,8 +145,6 @@ export function DriveDocumentViewer({
         }}
         htmlLabels={{
           preview: t("drive.preview.htmlModePreview"),
-          code: t("drive.preview.htmlModeCode"),
-          mode: t("drive.preview.htmlModeLabel"),
           loading: t("drive.preview.htmlLoading"),
           error: t("drive.preview.htmlError"),
         }}

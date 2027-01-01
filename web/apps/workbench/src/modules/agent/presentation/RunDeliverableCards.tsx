@@ -38,6 +38,7 @@ import {
   ArrowRightIcon,
   AtLinedIcon,
   CheckIcon,
+  ChevronUpIcon,
   CloudLinedIcon,
   CopyIcon,
   DownloadIcon,
@@ -694,6 +695,7 @@ export function ArtifactCardFooter({
   sidebarActive,
   onCite,
   hideFileMeta = false,
+  onCollapse,
 }: {
   artifactId?: string;
   publishing?: boolean;
@@ -712,6 +714,7 @@ export function ArtifactCardFooter({
   sidebarActive?: boolean;
   onCite?: () => Promise<boolean> | boolean | void;
   hideFileMeta?: boolean;
+  onCollapse?: () => void;
 }) {
   const { t } = useDokodI18n();
   const interactive = Boolean(onOpen && !hideFileMeta);
@@ -775,6 +778,17 @@ export function ArtifactCardFooter({
         </span>
       )}
       <span className="dokod-artifact-card-footer__actions">
+        {onCollapse ? (
+          <button
+            type="button"
+            className="dokod-deliverable-card__action dokod-artifact-card-footer__collapse"
+            aria-expanded={true}
+            onClick={onCollapse}
+          >
+            <ChevronUpIcon size={13} aria-hidden />
+            <span>{t("common.chat.markdown.inlineHtmlCollapse")}</span>
+          </button>
+        ) : null}
         {showGlobalPreview && onGlobalPreview ? (
           <ArtifactGlobalPreviewButton
             name={name}

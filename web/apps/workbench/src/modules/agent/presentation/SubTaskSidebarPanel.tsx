@@ -29,6 +29,7 @@ import {
 import { projectRequestCardAnchors } from "../../../shared/chat/requestCardAnchors";
 import type { CompanionSidebarScopeKey } from "../../companion-sidebar/contract";
 import { CompanionPanelHeader } from "../../../shared/CompanionPanelHeader";
+import { PanelPinButton } from "../../companion-sidebar/presentation/PanelPinButton";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { AgentAvatar, AgentTimelineViewport } from "../../../shared/chat/ChatLayout";
@@ -621,6 +622,7 @@ export function SubTaskSidebarPanel({
               {(!compact || onClose) && canStop ? (
                 <span aria-hidden className="mx-0.5 h-4 w-px bg-[var(--border-1)]" />
               ) : null}
+              <PanelPinButton />
               {!compact ? (
                 <QuickTooltip
                   label={

@@ -1233,6 +1233,8 @@ export const jaCommon = {
         delegatingTaskNamed: "{{name}} へ委任中",
         runningCommand: "コマンドを実行中",
         runningCommandNamed: "{{command}} を実行中",
+        waitingSeconds_one: "{{count}} 秒待機中",
+        waitingSeconds_other: "{{count}} 秒待機中",
         readingFiles: "ファイルを読み取り中",
         readingFileNamed: "{{file}} を読み取り中",
         buildingPage: "ページを作成中",

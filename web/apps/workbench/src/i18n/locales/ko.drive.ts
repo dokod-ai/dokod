@@ -168,8 +168,6 @@ export const koDrive = {
     previousItem: "이전",
     nextItem: "다음",
     htmlModePreview: "미리보기",
-    htmlModeCode: "소스",
-    htmlModeLabel: "보기 모드",
     htmlLoading: "문서 준비 중…",
     htmlError: "이 문서를 미리 볼 수 없습니다",
     archiveEmpty: "압축 파일이 비어 있습니다",

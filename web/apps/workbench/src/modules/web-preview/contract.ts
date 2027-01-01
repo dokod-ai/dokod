@@ -182,6 +182,8 @@ export type PreviewTabFacts = Pick<PreviewTab, "name" | "mimeType" | "title">;
 export interface PreviewTabsSnapshot {
   /** By sidebar scope, oldest first. */
   scopes: Record<string, { tabs: PreviewTab[]; selected: string }>;
+  /** Session-only verified absolute paths on this Mac for opened attachments. */
+  verifiedMacPaths: Record<string, string>;
 }
 
 export function previewTabKey(tab: Pick<PreviewTab, "kind" | "id">): string {
@@ -204,6 +206,10 @@ export interface PreviewTabFiles {
   readonly resolver: SidebarAttachmentResolver & {
     prefetchContent(id: string): Promise<ReturnType<SidebarAttachmentResolver["peekContent"]>>;
   };
+  /** Already-verified absolute path on this Mac for an attachment in this session. */
+  verifiedMacPathOf?(attachmentId: string): string | undefined;
+  /** Checks once per session whether an attachment's delivered file is still present on this Mac. */
+  verifyMacPath?(attachmentId: string, options?: { readonly forceRefresh?: boolean }): Promise<string | null>;
   /** The way to cite in a sidebar scope; `undefined` when its conversation takes no input. */
   citeIn(scopeKey: CompanionSidebarScopeKey): ((target: SidebarCiteTarget) => void) | undefined;
 }
@@ -319,6 +325,8 @@ export interface IWebPreview {
   /** Closes a tab. The one next to it takes its place on screen, or `fallback` after the last one. */
   closeTab(scopeKey: CompanionSidebarScopeKey, key: string, fallback?: CompanionSidebarContent | null): void;
   describeTab(scopeKey: CompanionSidebarScopeKey, key: string, facts: PreviewTabFacts): void;
+  /** Verifies once on file open whether an attachment's local copy still exists on this Mac. */
+  verifyTabMacPath?(attachmentId: string, options?: { readonly forceRefresh?: boolean }): void;
   /** Switches between the opened content and what the sidebar covers. `fallback` shows without tabs. */
   toggleOpened(
     scopeKey: CompanionSidebarScopeKey,

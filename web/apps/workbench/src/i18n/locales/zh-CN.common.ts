@@ -1232,6 +1232,8 @@ export const zhCNCommon = {
         delegatingTaskNamed: "正在委派 {{name}}",
         runningCommand: "正在执行命令",
         runningCommandNamed: "正在执行 {{command}}",
+        waitingSeconds_one: "等待 {{count}} 秒",
+        waitingSeconds_other: "等待 {{count}} 秒",
         readingFiles: "正在查看文件",
         readingFileNamed: "正在查看 {{file}}",
         buildingPage: "正在制作页面",

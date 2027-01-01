@@ -5,11 +5,11 @@ import { Spinner } from "@dokod/ui-system/components/spinner";
 import {
   ArchiveRestoreLinedIcon,
   CheckAllLinedIcon,
-  FailedLinedIcon,
   LocateCrosshairLinedIcon,
   PinIcon,
   SendToChatLinedIcon,
   StopIcon,
+  WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import {
   CloudRuntimeLinedIcon,
@@ -59,7 +59,7 @@ function MatterLeadingIcon({
         role="img"
         aria-label={t("assistant.tasksRail.status.failed")}
       >
-        <FailedLinedIcon aria-hidden size={15} />
+        <WarningLinedIcon aria-hidden size={15} />
       </span>
     );
   }

@@ -174,8 +174,6 @@ export const ruDrive = {
     previousItem: "Предыдущий",
     nextItem: "Следующий",
     htmlModePreview: "Превью",
-    htmlModeCode: "Код",
-    htmlModeLabel: "Режим просмотра",
     htmlLoading: "Подготовка документа…",
     htmlError: "Не удалось отобразить этот документ",
     archiveEmpty: "Архив пуст",

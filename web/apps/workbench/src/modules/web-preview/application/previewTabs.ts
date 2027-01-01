@@ -11,7 +11,7 @@ const MAX_SCOPES = 30;
  * load. A tab is only the address of its content, so tabs that are not on screen cost nothing.
  */
 export class PreviewTabs {
-  readonly store = proxy<PreviewTabsSnapshot>({ scopes: {} });
+  readonly store = proxy<PreviewTabsSnapshot>({ scopes: {}, verifiedMacPaths: {} });
 
   constructor(
     private readonly storage: TabStorage | null,
@@ -62,6 +62,18 @@ export class PreviewTabs {
     if (tab.name === facts.name && tab.mimeType === facts.mimeType && tab.title === facts.title) return;
     scope.tabs[index] = { ...tab, ...facts };
     this.write();
+  }
+
+  /** Records an in-memory verified Mac absolute path for an attachment (never persisted to storage). */
+  setVerifiedMacPath(attachmentId: string, path: string | null): void {
+    if (!attachmentId) return;
+    if (path) {
+      if (this.store.verifiedMacPaths[attachmentId] !== path) {
+        this.store.verifiedMacPaths[attachmentId] = path;
+      }
+    } else if (attachmentId in this.store.verifiedMacPaths) {
+      delete this.store.verifiedMacPaths[attachmentId];
+    }
   }
 
   /** Removes a tab and returns the one next to it. */

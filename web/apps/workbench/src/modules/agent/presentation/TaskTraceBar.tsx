@@ -24,9 +24,9 @@ import {
 } from "react";
 import type { TodoProgress } from "@dokod/sdk";
 import {
+  AskLinedIcon,
   CheckAllLinedIcon,
   ChevronDownIcon,
-  FailedLinedIcon,
   RecentLinedIcon,
   StopIcon,
   SuccessLinedIcon,
@@ -1179,7 +1179,7 @@ function TaskLeadingStatusIcon({
           className={statusClass}
         >
           {status === "waiting" ? (
-            <WarningLinedIcon size={13} aria-hidden="true" />
+            <AskLinedIcon size={13} aria-hidden="true" />
           ) : (
             <RecentLinedIcon size={13} aria-hidden="true" />
           )}
@@ -1198,7 +1198,7 @@ function TaskLeadingStatusIcon({
           data-status="failed"
           className={statusClass}
         >
-          <FailedLinedIcon size={13} aria-hidden="true" />
+          <WarningLinedIcon size={13} aria-hidden="true" />
         </span>
       </QuickTooltip>
     );

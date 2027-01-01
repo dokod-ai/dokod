@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import {
-  FailedLinedIcon,
+  AskLinedIcon,
   RecentLinedIcon,
   StopIcon,
   SuccessLinedIcon,
@@ -248,7 +248,7 @@ export function TaskStatusIcon({ status, size = 15 }: { status: HomeTaskStatus |
   if (status === "waiting") {
     return (
       <span className="dokod-home-task-status-icon is-waiting" aria-hidden="true">
-        <WarningLinedIcon size={size} />
+        <AskLinedIcon size={size} />
       </span>
     );
   }
@@ -262,7 +262,7 @@ export function TaskStatusIcon({ status, size = 15 }: { status: HomeTaskStatus |
   if (status === "failed") {
     return (
       <span className="dokod-home-task-status-icon is-failed" aria-hidden="true">
-        <FailedLinedIcon size={size} />
+        <WarningLinedIcon size={size} />
       </span>
     );
   }

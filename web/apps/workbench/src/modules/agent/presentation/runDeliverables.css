@@ -512,6 +512,10 @@
   min-width: 74px;
   padding: 0 11px;
 }
+.dokod-deliverable-card__action.dokod-artifact-card-footer__collapse {
+  min-width: 0;
+  padding: 0 9px;
+}
 :is(
   .dokod-deliverable-card__action,
   .dokod-deliverable-card__action--icon,

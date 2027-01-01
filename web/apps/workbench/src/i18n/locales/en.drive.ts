@@ -165,8 +165,6 @@ export const enDrive = {
     previousItem: "Previous",
     nextItem: "Next",
     htmlModePreview: "Preview",
-    htmlModeCode: "Source",
-    htmlModeLabel: "View mode",
     htmlLoading: "Preparing document…",
     htmlError: "Can't preview this document",
     archiveEmpty: "Archive is empty",

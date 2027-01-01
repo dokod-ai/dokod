@@ -657,10 +657,11 @@ function describeRunningToolCall(
     );
   }
   if (item?.commandExecution) {
-    const command = summarizeCommandTarget(item.commandExecution.command);
-    return command
-      ? translate("common.chat.tool.progress.runningCommandNamed", { command })
-      : translate("common.chat.tool.progress.runningCommand");
+    return describeCommandProgress(
+      item.commandExecution.command,
+      item.commandExecution.description,
+      translate,
+    );
   }
   if (item?.fileRead) {
     const file = baseNameTarget(item.fileRead.path);
@@ -781,18 +782,70 @@ const OPAQUE_SHELL_RUNNERS = new Set([
   "cmd",
 ]);
 
-function summarizeCommandTarget(command: string | undefined): string | undefined {
-  const firstLine = command
+const SLEEP_UNIT_SECONDS: Readonly<Record<string, number>> = {
+  s: 1,
+  m: 60,
+  h: 3600,
+  d: 86400,
+};
+
+function normalizeCommandDescription(
+  description: string | undefined,
+): string | undefined {
+  const firstLine = description
     ?.split(/\r?\n/u)
-    .map((line) => line.trim())
+    .map((line) => line.replace(/\s+/gu, " ").trim())
     .find(Boolean);
-  if (!firstLine) return undefined;
-  let segment = firstLine.split(/\s*(?:\|\||&&|\||;)\s*/u).find((part) => {
-    const trimmed = part.trim();
-    return Boolean(trimmed) && !/^cd(?:\s|$)/u.test(trimmed);
-  });
-  if (!segment) return undefined;
-  segment = segment.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)+/u, "").trim();
+  return firstLine || undefined;
+}
+
+function stripLeadingEnvAssignments(segment: string): string {
+  return segment.replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+)+/u, "").trim();
+}
+
+function isSleepSegment(segment: string): boolean {
+  const head = segment.split(/\s+/u)[0]?.split("/").pop();
+  return head === "sleep";
+}
+
+function parseSleepSeconds(segment: string): number | undefined {
+  const tokens = segment.split(/\s+/u).filter(Boolean);
+  if (tokens[0]?.split("/").pop() !== "sleep") return undefined;
+  const commentIdx = tokens.findIndex(
+    (token, idx) => idx > 0 && token.startsWith("#"),
+  );
+  let args = commentIdx >= 0 ? tokens.slice(1, commentIdx) : tokens.slice(1);
+  if (args[0] === "--") args = args.slice(1);
+  if (args.length === 0) return undefined;
+
+  let total = 0;
+  for (const rawArg of args) {
+    const arg =
+      (rawArg.startsWith('"') && rawArg.endsWith('"')) ||
+      (rawArg.startsWith("'") && rawArg.endsWith("'"))
+        ? rawArg.slice(1, -1)
+        : rawArg;
+    const match = /^(?:(\d+(?:\.\d+)?|\.\d+))([smhd])?$/u.exec(arg);
+    if (!match) return undefined;
+    const value = Number(match[1]);
+    const multiplier = match[2] ? SLEEP_UNIT_SECONDS[match[2]] : 1;
+    if (!Number.isFinite(value) || multiplier === undefined) return undefined;
+    total += value * multiplier;
+  }
+
+  if (!Number.isFinite(total)) return undefined;
+  const rounded = Number(total.toFixed(6));
+  if (
+    !Number.isFinite(rounded) ||
+    (total > 0 && rounded === 0) ||
+    String(rounded).includes("e")
+  ) {
+    return undefined;
+  }
+  return rounded;
+}
+
+function summarizeCommandSegment(segment: string): string | undefined {
   if (!segment || segment.includes("<<")) return undefined;
   const tokens = segment.split(/\s+/u).filter(Boolean);
   const head = tokens[0]?.split("/").pop();
@@ -809,6 +862,63 @@ function summarizeCommandTarget(command: string | undefined): string | undefined
       ? `${head} ${second.split("/").pop() || second}`
       : head;
   return compactTarget(summary, 32);
+}
+
+function describeCommandProgress(
+  command: string | undefined,
+  description: string | undefined,
+  translate: DokodTranslateFn,
+): string {
+  const normalizedDescription = normalizeCommandDescription(description);
+  if (normalizedDescription) {
+    return normalizedDescription;
+  }
+
+  const lines = command
+    ?.split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter((line) => Boolean(line) && !line.startsWith("#"));
+  if (!lines || lines.length === 0) {
+    return translate("common.chat.tool.progress.runningCommand");
+  }
+
+  let firstSleepSegment: string | undefined;
+  let sleepCount = 0;
+
+  for (const line of lines) {
+    const parts = line.split(/\s*(?:\|\||&&|\||;)\s*/u);
+    for (const rawPart of parts) {
+      const trimmed = rawPart.trim();
+      if (!trimmed || /^cd(?:\s|$)/u.test(trimmed)) continue;
+      const segment = stripLeadingEnvAssignments(trimmed);
+      if (!segment) continue;
+      if (isSleepSegment(segment)) {
+        if (!firstSleepSegment) firstSleepSegment = segment;
+        sleepCount += 1;
+        continue;
+      }
+      const target = summarizeCommandSegment(segment);
+      return target
+        ? translate("common.chat.tool.progress.runningCommandNamed", { command: target })
+        : translate("common.chat.tool.progress.runningCommand");
+    }
+  }
+
+  if (sleepCount === 1 && firstSleepSegment) {
+    const seconds = parseSleepSeconds(firstSleepSegment);
+    if (seconds !== undefined) {
+      return translate("common.chat.tool.progress.waitingSeconds", { count: seconds });
+    }
+  }
+
+  if (firstSleepSegment) {
+    const target = summarizeCommandSegment(firstSleepSegment);
+    return target
+      ? translate("common.chat.tool.progress.runningCommandNamed", { command: target })
+      : translate("common.chat.tool.progress.runningCommand");
+  }
+
+  return translate("common.chat.tool.progress.runningCommand");
 }
 
 function describeFileWriteProgress(
@@ -887,10 +997,11 @@ function describeRunningOtherTool(
     case "bash":
     case "shell":
     case "command": {
-      const command = summarizeCommandTarget(stringField(input, "command"));
-      return command
-        ? translate("common.chat.tool.progress.runningCommandNamed", { command })
-        : translate("common.chat.tool.progress.runningCommand");
+      return describeCommandProgress(
+        stringField(input, "command"),
+        stringField(input, "description") ?? stringField(input, "toolSummary"),
+        translate,
+      );
     }
     case "task":
     case "agent":

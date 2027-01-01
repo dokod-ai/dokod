@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { createPortal } from "react-dom";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
-import { IncognitoLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 
 import { useDokodI18n } from "../../../i18n";
@@ -270,27 +269,10 @@ function useOrbPreview() {
             <span className="dokod-browser-orb-thumb-badge dokod-browser-orb-thumb-badge--attention">
               !
             </span>
-          ) : (
-            <span className="dokod-browser-orb-thumb-badge">
-              <span className="dokod-browser-orb-thumb-spinner" />
-            </span>
-          )}
+          ) : null}
         </span>
         <span className="dokod-browser-orb-row-meta">
-          <span className="dokod-browser-orb-row-title-line">
-            {item.isPrivate ? (
-              <span
-                className="dokod-browser-orb-private-badge"
-                data-slot="desktop-browser-orb-private-badge"
-              >
-                <IncognitoLinedIcon
-                  aria-label={t("agent.composer.browserHandoff.privateTab")}
-                  size={11}
-                />
-              </span>
-            ) : null}
-            <span className="dokod-browser-orb-row-title">{label}</span>
-          </span>
+          <span className="dokod-browser-orb-row-title">{label}</span>
           {subtitle ? <span className="dokod-browser-orb-row-sub">{subtitle}</span> : null}
         </span>
       </>

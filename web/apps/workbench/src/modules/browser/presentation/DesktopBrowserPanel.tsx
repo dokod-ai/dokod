@@ -9,7 +9,6 @@ import {
 
 import { useService } from "@dokod/infra/di";
 import type { RemoteTab as RemoteTabType } from "@dokod/remote-tab";
-import { Badge } from "@dokod/ui-system/components/badge";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Input } from "@dokod/ui-system/components/input";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
@@ -17,7 +16,6 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CloseIcon,
-  IncognitoLinedIcon,
   LockFilledIcon,
   MoreHorizontalIcon,
   RefreshIcon,
@@ -37,6 +35,7 @@ import { closeCloudTab } from "../application/closeCloudTab";
 import { tabDownloads } from "../application/downloads";
 import { showNativePage } from "../application/nativePage";
 import { openBrowserTab, takeLinksBefore } from "../application/openPanel";
+import { moveBrowserStripTab } from "../application/stripTabOrder";
 import {
   activeVisibleDesktopBrowserTab,
   clearsSignInOnClose,
@@ -61,6 +60,7 @@ import {
 } from "./browserPanelMenu";
 import { BrowserTabStrip } from "./BrowserTabStrip";
 import { cloudBrowserTabMessages } from "./cloudBrowserMessages";
+import { PageBadges } from "./PageBadges";
 import { PageFailure } from "./PageFailure";
 import { DownloadCard, DownloadLines } from "./TabDownload";
 import { useBrowserTabAgents } from "./useBrowserTabAgents";
@@ -68,6 +68,7 @@ import { useCloudBrowserTabs } from "./useCloudBrowserTabs";
 import { useDesktopBrowserDownloads } from "./useDesktopBrowserDownloads";
 import { useDesktopBrowserTabs } from "./useDesktopBrowserTabs";
 import { useHasImported } from "./useHasImported";
+import { useOrderedBrowserStripTabs } from "./useOrderedBrowserStripTabs";
 import { usePanelCover } from "./usePanelCover";
 
 function browserStateEqual(a: DesktopBrowserState, b: DesktopBrowserState): boolean {
@@ -145,7 +146,7 @@ export function DesktopBrowserPanel({
   const sidebar = useService(ICompanionSidebar);
   const previews = useService(IWebPreview);
   const opened = useOpenedTabs();
-  const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSidebarPinned, setRightInspectorOpen } = useWorkbenchShell();
   const [optimisticTabId, setOptimisticTabId] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [addressFocused, setAddressFocused] = useState(false);
@@ -155,7 +156,7 @@ export function DesktopBrowserPanel({
 
   const visibleTabs = visibleDesktopBrowserTabs(tabsSnapshot);
   const activeVisibleTab = activeVisibleDesktopBrowserTab(tabsSnapshot);
-  const allStripTabs = [...visibleTabs, ...cloudTabs];
+  const allStripTabs = useOrderedBrowserStripTabs(visibleTabs, cloudTabs);
   const { badgeOf: agentBadgeOf } = useBrowserTabAgents(allStripTabs);
   const activeAgentKey =
     activeVisibleTab?.ownerKind === "agent" ? (agentBadgeOf(activeVisibleTab)?.agentKey ?? "") : "";
@@ -353,8 +354,11 @@ export function DesktopBrowserPanel({
     let rafId = 0;
     const reportBounds = (): void => {
       const rect = target.getBoundingClientRect();
+      // The page goes where the panel ends up, not where its opening slide has it now.
+      const sliding = target.closest("[data-companion-opening]");
+      const slideX = sliding ? new DOMMatrixReadOnly(getComputedStyle(sliding).transform).m41 : 0;
       const bounds: DesktopBrowserPanelRect = {
-        x: Math.round(rect.left),
+        x: Math.round(rect.left - slideX),
         y: Math.round(rect.top),
         width: Math.round(rect.width),
         height: Math.round(rect.height),
@@ -419,7 +423,8 @@ export function DesktopBrowserPanel({
     if (beside && scopeKey) previews.openTab(scopeKey, previewTabKey(beside));
     else {
       close({ restoreFocus: true });
-      setRightInspectorOpen(true);
+      // A floating sidebar left the rail as it was.
+      if (companionSidebarPinned) setRightInspectorOpen(true);
     }
   };
 
@@ -608,7 +613,14 @@ export function DesktopBrowserPanel({
         downloadOf={(tab) => tabDownloads(downloads, tab).card}
         onHoverTab={handleHoverTab}
         onContextMenuTab={handleTabContextMenu}
-        onReorderLocalTabs={bridge?.reorderTabs ? (order) => void bridge.reorderTabs?.(order) : undefined}
+        onReorderTabs={(fromTab, toTab) =>
+          moveBrowserStripTab(
+            fromTab,
+            toTab,
+            allStripTabs,
+            bridge?.reorderTabs ? (order) => bridge.reorderTabs?.(order) : undefined,
+          )
+        }
         select={(tab) => {
           setError("");
           if (tab.cloudContextId) {
@@ -669,7 +681,7 @@ export function DesktopBrowserPanel({
         ) : null}
 
         <form
-          className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)] hover:border-[color-mix(in_srgb,var(--text-primary)_18%,var(--border-1))]"
+          className="@container flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)] hover:border-[color-mix(in_srgb,var(--text-primary)_18%,var(--border-1))]"
           onKeyDown={preventImeSubmit}
           onSubmit={submit}
         >
@@ -733,18 +745,11 @@ export function DesktopBrowserPanel({
               className="block h-full w-full min-w-0 truncate rounded-none border-0 bg-transparent p-0 type-meta focus-visible:shadow-none text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none"
             />
           </OverflowTooltip>
-          {activeVisibleTab?.isEphemeral && tabsSnapshot ? (
-            <Badge
-              variant="outline"
-              data-slot="desktop-browser-private-badge"
-              className="border-[color-mix(in_srgb,var(--brand-primary)_28%,transparent)] bg-[var(--dokod-brand-soft)] text-[var(--brand-ink)]"
-            >
-              <IncognitoLinedIcon aria-hidden />
-              {clearsSignInOnClose(activeVisibleTab, tabsSnapshot)
-                ? t("workspaces.preview.desktopBrowserPrivateTab")
-                : t("agent.composer.browserHandoff.privateTab")}
-            </Badge>
-          ) : null}
+          <PageBadges
+            cloud={false}
+            isPrivate={Boolean(activeVisibleTab?.isEphemeral)}
+            clearsSignIn={Boolean(activeVisibleTab && tabsSnapshot && clearsSignInOnClose(activeVisibleTab, tabsSnapshot))}
+          />
           {isLoading && !isAgentControlled && bridge?.stop ? (
             <QuickTooltip label={t("workspaces.preview.desktopBrowserStopLoading")} side="left">
               <BareIconButton

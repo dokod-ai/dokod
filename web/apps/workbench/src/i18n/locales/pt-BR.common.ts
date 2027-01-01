@@ -1233,6 +1233,8 @@ export const ptBRCommon = {
         delegatingTaskNamed: "Delegando para {{name}}",
         runningCommand: "Executando comando",
         runningCommandNamed: "Executando {{command}}",
+        waitingSeconds_one: "Aguardando {{count}} segundo",
+        waitingSeconds_other: "Aguardando {{count}} segundos",
         readingFiles: "Lendo arquivos",
         readingFileNamed: "Lendo {{file}}",
         buildingPage: "Criando página",

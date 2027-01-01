@@ -30,7 +30,9 @@ import {
 import { AgentDraftService, type PendingSetupSubmissionBox } from "./agentDraftService";
 import { HistoricalAttachmentService, SharedAttachmentCache } from "./historicalAttachmentService";
 import { AttachmentDeliveries } from "./attachmentDeliveries";
-import { LocalRunFilesService } from "./localRunFilesService";
+import { LOCAL_COPY_WAIT_MS, LocalRunFilesService } from "./localRunFilesService";
+import { isLocalRunFileId } from "../domain/localRunFile";
+import { desktopRunFilesBridge } from "../../../shared/desktopRunFiles";
 import { PageResourcePreloader } from "./pageResourcePreloader";
 import { KeyedSerialQueue } from "./threadLifecycleQueue";
 import { SharedDeliveredRunOutputs, RunOutputsService } from "./runOutputsService";
@@ -129,6 +131,8 @@ export class AccountService implements AgentWorkbenchService {
   private readonly localRunFiles = new LocalRunFilesService();
   /** Apart from what Tasks show: the main conversation only shows copies compared with their uploads. */
   private readonly routerLocalRunFiles = new LocalRunFilesService();
+  private readonly verifiedMacAttachmentPaths = new Map<string, string | null>();
+  private readonly verifyingMacAttachmentPaths = new Map<string, Promise<string | null>>();
   private readonly attachmentDeliveries: AttachmentDeliveries;
   private readonly sharedDeliveredRunOutputs = new SharedDeliveredRunOutputs();
   private readonly prefetchRunOutputs: RunOutputsService;
@@ -2003,6 +2007,82 @@ export class AccountService implements AgentWorkbenchService {
         }
       : null;
   }
+  verifiedMacAttachmentPath(attachmentId: string): string | undefined {
+    if (!attachmentId || this.disposed || !this.localRunFiles.available()) return undefined;
+    const cached = this.verifiedMacAttachmentPaths.get(attachmentId);
+    if (cached !== undefined) return cached ?? undefined;
+    const verified =
+      this.localRunFiles.verifiedPathOf(attachmentId) ??
+      this.routerLocalRunFiles.verifiedPathOf(attachmentId);
+    if (verified) {
+      this.verifiedMacAttachmentPaths.set(attachmentId, verified);
+      return verified;
+    }
+    return undefined;
+  }
+  async verifyMacAttachmentPath(
+    attachmentId: string,
+    options?: { readonly forceRefresh?: boolean },
+  ): Promise<string | null> {
+    if (!attachmentId || this.disposed || !this.localRunFiles.available()) return null;
+    if (options?.forceRefresh) {
+      this.verifiedMacAttachmentPaths.delete(attachmentId);
+    } else if (this.verifiedMacAttachmentPaths.has(attachmentId)) {
+      return this.verifiedMacAttachmentPaths.get(attachmentId) ?? null;
+    }
+    const alreadyVerified =
+      this.localRunFiles.verifiedPathOf(attachmentId) ??
+      this.routerLocalRunFiles.verifiedPathOf(attachmentId);
+    if (alreadyVerified && !options?.forceRefresh) {
+      this.verifiedMacAttachmentPaths.set(attachmentId, alreadyVerified);
+      return alreadyVerified;
+    }
+    if (isLocalRunFileId(attachmentId)) {
+      return alreadyVerified ?? null;
+    }
+    const pending = this.verifyingMacAttachmentPaths.get(attachmentId);
+    if (pending) return pending;
+    const work = (async (): Promise<string | null> => {
+      const attachment = this.sharedAttachmentCache.get(attachmentId)?.attachment;
+      if (!attachment) return null;
+      if (!this.attachmentDeliveries.possible(attachment)) {
+        this.verifiedMacAttachmentPaths.set(attachmentId, null);
+        return null;
+      }
+      const delivery = await this.attachmentDeliveries.find(
+        attachment,
+        Date.now() + LOCAL_COPY_WAIT_MS,
+        this.lifetime.signal,
+      );
+      if (this.disposed) return null;
+      if (!delivery) {
+        this.verifiedMacAttachmentPaths.set(attachmentId, null);
+        return null;
+      }
+      const reply = await desktopRunFilesBridge()
+        ?.stat({ threadId: delivery.threadId, messageId: delivery.messageId, path: delivery.path })
+        .catch(() => null);
+      if (this.disposed) return null;
+      if (
+        reply?.code === "OK" &&
+        reply.data &&
+        (!attachment.sizeBytes || String(reply.data.size) === attachment.sizeBytes)
+      ) {
+        this.verifiedMacAttachmentPaths.set(attachmentId, delivery.path);
+        return delivery.path;
+      }
+      if (reply?.code !== "UNAVAILABLE") {
+        this.verifiedMacAttachmentPaths.set(attachmentId, null);
+      }
+      return null;
+    })().finally(() => {
+      if (this.verifyingMacAttachmentPaths.get(attachmentId) === work) {
+        this.verifyingMacAttachmentPaths.delete(attachmentId);
+      }
+    });
+    this.verifyingMacAttachmentPaths.set(attachmentId, work);
+    return work;
+  }
   peekLoadedThread(id: string): ThreadService | null {
     if (!id || this.disposed) return null;
     return this.threads.get(id) ?? null;
@@ -2678,6 +2758,8 @@ export class AccountService implements AgentWorkbenchService {
     for (const thread of retiringThreads) thread.dispose();
     this.localRunFiles.dispose();
     this.routerLocalRunFiles.dispose();
+    this.verifiedMacAttachmentPaths.clear();
+    this.verifyingMacAttachmentPaths.clear();
     this.retirement = Promise.allSettled(retiringThreads.map(thread => thread.settled())).then(() => undefined);
     for (const release of this.websiteBindings.values()) release();
     this.websiteBindings.clear();

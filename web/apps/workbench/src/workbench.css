@@ -242,6 +242,10 @@ html[data-desktop-window="true"]
 .dokod-desktop-browser-tabs-strip::-webkit-scrollbar {
   display: none;
 }
+.dokod-strip-tab-label[data-overflowing="true"] {
+  -webkit-mask-image: linear-gradient(to right, var(--black-stationary) max(0px, calc(100% - 16px)), transparent);
+  mask-image: linear-gradient(to right, var(--black-stationary) max(0px, calc(100% - 16px)), transparent);
+}
 .dokod-browser-loading-bar {
   position: absolute;
   inset-inline: 0;
@@ -351,6 +355,23 @@ html[data-desktop-window="true"]
   .dokod-companion-host
   :is([data-companion-layout="compact"] > :last-child:not([id$="-main"]), [data-companion-overlay="true"]) {
   padding-top: var(--dokod-topbar-h, 36px);
+}
+/* Separate a maximized companion panel's own tab strip from the workbench
+   conversation bar floating above it, with breathing room above the tab pills. */
+.dokod-workbench-column > .dokod-topbar:not([data-tasks-hidden="true"])
+  ~ .dokod-workbench-body
+  .dokod-companion-host
+  [data-companion-panel="true"][data-companion-maximized="true"]
+  > div {
+  border-top: 1px solid var(--border-1);
+}
+.dokod-workbench-column > .dokod-topbar:not([data-tasks-hidden="true"])
+  ~ .dokod-workbench-body
+  .dokod-companion-host
+  [data-companion-panel="true"][data-companion-maximized="true"]
+  .dokod-desktop-browser-tabbar:not(.dokod-desktop-browser-tabbar .dokod-desktop-browser-tabbar) {
+  height: 40px;
+  padding-top: 4px;
 }
 .dokod-topbar-actions,
 .dokod-assistant-topbar-actions-content {

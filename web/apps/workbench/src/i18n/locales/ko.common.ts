@@ -1233,6 +1233,8 @@ export const koCommon = {
         delegatingTaskNamed: "{{name}}에 위임 중",
         runningCommand: "명령 실행 중",
         runningCommandNamed: "{{command}} 실행 중",
+        waitingSeconds_one: "{{count}}초 대기 중",
+        waitingSeconds_other: "{{count}}초 대기 중",
         readingFiles: "파일 읽는 중",
         readingFileNamed: "{{file}} 읽는 중",
         buildingPage: "페이지 제작 중",

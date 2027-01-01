@@ -21,7 +21,7 @@ export interface DesktopBrowserOrbItem {
   /** Thread that holds the tab, or gets it back from the user. */
   readonly threadId?: string;
   readonly group: DesktopBrowserOrbGroup;
-  /** A private (ephemeral) tab, rendered like a regular tab with an incognito indicator. */
+  /** A private (ephemeral) tab, rendered like a regular tab with a tinted thumbnail. */
   readonly isPrivate: boolean;
   /** Whether the panel shows the tab. */
   readonly canOpen: boolean;

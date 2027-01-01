@@ -548,6 +548,7 @@ function Thread(p: ConversationMessagesProps) {
   });
   const {
     windowJumpRevision,
+    filling,
     windowBounds,
     collapsibleMotionBridge,
     anchorHandleRef,
@@ -1137,6 +1138,7 @@ function Thread(p: ConversationMessagesProps) {
         followEndMode={p.followEndMode}
         expansionKey={insertExpansionKey}
         firstMountedKey={firstMountedKey}
+        filling={filling}
         windowJumpRevision={windowJumpRevision}
         listRef={list}
         getViewport={host}

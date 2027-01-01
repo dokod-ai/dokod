@@ -31,6 +31,7 @@ import { PersonaSettingsDisclosure } from "./PersonaSettingsSection";
 import { ProactiveSuggestionsSettingsSection } from "./ProactiveSuggestionsSettingsSection";
 import { TaskPreferenceSettings } from "./TaskPreferenceSettings";
 import { ComputerPreferenceSettings } from "./ComputerPreferenceSettings";
+import { usePreferenceNoteAutosize } from "./PreferenceNoteField";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { useDokodI18n } from "../../../i18n";
 import { AgentModelCard } from "./AgentModelCard";
@@ -416,8 +417,10 @@ function IdentitySection({ personaRequested, agentPending }: {
 
 function PreferencesSection() {
   const { t } = useDokodI18n();
+  const containerRef = useRef<HTMLDivElement>(null);
+  usePreferenceNoteAutosize(containerRef, containerRef);
   return (
-    <div className="flex flex-col gap-7">
+    <div ref={containerRef} className="flex flex-col gap-7">
       <TaskPreferenceSettings
         framed={false}
         title={t("assistant.settings.sections.agentPreferences")}

@@ -442,6 +442,14 @@ export const deWorkspaces = {
     },
   },
   preview: {
+    desktopBrowserTabWorking: "Ein Agent arbeitet hier. Bitte warte kurz.",
+    desktopBrowserTabWaiting: "Du bist dran",
+    desktopBrowserTabWaitingFor: "Deine Hilfe ist nötig: {{reason}}",
+    desktopBrowserTabWaitingSignIn: "Melde dich an und gib die Seite dann an den Agent zurück.",
+    desktopBrowserTabTakenOver: "Du hast die Kontrolle. Gib sie danach an den Agent zurück.",
+    desktopBrowserTabPrivate: "Privat",
+    desktopBrowserOnMac: "Dein Mac",
+    desktopBrowserOnComputer: "Dieser Computer",
     desktopBrowserAgentTitle: "Ein Agent verwendet diese Seite",
     desktopBrowserAgentQuestion: "Was möchtest du tun?",
     desktopBrowserAgentHide: "Bereich ausblenden",
@@ -687,8 +695,6 @@ export const deWorkspaces = {
       zoom: "Zoom",
       zoomReset: "Auf 100 % zurücksetzen",
       htmlModePreview: "Vorschau",
-      htmlModeCode: "Quelltext",
-      htmlModeLabel: "Ansichtsmodus",
       htmlLoading: "Dokument wird vorbereitet…",
       htmlError: "Dieses Dokument kann nicht in der Vorschau angezeigt werden",
       toolbarAria: "Vorschau-Werkzeugleiste",
@@ -753,6 +759,7 @@ export const deWorkspaces = {
             "Die gewählten Bereichsdaten sind zu groß. Wähle ein kleineres Element oder einen kleineren Bereich.",
           CAPTURE_FAILED:
             "Seitenelement-Infos konnten nicht gelesen werden. Bitte wähle den Bereich erneut aus.",
+          SCREENSHOT_FAILED: "Derzeit ist kein Screenshot dieser Seite möglich. Wähle stattdessen ein Element aus.",
           RESOURCE_FAILED:
             "Seitenbilder oder Schriftarten konnten nicht geladen werden. Bitte wähle den Bereich erneut aus.",
           TIMEOUT:

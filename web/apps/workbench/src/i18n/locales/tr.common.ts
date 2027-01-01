@@ -1252,6 +1252,8 @@ export const trCommon = {
         delegatingTaskNamed: "{{name}} devrediliyor",
         runningCommand: "Komut çalıştırılıyor",
         runningCommandNamed: "{{command}} çalıştırılıyor",
+        waitingSeconds_one: "{{count}} saniye bekleniyor",
+        waitingSeconds_other: "{{count}} saniye bekleniyor",
         readingFiles: "Dosyalar okunuyor",
         readingFileNamed: "{{file}} okunuyor",
         buildingPage: "Sayfa oluşturuluyor",

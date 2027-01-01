@@ -401,6 +401,8 @@ export function createAgentWorkbenchScope(
   );
   parent.invokeFunction(accessor => accessor.get(IWebPreview)).bindTabFiles({
     resolver: service.previewAttachments,
+    verifiedMacPathOf: (id) => service.verifiedMacAttachmentPath(id),
+    verifyMacPath: (id, options) => service.verifyMacAttachmentPath(id, options),
     citeIn: (scopeKey) => {
       const thread = service.peekLoadedThread(scopeKey.slice(scopeKey.indexOf(":") + 1));
       if (!thread || thread.store.thread.readOnlyReason || !threadAcceptsInput(thread.store.thread.status)) return undefined;

@@ -30,6 +30,7 @@ const SUFFIX_STUBS: Array<[string, string]> = [
   ["/drive/presentation", "export const preloadDriveItemViewerDialog=()=>{},DriveSaveAction=()=>null;"],
   ["/web-preview/presentation", "export const preloadAttachmentPreviewPanel=()=>{};"],
   ["/CompanionPanelHeader", `import React from '${REACT_URL}'; export const CompanionPanelHeader=({actions})=>React.createElement('header',null,actions);`],
+  ["/PanelPinButton", "export const PanelPinButton=()=>null;"],
   ["/AssistantMessageFooter", "export const AssistantMessageFooter=()=>null;"],
   ["/MessageActionTooltip", "export const messageCopyFeedback=()=>({});"],
   ["/useCopyFeedback", "export const useCopyFeedback=()=>({copied:false,copy(){}});"],

@@ -2,9 +2,7 @@ import type { ReactNode } from "react";
 
 export interface FileViewerContent {
   readonly metadata?: FileViewerMetadata;
-  readonly supportsSource?: boolean;
   render(input: {
-    mode: "preview" | "source";
     variant?: "card" | "embedded" | "window";
     labels?: { readonly noSheets?: string };
   }): ReactNode;

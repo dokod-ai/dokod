@@ -1670,7 +1670,6 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                           {primary.isDecision &&
                                           hasMultiplePrimary &&
                                           (primary.visualStatus === "running" ||
-                                            primary.visualStatus === "waiting" ||
                                             primary.visualStatus === "failed") ? (
                                             <span
                                               className="dokod-matter-tl-card__status-icon"
@@ -1686,7 +1685,11 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                             {primary.isDecision ? (
                                               <AskLinedIcon
                                                 size={14}
-                                                className="dokod-matter-tl-ask-icon"
+                                                className={
+                                                  primary.visualStatus === "waiting"
+                                                    ? "dokod-matter-tl-ask-icon is-waiting"
+                                                    : "dokod-matter-tl-ask-icon"
+                                                }
                                               />
                                             ) : (
                                               <AssistantProfileAvatar size={14} />
@@ -1887,7 +1890,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                               }}
                                             >
                                               {step.visualStatus === "running" ||
-                                              step.visualStatus === "waiting" ||
+                                              (!step.isDecision && step.visualStatus === "waiting") ||
                                               step.visualStatus === "later" ||
                                               step.visualStatus === "failed" ? (
                                                 <span
@@ -1913,7 +1916,11 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                                   {step.isDecision ? (
                                                     <AskLinedIcon
                                                       size={13}
-                                                      className="dokod-matter-tl-ask-icon"
+                                                      className={
+                                                        step.visualStatus === "waiting"
+                                                          ? "dokod-matter-tl-ask-icon is-waiting"
+                                                          : "dokod-matter-tl-ask-icon"
+                                                      }
                                                     />
                                                   ) : normalizeAgentKey(step.agentKey) === "codex" ? (
                                                     <AgentMonoIcon

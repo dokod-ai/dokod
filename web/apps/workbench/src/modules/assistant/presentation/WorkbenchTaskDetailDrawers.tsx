@@ -131,6 +131,7 @@ export function WorkbenchTaskDetailDrawers({
   const {
     detailDrawerPinned,
     toggleDetailDrawerPinned,
+    companionSidebarPinned,
     workbenchColumnWidth,
     detailSplitSlot,
     setActiveDetailDrawerWidth,
@@ -199,8 +200,10 @@ export function WorkbenchTaskDetailDrawers({
     onLiveWidthChange: handleLiveLiveOverviewWidth,
   });
 
+  // Under a floating preview the suspended drawer keeps its place, so the conversation keeps its width.
+  const taskHoldsSplit = Boolean(selectedThreadId) || (taskDrawerSuspended && !companionSidebarPinned);
   const activeHomeDrawerWidth = isHomeSurface
-    ? selectedThreadId && taskCanSplit
+    ? taskHoldsSplit && taskCanSplit
       ? detailDrawerSize.width
       : liveOverviewOpen && liveCanSplit
         ? liveDrawerSize.width

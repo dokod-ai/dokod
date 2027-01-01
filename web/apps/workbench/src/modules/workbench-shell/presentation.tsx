@@ -40,6 +40,7 @@ import {
 const RAIL_STORAGE_KEY = "dokod.workbench.rail-collapsed";
 const INSPECTOR_STORAGE_KEY = "dokod.workbench.right-inspector-open";
 const DETAIL_PINNED_STORAGE_KEY = "dokod.workbench.detail-drawer-pinned";
+const COMPANION_PINNED_STORAGE_KEY = "dokod.workbench.companion-sidebar-pinned";
 const COMPACT_RAIL_QUERY = "(max-width: 900px)";
 const WINDOW_RESIZE_IDLE_MS = 140;
 
@@ -72,6 +73,9 @@ interface WorkbenchShellContextValue {
   readonly setCompanionOverlayOpen: (open: boolean) => void;
   readonly detailDrawerPinned: boolean;
   readonly toggleDetailDrawerPinned: () => void;
+  /** The companion sidebar sits beside the conversation instead of floating over it. */
+  readonly companionSidebarPinned: boolean;
+  readonly toggleCompanionSidebarPinned: () => void;
   readonly setActiveDetailDrawerWidth: (width: number, owner?: string) => void;
   readonly setLiveDetailDrawerWidth: (width: number | null) => void;
   readonly syncHomeRailChrome: (state: HomeRailChromeState | null) => void;
@@ -120,6 +124,8 @@ const WorkbenchShellContext = createContext<WorkbenchShellContextValue>({
   setCompanionOverlayOpen: () => {},
   detailDrawerPinned: true,
   toggleDetailDrawerPinned: () => {},
+  companionSidebarPinned: false,
+  toggleCompanionSidebarPinned: () => {},
   setActiveDetailDrawerWidth: () => {},
   setLiveDetailDrawerWidth: () => {},
   syncHomeRailChrome: () => {},
@@ -263,6 +269,9 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
   const [detailDrawerPinned, setDetailDrawerPinned] = useState<boolean>(() =>
     readStoredFlag(DETAIL_PINNED_STORAGE_KEY, true),
   );
+  const [companionSidebarPinned, setCompanionSidebarPinned] = useState<boolean>(() =>
+    readStoredFlag(COMPANION_PINNED_STORAGE_KEY, false),
+  );
   const [activeDetailDrawerWidth, setActiveDetailDrawerWidthState] = useState<number>(0);
   const [detailSplitSlot, setDetailSplitSlot] = useState<HTMLDivElement | null>(null);
   const [topbarPinHubSlot, setTopbarPinHubSlot] = useState<HTMLDivElement | null>(null);
@@ -325,10 +334,11 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
         let topbarRight = 0;
         if (companionOverlay) {
           topbarRight = 0;
+        } else if (companionTrack !== null) {
+          // First, because a floating panel also covers the slot of a detail drawer.
+          topbarRight = companionTrack;
         } else if (detailSplit) {
           topbarRight = live ?? detailTrack ?? 0;
-        } else if (companionTrack !== null) {
-          topbarRight = companionTrack;
         } else if (state.isHomeSurface || home?.parentVisible) {
           topbarRight = rightPane ?? rightRail;
         }
@@ -603,6 +613,14 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const toggleCompanionSidebarPinned = useCallback(() => {
+    setCompanionSidebarPinned((prev) => {
+      const next = !prev;
+      writeStoredFlag(COMPANION_PINNED_STORAGE_KEY, next);
+      return next;
+    });
+  }, []);
+
   const setLiveDetailDrawerWidth = useCallback(
     (width: number | null) => {
       const next = width !== null && width > 0 ? Math.round(width) : null;
@@ -643,6 +661,8 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
       setCompanionOverlayOpen,
       detailDrawerPinned,
       toggleDetailDrawerPinned,
+      companionSidebarPinned,
+      toggleCompanionSidebarPinned,
       setActiveDetailDrawerWidth,
       setLiveDetailDrawerWidth,
       syncHomeRailChrome,
@@ -674,6 +694,8 @@ export function WorkbenchShellProvider({ children }: { children: ReactNode }) {
       setCompanionOverlayOpen,
       detailDrawerPinned,
       toggleDetailDrawerPinned,
+      companionSidebarPinned,
+      toggleCompanionSidebarPinned,
       setActiveDetailDrawerWidth,
       setLiveDetailDrawerWidth,
       syncHomeRailChrome,

@@ -437,6 +437,14 @@ export const esWorkspaces = {
     },
   },
   preview: {
+    desktopBrowserTabWorking: "Un agente está trabajando aquí. Espera un momento.",
+    desktopBrowserTabWaiting: "Tu turno",
+    desktopBrowserTabWaitingFor: "Te necesita: {{reason}}",
+    desktopBrowserTabWaitingSignIn: "Inicia sesión y devuelve el control al agente.",
+    desktopBrowserTabTakenOver: "Tienes el control. Devuélveselo al agente cuando termines.",
+    desktopBrowserTabPrivate: "Privado",
+    desktopBrowserOnMac: "Tu Mac",
+    desktopBrowserOnComputer: "Este equipo",
     desktopBrowserAgentTitle: "Un Agent está usando esta página",
     desktopBrowserAgentQuestion: "¿Qué quieres hacer?",
     desktopBrowserAgentHide: "Ocultar panel",
@@ -675,8 +683,6 @@ export const esWorkspaces = {
       zoom: "Zoom",
       zoomReset: "Restablecer al 100%",
       htmlModePreview: "Vista previa",
-      htmlModeCode: "Código fuente",
-      htmlModeLabel: "Modo de vista",
       htmlLoading: "Preparando documento…",
       htmlError: "No se puede previsualizar este documento",
       toolbarAria: "Barra de herramientas de vista previa",
@@ -736,6 +742,7 @@ export const esWorkspaces = {
             "La información del área seleccionada es demasiado grande. Elige un elemento o área más pequeña.",
           CAPTURE_FAILED:
             "No se pudo obtener la información del elemento. Selecciona el área de nuevo.",
+          SCREENSHOT_FAILED: "No se puede capturar esta página ahora. Prueba a seleccionar un elemento.",
           RESOURCE_FAILED:
             "No se pudieron cargar las imágenes o fuentes de la página. Selecciona el área de nuevo.",
           TIMEOUT: "Se agotó el tiempo al obtener la información del elemento. Selecciona el área de nuevo.",

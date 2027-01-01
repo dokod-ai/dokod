@@ -158,6 +158,7 @@ export const AgentMarkdownArtifactFooterContext = createContext<
       onOpenInSidebar?: (opener: HTMLElement) => void;
       sidebarActive?: boolean;
       hideFileMeta?: boolean;
+      onCollapse?: () => void;
     }) => ReactNode)
   | null
 >(null);

@@ -11,6 +11,7 @@ import {
   type CompanionSidebarScopeKey,
   type CompanionSidebarTabStripProps,
 } from "../contract";
+import { PanelPinContext } from "./PanelPinButton";
 import {
   INACTIVE_IDLE_UNMOUNT_MS,
   createInitialKeptPreviewPanelsState,
@@ -47,6 +48,8 @@ export function CompanionSidebarHost({
     setCompanionOverlayOpen,
     syncCompanionSplitTrack,
     setAutoCollapseRailForWidePanel,
+    companionSidebarPinned,
+    toggleCompanionSidebarPinned,
   } = useWorkbenchShell();
   const { rightRailDocked, activeDetailDrawerWidth } = useWorkbenchDetailTrack();
   const panelId = useId();
@@ -206,7 +209,12 @@ export function CompanionSidebarHost({
     ? (activeConfig.widthTier ?? "code-preview")
     : (home.widthTier ?? "code-preview");
   const minPanelWidth = activeConfig ? activeConfig.minWidth : home.minWidth;
-  const shouldAutoCollapseRail = visible && widthTier === "web-preview";
+  // Pages and files alike, so that going from one to the other leaves the conversation as wide as it was.
+  const shouldAutoCollapseRail = visible && companionSidebarPinned && widthTier !== "conversation";
+  const panelPin = useMemo(
+    () => ({ pinned: companionSidebarPinned, toggle: toggleCompanionSidebarPinned }),
+    [companionSidebarPinned, toggleCompanionSidebarPinned],
+  );
 
   useLayoutEffect(() => {
     setAutoCollapseRailForWidePanel(shouldAutoCollapseRail, !visible);
@@ -231,7 +239,9 @@ export function CompanionSidebarHost({
       handleLabel={handleLabel}
       widthTier={widthTier}
       minPanelWidth={minPanelWidth}
-      skipOpenAnimation={rightRailDocked || activeDetailDrawerWidth > 0}
+      pinned={companionSidebarPinned}
+      coveredWidth={activeDetailDrawerWidth}
+      skipOpenAnimation={companionSidebarPinned && (rightRailDocked || activeDetailDrawerWidth > 0)}
       onSplitDockedChange={setCompanionSplitOpen}
       onOverlayChange={setCompanionOverlayOpen}
       onSplitTrackWidthChange={syncCompanionSplitTrack}
@@ -247,6 +257,7 @@ export function CompanionSidebarHost({
           return null;
         }
         return (
+          <PanelPinContext value={compact || maximized ? null : panelPin}>
           <div className="flex h-full min-h-0 min-w-0 flex-col">
             {onScreen && hasTabStrip && TabStrip ? (
               <TabStrip
@@ -323,6 +334,7 @@ export function CompanionSidebarHost({
               ) : null}
             </div>
           </div>
+          </PanelPinContext>
         );
       }}
     >

@@ -168,8 +168,6 @@ export const jaDrive = {
     previousItem: "前へ",
     nextItem: "次へ",
     htmlModePreview: "プレビュー",
-    htmlModeCode: "ソース",
-    htmlModeLabel: "表示モード",
     htmlLoading: "ドキュメントを準備中…",
     htmlError: "このドキュメントをプレビューできません",
     archiveEmpty: "アーカイブは空です",

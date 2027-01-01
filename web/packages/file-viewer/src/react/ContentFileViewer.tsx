@@ -1,6 +1,5 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import type { FileViewerProps } from "@file-viewer/react";
-import { SegmentBar } from "./controls.tsx";
 import type {
   FileViewerContent,
   FileViewerContentEngine
@@ -16,7 +15,6 @@ export function ContentFileViewer(input: {
   load: () => Promise<FileViewerContentEngine>;
   variant?: "card" | "embedded" | "window";
   className?: string;
-  htmlLabels?: { preview: string; code: string; mode: string };
   officeLabels?: WorkspaceFileViewerOfficeLabels;
   fallback?: ReactNode;
   loadingFallback?: ReactNode;
@@ -101,7 +99,6 @@ function ContentReader({
   document,
   variant,
   className,
-  htmlLabels,
   officeLabels,
   onReady
 }: {
@@ -109,7 +106,6 @@ function ContentReader({
   onReady: () => void;
   variant?: "card" | "embedded" | "window";
   className?: string;
-  htmlLabels?: { preview: string; code: string; mode: string };
   officeLabels?: WorkspaceFileViewerOfficeLabels;
 }) {
   const ready = useRef(onReady);
@@ -117,7 +113,6 @@ function ContentReader({
   useEffect(() => {
     ready.current();
   }, [document]);
-  const [mode, setMode] = useState<"preview" | "source">("preview");
   return (
     <div
       className={className}
@@ -128,20 +123,6 @@ function ContentReader({
         flexDirection: "column"
       }}
     >
-      {document.supportsSource && variant !== "card" && (
-        <div className="flex h-11 shrink-0 items-center justify-end border-b border-[var(--border-1)] px-3">
-          <SegmentBar
-            ariaLabel={htmlLabels?.mode ?? "View mode"}
-            value={mode}
-            onValueChange={(value) => setMode(value as "preview" | "source")}
-            size="compact"
-            segments={[
-              { value: "preview", label: htmlLabels?.preview ?? "Preview" },
-              { value: "source", label: htmlLabels?.code ?? "Source" }
-            ]}
-          />
-        </div>
-      )}
       <div
         className={
           variant === "card"
@@ -152,7 +133,6 @@ function ContentReader({
         <ContentBody
           document={document}
           labels={officeLabels}
-          mode={mode}
           variant={variant}
         />
       </div>
@@ -162,15 +142,13 @@ function ContentReader({
 function ContentBody({
   document,
   labels,
-  mode,
   variant
 }: {
   document: FileViewerContent;
   labels?: WorkspaceFileViewerOfficeLabels;
-  mode: "preview" | "source";
   variant?: "card" | "embedded" | "window";
 }) {
-  return document.render({ mode, variant, labels });
+  return document.render({ variant, labels });
 }
 class ContentBoundary extends Component<
   { children: ReactNode; fallback?: ReactNode; onError(error: Error): void },

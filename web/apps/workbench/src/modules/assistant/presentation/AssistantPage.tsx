@@ -1005,7 +1005,8 @@ export function AssistantPage({
   const liveThreads = useService(IWorkspaceLiveThreads);
   const sidebar = useService(ICompanionSidebar);
   const { scopeKey: sidebarScopeKey, open: sidebarExpanded } = useVisibleSnapshot(sidebar.store, homeVisible);
-  const { workbenchColumnWidth, getRightInspectorOpen, detailDrawerPinned, detailSplitSlot } = useWorkbenchShell();
+  const { workbenchColumnWidth, getRightInspectorOpen, detailDrawerPinned, detailSplitSlot, companionSidebarPinned } =
+    useWorkbenchShell();
   const homeTaskLocatorRef = useRef<HomeTaskRailLocator | null>(null);
   const taskDrawerOpenedFromConversationRef = useRef<string | null>(null);
   const prevTaskDrawerThreadIdRef = useRef<string>(workbench.store.taskDrawerThreadId);
@@ -2510,7 +2511,8 @@ export function AssistantPage({
   }, [shouldPreloadInitialPrimaryGuide]);
 
   const layout = <AssistantHomeLayout
-    sidebarOpen={sidebarOpen}
+    sidebarOpen={sidebarOpen && companionSidebarPinned}
+    sidebarCovers={sidebarOpen && !companionSidebarPinned}
     overlay={panelsAvailable ? overlay : null}
     onOverlayChange={setOverlay}
     defaultActiveTab={initialRightTab}

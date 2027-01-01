@@ -437,6 +437,14 @@ export const koWorkspaces = {
     },
   },
   preview: {
+    desktopBrowserTabWorking: "에이전트가 작업 중입니다. 잠시 기다려 주세요.",
+    desktopBrowserTabWaiting: "응답 대기",
+    desktopBrowserTabWaitingFor: "도움이 필요합니다: {{reason}}",
+    desktopBrowserTabWaitingSignIn: "로그인한 다음 에이전트에게 제어권을 돌려주세요.",
+    desktopBrowserTabTakenOver: "제어권을 넘겨받았습니다. 작업이 끝나면 에이전트에게 돌려주세요.",
+    desktopBrowserTabPrivate: "비공개",
+    desktopBrowserOnMac: "내 Mac",
+    desktopBrowserOnComputer: "이 컴퓨터",
     desktopBrowserAgentTitle: "Agent가 이 페이지를 사용 중입니다",
     desktopBrowserAgentQuestion: "어떻게 하시겠어요?",
     desktopBrowserAgentHide: "패널 숨기기",
@@ -674,8 +682,6 @@ export const koWorkspaces = {
       zoom: "확대/축소",
       zoomReset: "100%로 초기화",
       htmlModePreview: "미리보기",
-      htmlModeCode: "소스",
-      htmlModeLabel: "보기 모드",
       htmlLoading: "문서 준비 중…",
       htmlError: "이 문서를 미리 볼 수 없습니다",
       toolbarAria: "미리보기 도구 모음",
@@ -735,6 +741,7 @@ export const koWorkspaces = {
             "선택한 영역의 정보가 너무 큽니다. 더 작은 요소나 영역을 선택해 주세요.",
           CAPTURE_FAILED:
             "페이지 요소 정보를 가져오지 못했습니다. 영역을 다시 선택해 주세요.",
+          SCREENSHOT_FAILED: "지금은 이 페이지를 캡처할 수 없습니다. 대신 요소를 선택해 보세요.",
           RESOURCE_FAILED:
             "페이지 이미지나 글꼴을 불러오지 못했습니다. 영역을 다시 선택해 주세요.",
           TIMEOUT: "페이지 요소 정보를 가져오는 시간이 초과되었습니다. 영역을 다시 선택해 주세요.",

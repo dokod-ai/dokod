@@ -969,6 +969,10 @@
   color: var(--text-secondary);
 }
 
+.dokod-matter-tl-ask-icon.is-waiting {
+  color: var(--state-warning);
+}
+
 .dokod-matter-tl-item:not([data-latest="true"]) .dokod-matter-tl-agent {
   opacity: 0.72;
 }

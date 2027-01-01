@@ -170,8 +170,6 @@ export const deDrive = {
     previousItem: "Vorheriges",
     nextItem: "Nächstes",
     htmlModePreview: "Vorschau",
-    htmlModeCode: "Quelltext",
-    htmlModeLabel: "Ansichtsmodus",
     htmlLoading: "Dokument wird vorbereitet…",
     htmlError: "Dieses Dokument kann nicht in der Vorschau angezeigt werden",
     archiveEmpty: "Archiv ist leer",

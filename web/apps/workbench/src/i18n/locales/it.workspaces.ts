@@ -437,6 +437,14 @@ export const itWorkspaces = {
     },
   },
   preview: {
+    desktopBrowserTabWorking: "Un agente sta lavorando qui. Attendi un momento.",
+    desktopBrowserTabWaiting: "Tocca a te",
+    desktopBrowserTabWaitingFor: "Serve il tuo aiuto: {{reason}}",
+    desktopBrowserTabWaitingSignIn: "Accedi, poi restituisci il controllo all’agente.",
+    desktopBrowserTabTakenOver: "Hai il controllo. Restituiscilo all’agente quando hai finito.",
+    desktopBrowserTabPrivate: "Privato",
+    desktopBrowserOnMac: "Il tuo Mac",
+    desktopBrowserOnComputer: "Questo computer",
     desktopBrowserAgentTitle: "Un Agent sta usando questa pagina",
     desktopBrowserAgentQuestion: "Cosa vuoi fare?",
     desktopBrowserAgentHide: "Nascondi pannello",
@@ -675,8 +683,6 @@ export const itWorkspaces = {
       zoom: "Zoom",
       zoomReset: "Ripristina al 100%",
       htmlModePreview: "Anteprima",
-      htmlModeCode: "Sorgente",
-      htmlModeLabel: "Modalità di visualizzazione",
       htmlLoading: "Preparazione documento…",
       htmlError: "Impossibile visualizzare l'anteprima di questo documento",
       toolbarAria: "Barra strumenti anteprima",
@@ -736,6 +742,7 @@ export const itWorkspaces = {
             "I dati dell'area selezionata sono troppo grandi. Scegli un elemento o un'area più piccola.",
           CAPTURE_FAILED:
             "Impossibile leggere le informazioni dell'elemento. Seleziona nuovamente l'area.",
+          SCREENSHOT_FAILED: "Al momento non puoi acquisire questa pagina. Prova a selezionare un elemento.",
           RESOURCE_FAILED:
             "Impossibile caricare immagini o font della pagina. Seleziona nuovamente l'area.",
           TIMEOUT: "Timeout durante la lettura dell'elemento. Seleziona nuovamente l'area.",

@@ -21,7 +21,9 @@ export function usePreferenceNoteField(input: ReturnType<typeof useComposedInput
 
 type PreferenceNoteField = ReturnType<typeof usePreferenceNoteField>;
 
-/** A preference note's text box. Its height is fixed, so neither a template nor its preview moves the buttons below. */
+export const PREFERENCE_NOTE_RESIZE_EVENT = "dokod-preference-note-resize";
+
+/** A preference note's text box. Its height is set by `usePreferenceNoteAutosize`, which the settings page uses to share the free height. */
 export function PreferenceNoteTextarea({
   field: { input, showPreviewRef, insertedRef },
   ...props
@@ -32,12 +34,16 @@ export function PreferenceNoteTextarea({
     insertedRef.current = false;
     textareaRef.current.scrollTop = textareaRef.current.scrollHeight;
   }, [input.value, insertedRef]);
+  useLayoutEffect(() => {
+    textareaRef.current?.dispatchEvent(new CustomEvent(PREFERENCE_NOTE_RESIZE_EVENT, { bubbles: true }));
+  }, [input.value]);
   return (
     <div className="relative">
       <Textarea
         {...props}
         ref={textareaRef}
-        className="field-sizing-fixed h-[102px] resize-none px-3 py-2.5 text-[13px] leading-[20px]"
+        data-preference-note="true"
+        className="field-sizing-fixed min-h-[102px] resize-none px-3 py-2.5 text-[13px] leading-[20px]"
         value={input.value}
         onChange={input.onChange}
         onCompositionStart={input.onCompositionStart}
@@ -121,4 +127,79 @@ export function PreferenceTemplateButton({
       {label}
     </button>
   );
+}
+
+const NOTE_MIN_HEIGHT = 102;
+
+/**
+ * Sizes every preference note text box in `container` to its text, capped so the page fits `scroller`. Boxes share the
+ * free height: a short one keeps what it needs and the others may grow. Below the minimum heights the page scrolls.
+ */
+export function usePreferenceNoteAutosize(
+  containerRef: RefObject<HTMLElement | null>,
+  scrollerRef: RefObject<HTMLElement | null>,
+) {
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    const scroller = container?.closest<HTMLElement>(".dokod-settings-pane-body") ?? scrollerRef.current;
+    if (!container || !scroller) return;
+    const layout = () => {
+      const boxes = Array.from(container.querySelectorAll<HTMLTextAreaElement>("textarea[data-preference-note]"));
+      if (boxes.length === 0) return;
+      const scrollTop = scroller.scrollTop;
+      const boxScroll = boxes.map(box => box.scrollTop);
+      const needs = boxes.map(box => {
+        box.style.height = "0px";
+        const style = getComputedStyle(box);
+        return Math.max(NOTE_MIN_HEIGHT, box.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth));
+      });
+      boxes.forEach(box => {
+        box.style.height = `${NOTE_MIN_HEIGHT}px`;
+      });
+      const scrollerRect = scroller.getBoundingClientRect();
+      const top = container.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop;
+      const bottomPad = parseFloat(getComputedStyle(scroller, "::after").height) || 0;
+      const free = scroller.clientHeight - top - bottomPad - container.getBoundingClientRect().height;
+      const extra = needs.map(need => need - NOTE_MIN_HEIGHT);
+      // Water-fill: find the share L such that sum(min(extra, L)) fits in the free height.
+      let level = Infinity;
+      if (extra.reduce((a, b) => a + b, 0) > free) {
+        const sorted = [...extra].sort((a, b) => a - b);
+        let remaining = Math.max(0, free);
+        level = 0;
+        for (let i = 0; i < sorted.length; i += 1) {
+          const share = remaining / (sorted.length - i);
+          if (sorted[i] <= share) remaining -= sorted[i];
+          else {
+            level = share;
+            break;
+          }
+          level = sorted[i];
+        }
+      }
+      boxes.forEach((box, i) => {
+        let height = NOTE_MIN_HEIGHT + Math.min(extra[i], level);
+        if (height < needs[i]) {
+          // Capped: show whole lines so none is cut in half at the bottom border.
+          const style = getComputedStyle(box);
+          const line = parseFloat(style.lineHeight) || 20;
+          const chrome =
+            parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) +
+            parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+          height = Math.max(NOTE_MIN_HEIGHT, Math.floor((height - chrome) / line) * line + chrome);
+        }
+        box.style.height = `${Math.floor(height)}px`;
+        box.scrollTop = boxScroll[i];
+      });
+      scroller.scrollTop = scrollTop;
+    };
+    layout();
+    container.addEventListener(PREFERENCE_NOTE_RESIZE_EVENT, layout);
+    const observer = new ResizeObserver(layout);
+    observer.observe(scroller);
+    return () => {
+      container.removeEventListener(PREFERENCE_NOTE_RESIZE_EVENT, layout);
+      observer.disconnect();
+    };
+  }, [containerRef, scrollerRef]);
 }

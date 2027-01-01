@@ -173,6 +173,24 @@ export class WebPreviewService implements IWebPreview {
     else this.previewTabs.describe(scopeKey, key, facts);
   }
 
+  verifyTabMacPath(attachmentId: string, options?: { readonly forceRefresh?: boolean }): void {
+    if (this.disposed || !attachmentId || !this.tabFiles) return;
+    if (!options?.forceRefresh) {
+      const verified = this.tabFiles.verifiedMacPathOf?.(attachmentId);
+      if (verified) {
+        this.previewTabs.setVerifiedMacPath(attachmentId, verified);
+        return;
+      }
+    }
+    const verify = this.tabFiles.verifyMacPath;
+    if (!verify) return;
+    void verify(attachmentId, options)
+      .then((path) => {
+        if (!this.disposed) this.previewTabs.setVerifiedMacPath(attachmentId, path);
+      })
+      .catch(() => undefined);
+  }
+
   toggleOpened(
     scopeKey: CompanionSidebarScopeKey,
     options?: { opener?: HTMLElement | null; fallback?: CompanionSidebarContent | null },
@@ -322,6 +340,7 @@ export class WebPreviewService implements IWebPreview {
         canSaveToDrive: input.canSaveToDrive,
         annotationContext: input.annotationContext,
       });
+      this.verifyTabMacPath(input.attachmentId);
     }
     void input.resolver.prepare(input.attachmentId);
   }

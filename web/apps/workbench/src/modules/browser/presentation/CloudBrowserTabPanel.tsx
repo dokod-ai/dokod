@@ -25,7 +25,6 @@ import {
   ArrowLeftIcon,
   CloseIcon,
   CopyIcon,
-  IncognitoLinedIcon,
   InfoLinedIcon,
   LockFilledIcon,
   MoreHorizontalIcon,
@@ -50,6 +49,7 @@ import { useOpenedTabs } from "../../web-preview/presentation/useOpenedTabs";
 import { closeCloudTab } from "../application/closeCloudTab";
 import { openBrowserTab } from "../application/openPanel";
 import { reportFrom } from "../application/reportBrowserOperation";
+import { moveBrowserStripTab } from "../application/stripTabOrder";
 import { shownCloudBrowserTab, visibleDesktopBrowserTabs } from "../application/tabs";
 import {
   createCloudBrowserTabContent,
@@ -65,10 +65,12 @@ import { BrowserImportButton } from "./BrowserImportButton";
 import { browserImportStrings, browserPanelMenuCommands } from "./browserPanelMenu";
 import { BrowserTabStrip } from "./BrowserTabStrip";
 import { cloudBrowserTabMessages } from "./cloudBrowserMessages";
+import { PageBadges } from "./PageBadges";
 import { useCloudBrowserTabs } from "./useCloudBrowserTabs";
 import { type BrowserTabAgentBadge, useBrowserTabAgents } from "./useBrowserTabAgents";
 import { useDesktopBrowserTabs } from "./useDesktopBrowserTabs";
 import { useHasImported } from "./useHasImported";
+import { useOrderedBrowserStripTabs } from "./useOrderedBrowserStripTabs";
 
 type Translate = ReturnType<typeof useDokodI18n>["t"];
 
@@ -450,11 +452,14 @@ export function CloudBrowserTabPanel({
     wasRunning.current = running;
   }, [running, visible]);
 
-  const tabs: DesktopBrowserTabSummary[] = [
-    ...localTabs,
-    ...cloudTabs.map((other) => (other.tabId === tab.tabId ? tab : other)),
-    ...(cloudTabs.some((other) => other.tabId === tab.tabId) ? [] : [tab]),
-  ];
+  const effectiveCloudTabs = useMemo(
+    () => [
+      ...cloudTabs.map((other) => (other.tabId === tab.tabId ? tab : other)),
+      ...(cloudTabs.some((other) => other.tabId === tab.tabId) ? [] : [tab]),
+    ],
+    [cloudTabs, tab],
+  );
+  const tabs = useOrderedBrowserStripTabs(localTabs, effectiveCloudTabs);
   const { badgeOf } = useBrowserTabAgents(tabs);
   const activeAgentBadge = tab.ownerKind === "agent" ? badgeOf(tab) : null;
   useEffect(() => {
@@ -587,6 +592,14 @@ export function CloudBrowserTabPanel({
         selectedId={tab.tabId}
         agentBadgeOf={badgeOf}
         onHoverTab={onHoverTab}
+        onReorderTabs={(fromTab, toTab) =>
+          moveBrowserStripTab(
+            fromTab,
+            toTab,
+            tabs,
+            bridge?.reorderTabs ? (order) => bridge.reorderTabs?.(order) : undefined,
+          )
+        }
         select={select}
         canClose={(other) => Boolean(other.cloudContextId || bridge?.closeTab)}
         close={(other, task) => {
@@ -660,7 +673,7 @@ export function CloudBrowserTabPanel({
           </QuickTooltip>
         ) : null}
         <form
-          className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)]"
+          className="@container flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)]"
           onKeyDown={preventImeSubmit}
           onSubmit={submit}
         >
@@ -710,16 +723,7 @@ export function CloudBrowserTabPanel({
               {cloudText(t, "stillsMode")}
             </Badge>
           ) : null}
-          {tab.isEphemeral ? (
-            <Badge
-              variant="outline"
-              data-slot="cloud-browser-private-badge"
-              className="border-[color-mix(in_srgb,var(--brand-primary)_28%,transparent)] bg-[var(--dokod-brand-soft)] text-[var(--brand-ink)]"
-            >
-              <IncognitoLinedIcon aria-hidden />
-              {t("agent.composer.browserHandoff.privateTab")}
-            </Badge>
-          ) : null}
+          <PageBadges cloud isPrivate={tab.isEphemeral} />
           <QuickTooltip label={t("workspaces.preview.reloadTitle")} side="left">
             <BareIconButton
               size="sm"

@@ -57,7 +57,8 @@ export function createWebsiteAnnotationsPort(): WebsiteAnnotationsPort {
         },
         async capture(selection, signal) {
           const deadlineAt = Date.now() + limits.captureMs;
-          const captured = await source.request<SnapshotReply>("snapshot", { selection: wireSelection(selection), deadlineAt }, signal, limits.captureMs);
+          const captured = await source.request<SnapshotReply>("snapshot", { selection: wireSelection(selection), deadlineAt }, signal, limits.captureMs)
+            .catch((error: unknown) => { throw captureFailure(error, selection); });
           try {
             if (!captured || typeof captured !== "object") throw failure("INVALID_RESPONSE");
             if (captured.documentId !== documentId || typeof captured.layoutToken !== "string" || !captured.layoutToken || typeof captured.pagePath !== "string" || !isSelection(captured.selection) || !isViewport(captured.viewport)) throw failure("DOCUMENT_CHANGED");
@@ -78,7 +79,7 @@ export function createWebsiteAnnotationsPort(): WebsiteAnnotationsPort {
             };
           } catch (error) {
             if (typeof captured?.layoutToken === "string") connection.release([captured.layoutToken]);
-            throw error;
+            throw captureFailure(error, selection);
           }
         },
         async validate(sources, signal) {
@@ -109,7 +110,7 @@ async function renderSnapshot(rendererEndpoint: URL, captured: SnapshotReply, de
       const timer = setTimeout(() => { console.warn("[website-annotations] " + JSON.stringify({ event: "capture_frame_load_timeout", limitMs: Math.max(1, Math.min(5000, deadlineAt - Date.now())) })); done(new Error(errorText("TIMEOUT"))); }, Math.max(1, Math.min(5000, deadlineAt - Date.now())));
       const abort = () => done(signal.reason);
       const load = () => done();
-      const failed = () => done(new Error(errorText("CAPTURE_FAILED")));
+      const failed = () => done(failure("CAPTURE_FAILED"));
       const done = (error?: unknown) => {
         clearTimeout(timer);
         signal.removeEventListener("abort", abort);
@@ -128,7 +129,7 @@ async function renderSnapshot(rendererEndpoint: URL, captured: SnapshotReply, de
     document.body.append(frame);
     await loaded;
     signal.throwIfAborted();
-    if (!frame.contentWindow) throw new Error(errorText("CAPTURE_FAILED"));
+    if (!frame.contentWindow) throw failure("CAPTURE_FAILED");
     rpc = await openRPC(frame.contentWindow, renderer.origin, "renderer", signal);
     const result = await rpc.request<{ bytes: ArrayBuffer; width: number; height: number; mimeType: string }>("render", { snapshot: captured.snapshot, deadlineAt }, signal, Math.max(1, deadlineAt - Date.now()));
     if (!(result.bytes instanceof ArrayBuffer) || result.bytes.byteLength === 0 || result.bytes.byteLength > limits.resourceBytes || result.mimeType !== "image/png" || !Number.isInteger(result.width) || !Number.isInteger(result.height) || result.width <= 0 || result.height <= 0 || result.width * result.height > MAX_PIXELS) throw new Error(errorText("CAPTURE_TOO_LARGE"));
@@ -243,6 +244,13 @@ function isViewport(value: unknown): value is WebsiteCommentViewport {
 }
 
 function failure(code: string): WebsiteAnnotationError { return new WebsiteAnnotationError(code, errorText(code)); }
+
+/** Only a region needs a screenshot. When that fails, another region of the page fails too, but picking an element still works. */
+function captureFailure(error: unknown, selection: WebsiteCommentSelection): unknown {
+  return selection.type === "rectangle" && error instanceof WebsiteAnnotationError && error.code === "CAPTURE_FAILED"
+    ? new WebsiteAnnotationError(error.code, t("workspaces.preview.annotations.errors.codes.SCREENSHOT_FAILED"))
+    : error;
+}
 
 function wireSelection(selection: WebsiteCommentSelection) {
   return selection.type === "element" ? { type: selection.type, elementId: selection.elementId, rect: { ...selection.rect } } : { type: selection.type, rect: { ...selection.rect } };

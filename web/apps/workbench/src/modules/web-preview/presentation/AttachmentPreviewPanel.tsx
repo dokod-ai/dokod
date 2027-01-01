@@ -16,7 +16,6 @@ import { toast } from "@dokod/ui-system/components/sonner";
 import { PreviewViewportIcon } from "@dokod/ui-system/icons/preview-viewport-icon";
 import {
   CheckIcon,
-  CodeXmlIcon,
   DashboardIcon,
   DownloadIcon,
   EyeIcon,
@@ -25,11 +24,10 @@ import {
   OpenLinkLinedIcon,
   QuoteIcon,
 } from "@dokod/ui-system/icons/system-icons";
-import { isWorkspaceHtmlFile, isWorkspaceMarkdownFile } from "@dokod/file-viewer/core";
+import { isWorkspaceHtmlFile } from "@dokod/file-viewer/core";
 import {
   FileViewer,
   postHtmlPreviewLocate,
-  type FileViewerDocumentMode,
   type FileViewerResourceAdapter,
   type HtmlPreviewHostRequest,
 } from "@dokod/file-viewer/react";
@@ -86,7 +84,7 @@ import {
   isSelectableSidebarDocument,
 } from "./previewSelection";
 import {
-  PRESSED_TOOL_CLASS,
+  HtmlPreviewHeader,
   PreviewNotice,
   SlowPageNotice,
   PreviewPanelHeader,
@@ -213,7 +211,6 @@ export function AttachmentPreviewPanel({
           ...driveItem,
           annotationContext: contextOf(driveItem),
         }}
-        opening={driveItem}
         scopeKey={scopeKey}
         viewport={viewport}
         onViewportChange={setViewport}
@@ -315,7 +312,6 @@ export function AttachmentPreviewPanel({
 
 function ResolvedDriveItemPreview({
   driveItem,
-  opening,
   scopeKey,
   viewport,
   onViewportChange,
@@ -326,7 +322,6 @@ function ResolvedDriveItemPreview({
   onClose,
 }: {
   driveItem: DriveItemSidebarPayload;
-  opening: DriveItemSidebarPayload;
   scopeKey?: string;
   viewport: PreviewViewport;
   onViewportChange(viewport: PreviewViewport): void;
@@ -444,7 +439,6 @@ function ResolvedDriveItemPreview({
       annotationContext={driveItem.annotationContext ?? null}
       artifact={artifact}
       locate={driveItem.locate}
-      opening={opening}
       scopeKey={scopeKey}
       name={name}
       mimeType={mimeType}
@@ -503,6 +497,7 @@ function ResolvedAttachmentPreview({
   onCite?(file: { name: string; mimeType?: string }): void;
 }) {
   const { t } = useDokodI18n();
+  const previews = useService(IWebPreview);
   const driveViewer = useService(IDriveItemViewer);
   const snapshot = useVisibleSnapshot(resolver.store, visible);
   const peeked = resolver.peekContent(attachmentId);
@@ -559,6 +554,11 @@ function ResolvedAttachmentPreview({
     }
   }, [attachmentId, hasKept, item, mimeType, name, resolver, visible]);
 
+  useEffect(() => {
+    if (!visible || !url) return;
+    previews.verifyTabMacPath?.(attachmentId);
+  }, [attachmentId, previews, url, visible]);
+
   const attachmentCacheKey = resourceContentCacheKey(resourceId) ?? `attachment:${attachmentId}`;
 
   const refetch = useCallback(() => {
@@ -572,7 +572,8 @@ function ResolvedAttachmentPreview({
     evictCachedFileContent(url, attachmentCacheKey);
     allowResign();
     refetch();
-  }, [allowResign, attachmentCacheKey, refetch, url]);
+    previews.verifyTabMacPath?.(attachmentId, { forceRefresh: true });
+  }, [allowResign, attachmentCacheKey, attachmentId, previews, refetch, url]);
 
   const resolveUrl = useCallback(
     async (signal: AbortSignal) => (await resolver.resolveContent(attachmentId, signal)).url,
@@ -608,7 +609,6 @@ function ResolvedAttachmentPreview({
       resourceId={resourceId}
       locate={opening.locate}
       uploaded={Boolean(resourceId)}
-      opening={opening}
       scopeKey={scopeKey}
       name={name}
       mimeType={mimeType}
@@ -648,7 +648,6 @@ function PreviewPanelBody({
   resourceId,
   locate,
   uploaded = false,
-  opening,
   scopeKey,
   name,
   documentTitle,
@@ -685,8 +684,6 @@ function PreviewPanelBody({
   locate?: PreviewTextLocate;
   /** Whether the file has an upload, also when `url` is a copy only this page can read. */
   uploaded?: boolean;
-  /** Changes each time the file is opened again, which always shows its preview. */
-  opening?: object;
   scopeKey?: string;
   name: string;
   documentTitle?: string;
@@ -727,7 +724,6 @@ function PreviewPanelBody({
   const docStageRef = useRef<HTMLDivElement | null>(null);
   const lastLocatedRevRef = useRef<number | null>(null);
   const reloadedLocateRevRef = useRef<number | null>(null);
-  const [documentMode, setDocumentMode] = useState<FileViewerDocumentMode>("preview");
   const [viewerFailure, setViewerFailure] = useState<{
     readonly key: string;
     readonly oversize: boolean;
@@ -742,9 +738,6 @@ function PreviewPanelBody({
   const [htmlReady, setHtmlReady] = useState(false);
   const [htmlDetached, setHtmlDetached] = useState(false);
   const [htmlSlow, setHtmlSlow] = useState(false);
-  useEffect(() => {
-    setDocumentMode("preview");
-  }, [opening]);
 
   const previews = useService(IWebPreview);
   useEffect(() => {
@@ -759,12 +752,8 @@ function PreviewPanelBody({
   const imageMode = isImageResource(name, mimeType);
   const mediaMode = !imageMode && isStreamingMediaResource(name, mimeType);
   const htmlMode = !imageMode && !mediaMode && isWorkspaceHtmlFile(name, mimeType);
-  const markdownMode =
-    !imageMode && !mediaMode && !htmlMode && isWorkspaceMarkdownFile(name, mimeType);
   const isSelectableDocument =
     !imageMode && !mediaMode && !htmlMode && isSelectableSidebarDocument(name, mimeType);
-  const documentSelectableMode =
-    isSelectableDocument && (!markdownMode || documentMode === "preview");
   const pageOnScreen = visible && htmlMode;
   // Read through a ref: a new handler would rebuild the page's resources on every switch.
   const pageOnScreenRef = useRef(pageOnScreen);
@@ -913,7 +902,7 @@ function PreviewPanelBody({
   };
 
   const selectionAction = useMemo(() => {
-    if (!visible || annotationActive || !(htmlMode || documentSelectableMode)) return null;
+    if (!visible || annotationActive || !(htmlMode || isSelectableDocument)) return null;
     return createSidebarSelectionAction(selectionSource, {
       canQuote: () => selectionCallbacksRef.current.canQuote(),
       onQuote: (payload, options) => selectionCallbacksRef.current.onQuote(payload, options),
@@ -921,7 +910,7 @@ function PreviewPanelBody({
       onSaveToInbox: (input) => selectionCallbacksRef.current.onSaveToInbox(input),
     });
     // locale: action holds translated labels.
-  }, [annotationActive, documentSelectableMode, htmlMode, locale, selectionSource, visible]);
+  }, [annotationActive, htmlMode, isSelectableDocument, locale, selectionSource, visible]);
 
   const { htmlSelectionRef, dismissHtmlSelection, onHtmlSelection, htmlSelectionToolbar } = useHtmlSelectionToolbar({
     visible,
@@ -1098,7 +1087,7 @@ function PreviewPanelBody({
   const documentViewerReady = Boolean(viewerKey && viewerReadyKey === viewerKey);
 
   useEffect(() => {
-    if (!visible || !documentSelectableMode || !ready || !documentViewerReady || !locate?.text) return;
+    if (!visible || !isSelectableDocument || !ready || !documentViewerReady || !locate?.text) return;
     if (lastLocatedRevRef.current === locate.revision) return;
     const container = docStageRef.current;
     if (!container) return;
@@ -1109,7 +1098,7 @@ function PreviewPanelBody({
         lastLocatedRevRef.current = locate.revision;
       },
     });
-  }, [documentSelectableMode, documentViewerReady, locate, ready, visible]);
+  }, [documentViewerReady, isSelectableDocument, locate, ready, visible]);
   const metaParts = useMemo(() => {
     const parts: string[] = [];
     const displayW = metrics?.naturalWidth || mediaWidth;
@@ -1196,7 +1185,6 @@ function PreviewPanelBody({
       buffer={cachedFileBuffer}
       catalog={catalog}
       className="size-full"
-      documentMode={markdownMode ? documentMode : undefined}
       fileName={name}
       mimeType={mimeType}
       url={url}
@@ -1210,8 +1198,6 @@ function PreviewPanelBody({
       }}
       htmlLabels={{
         preview: t("workspaces.preview.attachment.htmlModePreview"),
-        code: t("workspaces.preview.attachment.htmlModeCode"),
-        mode: t("workspaces.preview.attachment.htmlModeLabel"),
         loading: t("workspaces.preview.attachment.htmlLoading"),
         error: t("workspaces.preview.attachment.htmlError"),
       }}
@@ -1264,21 +1250,6 @@ function PreviewPanelBody({
           onClick={onOpenLightbox}
         >
           <EyeIcon aria-hidden size={15} />
-        </PreviewToolButton>
-      ) : null}
-      {markdownMode && ready ? (
-        <PreviewToolButton
-          label={t("workspaces.preview.attachment.htmlModeCode")}
-          tooltip={
-            documentMode === "code"
-              ? t("workspaces.preview.attachment.htmlModePreview")
-              : t("workspaces.preview.attachment.htmlModeCode")
-          }
-          aria-pressed={documentMode === "code"}
-          className={documentMode === "code" ? PRESSED_TOOL_CLASS : undefined}
-          onClick={() => setDocumentMode((current) => (current === "code" ? "preview" : "code"))}
-        >
-          <CodeXmlIcon aria-hidden size={15} />
         </PreviewToolButton>
       ) : null}
       {htmlMode && annotationContext ? (
@@ -1419,7 +1390,7 @@ function PreviewPanelBody({
     content = (
       <div ref={docStageRef} className="relative size-full min-h-0" data-preview-doc-quote-bounds="true">
         <AgentTranscriptSelectionActionProvider
-          action={ready && !annotationActive && documentSelectableMode ? selectionAction : null}
+          action={ready && !annotationActive && isSelectableDocument ? selectionAction : null}
           rowSelector="[data-preview-doc-quote-row]"
           boundsSelector="[data-preview-doc-quote-bounds]"
           traverseShadowRoots
@@ -1447,23 +1418,33 @@ function PreviewPanelBody({
       )}
       className="dokod-website-preview"
     >
-      <PreviewPanelHeader
-        title={title}
-        name={name}
-        mimeType={mimeType}
-        meta={metaParts}
-        toolbarLabel={t(
-          htmlMode
-            ? "workspaces.preview.htmlToolbarAria"
-            : "workspaces.preview.attachment.toolbarAria",
-        )}
-        downloading={downloading}
-        tools={tools}
-        menu={menu}
-        backTitle={canGoBack ? previewContentName(sidebar.peekBack()) : undefined}
-        onBack={canGoBack ? onBack : undefined}
-        onReload={canReload ? handleReload : undefined}
-      />
+      {htmlMode ? (
+        <HtmlPreviewHeader
+          title={title}
+          meta={metaParts}
+          toolbarLabel={t("workspaces.preview.htmlToolbarAria")}
+          downloading={downloading}
+          tools={tools}
+          menu={menu}
+          backTitle={canGoBack ? previewContentName(sidebar.peekBack()) : undefined}
+          onBack={canGoBack ? onBack : undefined}
+          onReload={canReload ? handleReload : undefined}
+        />
+      ) : (
+        <PreviewPanelHeader
+          title={title}
+          name={name}
+          mimeType={mimeType}
+          meta={metaParts}
+          toolbarLabel={t("workspaces.preview.attachment.toolbarAria")}
+          downloading={downloading}
+          tools={tools}
+          menu={menu}
+          backTitle={canGoBack ? previewContentName(sidebar.peekBack()) : undefined}
+          onBack={canGoBack ? onBack : undefined}
+          onReload={canReload ? handleReload : undefined}
+        />
+      )}
       <div
         className={
           htmlMode

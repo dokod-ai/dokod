@@ -29,7 +29,7 @@ import {
   watchDesktopDownloads,
 } from "../../browser/application/openPanel";
 import { ISettings, mergeVisibleSidebarOrder } from "../../settings/contract";
-import type { ListedThreads } from "../domain/listedThreads";
+import { listIdleThreadIds } from "../domain/listedThreads";
 import { useListedThreads } from "./useListedThreads";
 import { WorkbenchNavigation, type NavigationIconProps } from "./WorkbenchNavigation";
 import { CompactPersonaAvatar } from "../../assistant/presentation/CompactPersonaAvatar";
@@ -69,13 +69,6 @@ function FallbackSidebarSearchTrigger({
       </button>
     </QuickTooltip>
   );
-}
-
-/** The Threads whose Agent has nothing to do now. */
-function listIdleThreadIds({ byId }: ListedThreads): readonly string[] {
-  return [...byId.values()]
-    .filter(({ currentRunState }) => !["pending", "running", "cancel_requested"].includes(currentRunState ?? ""))
-    .map(({ id }) => id);
 }
 
 /** Follows the task lists on its own, so that a Run that starts or ends does not render the whole frame. */
@@ -126,7 +119,7 @@ export function WorkbenchFrame({
   const sidebarOpen = Boolean(sidebarState.scopeKey && sidebarState.open);
   const { rightRailDocked, activeDetailDrawerWidth } = useWorkbenchDetailTrack();
   const showTopbarVoiceCall = useTopbarVoiceCall({
-    inRail: home && rightRailDocked === true && activeDetailDrawerWidth <= 0,
+    inRail: home && rightRailDocked === true && activeDetailDrawerWidth <= 0 && !sidebarOpen,
     // Null until Home knows whether its rail fits.
     withEntry: home && rightRailDocked !== null,
   });
