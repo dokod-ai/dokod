@@ -171,15 +171,30 @@ function CopyBarContent({
   const openLabel = t("assistant.tasksRail.peek.openLink");
   return (
     <>
-      <BareIconButton
-        ref={buttonRef}
-        className="min-h-0!"
-        aria-label={label}
-        onClick={() => void copy(value, { inlineSuccess: true })}
-        onKeyDown={onCopyKeyDown}
-      >
-        <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={16} />} />
-      </BareIconButton>
+      <span className="flex shrink-0 items-center gap-1">
+        <BareIconButton
+          ref={buttonRef}
+          className="min-h-0!"
+          aria-label={label}
+          onClick={() => void copy(value, { inlineSuccess: true })}
+          onKeyDown={onCopyKeyDown}
+        >
+          <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={16} />} />
+        </BareIconButton>
+        {onOpen ? (
+          <QuickTooltip label={openLabel} side={side}>
+            <BareIconButton
+              ref={openButtonRef}
+              className="min-h-0!"
+              aria-label={openLabel}
+              onClick={onOpen}
+              onKeyDown={onOpenKeyDown}
+            >
+              <OpenLinkLinedIcon size={16} aria-hidden />
+            </BareIconButton>
+          </QuickTooltip>
+        ) : null}
+      </span>
       {children ? (
         <span className="flex min-w-0 flex-col type-meta text-[var(--text-secondary)] [overflow-wrap:anywhere]">
           {typeof children === "string" ? <SlashWrapText text={children} /> : children}
@@ -187,19 +202,6 @@ function CopyBarContent({
       ) : (
         <span className="min-w-0 truncate type-meta text-[var(--text-secondary)]">{value}</span>
       )}
-      {onOpen ? (
-        <QuickTooltip label={openLabel} side={side}>
-          <BareIconButton
-            ref={openButtonRef}
-            className="min-h-0!"
-            aria-label={openLabel}
-            onClick={onOpen}
-            onKeyDown={onOpenKeyDown}
-          >
-            <OpenLinkLinedIcon size={16} aria-hidden />
-          </BareIconButton>
-        </QuickTooltip>
-      ) : null}
     </>
   );
 }
@@ -361,11 +363,7 @@ export function HoverCopyBar({
             // The pseudo-elements fill the gap to the trigger, so the pointer never leaves both.
             className={cn(
               "relative w-auto items-center gap-1 overflow-visible bg-[var(--popover-raised)] py-1 ring-[var(--popover-raised-edge)] before:absolute before:inset-x-0 before:bottom-full before:h-0.5 after:absolute after:inset-x-0 after:top-full after:h-0.5",
-              showOpenButton
-                ? "flex-row px-1"
-                : placement.leftward
-                  ? "flex-row-reverse pr-1 pl-2.5"
-                  : "flex-row pr-2.5 pl-1",
+              placement.leftward ? "flex-row-reverse pr-1 pl-2.5" : "flex-row pr-2.5 pl-1",
             )}
             style={{ maxWidth: placement.maxWidth }}
             onOpenAutoFocus={(event) => event.preventDefault()}
