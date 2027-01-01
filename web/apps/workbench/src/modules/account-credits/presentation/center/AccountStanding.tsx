@@ -3,6 +3,7 @@ import type { MembershipInfo, PlanChange } from "@dokod/sdk/account-center";
 import { TierBadge } from "../TierBadge";
 import { Button } from "@dokod/ui-system/components/button";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { ArrowUpRightIcon } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../../i18n";
 import { dateText } from "../../domain/center";
@@ -130,7 +131,9 @@ export function AccountStanding({
     <div className="ac-plans-account" role="group" aria-label={t("accountCenter.current")}>
       <div className="ac-plans-owner">
         <span aria-hidden>{owner.avatar}</span>
-        <strong title={owner.name}>{owner.name}</strong>
+        <OverflowTooltip label={owner.name}>
+          <strong>{owner.name}</strong>
+        </OverflowTooltip>
         <TierBadge member={member} />
       </div>
       {status && (

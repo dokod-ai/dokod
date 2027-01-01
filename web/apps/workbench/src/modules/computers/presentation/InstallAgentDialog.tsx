@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@dokod/ui-system/components/dialog";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   CloudRuntimeLinedIcon,
 } from "@dokod/ui-system/icons/runtime-location-icons";
@@ -315,13 +316,14 @@ export function InstallAgentDialog({
             <AgentNavigationIcon aria-hidden size={18} filled className="shrink-0 text-[var(--text-secondary)]" />
             <span className="shrink-0">{t("computers.computer.installDialog.title")}</span>
             {resolvedTargetComputerName ? (
-              <span
-                data-testid="install-agent-target-computer"
-                title={resolvedTargetComputerName}
-                className="dokod-install-target-pill"
-              >
-                {resolvedTargetComputerName}
-              </span>
+              <OverflowTooltip label={resolvedTargetComputerName}>
+                <span
+                  data-testid="install-agent-target-computer"
+                  className="dokod-install-target-pill"
+                >
+                  {resolvedTargetComputerName}
+                </span>
+              </OverflowTooltip>
             ) : null}
           </DialogTitle>
           {!targetComputer && !targetComputerName ? (
@@ -363,12 +365,11 @@ export function InstallAgentDialog({
                   <span className="dokod-agent-avatar-ring shrink-0">
                     <AgentTileAvatar agentKey={agentKey} label={label} size={28} />
                   </span>
-                  <span
-                    className="min-w-0 flex-1 truncate type-small-strong text-[var(--text-primary)]"
-                    title={label}
-                  >
-                    {label}
-                  </span>
+                  <OverflowTooltip label={label}>
+                    <span className="min-w-0 flex-1 truncate type-small-strong text-[var(--text-primary)]">
+                      {label}
+                    </span>
+                  </OverflowTooltip>
                   {installed ? (
                     <span
                       data-testid={`install-computer-installed-${agentKey}`}
@@ -454,12 +455,11 @@ export function InstallAgentDialog({
                     <span className="dokod-agent-avatar-ring shrink-0">
                       <AgentTileAvatar agentKey={agentKey} label={label} size={28} />
                     </span>
-                    <span
-                      className="min-w-0 flex-1 truncate type-small-strong text-[var(--text-primary)]"
-                      title={label}
-                    >
-                      {label}
-                    </span>
+                    <OverflowTooltip label={label}>
+                      <span className="min-w-0 flex-1 truncate type-small-strong text-[var(--text-primary)]">
+                        {label}
+                      </span>
+                    </OverflowTooltip>
                     <Button
                       ref={expanded ? expandedTriggerRef : undefined}
                       type="button"

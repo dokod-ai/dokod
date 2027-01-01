@@ -35,18 +35,18 @@ function formatBadgeCount(count: number): string {
 
 export function AssistantTasksCountBadge({
   count,
-  waitingCount = 0,
+  needsYou = false,
   unreadDoneCount = 0,
   tone = "tasks",
 }: {
   count: number;
-  waitingCount?: number;
+  needsYou?: boolean;
   unreadDoneCount?: number;
   tone?: "tasks" | "neutral";
 }) {
   const normalizedCount = Math.max(0, count);
   const isNeutral = tone === "neutral";
-  const hasWaiting = !isNeutral && waitingCount > 0;
+  const hasWaiting = !isNeutral && needsYou;
   const hasUnreadDone = !isNeutral && unreadDoneCount > 0;
   const [state, setState] = useState<BadgeTransitionState>(() => ({
     visible: normalizedCount > 0,

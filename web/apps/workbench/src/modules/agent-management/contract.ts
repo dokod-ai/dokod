@@ -119,6 +119,8 @@ export interface ManagedAgentState {
     availableVersion: string;
     availableAgentVersion: string;
     account: "unknown" | "signed_in" | "signed_out";
+    /** Official subscription plan reported while signed in; empty when unknown, API-only, or unreported. */
+    accountPlan?: string;
     /** Whether the installed Agent release declares native next-prompt suggestions. */
     promptSuggestions: boolean;
   };
@@ -234,6 +236,10 @@ export {
   installationStatusLabel,
   isInstalled,
 } from "./domain/installation";
+export {
+  formatPlanBadge,
+  isAccentPlan,
+} from "./domain/plan";
 export type { AgentRef };
 export type * from "./domain/models";
 export { errorMessage } from "../../shared/errors";

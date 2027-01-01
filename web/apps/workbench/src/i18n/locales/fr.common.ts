@@ -34,6 +34,13 @@ export const frCommon = {
     connectAction: "Connecter un canal",
     dismiss: "Pas maintenant",
   },
+  githubStarPrompt: {
+    title: "Vous aimez dokod ?",
+    description: "Si dokod vous a fait gagner du temps, donnez-nous une étoile sur GitHub pour le faire découvrir à d’autres.",
+    starAction: "Mettre une étoile sur GitHub",
+    laterAction: "Plus tard",
+    menuAction: "Mettre une étoile sur GitHub",
+  },
   computer: {
     defaultName: "Ordinateur",
     label: "Ordinateur ({{shortId}})",

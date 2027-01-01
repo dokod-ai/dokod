@@ -1,3 +1,4 @@
+import type { MatterMilestone } from "@dokod/sdk";
 import type { PendingSetupRequest, PendingSetupRequestKind, RouterReply } from "../contract";
 import type { AgentHandoff, RouterRunTaskLink } from "../../handoffs/contract";
 import { createMessageQuoteMention } from "../../agent/domain/messageQuoteMentions";
@@ -76,18 +77,10 @@ function resolveQuestionTaskThreadId(
   return linked.size === 1 ? [...linked][0]! : "";
 }
 
-/** `sourceThreadId` may be the Router's own thread, so only a recorded task or un-relayed task anchor counts. */
-function resolveSetupTaskThreadId(
-  req: PendingSetupRequest,
-  group?: NeedsYouRouterPendingGroup,
-): string {
+/** A Router thread shares its conversation's ID, so any other source is the Task that raised the request. */
+function resolveSetupTaskThreadId(req: PendingSetupRequest): string {
   const id = req.sourceThreadId;
-  if (!id) return "";
-  if (!req.routerConversationId) return id;
-  const isTask =
-    group?.handoffs?.some((item) => item.taskThreadId === id) ||
-    group?.runLinks?.some((link) => link.taskThreadId === id);
-  return isTask ? id : "";
+  return id && id !== req.routerConversationId ? id : "";
 }
 
 export function questionAttachmentId(replyId: string): string {
@@ -177,7 +170,7 @@ export function selectNeedsYouItems(input: {
       }
       seenSetupKeys.add(dedupKey);
       const attachmentId = setupRequestAttachmentId(req.kind, req.requestId);
-      const taskThreadId = resolveSetupTaskThreadId(req, group);
+      const taskThreadId = resolveSetupTaskThreadId(req);
       candidates.push({
         item: {
           kind: "setup-request",
@@ -243,6 +236,31 @@ export function selectNeedsYouItems(input: {
     return b.order - a.order;
   });
   return candidates.map((c) => c.item);
+}
+
+export function needsYouRowKey(item: NeedsYouItem): string {
+  return `needs-you:${item.attachmentId}`;
+}
+
+/** The items that do not belong to `matter`, going by its Tasks, its questions and the Runs behind its progress. */
+export function needsYouOutsideMatter(
+  items: readonly NeedsYouItem[],
+  matter: {
+    readonly taskThreadIds: readonly string[];
+    readonly milestones: readonly Pick<MatterMilestone, "id" | "kind" | "sourceRunId">[];
+  },
+): readonly NeedsYouItem[] {
+  const taskIds = new Set(matter.taskThreadIds);
+  const questionIds = new Set<string>();
+  const runIds = new Set<string>();
+  for (const milestone of matter.milestones) {
+    if (milestone.kind === "owner_decision") questionIds.add(milestone.id);
+    if (milestone.sourceRunId) runIds.add(milestone.sourceRunId);
+  }
+  return items.filter((item) => {
+    if (item.taskThreadId) return !taskIds.has(item.taskThreadId);
+    return item.kind === "question" ? !questionIds.has(item.replyId) : !runIds.has(item.runId);
+  });
 }
 
 export type NeedsYouTranslate = (key: string, params?: Record<string, string | number>) => string;

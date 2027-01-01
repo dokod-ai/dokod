@@ -10,10 +10,6 @@ export const enSettings = {
     faq: "FAQ",
     developer: "Developer",
   },
-  mattersView: {
-    label: "Matters & Progress view",
-    description: "Group main conversation topics with a unified progress timeline and conversations focused on each matter instead of the classic Tasks sidebar.",
-  },
   billingPreview: {
     label: "Try plan billing",
     description: "Cloud Computer time counts against your plan. On Free, you can create one Cloud Computer. It stops when you run out of time. After 3 days of inactivity, the computer and its files are permanently deleted. If you needed plan billing to create your Cloud Computer, you must delete it before turning plan billing off. On paid plans, additional usage is charged to your credits.",
@@ -109,10 +105,6 @@ export const enSettings = {
       defaultHint: "You can still type @, $ or / when hidden.",
       hiddenHint: "Buttons hidden. You can still type {{marks}}.",
     },
-    outputs: {
-      label: "Show Outputs on Home",
-      description: "Add an Outputs tab next to Inbox to browse files produced in conversations.",
-    },
     feedback: {
       sidebarShown: "Moved {{name}} back to the sidebar",
       sidebarMoved: "Moved {{name}} to the account menu",
@@ -194,5 +186,9 @@ export const enSettings = {
   },
   assistantLink: {
     label: "doko settings",
+  },
+  githubStarPreview: {
+    label: "Preview GitHub Star card",
+    description: "Show the bottom-left Star card immediately for repeated testing without affecting eligibility or saved prompt state.",
   },
 } as const;

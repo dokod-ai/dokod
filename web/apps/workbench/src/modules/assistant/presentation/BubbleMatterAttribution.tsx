@@ -242,14 +242,22 @@ function renderTaskSlots(
 
 export function createBubbleMatterAttribution(
   attribution: ConversationMatterAttribution | undefined,
-  mattersState: Pick<MattersStoreSnapshot, "active" | "recent" | "archived">,
+  mattersOrTitles:
+    | ReadonlyMap<string, string>
+    | Pick<MattersStoreSnapshot, "active" | "recent" | "archived">,
   onOpenMatter: (matterId: string, locate?: MatterLocateSource) => void,
   excludeMatterId: string,
 ): BubbleMatterAttributionValue {
-  const liveTitles = new Map<string, string>();
-  for (const m of mattersState.active) liveTitles.set(m.id, m.title);
-  for (const m of mattersState.recent) liveTitles.set(m.id, m.title);
-  for (const m of mattersState.archived) liveTitles.set(m.id, m.title);
+  let liveTitles: ReadonlyMap<string, string>;
+  if ("active" in mattersOrTitles) {
+    const built = new Map<string, string>();
+    for (const m of mattersOrTitles.active) built.set(m.id, m.title);
+    for (const m of mattersOrTitles.recent) built.set(m.id, m.title);
+    for (const m of mattersOrTitles.archived) built.set(m.id, m.title);
+    liveTitles = built;
+  } else {
+    liveTitles = mattersOrTitles;
+  }
   const titleById = (id: string): string | undefined => {
     const live = liveTitles.get(id);
     if (live !== undefined) return live;

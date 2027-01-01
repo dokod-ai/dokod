@@ -17,6 +17,7 @@ import {
 import { SettingRow } from "@dokod/ui-system/components/setting-row";
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
 import { StatusBadge } from "@dokod/ui-system/components/status-badge";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { ChevronRightIcon } from "@dokod/ui-system/icons/linear-icons";
 import {
   ArrowLeftIcon,
@@ -24,6 +25,7 @@ import {
   ThinkingIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { DialogBackButton } from "../../../shared/DialogBackButton";
 import { IAssistantDocuments } from "../contract";
 import {
   extractProjectKeyFromMemoryPath,
@@ -81,17 +83,16 @@ function MemoryDetailHeader({
 }) {
   return (
     <div className="dokod-memory-detail-header">
-      <Button
-        type="button"
+      <DialogBackButton
         variant="ghost"
         size="sm"
         className="-ml-2 gap-1.5 px-2"
-        onClick={onBack}
+        onBack={onBack}
         data-testid="memory-detail-back"
       >
         <ArrowLeftIcon aria-hidden size={15} />
         {backLabel}
-      </Button>
+      </DialogBackButton>
     </div>
   );
 }
@@ -332,12 +333,11 @@ export function MemorySettingsSection({
         />
 
         <div className="dokod-memory-detail-scroll flex flex-col gap-4">
-          <h4
-            className="m-0 shrink-0 truncate type-small-strong text-[var(--text-primary)]"
-            title={group?.title ?? view.projectKey}
-          >
-            {group?.title ?? view.projectKey}
-          </h4>
+          <OverflowTooltip label={group?.title ?? view.projectKey}>
+            <h4 className="m-0 shrink-0 truncate type-small-strong text-[var(--text-primary)]">
+              {group?.title ?? view.projectKey}
+            </h4>
+          </OverflowTooltip>
           <MemoryReadOnlyView
             sections={sections}
             loading={loading && !sections.some(section => section.content)}

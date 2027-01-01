@@ -2,6 +2,7 @@ import "../../../shared/inlineCard.css";
 import { useEffect, useId, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { Button } from "@dokod/ui-system/components/button";
 import { Input } from "@dokod/ui-system/components/input";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { ArrowUpIcon, ArrowUpRightIcon } from "@dokod/ui-system/icons";
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 import type { HandoffQuestion } from "../contract";
@@ -98,31 +99,34 @@ export function HandoffQuestionView({
   const hoverKey = useId();
   const cancelTaskHover = () => getHoverPrefetcher().cancel(hoverKey);
   const taskLink = !cleanTaskTitle ? null : onOpenTask ? (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      className="dokod-question-card__task-link"
-      title={cleanTaskTitle}
-      onPointerEnter={event => {
-        if (!onPrefetchTask || !isMouseHoverPointer(event)) return;
-        const button = event.currentTarget;
-        getHoverPrefetcher().schedule(hoverKey, async () => {
-          if (button.isConnected) await onPrefetchTask();
-        });
-      }}
-      onPointerLeave={cancelTaskHover}
-      onPointerCancel={cancelTaskHover}
-      onPointerDown={cancelTaskHover}
-      onClick={onOpenTask}
-    >
-      <span className="dokod-question-card__task-link-text">{cleanTaskTitle}</span>
-      <ArrowUpRightIcon size={12} aria-hidden />
-    </Button>
+    <OverflowTooltip label={cleanTaskTitle} targetSelector=".dokod-question-card__task-link-text">
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        className="dokod-question-card__task-link"
+        onPointerEnter={event => {
+          if (!onPrefetchTask || !isMouseHoverPointer(event)) return;
+          const button = event.currentTarget;
+          getHoverPrefetcher().schedule(hoverKey, async () => {
+            if (button.isConnected) await onPrefetchTask();
+          });
+        }}
+        onPointerLeave={cancelTaskHover}
+        onPointerCancel={cancelTaskHover}
+        onPointerDown={cancelTaskHover}
+        onClick={onOpenTask}
+      >
+        <span className="dokod-question-card__task-link-text">{cleanTaskTitle}</span>
+        <ArrowUpRightIcon size={12} aria-hidden />
+      </Button>
+    </OverflowTooltip>
   ) : (
-    <span className="dokod-question-card__task" title={cleanTaskTitle}>
-      {cleanTaskTitle}
-    </span>
+    <OverflowTooltip label={cleanTaskTitle}>
+      <span className="dokod-question-card__task">
+        {cleanTaskTitle}
+      </span>
+    </OverflowTooltip>
   );
 
   useEffect(() => {

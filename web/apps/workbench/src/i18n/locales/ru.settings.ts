@@ -30,10 +30,6 @@ export const ruSettings = {
       defaultHint: "Даже если кнопки скрыты, можно ввести @, $ или /.",
       hiddenHint: "Кнопки скрыты. Можно ввести {{marks}}.",
     },
-    outputs: {
-      label: "Показывать результаты на главной",
-      description: "Вкладка «Результаты» рядом с входящими покажет файлы, созданные в беседах.",
-    },
     feedback: {
       sidebarShown: "«{{name}}» снова на боковой панели",
       sidebarMoved: "«{{name}}» теперь в меню аккаунта",
@@ -53,10 +49,6 @@ export const ruSettings = {
     appearance: "Сообщения",
     faq: "Частые вопросы",
     developer: "Разработчику",
-  },
-  mattersView: {
-    label: "Темы и лента прогресса",
-    description: "Заменяет классическую панель задач списком тем, единой лентой прогресса и сфокусированными срезами диалога. Можно отключить в любой момент.",
   },
   billingPreview: {
     label: "Попробовать оплату по тарифу",
@@ -201,5 +193,9 @@ export const ruSettings = {
   },
   assistantLink: {
     label: "Настройки doko",
+  },
+  githubStarPreview: {
+    label: "Предпросмотр карточки со звездой GitHub",
+    description: "Сразу показывает карточку слева внизу для повторной проверки, не меняя условия показа и сохранённое состояние.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

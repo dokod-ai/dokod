@@ -546,7 +546,6 @@ export const frWorkspaces = {
       paused: "Le navigateur cloud est en pause",
       pausedAt: "Arrêté sur « {{page}} ». Il repartira de là à la reprise.",
       pausedAnywhere: "Il repartira de la même page à la reprise.",
-      pausedDetail: "Son fonctionnement entraîne des frais.",
       resume: "Reprendre",
       unavailable: "Impossible de se connecter à l’onglet cloud",
       tabClosed: "Cet onglet a été fermé",

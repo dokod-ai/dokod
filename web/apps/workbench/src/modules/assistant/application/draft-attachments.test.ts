@@ -34,6 +34,7 @@ const { AssistantService } = await import("./assistant-service.ts");
 const { RouterConversationsService: RealRouterConversationsService } = await import("./router-conversations-service.ts");
 const { HandoffListService } = await import("../../handoffs/application/handoffs-service.ts");
 const { setupTabId } = await import("../domain/routerConversations.ts");
+const { HistoricalAttachmentService } = await import("../../agent/application/historicalAttachmentService.ts");
 const { ThreadService: RealThreadService } = await import("../../agent/application/threadService.ts");
 const {
   ComposerDraftRegistry,
@@ -59,6 +60,7 @@ const makeRouter = (id: string, title = "Main"): RouterSummary => ({
 function createHarness(options?: {
   readonly mode?: "local-draft" | "initial-setup";
   readonly failCreateAndSend?: boolean;
+  readonly reverseReceipt?: boolean;
   readonly refuseCreateAndSend?: boolean;
   readonly failObserveSide?: boolean;
   readonly failInitialize?: Error;
@@ -73,6 +75,7 @@ function createHarness(options?: {
   const uploads: string[] = [];
   const createAndSendCalls: Array<{ inputId: string; content: readonly InputBlock[]; mentions?: InputMentions }> = [];
   const adopted: Array<{ threadId: string; name: string; resourceId?: string }> = [];
+  const historicalAttachments = new HistoricalAttachmentService({} as ConstructorParameters<typeof HistoricalAttachmentService>[0]);
   const rejected: string[] = [];
   const unread: Array<[string, unknown]> = [];
 
@@ -123,7 +126,7 @@ function createHarness(options?: {
         pendingInputs: [], queuedInputs: [], switchingExecution: false, sendUnconfirmed: false, commandError: "", sendUnconfirmedError: "",
       });
       const thread = {
-        store, composerDraftRevision: 0,
+        store, historicalAttachments: id === "rc-side-1" ? historicalAttachments : undefined, composerDraftRevision: 0,
         changeText(text: string) { store.text = text; },
         clearReply() { store.replyTo = null; },
         addFiles: noop,
@@ -134,7 +137,7 @@ function createHarness(options?: {
         rejectCreatingInput(input: { inputId: string }) { rejected.push(input.inputId); },
         dispose: noop,
       } as unknown as ThreadService;
-      return { thread, settings: { store: proxy({ thread: store.thread }), load: async () => {}, dispose: noop }, initialRead: async () => {}, dispose: noop } as unknown as ThreadResources;
+      return { thread, settings: { store: proxy({ thread: store.thread }), load: async () => {}, dispose: noop }, initialRead: async () => {}, dispose: () => thread.historicalAttachments?.dispose() } as unknown as ThreadResources;
     },
     reconcileRouters: noop, dispose: noop,
   };
@@ -201,6 +204,9 @@ function createHarness(options?: {
         routerConversationId: "rc-side-1",
         queuedInput: {
           inputId, threadId: "rc-side-1", state: "queued", version: "2", runId: "run-1",
+          content: (options?.reverseReceipt ? content.toReversed() : content).map((block, i) => block.type === "text" ? block : {
+            type: block.type, name: block.name, attachmentId: `saved-${i}`,
+          }),
           ...(options?.refuseCreateAndSend ? { errorClass: "FAILURE_CLASS_COMPUTER_QUOTA" } : {}),
         },
       };
@@ -223,7 +229,7 @@ function createHarness(options?: {
   const service = new AssistantService(api, threads, handoffs, { id: "acc-1", displayName: "Alice" }, draft, tabs, undefined, undefined);
 
   return {
-    service, draft, tabsStore, draftTabId, uploads, createAndSendCalls, adopted, rejected, unread,
+    service, draft, tabsStore, draftTabId, uploads, historicalAttachments, createAndSendCalls, adopted, rejected, unread,
     resolveGate: () => gate.resolve(),
   };
 }
@@ -247,6 +253,56 @@ describe("Unified draft attachments across new tab and transition progress", () 
       assert.deepEqual(h.createAndSendCalls[0]!.content, [{ type: "image", resourceId: "res-1", name: "wireframe.png" }]);
       assert.equal(h.tabsStore.activeTabId, "rc-side-1");
     } finally { h.service.dispose(); }
+  });
+
+  it("hands only image previews to the new conversation until load or expiry", async (t) => {
+    await withTrackedObjectUrls(async ({ revoked }) => {
+      const h = createHarness();
+      try {
+        await h.service.load();
+        const slot = h.service.composerDraft(routerDraftKey(h.draftTabId));
+        slot.addFiles([
+          new File(["a"], "a.png", { type: "image/png" }),
+          new File(["b"], "b.pdf", { type: "application/pdf" }),
+          new File(["c"], "c.png", { type: "image/png" }),
+        ]);
+        const first = slot.store.attachments[0]?.previewUrl;
+        const last = slot.store.attachments[2]?.previewUrl;
+        assert.ok(first && last && first !== last);
+        t.mock.timers.enable({ apis: ["setTimeout"] });
+        h.resolveGate();
+        await h.service.send();
+        const history = h.historicalAttachments;
+        assert.deepEqual(history.store.localPreviews, { "saved-0": first, "saved-2": last });
+        assert.ok(!revoked.includes(first) && !revoked.includes(last));
+        history.releaseLocalPreview("saved-0");
+        t.mock.timers.tick(599_999);
+        assert.equal(history.store.localPreviews["saved-2"], last);
+        assert.ok(!revoked.includes(last));
+        t.mock.timers.tick(1);
+        assert.deepEqual(history.store.localPreviews, {});
+        history.releaseLocalPreview("saved-2");
+        history.dispose();
+        assert.deepEqual(revoked.filter(url => url === first || url === last), [first, last]);
+      } finally { h.service.dispose(); }
+    });
+  });
+
+  it("does not attach the wrong local image when receipt order changes", async () => {
+    await withTrackedObjectUrls(async ({ created, revoked }) => {
+      const h = createHarness({ reverseReceipt: true });
+      try {
+        await h.service.load();
+        const slot = h.service.composerDraft(routerDraftKey(h.draftTabId));
+        slot.addFiles(["a.png", "b.png"].map(name => new File([name], name, { type: "image/png" })));
+        h.resolveGate();
+        await h.service.send();
+        assert.equal(h.tabsStore.activeTabId, "rc-side-1");
+        assert.deepEqual(h.historicalAttachments.store.localPreviews, {});
+        assert.equal(created.length, 2);
+        assert.deepEqual(revoked, created);
+      } finally { h.service.dispose(); }
+    });
   });
 
   it("restores draft attachments (keeping uploaded resourceId) when new-tab createAndSend fails", async () => {

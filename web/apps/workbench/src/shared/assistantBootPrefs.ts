@@ -2,7 +2,6 @@ import { ACCOUNT_MARKER_KEY } from "./localReadCache";
 
 export const ASSISTANT_TABS_STORAGE_KEY_PREFIX = "dokod.assistant.tabs.v1.";
 export const ASSISTANT_HOME_LAYOUT_STORAGE_KEY_BOOT = "dokod.assistant.home-layout";
-export const GENERAL_PREFERENCES_STORAGE_KEY_BOOT = "dokod.settings.general.v1";
 export const RIGHT_INSPECTOR_OPEN_STORAGE_KEY_BOOT = "dokod.workbench.right-inspector-open";
 /**
  * Minimum viewport width required for the Assistant right rail to dock alongside
@@ -109,35 +108,6 @@ export function readHomeRightRailTabOrder(
 }
 
 /**
- * Reads whether the Home right-rail Outputs tab is effectively shown in persisted
- * browser preferences (`dokod.settings.general.v1`). Enabling Matters removes
- * the Outputs tab even if `showHomeOutputsTab` was previously turned on.
- * Safe when storage throws.
- */
-export function readShowHomeOutputsTabPref(
-  storage?: Pick<Storage, "getItem"> | null,
-): boolean {
-  try {
-    const resolvedStorage = resolveBrowserStorage(storage);
-    if (!resolvedStorage) return false;
-    const raw = resolvedStorage.getItem(GENERAL_PREFERENCES_STORAGE_KEY_BOOT);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as {
-      mattersEnabled?: unknown;
-      showHomeOutputsTab?: unknown;
-    } | null;
-    return Boolean(
-      parsed
-        && typeof parsed === "object"
-        && parsed.mattersEnabled !== true
-        && parsed.showHomeOutputsTab === true,
-    );
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Reads whether the right-hand Assistant rail is docked on the current viewport,
  * open, and restored to the Inbox tab.
  * Safe when `window.localStorage` throws `SecurityError`.
@@ -165,9 +135,6 @@ export function isRestoredInboxRailVisible(
     if (!parsed || typeof parsed !== "object") return false;
     if (parsed.activePanelTab === "inbox") return true;
     if (parsed.activePanelTab === "tasks") return false;
-    if (parsed.activePanelTab === "outputs" && readShowHomeOutputsTabPref(resolvedStorage)) {
-      return false;
-    }
     return normalizeHomeRightRailTabOrder(parsed.panelTabOrder)[0] === "inbox";
   } catch {
     return false;

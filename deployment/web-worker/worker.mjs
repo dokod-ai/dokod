@@ -32,7 +32,7 @@ const AUTH_CAPTCHA_ORIGINS = {
 /** Exact SHA-256 CSP hashes of the inline theme, startup report and prefetch scripts in `index.html`. */
 export const WORKBENCH_BOOT_THEME_SCRIPT_HASH = "'sha256-dQ5AqW5w660WEqDTc4fkDLuXjvJnFjM3rrom5uPFCJk='";
 export const WORKBENCH_BOOT_REPORT_SCRIPT_HASH = "'sha256-ZCHRH8QQ9bn2BXWKoor1BNU3k1rlBU3Phb2OzXyHj20='";
-export const WORKBENCH_BOOT_SCRIPT_HASH = "'sha256-t67pcHvyuv4MT0C0qq71xOJnyaK9OecPvVb5ANMjDIg='";
+export const WORKBENCH_BOOT_SCRIPT_HASH = "'sha256-rUmuZmXpVsnp6S3z3h9AQZAOeN9MECHCTfJRA3X/ZAw='";
 const CAPTURE_POLICY =
   "default-src 'none'; script-src 'self'; connect-src 'none'; img-src blob: data:; font-src blob: data:; style-src 'unsafe-inline'; frame-src about:; frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 const CONFIG_INCLUDE = '<!--# include virtual="/web-config.json" -->';

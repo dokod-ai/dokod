@@ -477,11 +477,13 @@ const fixtures: Record<string, string> = {
     import { proxy } from "valtio/vanilla";
     export const workspaceSpotlightStore = proxy({ computerId: "", nonce: 0, openDrawer: false });
     export const clearWorkspaceSpotlight = () => {};
+    export const requestWorkspaceSpotlight = () => {};
   `,
   "../../../shared/agentSpotlight": `
     import { proxy } from "valtio/vanilla";
     export const agentSpotlightStore = proxy({ agentRefKey: "", nonce: 0 });
     export const clearAgentSpotlight = () => {};
+    export const requestAgentSpotlight = () => {};
   `,
   "../../../shared/SortableRail": `
     export const preferenceOrder = (items) => items;

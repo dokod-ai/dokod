@@ -42,3 +42,10 @@ export {
   preventImeSubmit,
   type ImeKeyboardEventLike
 } from "./ime";
+
+/** A menu item is gone by the time the surface it opened closes, so its menu's trigger stands in for it. */
+export function outliveMenu(control: HTMLElement): HTMLElement {
+  const triggerId = control.closest('[role="menu"]')?.getAttribute("aria-labelledby");
+  const trigger = triggerId ? document.getElementById(triggerId) : null;
+  return trigger ? outliveMenu(trigger) : control;
+}

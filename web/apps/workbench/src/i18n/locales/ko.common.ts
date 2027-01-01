@@ -34,6 +34,13 @@ export const koCommon = {
     connectAction: "채팅 채널 연결",
     dismiss: "나중에",
   },
+  githubStarPrompt: {
+    title: "dokod가 마음에 드시나요?",
+    description: "dokod가 시간을 아껴 드렸다면 GitHub에서 Star를 눌러 더 많은 사람에게 알려 주세요.",
+    starAction: "GitHub에서 Star 누르기",
+    laterAction: "나중에",
+    menuAction: "GitHub에서 Star 누르기",
+  },
   computer: {
     defaultName: "컴퓨터",
     label: "실행 컴퓨터 ({{shortId}})",

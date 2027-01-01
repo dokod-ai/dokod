@@ -267,6 +267,10 @@ export type ConversationMessagesProps = {
   silentUnreadRunIds?: readonly string[];
   focusedMatterByInputId?: Readonly<Record<string, string>>;
   readAboveOnly?: boolean;
+  /** In a dialog: rows beyond the first screen are added in small steps, after its opening motion. */
+  fillGradually?: boolean;
+  /** With `fillGradually`: the first frame draws only the last few rows. Read once, on mount. */
+  fewRowsFirst?: boolean;
   /** True only when the live tail bottom is inside the viewport (false when top-anchored or scrolled up). */
   isAtLiveBottom?: boolean;
   isChasingLiveBottom?: boolean;
@@ -425,7 +429,7 @@ export interface ReferenceRowAttributes {
 export interface ConversationMessagesConfig {
   readonly threadId: string;
   readonly agentKey: string;
-  readonly labels: ConversationMessagesProps["labels"];
+  readonly thinkingLabel: string;
   readonly participantPresentation: ConversationMessagesProps["participantPresentation"];
   readonly resolveAgentParticipant: ConversationMessagesProps["resolveAgentParticipant"];
   readonly resolveWorkspaceName: ConversationMessagesProps["resolveWorkspaceName"];
@@ -441,7 +445,6 @@ export interface ConversationMessagesConfig {
   readonly canSaveToInbox: ConversationMessagesProps["canSaveToInbox"];
   readonly onSaveToInbox: ConversationMessagesProps["onSaveToInbox"];
   readonly openAssistantContextMenu: (menu: AssistantBubbleContextMenuState) => void;
-  readonly renderRunFailureActions: ConversationMessagesProps["renderRunFailureActions"];
   readonly onOpenAgentThread?: (threadId: string) => void;
   readonly onRetryStoppedRun: (run: TranscriptRun, text: string) => void;
   readonly renderUserMessage: ConversationMessagesProps["renderUserMessage"];
@@ -474,6 +477,7 @@ export function useReferenceRowAttributes(): ReferenceRowAttributes | null {
 }
 export const AssistantContextMenuIdContext = createContext<string | null>(null);
 export const RunFooterContext = createContext<{
+  readonly renderRunFailureActions?: ConversationMessagesProps["renderRunFailureActions"];
   readonly routerBackup?: ConversationMessagesProps["routerBackup"];
   readonly switchedRunIds: ReadonlySet<string>;
   readonly retryableStoppedRun: {
@@ -554,13 +558,13 @@ export function RunFooter({
 }) {
   const { t, locale } = useDokodI18n();
   const {
-    renderRunFailureActions,
     resolveAgentComputerName,
     resolveWorkspaceName,
     onRetryStoppedRun,
   } = useContext(ConversationMessagesConfigContext)!;
   const {
     routerBackup,
+    renderRunFailureActions,
     switchedRunIds,
     retryableStoppedRun,
     retryStoppedRunDisabled,

@@ -30,10 +30,6 @@ export const deSettings = {
       defaultHint: "Auch ausgeblendet funktionieren @, $ und /.",
       hiddenHint: "Schaltflächen ausgeblendet. {{marks}} funktioniert weiterhin.",
     },
-    outputs: {
-      label: "Ergebnisse auf der Startseite anzeigen",
-      description: "Im Tab „Ergebnisse“ neben dem Posteingang findest du die in Unterhaltungen erstellten Dateien.",
-    },
     feedback: {
       sidebarShown: "{{name}} ist wieder in der Seitenleiste",
       sidebarMoved: "{{name}} ins Kontomenü verschoben",
@@ -53,10 +49,6 @@ export const deSettings = {
     appearance: "Nachrichten",
     faq: "FAQ",
     developer: "Entwickler",
-  },
-  mattersView: {
-    label: "Themen- & Fortschrittsansicht",
-    description: "Ersetzt die klassische Aufgaben-Seitenleiste durch eine Themenliste, eine gebündelte Fortschrittszeitleiste und fokussierte Gesprächsausschnitte.",
   },
   billingPreview: {
     label: "Planabrechnung testen",
@@ -201,5 +193,9 @@ export const deSettings = {
   },
   assistantLink: {
     label: "doko-Einstellungen",
+  },
+  githubStarPreview: {
+    label: "GitHub-Stern-Karte anzeigen",
+    description: "Zeigt die Karte unten links sofort zum wiederholten Testen an, ohne die Anzeigebedingungen oder den gespeicherten Status zu ändern.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

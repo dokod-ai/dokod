@@ -10,7 +10,11 @@ import {
 } from "../../../shared/chat/ChatMarkdown";
 import { errorMessage } from "../../../shared/errors";
 import { useDokodI18n } from "../../../i18n";
-import { IDriveItemViewer, type DriveViewerEntry } from "../../drive/contract";
+import {
+  IDriveItemViewer,
+  isPreviewImageResource,
+  type DriveViewerEntry,
+} from "../../drive/contract";
 import { preloadDriveItemViewerDialog } from "../../drive/presentation";
 import type { RunOutputsService, ThreadService } from "../contract";
 import { isLocalRunFileId } from "../domain/localRunFile";
@@ -123,22 +127,33 @@ export function ThreadArtifactPresentationProvider({
     },
     [onPreloadPreview],
   );
+  const openArtifactGlobalPreview = useCallback(
+    (intent: { artifactId: string; fileName: string; mimeType?: string }) => {
+      preloadDriveItemViewerDialog({
+        includeDocumentViewer: !isPreviewImageResource(intent.fileName, intent.mimeType),
+      });
+      const current = attachments.peekContent(intent.artifactId);
+      driveViewer.openAttachment({
+        attachmentId: intent.artifactId,
+        name: intent.fileName,
+        mimeType: intent.mimeType || "",
+        initialUrl: current?.url || undefined,
+        thumbnailUrl: current?.previewUrl === current?.url ? undefined : current?.previewUrl,
+        resolver: attachments,
+        canSaveToDrive: !isLocalRunFileId(intent.artifactId),
+      });
+    },
+    [attachments, driveViewer],
+  );
   const openArtifact = useCallback(
     (intent: { artifactId: string; fileName: string; mimeType?: string; opener?: HTMLElement | null }) => {
       if (onOpenArtifact) {
         onOpenArtifact(intent);
         return;
       }
-      preloadDriveItemViewerDialog({ includeDocumentViewer: true });
-      driveViewer.openAttachment({
-        attachmentId: intent.artifactId,
-        name: intent.fileName,
-        mimeType: intent.mimeType || "",
-        resolver: attachments,
-        canSaveToDrive: !isLocalRunFileId(intent.artifactId),
-      });
+      openArtifactGlobalPreview(intent);
     },
-    [attachments, driveViewer, onOpenArtifact],
+    [onOpenArtifact, openArtifactGlobalPreview],
   );
 
   const artifacts = useMemo<NonNullable<ContextType<typeof AgentMarkdownArtifactContext>>>(
@@ -194,6 +209,11 @@ export function ThreadArtifactPresentationProvider({
           {...options}
           active={activeAttachmentId === artifactId}
           canCite={canCite}
+          onGlobalPreview={
+            onOpenArtifact
+              ? () => openArtifactGlobalPreview({ artifactId, fileName, mimeType })
+              : undefined
+          }
           onCite={
             canCite && onCiteAttachment
               ? () => onCiteAttachment({ attachmentId: artifactId, name: fileName, mimeType })
@@ -202,7 +222,7 @@ export function ThreadArtifactPresentationProvider({
         />
       );
     },
-    [activeAttachmentId, attachments, canCite, onCiteAttachment],
+    [activeAttachmentId, attachments, canCite, onCiteAttachment, onOpenArtifact, openArtifactGlobalPreview],
   );
 
   const pendingArtifactCard = useCallback<
@@ -250,8 +270,16 @@ export function ThreadArtifactPresentationProvider({
           onOpen={onOpen}
           onWarm={onWarm}
           active={Boolean(onOpen && activeId && activeAttachmentId === activeId)}
-          onOpenInSidebar={onOpenInSidebar}
-          sidebarActive={sidebarActive}
+          onGlobalPreview={
+            onOpenArtifact && onOpen && activeId
+              ? () => openArtifactGlobalPreview({ artifactId: activeId, fileName, mimeType })
+              : undefined
+          }
+          onOpenInSidebar={onOpenArtifact ? onOpenInSidebar : undefined}
+          sidebarActive={
+            sidebarActive ??
+            Boolean(onOpenArtifact && onOpenInSidebar && activeId && activeAttachmentId === activeId)
+          }
           hideFileMeta={hideFileMeta}
           publishing={publishing}
           local={local}
@@ -265,7 +293,7 @@ export function ThreadArtifactPresentationProvider({
         />
       );
     },
-    [activeAttachmentId, attachments, canCite, onCiteAttachment],
+    [activeAttachmentId, attachments, canCite, onCiteAttachment, onOpenArtifact, openArtifactGlobalPreview],
   );
 
   const registeredMediaRef = useRef(

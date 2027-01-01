@@ -13,10 +13,6 @@ export const zhCNSettings = {
     faq: "常见问题",
     developer: "开发者",
   },
-  mattersView: {
-    label: "事项与进展视图",
-    description: "用「事项」列表、合并进展时间轴与聚焦对话切片替换经典右侧任务栏，可随时切回旧视图。",
-  },
   billingPreview: {
     label: "试用套餐计费",
     description: "开启后，云电脑时长按你的套餐计算。免费版可以创建 1 台云电脑，时长用完后停止运行，3 天未使用会被删除，文件无法恢复；要先删除云电脑才能关闭此开关。付费套餐用完后，超出部分从积分扣除。",
@@ -112,10 +108,6 @@ export const zhCNSettings = {
       defaultHint: "隐藏后仍可输入 @、$ 或 /。",
       hiddenHint: "按钮已隐藏，仍可输入 {{marks}}。",
     },
-    outputs: {
-      label: "在首页右侧显示「产物」",
-      description: "在「收件箱」旁添加标签，集中查看会话中生成的文件。",
-    },
     feedback: {
       sidebarShown: "{{name}} 已移回左侧栏",
       sidebarMoved: "{{name}} 已移到左下角的头像菜单",
@@ -137,7 +129,7 @@ export const zhCNSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "清空 doko 预览缓存",
-    clearDescription: "立即删除本地保存的 doko 首屏预览快照，并阻止其他标签页写回旧缓存。",
+    clearDescription: "清除这台设备上保存的 doko 首页预览。",
     clearAction: "清空缓存",
     clearedToast: "已清空 doko 预览缓存。",
     clearFailedToast: "无法清空 doko 预览缓存，请重试。",
@@ -197,5 +189,9 @@ export const zhCNSettings = {
   },
   assistantLink: {
     label: "doko 设置",
+  },
+  githubStarPreview: {
+    label: "预览 GitHub Star 邀请卡",
+    description: "立即在左下角显示邀请卡供反复试用，不影响正式触发条件与本地记录。",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

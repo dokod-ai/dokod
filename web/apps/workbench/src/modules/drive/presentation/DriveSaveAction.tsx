@@ -3,6 +3,7 @@ import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Button } from "@dokod/ui-system/components/button";
 import { DropdownMenuItem } from "@dokod/ui-system/components/dropdown-menu";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { CheckIcon, CloudLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { useSnapshot } from "valtio";
 import { useDokodI18n } from "../../../i18n";
@@ -52,5 +53,11 @@ export function DriveSaveAction({ input, variant = "icon", className, ...buttonP
   };
   return variant === "button"
     ? <Button type="button" size="sm" variant="outline" {...buttonProps} {...props}>{icon}{label}</Button>
-    : <BareIconButton {...props} title={label} aria-label={label}>{icon}</BareIconButton>;
+    : (
+      <QuickTooltip label={label}>
+        <span className={className ? `inline-flex ${className}` : "inline-flex"}>
+          <BareIconButton {...props} className={undefined} aria-label={label}>{icon}</BareIconButton>
+        </span>
+      </QuickTooltip>
+    );
 }

@@ -1,3 +1,4 @@
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import type {
   DocxRenderBoxEdges,
   DocxRenderTable,
@@ -17,7 +18,7 @@ interface DocxTableRendererProps {
 
 interface TableAccessibilityProps {
   "aria-label"?: string;
-  title?: string;
+  "aria-description"?: string;
 }
 
 interface TableMetadataProps {
@@ -105,7 +106,7 @@ export function tableAccessibilityProps(
 ): TableAccessibilityProps {
   return {
     "aria-label": trimmedText(style.caption),
-    title: trimmedText(style.description)
+    "aria-description": trimmedText(style.description)
   };
 }
 
@@ -261,8 +262,9 @@ function DocxTableRows({
 
 export function DocxTableRenderer({ block, context }: DocxTableRendererProps) {
   const { bodyRows, headerRows } = splitLeadingHeaderRows(block.rows);
+  const description = trimmedText(block.style.description);
 
-  return (
+  const tableNode = (
     <table
       className="tsh-docx-table"
       style={tableStyle(block.style)}
@@ -289,5 +291,11 @@ export function DocxTableRenderer({ block, context }: DocxTableRendererProps) {
         <DocxTableRows context={context} rows={bodyRows} />
       </tbody>
     </table>
+  );
+
+  return description ? (
+    <QuickTooltip label={description}>{tableNode}</QuickTooltip>
+  ) : (
+    tableNode
   );
 }

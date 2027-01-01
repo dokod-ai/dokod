@@ -1,3 +1,4 @@
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { shortModelLabel } from "./compactModelLabel";
 
 /** Only the visible text is shortened. A parent tooltip can supply the title instead. */
@@ -8,11 +9,11 @@ export function ModelLabel({ label, display = shortModelLabel(label), title, cla
   className?: string;
 }) {
   const hover = title === undefined ? label : title ?? undefined;
-  if (display === label) return <span className={className} title={hover}>{label}</span>;
-  return (
+  const content = display === label ? (
+    <span className={className}>{label}</span>
+  ) : (
     <span
       className={className}
-      title={hover}
       onCopy={event => {
         // Leave partial selections and copies spanning other content alone.
         const selection = window.getSelection();
@@ -25,5 +26,11 @@ export function ModelLabel({ label, display = shortModelLabel(label), title, cla
       <span aria-hidden="true">{display}</span>
       <span className="sr-only select-none">{label}</span>
     </span>
+  );
+  if (!hover) return content;
+  return (
+    <OverflowTooltip label={hover} alwaysShow={hover !== display}>
+      {content}
+    </OverflowTooltip>
   );
 }

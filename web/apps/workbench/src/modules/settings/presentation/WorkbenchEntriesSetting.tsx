@@ -10,6 +10,7 @@ import { useSnapshot } from "valtio";
 import { Button } from "@dokod/ui-system/components/button";
 import { FilterChips, type FilterChipOption } from "@dokod/ui-system/components/filter-chips";
 import { Popover, PopoverContent, PopoverTrigger } from "@dokod/ui-system/components/popover";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { UnderlineTabs, type UnderlineTabItem } from "@dokod/ui-system/components/underline-tabs";
 import { GaugeLinedIcon } from "@dokod/ui-system/icons/linear-icons";
 import {
@@ -521,24 +522,28 @@ export function WorkbenchEntriesSetting({
               {previewSidebarSurfaces.map(surface => renderPreviewSurface(surface, true))}
 
               <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    className={`dokod-entries-avatar-btn${movedSidebarItems.length > 0 ? " is-active" : ""}`}
-                    aria-label={t("settings.workbenchEntries.preview.avatarMenuAria")}
-                    title={t("settings.workbenchEntries.preview.avatarMenuAria")}
-                  >
-                    <UserLinedIcon aria-hidden="true" size={14} />
-                    <span className="dokod-entries-avatar-label">
-                      {t("settings.workbenchEntries.preview.avatarMenu")}
-                    </span>
-                    {movedSidebarItems.length > 0 ? (
-                      <span className="dokod-entries-avatar-badge">+{movedSidebarItems.length}</span>
-                    ) : null}
-                  </Button>
-                </PopoverTrigger>
+                <QuickTooltip
+                  label={t("settings.workbenchEntries.preview.avatarMenuAria")}
+                  disabled={menuOpen}
+                >
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      className={`dokod-entries-avatar-btn${movedSidebarItems.length > 0 ? " is-active" : ""}`}
+                      aria-label={t("settings.workbenchEntries.preview.avatarMenuAria")}
+                    >
+                      <UserLinedIcon aria-hidden="true" size={14} />
+                      <span className="dokod-entries-avatar-label">
+                        {t("settings.workbenchEntries.preview.avatarMenu")}
+                      </span>
+                      {movedSidebarItems.length > 0 ? (
+                        <span className="dokod-entries-avatar-badge">+{movedSidebarItems.length}</span>
+                      ) : null}
+                    </Button>
+                  </PopoverTrigger>
+                </QuickTooltip>
                 <PopoverContent
                   side="top"
                   align="start"

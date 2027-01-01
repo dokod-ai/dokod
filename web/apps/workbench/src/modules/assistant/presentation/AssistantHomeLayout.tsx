@@ -37,6 +37,7 @@ import { preloadTaskDetailDrawers } from "./WorkbenchTaskDetailDrawersGate";
 import { preloadInboxItemDetailDrawer } from "./InboxItemDetailDrawerGate";
 import { notifyLayoutWidthSnap, runWithTranscriptLayoutLock } from "../../../shared/chat/layoutScrollLock";
 import { beginSplitTransition, type SplitTransitionHandle } from "../../../shared/splitTransition";
+import { useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { PaneVisibilityProvider, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import { useWorkbenchDetailTrack, useWorkbenchRightInspector, useWorkbenchShell } from "../../workbench-shell/presentation";
 import { NavigationSession } from "../../agent/presentation/WorkbenchNavigationSession";
@@ -80,9 +81,9 @@ export {
   type AssistantRail,
 };
 
-const PANEL_MIN_WIDTH = 290;
+const PANEL_MIN_WIDTH = 300;
 const PANEL_MAX_WIDTH = 480;
-const DEFAULT_PANEL_WIDTH = 350;
+const DEFAULT_PANEL_WIDTH = 360;
 const CONVERSATION_MIN_WIDTH = 440;
 export { ASSISTANT_RAIL_DOCK_MIN_COLUMN_WIDTH };
 const SPLIT_DRAWER_MAIN_MIN_WIDTH = 440;
@@ -90,10 +91,10 @@ const STORAGE_KEY = ASSISTANT_HOME_LAYOUT_STORAGE_KEY;
 
 function responsiveDefaultPanelWidth(viewportWidth: number): number {
   if (viewportWidth <= 0) return DEFAULT_PANEL_WIDTH;
-  if (viewportWidth <= 1280) return 310;
-  if (viewportWidth <= 1366) return 330;
-  if (viewportWidth <= 1679) return 350;
-  return 370;
+  if (viewportWidth <= 1280) return 320;
+  if (viewportWidth <= 1366) return 340;
+  if (viewportWidth <= 1679) return 360;
+  return 380;
 }
 
 export type HomeTasksTabSummary = HomeTasksTabSummaryValues;
@@ -215,6 +216,14 @@ export interface AssistantHomeTabControl {
   setTab(tab: AssistantRail): void;
 }
 
+export interface AssistantRailAvatarProps {
+  readonly renderButton: (activity: AssistantWorkActivity, avatar: ReactNode) => ReactNode;
+  readonly visible: boolean;
+  readonly ariaLabel: string;
+  /** The pointer is on the button that opens doko's settings. */
+  readonly settingsPointed: boolean;
+}
+
 export function AssistantHomeLayout({
   inbox,
   tasks,
@@ -232,7 +241,6 @@ export function AssistantHomeLayout({
   renderProfileAvatar,
   profileAccessory,
   assistantName,
-  assistantActivity = "idle",
   onOpenSettings,
   onPreloadSettings,
   onPreloadOutputs,
@@ -259,16 +267,9 @@ export function AssistantHomeLayout({
   inboxUnreadCount?: number;
   renderInboxUnreadBadge?: (variant: "pill" | "overlay") => ReactNode;
   renderTasksTabBadge?: (fallback: ReactNode) => ReactNode;
-  renderProfileAvatar?: (input: {
-    readonly activity: AssistantWorkActivity;
-    readonly visible: boolean;
-    readonly ariaLabel: string;
-    /** The pointer is on the button that opens doko's settings. */
-    readonly settingsPointed: boolean;
-  }) => ReactNode;
+  renderProfileAvatar?: (input: AssistantRailAvatarProps) => ReactNode;
   profileAccessory?: ReactNode;
   assistantName?: string;
-  assistantActivity?: AssistantWorkActivity;
   onOpenSettings?(section?: AssistantSettingsSection): void;
   onPreloadSettings?(): void;
   onPreloadOutputs?(): void;
@@ -500,7 +501,8 @@ export function AssistantHomeLayout({
   }
 
   const tasksActiveCount = tasksSummary.runningCount + tasksSummary.waitingCount;
-  const tasksHasWaiting = tasksSummary.waitingCount > 0;
+  const { count: needsYouCount } = useNeedsYouTasks();
+  const tasksHasWaiting = needsYouCount > 0;
   const tasksHasUnreadDone = tasksSummary.unreadDoneCount > 0;
   const tasksTabBadgeCount =
     tasksActiveCount > 0
@@ -566,7 +568,7 @@ export function AssistantHomeLayout({
         {rail === "tasks" && !expanded ? (
           <AssistantTasksCountBadge
             count={tasksActiveCount}
-            waitingCount={tasksSummary.waitingCount}
+            needsYou={needsYouCount > 0}
             unreadDoneCount={tasksSummary.unreadDoneCount}
           />
         ) : null}
@@ -652,6 +654,42 @@ export function AssistantHomeLayout({
       settingsAction.current?.focus({ preventScroll: true });
     }
   }, [playing]);
+  const renderAvatarButton = useCallback((assistantActivity: AssistantWorkActivity, avatar: ReactNode) => (
+    <div
+      className="dokod-muse-avatar-wrap"
+      data-activity={assistantActivity}
+    >
+      <button
+        type="button"
+        ref={avatarAction}
+        className="dokod-muse-avatar-btn"
+        tabIndex={playing ? -1 : undefined}
+        disabled={!onOpenSettings}
+        aria-label={t("assistant.settings.tabsAria")}
+        onMouseEnter={onPreloadSettings}
+        onFocus={event => {
+          if (event.target !== event.currentTarget) return;
+          if (dokoAppearance.together && settingsAction.current) {
+            settingsAction.current.focus({ preventScroll: true });
+          } else {
+            onPreloadSettings?.();
+          }
+        }}
+        onPointerDown={() => {
+          if (!dokoAppearance.together) onPreloadSettings?.();
+        }}
+        onClick={() => {
+          if (dokoAppearance.together) {
+            dokoAppearance.together = false;
+            return;
+          }
+          onOpenSettings?.("general");
+        }}
+      >
+        {avatar}
+      </button>
+    </div>
+  ), [onOpenSettings, onPreloadSettings, playing, t]);
   const [tooltipVisitScope] = useState(createTooltipOncePerVisitScope);
   useEffect(() => {
     tooltipVisitScope.reset();
@@ -927,7 +965,6 @@ export function AssistantHomeLayout({
     );
     const topbar = column?.querySelector<HTMLElement>(":scope > .dokod-topbar");
     const topbarPinHubSlot = topbar?.querySelector<HTMLElement>(".dokod-topbar-pin-hub-slot");
-    const matterFocusClose = topbar?.querySelector<HTMLElement>(".dokod-matter-focus-topbar__close");
     const topbarActions = topbar?.querySelector<HTMLElement>(":scope > .dokod-topbar-actions");
 
     // The reading width follows its pane, so the glide starts from the old left edge (matching
@@ -943,9 +980,6 @@ export function AssistantHomeLayout({
     const targets: Array<{ readonly element: HTMLElement; readonly deltaX: number }> = [];
     if (topbarPinHubSlot) {
       targets.push({ element: topbarPinHubSlot, deltaX: flipPlan.trackDeltaX });
-    }
-    if (matterFocusClose) {
-      targets.push({ element: matterFocusClose, deltaX: flipPlan.trackDeltaX });
     }
     if (topbarActions) {
       targets.push({ element: topbarActions, deltaX: flipPlan.trackDeltaX });
@@ -1171,8 +1205,8 @@ export function AssistantHomeLayout({
 
   const getActiveConversationViewport = useCallback((): HTMLElement | null => {
     return (
-      conversationRef.current?.querySelector<HTMLElement>(
-        ':scope > .dokod-assistant-router-pane:not([data-pane-hidden="true"]) > .dokod-matter-focus-layer:not([data-exiting="true"]) > .dokod-matter-focus-pane > .chat-viewport',
+      document.querySelector<HTMLElement>(
+        '.dokod-matter-dialog[data-state="open"] .dokod-matter-focus-pane > .chat-viewport',
       ) ??
       conversationRef.current?.querySelector<HTMLElement>(
         ':scope > .chat-viewport, :scope > .dokod-assistant-router-pane:not([data-pane-hidden="true"]) > .chat-viewport',
@@ -1365,51 +1399,17 @@ export function AssistantHomeLayout({
                   </QuickTooltip>
                 ) : null}
               </div>
-              <div
-                className="dokod-muse-avatar-wrap"
-                data-activity={assistantActivity}
-              >
-                <button
-                  type="button"
-                  ref={avatarAction}
-                  className="dokod-muse-avatar-btn"
-                  tabIndex={playing ? -1 : undefined}
-                  disabled={!onOpenSettings}
-                  aria-label={t("assistant.settings.tabsAria")}
-                  onMouseEnter={onPreloadSettings}
-                  onFocus={event => {
-                    if (event.target !== event.currentTarget) return;
-                    if (dokoAppearance.together && settingsAction.current) {
-                      settingsAction.current.focus({ preventScroll: true });
-                    } else {
-                      onPreloadSettings?.();
-                    }
-                  }}
-                  onPointerDown={() => {
-                    if (!dokoAppearance.together) onPreloadSettings?.();
-                  }}
-                  onClick={() => {
-                    if (dokoAppearance.together) {
-                      dokoAppearance.together = false;
-                      return;
-                    }
-                    onOpenSettings?.("general");
-                  }}
-                >
-                  {renderProfileAvatar ? (
-                    renderProfileAvatar({
-                      activity: assistantActivity,
-                      visible: parentVisible && effectivePanelVisible,
-                      ariaLabel: resolvedName,
-                      settingsPointed,
-                    })
-                  ) : (
-                    // The loading shell mounts before account services, so it cannot know the user's cat.
-                    // The live page supplies its own persona avatar.
-                    <PendingPersonaAvatar size={96} ariaLabel={resolvedName} />
-                  )}
-                </button>
-              </div>
+              {renderProfileAvatar ? (
+                renderProfileAvatar({
+                  renderButton: renderAvatarButton,
+                  visible: parentVisible && effectivePanelVisible,
+                  ariaLabel: resolvedName,
+                  settingsPointed,
+                })
+              ) : (
+                // The loading shell mounts before account services and cannot know the user's cat.
+                renderAvatarButton("idle", <PendingPersonaAvatar size={96} ariaLabel={resolvedName} />)
+              )}
               <PaneVisibilityProvider visible={parentVisible && effectivePanelVisible}>
                 {profileAccessory}
               </PaneVisibilityProvider>

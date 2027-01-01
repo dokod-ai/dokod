@@ -2284,6 +2284,42 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.chat-choice-quote-card__file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chat-choice-quote-card__image {
+  display: block;
+  height: 96px;
+  margin-block: 6px;
+}
+/* Very long captures keep a readable width and show their top. */
+.chat-choice-quote-card__image > img {
+  display: block;
+  width: auto;
+  height: auto;
+  min-width: 48px;
+  max-width: 100%;
+  max-height: 96px;
+  border-radius: 6px;
+  object-fit: cover;
+  object-position: left top;
+}
+.chat-choice-quote-card__image > .chat-media-loading {
+  width: 170px;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border-radius: 6px;
+}
+.chat-choice-quote-card__image .chat-image-placeholder {
+  gap: 6px;
+  font-size: var(--text-small);
+}
+.chat-choice-quote-card__image > [data-failed="true"] > .chat-image-placeholder::after {
+  display: none;
+}
 .chat-choice-quote-card__quote {
   display: -webkit-box;
   margin-inline: -2px;
@@ -2590,8 +2626,15 @@
   &:where(:has(+ .chat-markdown-block)) > [data-section-label]:last-child {
     margin-top: 20px;
   }
-  & > :is(p, [role="paragraph"]):has(+ :is(ul, ol)),
-  &:has(+ .chat-markdown-block > :is(ul, ol):first-child) > :is(p, [role="paragraph"]):last-child {
+  /* The next block decides this gap through a property: `:has(…) > p` would restyle every
+     paragraph of the conversation on each inserted element. */
+  &:has(+ .chat-markdown-block > :is(ul, ol):first-child) {
+    --chat-last-paragraph-gap: 0px;
+  }
+  & > :is(p, [role="paragraph"]):last-child {
+    margin-bottom: var(--chat-last-paragraph-gap, var(--chat-paragraph-gap, 13px));
+  }
+  & > :is(p, [role="paragraph"]):has(+ :is(ul, ol)) {
     margin-bottom: 0;
   }
 }
@@ -3048,8 +3091,9 @@
   max-width: calc(100% - 24px);
   height: 18px;
 }
-/* The conversation already says it. */
-.chat-pane:has([data-run-confirming]) > .chat-dock .chat-run-confirming {
+/* The conversation already says it. Driven by an attribute on `.chat-pane` rather than
+   `:has([data-run-confirming])` so streaming DOM mutations never re-check the whole pane. */
+.chat-pane[data-conversation-run-confirming="true"] > .chat-dock .chat-run-confirming {
   display: none;
 }
 .chat-draft {
@@ -7345,6 +7389,9 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--chat-image-ring, var(--border-1));
 }
+.chat-media-loading:not([data-failed="true"]) > .chat-image-placeholder {
+  background: var(--preview-loading-background);
+}
 .chat-image-placeholder {
   position: absolute;
   inset: 0;
@@ -7355,8 +7402,7 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   background: var(--chat-surface-inset, var(--background-fronted));
   color: var(--text-secondary);
 }
-/* The same sweep as FilePreviewLoadingCard. It starts outside the box after a short delay, so
-   fast images never show it, and it unmounts with the placeholder. */
+/* Reuse FilePreviewLoadingCard's shimmer surface and sweep so image placeholders stay visible in light mode too. */
 .chat-media-loading > .chat-image-placeholder::after {
   content: "";
   position: absolute;
@@ -7364,15 +7410,17 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   z-index: 1;
   background: var(--preview-loading-shimmer);
   transform: translateX(-100%);
-  animation: dokod-file-preview-loading-shimmer 2.2s ease-in-out 150ms infinite;
+  animation: dokod-file-preview-loading-shimmer 2.2s ease-in-out infinite;
   pointer-events: none;
 }
 /* The first-screen snapshot stays still, so the live page never cuts a sweep halfway. */
-[data-testid="assistant-readonly-preview"] .chat-image-placeholder::after {
+[data-testid="assistant-readonly-preview"] .chat-image-placeholder::after,
+[data-testid="assistant-readonly-preview"] .chat-markdown :is(button.chat-image-thumb, span.chat-image-thumb)[data-loaded="false"]::before {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .chat-media-loading > .chat-image-placeholder::after {
+  .chat-media-loading > .chat-image-placeholder::after,
+  .chat-markdown :is(button.chat-image-thumb, span.chat-image-thumb)[data-loaded="false"]::before {
     display: none;
     animation: none;
   }
@@ -7636,8 +7684,18 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   background: transparent;
 }
 .chat-markdown :is(button.chat-image-thumb, span.chat-image-thumb)[data-loaded="false"] {
+  background: var(--preview-loading-background);
   box-shadow: inset 0 0 0 1px var(--border-1);
-  animation: chat-image-skeleton-pulse 1.6s ease-in-out infinite;
+}
+.chat-markdown :is(button.chat-image-thumb, span.chat-image-thumb)[data-loaded="false"]::before {
+  content: "";
+  position: absolute;
+  inset: -8px -35%;
+  z-index: 1;
+  background: var(--preview-loading-shimmer);
+  transform: translateX(-100%);
+  animation: dokod-file-preview-loading-shimmer 2.2s ease-in-out infinite;
+  pointer-events: none;
 }
 .chat-markdown :is(button.chat-image-thumb, span.chat-image-thumb)[data-loaded="false"]:not([data-badge="true"]):not([data-known-size="true"]) {
   width: 320px;
@@ -8287,6 +8345,15 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   --agent-transcript-body-size: var(--text-transcript-sm);
   --agent-transcript-body-leading: var(--text-transcript-sm--line-height);
   --chat-assistant-indent: 0px;
+  --chat-assistant-bubble-bg: #f5f5f5;
+}
+:root[data-theme="dark"] {
+  --chat-assistant-bubble-bg: #262626;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --chat-assistant-bubble-bg: #262626;
+  }
 }
 :root[data-transcript-size="small"] {
   --agent-transcript-body-size: var(--text-transcript-sm);
@@ -8372,7 +8439,6 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   --chat-user-code-bg: color-mix(in srgb, var(--chat-user-bubble-text) 14%, transparent);
   --chat-user-code-hover-bg: color-mix(in srgb, var(--chat-user-bubble-text) 22%, transparent);
   --chat-user-code-border: transparent;
-  --chat-assistant-bubble-bg: #f5f5f5;
   --chat-assistant-bubble-shadow: none;
   --chat-task-card-bg: #ffffff;
   --chat-task-divider: color-mix(in srgb, var(--text-primary) 7%, transparent);
@@ -8500,7 +8566,6 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   --chat-user-code-bg: color-mix(in srgb, var(--chat-user-bubble-text) 14%, transparent);
   --chat-user-code-hover-bg: color-mix(in srgb, var(--chat-user-bubble-text) 22%, transparent);
   --chat-user-code-border: transparent;
-  --chat-assistant-bubble-bg: #262626;
   --chat-assistant-bubble-shadow: none;
   --chat-task-card-bg: #27282b;
   --chat-task-divider: color-mix(in srgb, var(--text-primary) 9%, transparent);
@@ -8651,7 +8716,6 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
     --chat-user-code-bg: color-mix(in srgb, var(--chat-user-bubble-text) 14%, transparent);
     --chat-user-code-hover-bg: color-mix(in srgb, var(--chat-user-bubble-text) 22%, transparent);
     --chat-user-code-border: transparent;
-    --chat-assistant-bubble-bg: #262626;
     --chat-assistant-bubble-shadow: none;
     --chat-task-card-bg: #27282b;
     --chat-task-divider: color-mix(in srgb, var(--text-primary) 9%, transparent);

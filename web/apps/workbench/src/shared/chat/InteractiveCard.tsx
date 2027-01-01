@@ -9,6 +9,7 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { QuickTooltip } from "../QuickTooltip";
 import { CardReplyFrame, type CardReplyProps } from "./CardReplyFrame";
@@ -193,10 +194,25 @@ export function InteractiveCard({
   const line = (
     <>
       <StatusBadge status={status} tone={tone} />
-      <span className="dokod-interactive-card__summary" title={summaryTitle}>
+      <span className="dokod-interactive-card__summary">
         {summary}
       </span>
     </>
+  );
+  const toggleControl = expandable ? (
+    <button
+      type="button"
+      data-sound="none"
+      className="dokod-interactive-card__toggle"
+      aria-expanded={expanded}
+      aria-controls={detailId}
+      data-agent-transcript-scroll-away-intent
+      onClick={toggle}
+    >
+      {line}
+    </button>
+  ) : (
+    <span className="dokod-interactive-card__toggle">{line}</span>
   );
 
   return frame(
@@ -216,21 +232,12 @@ export function InteractiveCard({
         }}
       >
         <div className="dokod-interactive-card__bar-main">
-          {expandable ? (
-            <button
-              type="button"
-              data-sound="none"
-              className="dokod-interactive-card__toggle"
-              aria-expanded={expanded}
-              aria-controls={detailId}
-              data-agent-transcript-scroll-away-intent
-              onClick={toggle}
-            >
-              {line}
-            </button>
-          ) : (
-            <span className="dokod-interactive-card__toggle">{line}</span>
-          )}
+          <OverflowTooltip
+            label={summaryTitle}
+            targetSelector=".dokod-interactive-card__summary, .dokod-interactive-card__answered > *"
+          >
+            {toggleControl}
+          </OverflowTooltip>
           {meta ? <span className="dokod-interactive-card__bar-meta">{meta}</span> : null}
         </div>
         <div className="dokod-interactive-card__bar-actions">

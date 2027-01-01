@@ -47,7 +47,6 @@ const {
   readExplicitUrlRouterConversationId,
   readLastAccountSideRouterId,
   readSavedRouterTabTarget,
-  readShowHomeOutputsTabPref,
 } = await import("../shared/assistantBootPrefs.ts");
 const { ACCOUNT_MARKER_KEY } = await import("../shared/localReadCache.ts");
 const { readAssistantPanelTab } = await import("../modules/assistant/domain/rightRailTabOrder.ts");
@@ -211,26 +210,18 @@ describe("resolveBootTarget & inline boot-prefetch alignment", () => {
       { name: "saved tasks tab", storage: layout({ activePanelTab: "tasks" }), tab: "tasks" },
       { name: "saved inbox tab", storage: layout({ activePanelTab: "inbox" }), tab: "inbox" },
       {
-        name: "saved outputs tab skips inbox and task prefetch",
+        name: "saved outputs tab falls back to inbox, also with Matters stored as off",
         storage: {
           ...layout({ activePanelTab: "outputs", panelTabOrder: ["inbox", "tasks"] }),
-          "dokod.settings.general.v1": JSON.stringify({ showHomeOutputsTab: true }),
-        },
-        tab: null,
-      },
-      {
-        name: "saved outputs tab falls back to inbox when matters is enabled",
-        storage: {
-          ...layout({ activePanelTab: "outputs", panelTabOrder: ["inbox", "tasks"] }),
-          "dokod.settings.general.v1": JSON.stringify({ showHomeOutputsTab: true, mattersEnabled: true }),
+          "dokod.settings.general.v1": JSON.stringify({ showHomeOutputsTab: true, mattersEnabled: false }),
         },
         tab: "inbox",
       },
       {
-        name: "saved outputs tab falls back to tasks when matters is enabled",
+        name: "saved outputs tab falls back to tasks, also with Matters stored as off",
         storage: {
           ...layout({ activePanelTab: "outputs", panelTabOrder: ["tasks", "inbox"] }),
-          "dokod.settings.general.v1": JSON.stringify({ showHomeOutputsTab: true, mattersEnabled: true }),
+          "dokod.settings.general.v1": JSON.stringify({ showHomeOutputsTab: true, mattersEnabled: false }),
         },
         tab: "tasks",
       },
@@ -257,7 +248,7 @@ describe("resolveBootTarget & inline boot-prefetch alignment", () => {
       assert.equal(isRestoredInboxRailVisible(adapter, width ?? null), tab === "inbox", `${name}: JS inbox`);
       if (tab !== null) {
         assert.equal(
-          readAssistantPanelTab(adapter, { allowOutputs: readShowHomeOutputsTabPref(adapter) }),
+          readAssistantPanelTab(adapter),
           tab,
           `${name}: Home restores the same tab`,
         );

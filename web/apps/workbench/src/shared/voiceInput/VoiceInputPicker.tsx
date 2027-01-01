@@ -10,6 +10,7 @@ import {
 } from "@dokod/ui-system/components/dialog";
 import { Progress } from "@dokod/ui-system/components/progress";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { OverflowTooltip, QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   CheckIcon, DeleteIcon, DownloadIcon, RetryLinedIcon, StopIcon, SuccessLinedIcon, WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
@@ -210,33 +211,35 @@ function LanguageList({ onReady }: { onReady?: () => void }) {
     // The open menu keeps saying what it was opened for.
     const stops = menu?.row.language === code && !!menu.removal.download;
     const button = (
-      <Button
-        variant="ghost"
-        type="button"
-        className="voice-row"
-        data-testid={`voice-language-${code}`}
-        data-language={code}
-        aria-pressed={isCurrent}
-        aria-disabled={disabled}
-        sound={disabled ? false : undefined}
-        onClick={() => void choose(row)}
-        onKeyDown={event => navigate(event, index)}
-      >
-        <span className="voice-name truncate" title={name}>{name}</span>
-        <span className="voice-tag" data-status={state}>
-          {state === "busy" && `${percent}%`}
-          {state === "failed" && (
-            <>
-              <RetryLinedIcon aria-hidden />
-              <span className="sr-only">{t("common.actions.retry")}</span>
-              {size(voiceInputDownloadBytes(pkg))}
-            </>
-          )}
-          {state === "current" && <><CheckIcon aria-hidden />{t("common.chat.composer.voice.picker.current")}</>}
-          {state === "ready" && <><SuccessLinedIcon aria-hidden />{t("common.chat.composer.voice.picker.ready")}</>}
-          {state === "absent" && <><DownloadIcon aria-hidden />{size(voiceInputDownloadBytes(pkg))}</>}
-        </span>
-      </Button>
+      <OverflowTooltip label={name} targetSelector=".voice-name">
+        <Button
+          variant="ghost"
+          type="button"
+          className="voice-row"
+          data-testid={`voice-language-${code}`}
+          data-language={code}
+          aria-pressed={isCurrent}
+          aria-disabled={disabled}
+          sound={disabled ? false : undefined}
+          onClick={() => void choose(row)}
+          onKeyDown={event => navigate(event, index)}
+        >
+          <span className="voice-name truncate">{name}</span>
+          <span className="voice-tag" data-status={state}>
+            {state === "busy" && `${percent}%`}
+            {state === "failed" && (
+              <>
+                <RetryLinedIcon aria-hidden />
+                <span className="sr-only">{t("common.actions.retry")}</span>
+                {size(voiceInputDownloadBytes(pkg))}
+              </>
+            )}
+            {state === "current" && <><CheckIcon aria-hidden />{t("common.chat.composer.voice.picker.current")}</>}
+            {state === "ready" && <><SuccessLinedIcon aria-hidden />{t("common.chat.composer.voice.picker.ready")}</>}
+            {state === "absent" && <><DownloadIcon aria-hidden />{size(voiceInputDownloadBytes(pkg))}</>}
+          </span>
+        </Button>
+      </OverflowTooltip>
     );
     return (
       <ContextMenu key={code} onOpenChange={open => { if (open) setMenu(deleteQuestion(row)); }}>
@@ -251,16 +254,17 @@ function LanguageList({ onReady }: { onReady?: () => void }) {
           <div className="voice-cell">
             {button}
             {deleteOnRow && (
-              <BareIconButton
-                className="voice-delete"
-                data-testid={`voice-delete-${code}`}
-                aria-label={deleteLabel}
-                title={deleteLabel}
-                aria-haspopup="dialog"
-                onClick={() => setRemoving(deleteQuestion(row))}
-              >
-                <DeleteIcon aria-hidden />
-              </BareIconButton>
+              <QuickTooltip label={deleteLabel}>
+                <BareIconButton
+                  className="voice-delete"
+                  data-testid={`voice-delete-${code}`}
+                  aria-label={deleteLabel}
+                  aria-haspopup="dialog"
+                  onClick={() => setRemoving(deleteQuestion(row))}
+                >
+                  <DeleteIcon aria-hidden />
+                </BareIconButton>
+              </QuickTooltip>
             )}
           </div>
         </ContextMenuTrigger>

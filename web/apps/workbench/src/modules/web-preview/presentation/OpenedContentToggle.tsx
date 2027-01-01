@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { useService } from "@dokod/infra/di";
 import { useSnapshot } from "valtio";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import { BrowserLinedIcon, BrowserPointerLinedIcon } from "@dokod/ui-system/icons/system-icons";
+import { BrowserPointerLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { openBrowserTab } from "../../browser/application/openPanel";
@@ -29,6 +29,27 @@ function shownCloudTabId({ key, payload }: { readonly key: string; readonly payl
   return (payload as CloudBrowserTabPayload).shownTabId ?? key;
 }
 
+/** Pixel-aligned 16px browser window glyph (rounded frame + top bar, no dots). */
+function OpenedWindowIcon() {
+  return (
+    <svg
+      width={16}
+      height={16}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="size-4"
+    >
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" />
+      <path d="M1.75 6.25h12.5" />
+    </svg>
+  );
+}
+
 /** Switches the right side of Home between the tasks and what is open in this conversation: files,
  * pages and the tabs of the browser. While an Agent works in the browser it counts those tabs, and
  * leads to them first. Without opened content it is hidden but keeps its place. */
@@ -50,8 +71,6 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
   const [count, setCount] = useState(running);
   if (running > 0 && running !== count) setCount(running);
   const waiting = work.state === "waiting";
-  // The pointer stands for an Agent that waits for the user in the browser.
-  const WindowIcon = waiting ? BrowserPointerLinedIcon : BrowserLinedIcon;
 
   const shown = Boolean(scopeKey && open && (!content || content.tabbed));
   const shownTabId = !shown
@@ -119,12 +138,12 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
       }}
     >
       <span aria-hidden className="dokod-opened-window">
-        <span className="dokod-opened-glow" />
-        <WindowIcon size={17} className="size-[17px]" />
+        {waiting ? <BrowserPointerLinedIcon size={17} className="size-[17px]" /> : <OpenedWindowIcon />}
       </span>
       <span aria-hidden className="dokod-opened-count">
         {count > 99 ? "99+" : count || null}
       </span>
+      <span aria-hidden className="dokod-opened-glow" />
     </BareIconButton>
   );
   return (

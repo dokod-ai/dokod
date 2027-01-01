@@ -21,3 +21,22 @@
 .dokod-proactive-hint-position[data-placement="unavailable"] {
   visibility: hidden;
 }
+
+/* Steps aside while a task's hover card is being read, and comes back after it. The hint itself stays claimed. */
+.dokod-proactive-hint-position {
+  transition:
+    opacity 120ms ease-out 160ms,
+    visibility 0s linear 160ms;
+}
+
+body:has(.dokod-home-task-peek) .dokod-proactive-hint-position {
+  visibility: hidden;
+  opacity: 0;
+  transition-delay: 0s, 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-proactive-hint-position {
+    transition: none;
+  }
+}

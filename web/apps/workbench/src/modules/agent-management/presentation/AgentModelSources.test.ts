@@ -1097,7 +1097,7 @@ describe("AgentModelSources Direction B segmented flow", () => {
       assert.ok(dialog);
       const rows = [...dialog.querySelectorAll("li")].map((row) => ({
         agent: row.firstElementChild?.textContent,
-        computers: [...row.querySelectorAll('[data-slot="badge"]')].map((badge) => badge.textContent),
+        computers: [...row.querySelectorAll('.dokod-source-delete-impact__computers > *')].map((badge) => badge.textContent),
       }));
       assert.deepEqual(rows, [
         { agent: "Claude Code", computers: ["Cloud One", "Office Mac"] },

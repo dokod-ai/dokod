@@ -67,7 +67,7 @@ export const zhCNAutomations = {
     pauseAria: "暂停 {{title}}",
     resumeAria: "启用 {{title}}",
     attachmentsAria: "附件",
-    syncFailedNotice: "规则已保存，调度同步失败",
+    syncFailedNotice: "自动化已保存，但还没同步成功。你可以在详情页点击「重新同步」。",
     pauseReason: "暂停原因：{{reason}}",
     triggerLabel: "触发条件",
     nextRunLabel: "下次执行",

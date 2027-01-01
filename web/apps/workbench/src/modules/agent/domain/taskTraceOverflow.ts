@@ -1,3 +1,4 @@
+import type { NeedsYouTasks } from "../../../shared/needsYouTasks";
 import type { AssistantTaskLink, TaskExecutionStatus } from "./taskContext";
 
 export type TaskOverflowAlertTone = "none" | "waiting" | "failed";
@@ -10,11 +11,12 @@ export interface TaskOverflowSummary {
 }
 
 /**
- * Summarizes folded overflow tasks so abnormal items (`waiting` / `failed`)
+ * Summarizes folded overflow tasks so those in the "Needs you" list and failed ones
  * remain visible on the collapsed `+N` trigger without expanding the menu.
  */
 export function summarizeOverflowTasks(
   overflowTasks: readonly Pick<AssistantTaskLink, "threadId">[],
+  needsYou: NeedsYouTasks,
   taskStatuses?: ReadonlyMap<string, TaskExecutionStatus>,
   runningThreadIds?: ReadonlySet<string>,
 ): TaskOverflowSummary {
@@ -24,7 +26,7 @@ export function summarizeOverflowTasks(
     const status =
       taskStatuses?.get(task.threadId) ??
       (runningThreadIds?.has(task.threadId) ? "running" : undefined);
-    if (status === "waiting") waitingCount += 1;
+    if (status === "waiting" && needsYou.taskIds.has(task.threadId)) waitingCount += 1;
     else if (status === "failed") failedCount += 1;
   }
   const alertTone: TaskOverflowAlertTone =

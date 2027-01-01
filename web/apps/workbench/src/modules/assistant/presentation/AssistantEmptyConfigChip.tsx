@@ -17,14 +17,15 @@ import {
 import { retainedTargetUnavailable, setupBlocker } from "../domain/setup";
 
 /** The selected model, named by version once the Agent's saved catalog tells it. */
-function CatalogModelLabel({ sources, modelSourceId, model }: {
+function CatalogModelLabel({ sources, modelSourceId, model, className }: {
   sources: ManagedAgent["sources"];
   modelSourceId: string;
   model: string;
+  className?: string;
 }) {
   const { modelCatalogs } = usePaneSnapshot(sources.store);
   const resolvedModel = modelCatalogs[modelSourceId]?.models.find((item) => item.id === model)?.resolvedModel;
-  return <ModelLabel label={formatVersionedModelLabel(model, model, resolvedModel)} />;
+  return <ModelLabel className={className} label={formatVersionedModelLabel(model, model, resolvedModel)} />;
 }
 
 /** Read-only current Primary Agent summary & direct Assistant settings button on Home empty state. */
@@ -115,13 +116,19 @@ export function AssistantEmptyConfigChip({
                 <span className="dokod-assistant-empty-config-sep" aria-hidden="true">/</span>
               ) : null}
               {model ? (
-                <span className="dokod-assistant-empty-config-model">
-                  {managed ? (
-                    <CatalogModelLabel sources={managed.sources} modelSourceId={modelSourceId} model={model} />
-                  ) : (
-                    <ModelLabel label={formatVersionedModelLabel(model, model)} />
-                  )}
-                </span>
+                managed ? (
+                  <CatalogModelLabel
+                    className="dokod-assistant-empty-config-model"
+                    sources={managed.sources}
+                    modelSourceId={modelSourceId}
+                    model={model}
+                  />
+                ) : (
+                  <ModelLabel
+                    className="dokod-assistant-empty-config-model"
+                    label={formatVersionedModelLabel(model, model)}
+                  />
+                )
               ) : null}
             </span>
             <span className="dokod-assistant-empty-config-divider" aria-hidden="true" />

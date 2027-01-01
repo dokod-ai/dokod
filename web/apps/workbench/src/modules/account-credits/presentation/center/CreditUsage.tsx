@@ -4,12 +4,13 @@ import {
   type DokodTranslateFn,
 } from "../../../../i18n";
 import { money, points, displayDate } from "./format";
-import { Suspense, useState, type RefObject } from "react";
+import { Suspense, useRef, useState, type RefObject } from "react";
 import { preloadableLazy } from "../../../../shared/preloadableLazy";
 import { Button } from "@dokod/ui-system/components/button";
 import { CreditsIcon } from "@dokod/ui-system/icons/system-icons";
 import { Card } from "@dokod/ui-system/components/card";
 import { Popover, PopoverContent, PopoverTrigger } from "@dokod/ui-system/components/popover";
+import { OverflowTooltip, QuickTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
 import { SegmentBar } from "@dokod/ui-system/components/segment-bar";
 import {
   CalendarLinedIcon,
@@ -61,18 +62,19 @@ function DateFilter() {
         setOpen(next);
       }}
     >
-      <PopoverTrigger asChild>
-        <Button
-          variant={custom ? "secondary" : "ghost"}
-          size="icon-sm"
-          onFocus={warmDates}
-          onPointerEnter={warmDates}
-          aria-label={t("accountCenter.range")}
-          title={t("accountCenter.range")}
-        >
-          <CalendarLinedIcon size={16} />
-        </Button>
-      </PopoverTrigger>
+      <QuickTooltip label={t("accountCenter.range")} disabled={open}>
+        <PopoverTrigger asChild>
+          <Button
+            variant={custom ? "secondary" : "ghost"}
+            size="icon-sm"
+            onFocus={warmDates}
+            onPointerEnter={warmDates}
+            aria-label={t("accountCenter.range")}
+          >
+            <CalendarLinedIcon size={16} />
+          </Button>
+        </PopoverTrigger>
+      </QuickTooltip>
       <PopoverContent
         align="end"
         collisionPadding={12}
@@ -148,6 +150,8 @@ export function CreditsHistoryPanel({
   const state = useCenterState(),
     session = useCenter();
   const [reviewExport, setReviewExport] = useState(false);
+  const [exportTooltipOpen, setExportTooltipOpen] = useState(false);
+  const exportLabelRef = useRef<HTMLSpanElement | null>(null);
   const page = state.usage.data;
   const items = page?.items ?? [];
 
@@ -202,20 +206,40 @@ export function CreditsHistoryPanel({
               />
               <DateFilter />
               {!empty && (
-                <Popover open={reviewExport} onOpenChange={setReviewExport}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="ac-export"
-                      aria-label={exportLabel}
-                      title={exportLabel}
-                      disabled={!!state.busyAction || state.usage.busy || !items.length}
-                    >
-                      <DownloadIcon />
-                      <span>{exportLabel}</span>
-                    </Button>
-                  </PopoverTrigger>
+                <Popover
+                  open={reviewExport}
+                  onOpenChange={(open) => {
+                    setReviewExport(open);
+                    if (open) setExportTooltipOpen(false);
+                  }}
+                >
+                  <Tooltip
+                    open={!reviewExport && exportTooltipOpen}
+                    onOpenChange={(nextOpen) => {
+                      if (!nextOpen || reviewExport) {
+                        setExportTooltipOpen(false);
+                        return;
+                      }
+                      const labelEl = exportLabelRef.current;
+                      setExportTooltipOpen(Boolean(labelEl && labelEl.getClientRects().length === 0));
+                    }}
+                  >
+                    <TooltipTrigger asChild>
+                      <PopoverTrigger asChild>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ac-export"
+                          aria-label={exportLabel}
+                          disabled={!!state.busyAction || state.usage.busy || !items.length}
+                        >
+                          <DownloadIcon />
+                          <span ref={exportLabelRef}>{exportLabel}</span>
+                        </Button>
+                      </PopoverTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">{exportLabel}</TooltipContent>
+                  </Tooltip>
                   <PopoverContent
                     align="end"
                     collisionPadding={12}
@@ -310,7 +334,9 @@ export function CreditsHistoryPanel({
                           )}
                           {id ? (
                             <div className="ac-request">
-                              <code title={id}>{id}</code>
+                              <OverflowTooltip label={id}>
+                                <code>{id}</code>
+                              </OverflowTooltip>
                               <CopyText
                                 text={id}
                                 label={t("accountCenter.copy", {

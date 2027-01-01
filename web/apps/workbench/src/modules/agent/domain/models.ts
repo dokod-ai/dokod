@@ -159,6 +159,17 @@ export function isRunning(run: Run): boolean {
 }
 export { errorMessage } from "../../../shared/errors";
 
+export interface RevealMessageRequestOptions {
+  readonly align?: "center" | "top";
+  readonly instant?: boolean;
+  readonly oneWay?: boolean;
+}
+
+export interface ThreadScrollTarget extends RevealMessageRequestOptions {
+  readonly messageId: string;
+  readonly revision: number;
+}
+
 export interface ThreadState {
   threadConfirmation?: { sequence: number; thread: Thread };
   /** Background tasks whose stop request is in flight. */
@@ -170,12 +181,14 @@ export interface ThreadState {
   /** Optional excerpt quote to highlight when arriving at the located message. */
   locateQuote?: import("./messageQuoteMentions").ConversationQuotePayload;
   /** A request to scroll the live transcript to an already loaded message. */
-  scrollTarget?: { messageId: string; revision: number };
+  scrollTarget?: ThreadScrollTarget;
   /** Message temporarily revealed in the transcript for an explicit jump to a hidden item. */
   revealedMessageId?: string;
   locatingMessage: boolean;
   composerFocusRevision: number;
   composerInsert?: string;
+  /** The Matter whose draft the fields below hold, "" for the whole conversation's. */
+  draftMatterId?: string;
   stopOutcome: StopOutcome;
   acceptedInputRevision: number;
   /** Monotonic counter incremented when a user write exits `historyFocus` so scroll snaps back to the live tail. */

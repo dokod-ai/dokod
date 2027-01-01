@@ -283,19 +283,30 @@ export function ResizableDrawerHandle({
   maxWidth: number;
   direction?: 1 | -1;
   className?: string;
-  onToggle(): void;
+  /** Omit for a plain divider: a click does nothing and a double-click resets the width. */
+  onToggle?(): void;
   onDragCollapse?(): void;
   onResizeStart?(): void;
   onResize(width: number): void;
   onResizeEnd(width?: number): void;
-  /** Alt+click on a resizable handle. */
+  /** Alt+click on a handle that toggles, double-click on a plain divider. */
   onResetWidth?(): void;
 }) {
   const { t } = useDokodI18n();
   const gesture = useRef<ResizeGesture | null>(null);
   const [dragging, setDragging] = useState(false);
   const [approachingCollapse, setApproachingCollapse] = useState(false);
-  const action = ariaLabel ?? t("assistant.layout.collapseRail", { label });
+  const action =
+    ariaLabel ?? (onToggle ? t("assistant.layout.collapseRail", { label }) : label);
+  const semantics = onToggle
+    ? { "aria-expanded": true }
+    : ({
+        role: "separator",
+        "aria-orientation": "vertical",
+        "aria-valuemin": Math.round(minWidth),
+        "aria-valuemax": Math.round(maxWidth),
+        "aria-valuenow": Math.round(width ?? minWidth),
+      } as const);
   const isResizing = resizing || dragging;
   const isCollapseApproaching = collapseApproaching || approachingCollapse;
   const resolveWidth = () => readWidth?.() ?? width ?? minWidth;
@@ -319,7 +330,7 @@ export function ResizableDrawerHandle({
       disabled={disabled}
       aria-label={action}
       aria-controls={controls}
-      aria-expanded
+      {...semantics}
       onMouseDown={(event) => {
         event.preventDefault();
       }}
@@ -327,6 +338,7 @@ export function ResizableDrawerHandle({
         if (event.detail > 0) event.currentTarget.blur();
         const moved = gesture.current?.moved ?? false;
         gesture.current = null;
+        if (!onToggle) return;
         if (event.detail === 0) {
           playUiSound("off", { volume: 0.7 });
           onToggle();
@@ -340,6 +352,11 @@ export function ResizableDrawerHandle({
         }
         playUiSound("off", { volume: 0.7 });
         onToggle();
+      }}
+      onDoubleClick={() => {
+        if (onToggle || !resizable || !onResetWidth) return;
+        playUiSound("detent", { volume: 0.75 });
+        onResetWidth();
       }}
       onPointerDown={(event) => {
         if (!resizable || !event.isPrimary || event.button !== 0) return;
@@ -383,7 +400,7 @@ export function ResizableDrawerHandle({
             onDragCollapse();
           } else {
             if (restoredWidth >= minWidth) onResize(restoredWidth);
-            onToggle();
+            onToggle?.();
           }
           return;
         }

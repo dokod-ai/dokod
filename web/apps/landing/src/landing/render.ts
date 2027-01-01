@@ -11,7 +11,7 @@ const link = (locale: Locale, current: Locale): string =>
 /* 还是假数据的板块（带 data-mock）不上正式页面 */
 const MOCK = /<section\b[^>]* data-mock\b[\s\S]*?<\/section>\n*/g;
 const SITE = 'https://dokod.ai';
-export const GITHUB_URL = 'https://github.com/dokod-ai';
+export const GITHUB_URL = 'https://github.com/dokod-ai/dokod';
 const ALTERNATES = [
   `<link rel="alternate" hreflang="x-default" href="${SITE}/" />`,
   ...LOCALES.map(locale => `<link rel="alternate" hreflang="${locale.code}" href="${SITE}${route(locale)}" />`),

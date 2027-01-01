@@ -572,13 +572,15 @@ export const ThreadTimelineMinimap = memo(function ThreadTimelineMinimap({
     if (!enabled) return;
     const node = railRef.current;
     if (!node) return;
-    const measure = () => {
-      const next = Math.round(node.getBoundingClientRect().height);
+    if (typeof ResizeObserver !== "function") {
+      setRailHeight(Math.round(node.getBoundingClientRect().height));
+      return;
+    }
+    // The initial observation also reports the rail size without a synchronous layout.
+    const observer = new ResizeObserver(([entry]) => {
+      const next = Math.round(entry.contentRect.height);
       setRailHeight((prev) => (prev === next ? prev : next));
-    };
-    measure();
-    if (typeof ResizeObserver !== "function") return;
-    const observer = new ResizeObserver(measure);
+    });
     observer.observe(node);
     return () => observer.disconnect();
   }, [enabled, windowSize]);

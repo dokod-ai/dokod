@@ -4,7 +4,7 @@ import { Slot } from "radix-ui";
 
 import { Button } from "#components/button";
 import { CloseIcon } from "#icons/system-icons";
-import { cn, isImeKeyboardEvent } from "#lib/utils";
+import { cn, isImeKeyboardEvent, outliveMenu } from "#lib/utils";
 import { prefersReducedMotion } from "#motion";
 import { playUiSound, type UiSoundEffect } from "#sound";
 import { MobileMenuPage, useMobileMenuPage } from "../../lib/mobile-menu-page";
@@ -105,10 +105,16 @@ function getTabbableElements(container: HTMLElement): HTMLElement[] {
   });
 }
 
+interface DialogStep {
+  back: () => void;
+}
+
 interface DialogContextValue {
   open: boolean;
   modal: boolean;
   dialogId: string;
+  steps: DialogStep[];
+  contentElRef: React.RefObject<HTMLDivElement | null>;
   titleId: string;
   descriptionId: string;
   registerContentNode: (node: HTMLDivElement | null) => void;
@@ -120,6 +126,8 @@ const DialogContext = React.createContext<DialogContextValue>({
   open: false,
   modal: true,
   dialogId: "",
+  steps: [],
+  contentElRef: { current: null },
   titleId: "",
   descriptionId: "",
   registerContentNode: () => {},
@@ -148,6 +156,7 @@ function Dialog({
   const titleId = `${dialogId}-title`;
   const descriptionId = `${dialogId}-description`;
   const contentElRef = React.useRef<HTMLDivElement | null>(null);
+  const [steps] = React.useState<DialogStep[]>(() => []);
   const descriptionIdRef = React.useRef<string | null>(null);
 
   const syncAriaDescribedBy = React.useCallback(() => {
@@ -191,6 +200,8 @@ function Dialog({
       open: currentOpen,
       modal,
       dialogId,
+      steps,
+      contentElRef,
       titleId,
       descriptionId,
       registerContentNode,
@@ -205,6 +216,7 @@ function Dialog({
       modal,
       registerContentNode,
       registerDescription,
+      steps,
       titleId
     ]
   );
@@ -214,6 +226,74 @@ function Dialog({
       {children}
     </DialogContext.Provider>
   );
+}
+
+/** True when no usable control holds focus, so moving it takes nothing away from the user. */
+function isFocusLost(): boolean {
+  const active = document.activeElement;
+  return !active || active === document.body || active.closest("[inert]") !== null;
+}
+
+/** The control itself, or the one drawn in its place when its page was unmounted meanwhile. */
+function findControlAgain(control: HTMLElement, container: HTMLElement): HTMLElement | undefined {
+  if (container.contains(control)) return control;
+  const nameOf = (element: Element) => element.getAttribute("aria-label") ?? element.textContent;
+  return getTabbableElements(container).find(
+    (element) => element.tagName === control.tagName && nameOf(element) === nameOf(control)
+  );
+}
+
+/**
+ * Makes a panel inside a dialog (a detail page, a secondary form) its own layer.
+ * While `active`, Escape calls `onBack` instead of closing the dialog. Leaving
+ * the panel returns focus to the control that opened it.
+ *
+ * Attach the returned ref to the panel's back control. It takes focus on entry
+ * unless the panel has already focused one of its own controls.
+ */
+function useDialogStep({
+  active,
+  onBack
+}: {
+  active: boolean;
+  onBack: () => void;
+}): React.RefCallback<HTMLElement> {
+  const { contentElRef, dialogId, steps } = React.useContext(DialogContext);
+  const onBackRef = React.useRef(onBack);
+  onBackRef.current = onBack;
+  const activeRef = React.useRef(false);
+  const openerRef = React.useRef<Element | null>(null);
+  // Read before the commit, which can unmount the opener or make it inert.
+  if (active && !activeRef.current && typeof document !== "undefined") {
+    openerRef.current = document.activeElement;
+  }
+  activeRef.current = active;
+
+  React.useLayoutEffect(() => {
+    if (!active) return undefined;
+    const step: DialogStep = { back: () => onBackRef.current() };
+    steps.push(step);
+    return () => {
+      steps.splice(steps.indexOf(step), 1);
+      const opener = openerRef.current;
+      // Wait for the commit that shows the previous panel again.
+      queueMicrotask(() => {
+        if (!openDialogStack.includes(dialogId) || !isFocusLost()) return;
+        const content = contentElRef.current;
+        if (content && opener instanceof HTMLElement) {
+          findControlAgain(opener, content)?.focus({ preventScroll: true });
+        }
+        if (isFocusLost()) content?.focus({ preventScroll: true });
+      });
+    };
+  }, [active, contentElRef, dialogId, steps]);
+
+  return React.useCallback((node: HTMLElement | null) => {
+    if (!node || !activeRef.current) return;
+    if (isFocusLost() || document.activeElement === openerRef.current) {
+      node.focus({ preventScroll: true });
+    }
+  }, []);
 }
 
 function DialogTrigger({
@@ -350,7 +430,7 @@ function DialogContent({
   /** Side navigation panels let child menus float beside their triggers. */
   mobileMenuNavigation?: "contained" | "independent";
 }) {
-  const { open, modal, dialogId, titleId, registerContentNode, setOpen } =
+  const { open, modal, dialogId, steps, titleId, registerContentNode, setOpen } =
     React.useContext(DialogContext);
   const mobile = useMobileSheetViewport();
   const parentPage = useMobileMenuPage();
@@ -365,6 +445,13 @@ function DialogContent({
 
   const previousFocusRef = React.useRef<HTMLElement | null>(null);
   const wasOpenRef = React.useRef(false);
+  const openerRef = React.useRef<Element | null>(null);
+  const renderedOpenRef = React.useRef(false);
+  // Read before the commit, in which a field inside the dialog can take focus through autoFocus.
+  if (open && !renderedOpenRef.current && typeof document !== "undefined") {
+    openerRef.current = document.activeElement;
+  }
+  renderedOpenRef.current = open;
   const onEscapeKeyDownRef = React.useRef(onEscapeKeyDown);
   onEscapeKeyDownRef.current = onEscapeKeyDown;
   const onOpenAutoFocusRef = React.useRef(onOpenAutoFocus);
@@ -411,16 +498,31 @@ function DialogContent({
     };
   }, [dialogId, open]);
 
+  const returnFocus = React.useCallback((dialog: HTMLElement | null) => {
+    wasOpenRef.current = false;
+    const closeEvent = createSyntheticFocusEvent(dialog);
+    onCloseAutoFocusRef.current?.(closeEvent);
+    const previous = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (!closeEvent.defaultPrevented && previous?.isConnected) {
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        (dialog && dialog.contains(active))
+      ) {
+        previous.focus({ preventScroll: true });
+      }
+    }
+  }, []);
+
   // Manage initial focus on open and restore focus on close without touching
   // document.body FocusGuards (which invalidate styles across the full tree).
   React.useEffect(() => {
     if (open && !wasOpenRef.current) {
       wasOpenRef.current = true;
       previousFocusRef.current =
-        typeof document !== "undefined" &&
-        document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : null;
+        openerRef.current instanceof HTMLElement ? outliveMenu(openerRef.current) : null;
       const dialog = contentNodeRef.current;
       if (!dialog) return;
       const focusEvent = createSyntheticFocusEvent(dialog);
@@ -445,23 +547,36 @@ function DialogContent({
       return;
     }
     if (!open && wasOpenRef.current) {
-      wasOpenRef.current = false;
-      const dialog = contentNodeRef.current;
-      const closeEvent = createSyntheticFocusEvent(dialog);
-      onCloseAutoFocusRef.current?.(closeEvent);
-      const previous = previousFocusRef.current;
-      previousFocusRef.current = null;
-      if (!closeEvent.defaultPrevented && previous?.isConnected) {
-        const active = document.activeElement;
-        if (
-          !active ||
-          active === document.body ||
-          (dialog && dialog.contains(active))
-        ) {
-          previous.focus({ preventScroll: true });
-        }
-      }
+      returnFocus(contentNodeRef.current);
     }
+  }, [open, returnFocus]);
+
+  // A dialog whose owner drops it while it is open never sees `open` turn false.
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const dialog = contentNodeRef.current;
+    return () => {
+      if (wasOpenRef.current && !dialog?.isConnected) returnFocus(dialog);
+    };
+  }, [open, returnFocus]);
+
+  // The menu that opened this dialog still follows the pointer while it fades out,
+  // and takes focus with it. Take it back.
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const handleFocusIn = (event: FocusEvent) => {
+      const from = event.relatedTarget;
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[role="menu"][data-state="closed"]') &&
+        from instanceof HTMLElement &&
+        contentNodeRef.current?.contains(from)
+      ) {
+        from.focus({ preventScroll: true });
+      }
+    };
+    document.addEventListener("focusin", handleFocusIn);
+    return () => document.removeEventListener("focusin", handleFocusIn);
   }, [open]);
 
   // Top-most dialog handles Escape and in-dialog Tab focus cycling.
@@ -498,7 +613,9 @@ function DialogContent({
         onEscapeKeyDownRef.current?.(escapeEvent);
         if (escapeEvent.defaultPrevented) return;
         event.preventDefault();
-        setOpen(false);
+        const step = steps.at(-1);
+        if (step) step.back();
+        else setOpen(false);
         return;
       }
 
@@ -528,7 +645,7 @@ function DialogContent({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [dialogId, modal, open, setOpen]);
+  }, [dialogId, modal, open, setOpen, steps]);
 
   const handleOverlayPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
@@ -725,5 +842,6 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
-  DialogTrigger
+  DialogTrigger,
+  useDialogStep
 };

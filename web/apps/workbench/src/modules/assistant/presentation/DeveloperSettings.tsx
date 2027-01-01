@@ -2,7 +2,6 @@ import { Suspense, useEffect } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
-import { Switch } from "@dokod/ui-system/components/switch";
 import { Checkbox } from "@dokod/ui-system/components/checkbox";
 import { FileCodeIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
@@ -29,56 +28,12 @@ export function DeveloperSettings() {
   const workbench = useService(IAgentWorkbench);
   const settings = useService(ISettings);
   const { currentRouterThreadId } = useSnapshot(service.store);
-  const state = useSnapshot(settings.store);
   const view = useSnapshot(workbench.view.store);
   const debug = useSnapshot(promptDebug.store);
 
   useEffect(() => { void promptDebug.load(); }, [promptDebug]);
 
   return <>
-    <div className="dokod-settings-card">
-      <div className="dokod-settings-row">
-        <div className="min-w-0">
-          <p id="setting-mattersView" className="type-small-strong">
-            {t("settings.mattersView.label")}
-          </p>
-          <p id="setting-mattersView-description" className="mt-1 type-meta text-[var(--text-tertiary)]">
-            {t("settings.mattersView.description")}
-          </p>
-        </div>
-        <Switch
-          aria-labelledby="setting-mattersView"
-          aria-describedby="setting-mattersView-description"
-          disabled={!state.ready}
-          checked={state.preferences.mattersEnabled}
-          onCheckedChange={checked => {
-            if (state.ready) settings.update("mattersEnabled", checked);
-          }}
-        />
-      </div>
-      {/* Matters hides the Outputs tab, so its switch would do nothing. */}
-      {!state.preferences.mattersEnabled ? (
-        <div className="dokod-settings-row">
-          <div className="min-w-0">
-            <p id="setting-homeOutputsTab" className="type-small-strong">
-              {t("settings.workbenchEntries.outputs.label")}
-            </p>
-            <p id="setting-homeOutputsTab-description" className="mt-1 type-meta text-[var(--text-tertiary)]">
-              {t("settings.workbenchEntries.outputs.description")}
-            </p>
-          </div>
-          <Switch
-            aria-labelledby="setting-homeOutputsTab"
-            aria-describedby="setting-homeOutputsTab-description"
-            disabled={!state.ready}
-            checked={state.preferences.showHomeOutputsTab}
-            onCheckedChange={checked => {
-              if (state.ready) settings.update("showHomeOutputsTab", checked);
-            }}
-          />
-        </div>
-      ) : null}
-    </div>
     <div className="dokod-settings-card flex flex-col gap-4 p-5">
       <div>
         <h3 className="m-0 flex items-center gap-2 type-small-strong"><FileCodeIcon aria-hidden size={16} className="text-[var(--status-info-strong)]" />{t("assistant.developer.title")}</h3>

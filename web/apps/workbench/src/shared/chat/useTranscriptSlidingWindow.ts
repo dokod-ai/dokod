@@ -16,7 +16,9 @@ import type { DokodTranscriptMessage } from "./conversation";
 import { isProgrammaticLayoutScroll, yieldProgrammaticLayoutScroll } from "./layoutScrollLock";
 import {
   STALLED_LOCAL_WINDOW_EDGE_PX,
+  TRANSCRIPT_FILL_STEP_ROWS,
   TRANSCRIPT_FIRST_FRAME_ROWS,
+  TRANSCRIPT_FEW_FIRST_FRAME_ROWS,
   TRANSCRIPT_MAX_WINDOW_ROWS,
   TRANSCRIPT_WINDOW_EDGE_PX,
   createInitialWindow,
@@ -48,6 +50,8 @@ type TranscriptSlidingWindowOptions = Pick<
   | "silentUnreadRunIds"
   | "focusedMatterByInputId"
   | "readAboveOnly"
+  | "fillGradually"
+  | "fewRowsFirst"
   | "isAtLiveBottom"
   | "isChasingLiveBottom"
   | "getLiveScrollState"
@@ -84,6 +88,8 @@ export function useTranscriptSlidingWindow({
   silentUnreadRunIds,
   focusedMatterByInputId,
   readAboveOnly,
+  fillGradually = false,
+  fewRowsFirst = false,
   isAtLiveBottom,
   isChasingLiveBottom,
   getLiveScrollState,
@@ -94,6 +100,7 @@ export function useTranscriptSlidingWindow({
   isRevealScrollActive,
   notifyRevealGlideLayoutShift,
 }: TranscriptSlidingWindowOptions) {
+  const [firstFrameRows] = useState(fewRowsFirst ? TRANSCRIPT_FEW_FIRST_FRAME_ROWS : TRANSCRIPT_FIRST_FRAME_ROWS);
   const pendingLocalEdgeExpandRef = useRef({ earlier: false, later: false });
   const followEndModeRef = useRef(followEndMode);
   followEndModeRef.current = followEndMode;
@@ -110,9 +117,9 @@ export function useTranscriptSlidingWindow({
     readonly hydrated: boolean;
   }>(() => ({
     threadId,
-    window: createInitialWindow(rows.length),
+    window: createInitialWindow(rows.length, firstFrameRows),
     jumpRevision: 0,
-    hydrated: rows.length <= TRANSCRIPT_FIRST_FRAME_ROWS,
+    hydrated: rows.length <= firstFrameRows,
   }));
   const windowTrackRef = useRef<{
     threadId: string;
@@ -130,9 +137,9 @@ export function useTranscriptSlidingWindow({
   if (windowState.threadId !== threadId) {
     activeWindowState = {
       threadId,
-      window: createInitialWindow(rows.length),
+      window: createInitialWindow(rows.length, firstFrameRows),
       jumpRevision: windowState.jumpRevision + 1,
-      hydrated: rows.length <= TRANSCRIPT_FIRST_FRAME_ROWS,
+      hydrated: rows.length <= firstFrameRows,
     };
     windowTrackRef.current = {
       threadId,
@@ -143,9 +150,9 @@ export function useTranscriptSlidingWindow({
   } else if (tracked.threadId === threadId && tracked.rowCount === 0 && rows.length > 0) {
     activeWindowState = {
       ...windowState,
-      window: createInitialWindow(rows.length),
+      window: createInitialWindow(rows.length, firstFrameRows),
       jumpRevision: windowState.jumpRevision + 1,
-      hydrated: rows.length <= TRANSCRIPT_FIRST_FRAME_ROWS,
+      hydrated: rows.length <= firstFrameRows,
     };
     windowTrackRef.current = {
       threadId,
@@ -355,9 +362,9 @@ export function useTranscriptSlidingWindow({
   }, [threadId, computeReconciledWindow, paneVisible, windowOversized, committedRowsRef]);
 
   useEffect(() => {
-    if (!paneVisible) return;
+    if (!paneVisible || fillGradually) return;
     if (activeWindowState.hydrated) return;
-    if (rows.length <= TRANSCRIPT_FIRST_FRAME_ROWS) return;
+    if (rows.length <= firstFrameRows) return;
     const raf = window.requestAnimationFrame(() => {
       startTransition(() => {
         setWindowState((prev) => {
@@ -376,7 +383,53 @@ export function useTranscriptSlidingWindow({
       });
     });
     return () => window.cancelAnimationFrame(raf);
-  }, [activeWindowState.hydrated, threadId, paneVisible, rows.length, committedRowsRef]);
+  }, [activeWindowState.hydrated, threadId, paneVisible, rows.length, firstFrameRows, committedRowsRef, fillGradually]);
+
+  const windowStart = activeWindowState.window.start;
+  const fillStep = useCallback(() => {
+    setWindowState((prev) => {
+      if (prev.threadId !== threadId || prev.hydrated) return prev;
+      const target = createTailWindow(committedRowsRef.current.length).start;
+      const start = Math.max(target, prev.window.start - TRANSCRIPT_FILL_STEP_ROWS);
+      const grows = prev.window.end === null && start < prev.window.start;
+      return {
+        ...prev,
+        window: grows ? { start, end: null } : prev.window,
+        hydrated: !grows || start === target,
+      };
+    });
+  }, [committedRowsRef, threadId]);
+  // Rows added above a transcript shorter than its viewport would push it down, so those come before the paint.
+  useLayoutEffect(() => {
+    if (!fillGradually || !paneVisible || activeWindowState.hydrated) return;
+    const viewport = host();
+    if (viewport && viewport.clientHeight > 0 && viewport.scrollHeight <= viewport.clientHeight) fillStep();
+  }, [activeWindowState.hydrated, windowStart, paneVisible, rows.length, fillGradually, fillStep, host]);
+  useEffect(() => {
+    if (!fillGradually || !paneVisible || activeWindowState.hydrated) return;
+    if (rows.length <= firstFrameRows) return;
+    let cancelled = false;
+    let cancelIdle = () => {};
+    const grow = () => startTransition(fillStep);
+    const raf = window.requestAnimationFrame(() => {
+      const motion = host()?.closest('[data-slot="dialog-content"]')?.getAnimations() ?? [];
+      void Promise.allSettled(motion.map((animation) => animation.finished)).then(() => {
+        if (cancelled) return;
+        if (typeof window.requestIdleCallback === "function") {
+          const id = window.requestIdleCallback(grow, { timeout: 300 });
+          cancelIdle = () => window.cancelIdleCallback(id);
+        } else {
+          const timer = window.setTimeout(grow, 32);
+          cancelIdle = () => window.clearTimeout(timer);
+        }
+      });
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(raf);
+      cancelIdle();
+    };
+  }, [activeWindowState.hydrated, windowStart, paneVisible, rows.length, firstFrameRows, fillGradually, fillStep, host]);
 
   const expandLocalWindowCoalesced = useCallback(
     (direction: "earlier" | "later"): boolean => {

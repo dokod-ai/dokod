@@ -3,6 +3,7 @@ import { useSnapshot } from "valtio";
 import { Button } from "@dokod/ui-system/components/button";
 import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dialog";
 import { Switch } from "@dokod/ui-system/components/switch";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { UndoIcon } from "@dokod/ui-system/icons/system-icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../i18n";
@@ -221,31 +222,36 @@ export function KeyboardShortcutsContent({ service }: { service: SettingsService
     return (
       <div key={id} data-shortcut-binding className="flex max-w-full items-center gap-1" onBlur={stopWhenFocusLeaves}>
         {changed && !active && (
-          <Button type="button" size="icon-sm" variant="ghost" title={reset}
-            onMouseDown={keepRecordingUntilClick}
-            aria-label={reset + " " + name} onClick={() => commit(id, shortcutDefaults[id])}>
-            <UndoIcon aria-hidden className="size-3.5" />
-          </Button>
+          <QuickTooltip label={reset}>
+            <Button type="button" size="icon-sm" variant="ghost"
+              onMouseDown={keepRecordingUntilClick}
+              aria-label={reset + " " + name} onClick={() => commit(id, shortcutDefaults[id])}>
+              <UndoIcon aria-hidden className="size-3.5" />
+            </Button>
+          </QuickTooltip>
         )}
-        <Button type="button" size="sm" variant={active || changed ? "brand-soft" : "outline"}
-          disabled={!ready}
-          aria-label={[t("common.actions.edit"), name, formatShortcut(chord, mac) || label("unbound")].join(" ")}
-          aria-pressed={active}
-          title={label("edit")}
-          data-shortcut={id}
-          data-shortcut-recording={active || undefined}
-          className={`${keycapClass} h-auto shrink whitespace-normal py-1 hover:border-[var(--border-focus)] hover:text-[var(--text-link)] aria-pressed:border-[var(--text-link)] aria-pressed:ring-2 aria-pressed:ring-[var(--border-focus)]`}
-          onMouseDown={active ? undefined : keepRecordingUntilClick}
-          onClick={event => {
-            event.currentTarget.focus({ preventScroll: true });
-            setEdit({ type: "record", id });
-          }}>
-          {active ? label("press") : chord ? (
-            <kbd className="inline-flex max-w-full items-center gap-1 font-sans">
-              <Keys keys={shortcutKeys(chord, mac)} mac={mac} />
-            </kbd>
-          ) : label("unbound")}
-        </Button>
+        <QuickTooltip label={label("edit")} disabled={active}>
+          <span className="inline-flex max-w-full">
+            <Button type="button" size="sm" variant={active || changed ? "brand-soft" : "outline"}
+              disabled={!ready}
+              aria-label={[t("common.actions.edit"), name, formatShortcut(chord, mac) || label("unbound")].join(" ")}
+              aria-pressed={active}
+              data-shortcut={id}
+              data-shortcut-recording={active || undefined}
+              className={`${keycapClass} h-auto shrink whitespace-normal py-1 hover:border-[var(--border-focus)] hover:text-[var(--text-link)] aria-pressed:border-[var(--text-link)] aria-pressed:ring-2 aria-pressed:ring-[var(--border-focus)]`}
+              onMouseDown={active ? undefined : keepRecordingUntilClick}
+              onClick={event => {
+                event.currentTarget.focus({ preventScroll: true });
+                setEdit({ type: "record", id });
+              }}>
+              {active ? label("press") : chord ? (
+                <kbd className="inline-flex max-w-full items-center gap-1 font-sans">
+                  <Keys keys={shortcutKeys(chord, mac)} mac={mac} />
+                </kbd>
+              ) : label("unbound")}
+            </Button>
+          </span>
+        </QuickTooltip>
         {active && (
           // After the key in tab order, before it on screen.
           <div data-shortcut-controls className="order-first flex items-center">

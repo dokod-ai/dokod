@@ -5,6 +5,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { Card } from "@dokod/ui-system/components/card";
 import { SegmentBar } from "@dokod/ui-system/components/segment-bar";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { CheckIcon, InfoLinedIcon } from "@dokod/ui-system/icons";
 import type { CatalogProduct, MembershipInfo } from "@dokod/sdk/account-center";
 import { checkoutBlocked, dateText } from "../../domain/center";
@@ -166,18 +167,19 @@ export function CampaignBanner({ campaign, trial, firstMonth, saving, monthly }:
           <span>{headline.split(marked).map((part, i) => i % 2 ? <b key={i}>{part}</b> : part)}</span>
         </strong>
         {(!trial || saving > 0) && (
-          <span
-            className="ac-countdown"
-            role="timer"
-            aria-live="off"
-            title={trial ? t("accountCenter.campaignTermsTrial", { name, date: ends }) : t("accountCenter.campaignTerms", { date: ends })}
-          >
-            {t("accountCenter.discountCountdown", { period: trial ? t("accountCenter.yearly") : "" })}
-            <b>
-              {left.days > 0 && <span>{formatLocaleNumber(left.days, { style: "unit", unit: "day", unitDisplay: "short" })}</span>}
-              <span>{clock}</span>
-            </b>
-          </span>
+          <QuickTooltip label={trial ? t("accountCenter.campaignTermsTrial", { name, date: ends }) : t("accountCenter.campaignTerms", { date: ends })}>
+            <span
+              className="ac-countdown"
+              role="timer"
+              aria-live="off"
+            >
+              {t("accountCenter.discountCountdown", { period: trial ? t("accountCenter.yearly") : "" })}
+              <b>
+                {left.days > 0 && <span>{formatLocaleNumber(left.days, { style: "unit", unit: "day", unitDisplay: "short" })}</span>}
+                <span>{clock}</span>
+              </b>
+            </span>
+          </QuickTooltip>
         )}
       </div>
     </section>

@@ -34,6 +34,13 @@ export const itCommon = {
     connectAction: "Collega canale di chat",
     dismiss: "Non ora",
   },
+  githubStarPrompt: {
+    title: "Ti piace dokod?",
+    description: "Se dokod ti ha fatto risparmiare tempo, lasciaci una stella su GitHub per farlo conoscere ad altri.",
+    starAction: "Metti una stella su GitHub",
+    laterAction: "Più tardi",
+    menuAction: "Metti una stella su GitHub",
+  },
   computer: {
     defaultName: "Computer",
     label: "Computer ({{shortId}})",

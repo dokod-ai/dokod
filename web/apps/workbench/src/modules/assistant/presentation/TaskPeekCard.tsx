@@ -21,39 +21,22 @@ import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { Avatar } from "@dokod/ui-system/components/avatar";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@dokod/ui-system/components/dropdown-menu";
 import { Spinner } from "@dokod/ui-system/components/spinner";
-import {
-  FloatingHoverPopover,
-  useFloatingHoverZIndex,
-} from "../../../shared/FloatingHoverPopover";
+import { FloatingHoverPopover } from "../../../shared/FloatingHoverPopover";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useActionPreview } from "../../../shared/actionPreview";
 import { previewInComposer } from "../../../shared/chat/composerPreview";
 import { createAgentThreadMarkdownLink } from "../../../shared/chat/mentions";
 import {
-  ArchiveBoxLinedIcon,
-  ArchiveRestoreLinedIcon,
-  ArrowDownIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronRightIcon,
   CloseIcon,
-  CopyIcon,
   FileTextIcon,
   GitBranchIcon,
-  MoreHorizontalIcon,
   OpenLinkLinedIcon,
-  PinIcon,
   SendToChatLinedIcon,
-  StopIcon,
   SuccessLinedIcon,
   TodoLinedIcon,
   WebIcon,
@@ -64,6 +47,7 @@ import {
 } from "@dokod/ui-system/icons/runtime-location-icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { accountPlanStore } from "../../../shared/planUpgrade";
 import type { TaskWorkspaceLocation } from "../../../shared/taskWorkspaceLocation";
@@ -108,13 +92,7 @@ import {
 } from "../domain/homeTaskPeek";
 import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 export { resolveHomeTaskStatus };
-import {
-  TASK_PEEK_ACTIONS_MENU_CLASS,
-  TASK_PEEK_OVERLAY_BOUNDARY,
-  TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR,
-  resolveTaskPeekMenuSections,
-  type TaskPeekActions,
-} from "../domain/taskPeekActions";
+import { TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR } from "../domain/taskPeekActions";
 import {
   observeHomeTaskPeekProgress,
   peekCachedHomeTaskProgress,
@@ -143,7 +121,6 @@ import {
 export const TASK_PEEK_AUXILIARY_OVERLAY_SELECTOR = [
   ".dokod-home-task-peek__deliverable-preview",
   ".dokod-home-task-peek__followup-popover",
-  `.${TASK_PEEK_ACTIONS_MENU_CLASS}`,
   TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR,
   ".drive-lightbox-shell",
   ".drive-lightbox-overlay",
@@ -158,7 +135,6 @@ export const RUNNING_ONE_MINUTE_MS = 60_000;
 const PEEK_READ_DWELL_MS = 5_000;
 const FOLLOWUP_HOVER_OPEN_DELAY_MS = 80;
 const FOLLOWUP_HOVER_CLOSE_DELAY_MS = 140;
-const DETAIL_PREFETCH_HOVER_DELAY_MS = 80;
 
 export const TASK_PEEK_WIDTH = 438;
 
@@ -496,7 +472,7 @@ export function homeTaskAgentTitle(
     : meta.agentLabel || modelWithReasoning;
 }
 
-function HomeTaskPeekMeta({
+export function HomeTaskPeekMeta({
   meta,
   onDismiss,
   onOpenAgent,
@@ -560,28 +536,30 @@ function HomeTaskPeekMeta({
     <div className="dokod-home-task-peek__env">
       {hasAgentSide ? (
         canOpenAgent ? (
-          <button
-            type="button"
-            className="dokod-home-task-peek__env-btn dokod-home-task-peek__env-left"
-            aria-label={agentTitle || undefined}
-            title={agentTitle}
-            onClick={(event) => {
-              event.stopPropagation();
-              playUiSound("tick");
-              onDismiss();
-              onOpenAgent?.(meta.agentComputerId, meta.agentKey);
-            }}
-          >
-            {agentInner}
-          </button>
+          <QuickTooltip label={agentTitle} side="top">
+            <button
+              type="button"
+              className="dokod-home-task-peek__env-btn dokod-home-task-peek__env-left"
+              aria-label={agentTitle || undefined}
+              onClick={(event) => {
+                event.stopPropagation();
+                playUiSound("tick");
+                onDismiss();
+                onOpenAgent?.(meta.agentComputerId, meta.agentKey);
+              }}
+            >
+              {agentInner}
+            </button>
+          </QuickTooltip>
         ) : (
-          <span
-            className="dokod-home-task-peek__env-static dokod-home-task-peek__env-left"
-            aria-label={agentTitle || undefined}
-            title={agentTitle}
-          >
-            {agentInner}
-          </span>
+          <QuickTooltip label={agentTitle} side="top">
+            <span
+              className="dokod-home-task-peek__env-static dokod-home-task-peek__env-left"
+              aria-label={agentTitle || undefined}
+            >
+              {agentInner}
+            </span>
+          </QuickTooltip>
         )
       ) : null}
       {workspaceText ? (
@@ -660,7 +638,7 @@ export function openHomeTaskGitArtifact(input: {
   });
 }
 
-function HomeTaskPeekArtifactButton({
+export function HomeTaskPeekArtifactButton({
   artifact,
   identityKey,
   onOpen,
@@ -860,7 +838,7 @@ export const HomeTaskPeekAssistantAvatar = memo(function HomeTaskPeekAssistantAv
   );
 });
 
-const HomeTaskPeekAvatar = memo(function HomeTaskPeekAvatar({
+export const HomeTaskPeekAvatar = memo(function HomeTaskPeekAvatar({
   agentKey,
   agentLabel,
   compact = false,
@@ -894,12 +872,13 @@ const HomeTaskPeekAvatar = memo(function HomeTaskPeekAvatar({
   );
 });
 
-const HomeTaskPeekUserPrompts = memo(function HomeTaskPeekUserPrompts({
+export const HomeTaskPeekUserPrompts = memo(function HomeTaskPeekUserPrompts({
   identityKey,
   title,
   initialTitle,
   followup,
   followupSender,
+  isFollowup = false,
   earlier,
   agentKey,
   agentLabel,
@@ -913,6 +892,8 @@ const HomeTaskPeekUserPrompts = memo(function HomeTaskPeekUserPrompts({
   initialTitle?: string;
   followup: string | undefined;
   followupSender?: TaskPromptRound["sender"];
+  /** The prompt follows earlier ones, even when those are not listed. */
+  isFollowup?: boolean;
   earlier: readonly TaskPromptRound[];
   agentKey?: string;
   agentLabel?: string;
@@ -923,7 +904,7 @@ const HomeTaskPeekUserPrompts = memo(function HomeTaskPeekUserPrompts({
   onPeekRequestClose(): void;
 }) {
   const { t } = useDokodI18n();
-  const promptLabel = t(earlier.length ? "assistant.tasksRail.peek.latestFollowup" : "assistant.tasksRail.peek.initialPrompt");
+  const promptLabel = t(isFollowup || earlier.length ? "assistant.tasksRail.peek.latestFollowup" : "assistant.tasksRail.peek.initialPrompt");
   const [expanded, setExpanded] = useState(false);
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLParagraphElement | null>(null);
@@ -1458,19 +1439,14 @@ export interface HomeTaskPeekCardContentProps {
   readonly hasDeliverables: boolean;
   readonly previewAttachments: HistoricalAttachmentService;
   readonly onPeekDismiss: () => void;
-  readonly onPeekDismissOutside?: () => void;
-  readonly onRestoreFocus?: () => void;
   readonly onPeekSuspendForDrawer?: () => void;
   readonly onPeekCancelClose: () => void;
   readonly onPeekRequestClose: (threadId: string) => void;
   readonly onSelectThread: (threadId: string) => void;
-  readonly onPrefetchThread?: (threadId: string) => void;
   readonly onOpenDeliverable: (threadId: string, deliverable: HomeTaskDeliverable) => void;
   readonly onOpenArtifact: (threadId: string, artifact: HomeTaskPrimaryArtifact) => void;
   readonly onOpenAgent?: (computerId: string, agentKey: string) => void;
   readonly onOpenWorkspace?: (computerId: string) => void;
-  readonly taskActions: TaskPeekActions;
-  readonly onActionsMenuOpenChange?: (open: boolean) => void;
 }
 
 export interface PeekPendingQuestion {
@@ -1494,7 +1470,7 @@ function PeekQuestionBody({ question }: { readonly question: PeekPendingQuestion
   const { t } = useDokodI18n();
   const title = question.title?.trim() ?? "";
   const body = title ? (question.background?.trim() ?? "") : question.prompt;
-  const details = title ? (question.details?.trim() ?? "") : "";
+  const details = question.details?.trim() ?? "";
   const { onAnswer, onAnswerInConversation, answeringOptionId } = question;
   const busy = Boolean(answeringOptionId) || Boolean(question.dismissing);
   return (
@@ -1571,11 +1547,9 @@ export function taskHandoffMention(threadId: string, title: string): string {
 
 function PeekHandoffButton({
   mention,
-  tooltipDisabled,
   onHandoff,
 }: {
   readonly mention: () => string;
-  readonly tooltipDisabled?: boolean;
   readonly onHandoff: () => void;
 }) {
   const { t } = useDokodI18n();
@@ -1584,7 +1558,7 @@ function PeekHandoffButton({
     return text ? previewInComposer({ kind: "mention", text }, trigger) : undefined;
   });
   return (
-    <QuickTooltip label={t("assistant.inbox.handoffAction")} disabled={tooltipDisabled}>
+    <QuickTooltip label={t("assistant.inbox.handoffAction")}>
       <BareIconButton
         aria-label={t("assistant.inbox.handoffAction")}
         title=""
@@ -1684,27 +1658,32 @@ export function NeedsYouPeekCardContent({
       </div>
       {relatedTask ? (
         <div className="dokod-home-task-peek__related-task-bar">
-          <button
-            type="button"
-            className="dokod-home-task-peek__related-task"
-            onClick={(event) => {
-              event.stopPropagation();
-              relatedTask.onOpen();
-            }}
+          <OverflowTooltip
+            label={relatedTask.title}
+            targetSelector=".dokod-home-task-peek__related-task-title"
           >
-            <span className="dokod-home-task-peek__related-task-label">
-              {t("assistant.needsYou.relatedTask")}
-            </span>
-            <span className="dokod-home-task-peek__related-task-title" title={relatedTask.title}>
-              {relatedTask.title}
-            </span>
-            {relatedTask.status && relatedTask.statusLabel ? (
-              <span className={`dokod-home-task-peek__related-task-status is-${relatedTask.status}`}>
-                {relatedTask.statusLabel}
+            <button
+              type="button"
+              className="dokod-home-task-peek__related-task"
+              onClick={(event) => {
+                event.stopPropagation();
+                relatedTask.onOpen();
+              }}
+            >
+              <span className="dokod-home-task-peek__related-task-label">
+                {t("assistant.needsYou.relatedTask")}
               </span>
-            ) : null}
-            <ArrowUpRightIcon aria-hidden size={13} className="dokod-home-task-peek__related-task-arrow" />
-          </button>
+              <span className="dokod-home-task-peek__related-task-title">
+                {relatedTask.title}
+              </span>
+              {relatedTask.status && relatedTask.statusLabel ? (
+                <span className={`dokod-home-task-peek__related-task-status is-${relatedTask.status}`}>
+                  {relatedTask.statusLabel}
+                </span>
+              ) : null}
+              <ArrowUpRightIcon aria-hidden size={13} className="dokod-home-task-peek__related-task-arrow" />
+            </button>
+          </OverflowTooltip>
         </div>
       ) : null}
     </>
@@ -1800,7 +1779,7 @@ function resolveCurrentRunningStep(
   return Math.max(1, Math.min(completed + 1, total));
 }
 
-function gitDiffIdentityKey(
+export function gitDiffIdentityKey(
   threadId: string,
   diff: { readonly repoRoot?: string; readonly branch?: string; readonly baseRef?: string } | null | undefined,
 ): string {
@@ -1872,6 +1851,143 @@ function PeekAsyncReveal({
   );
 }
 
+/** The step count in a card's head; it folds the checklist open. */
+export function HomeTaskPeekStepsTrigger({
+  threadId,
+  status,
+  stepsProgress,
+  loadedSteps,
+  expanded,
+  onToggle,
+}: {
+  readonly threadId: string;
+  readonly status: HomeTaskStatus;
+  readonly stepsProgress: NonNullable<HomeTaskPeekData["stepsProgress"]>;
+  readonly loadedSteps?: readonly { readonly status?: string }[];
+  readonly expanded: boolean;
+  readonly onToggle: () => void;
+}) {
+  const { t } = useDokodI18n();
+  return (
+    <button
+      type="button"
+      className="dokod-home-task-peek__steps-trigger"
+      data-expanded={expanded ? "true" : undefined}
+      aria-expanded={expanded}
+      aria-label={
+        expanded
+          ? t("common.chat.messages.collapseStepsAria")
+          : t("common.chat.messages.expandStepsAria")
+      }
+      onClick={(event) => {
+        event.stopPropagation();
+        playUiSound("tick");
+        onToggle();
+      }}
+    >
+      <span className="dokod-home-task-peek__steps">
+        {status === "running"
+          ? (() => {
+              const current = resolveCurrentRunningStep(
+                stepsProgress.completed,
+                stepsProgress.total,
+                loadedSteps,
+              );
+              return renderStepsProgressLabel(
+                t("assistant.tasksRail.peek.stepsProgressRunning", {
+                  current,
+                  total: stepsProgress.total,
+                }),
+                `${current}/${stepsProgress.total}`,
+                threadId,
+              );
+            })()
+          : renderStepsProgressLabel(
+              t("assistant.tasksRail.peek.stepsProgress", {
+                completed: stepsProgress.completed,
+                total: stepsProgress.total,
+              }),
+              `${stepsProgress.completed} / ${stepsProgress.total}`,
+              threadId,
+            )}
+      </span>
+      <ChevronDownIcon
+        size={12}
+        className="dokod-home-task-peek__steps-chevron"
+        aria-hidden
+      />
+    </button>
+  );
+}
+
+/** The changed lines in a card's head. */
+export function HomeTaskPeekHeaderDiff({
+  diff,
+  identityKey,
+}: {
+  readonly diff: NonNullable<HomeTaskPeekData["diff"]>;
+  readonly identityKey: string;
+}) {
+  const { t } = useDokodI18n();
+  return (
+    <span className="dokod-home-task-diff">
+      {diff.additions > 0 || diff.deletions > 0 ? (
+        <>
+          <span className="dokod-home-task-diff__add">+<RollingNumber value={diff.additions} identityKey={identityKey} /></span>
+          <span className="dokod-home-task-diff__del">-<RollingNumber value={diff.deletions} identityKey={identityKey} /></span>
+        </>
+      ) : diff.files > 0 ? (
+        <span className="dokod-home-task-diff__files">
+          <RollingText
+            identityKey={identityKey}
+            text={t("assistant.inbox.cards.pullRequest.filesChanged", {
+              count: diff.files,
+            })}
+          />
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** The checklist below a card's head, open while `stepsProgress` is given. */
+export function HomeTaskPeekStepsReveal({
+  threadId,
+  status,
+  stepsProgress,
+  runningRunId,
+  progress,
+}: {
+  readonly threadId: string;
+  readonly status: HomeTaskStatus;
+  readonly stepsProgress: HomeTaskPeekData["stepsProgress"];
+  readonly runningRunId: string | undefined;
+  readonly progress: HomeTaskPeekProgressView["current"];
+}) {
+  return (
+    <PeekAsyncReveal present={Boolean(stepsProgress)} resetKey={threadId}>
+      {stepsProgress ? (
+        runningRunId ? (
+          <div className="dokod-home-task-peek__checklist" role="region">
+            <HomeTaskPeekChecklistContents
+              todo={progress?.todo ?? null}
+              loading={progress === undefined}
+              status={status}
+              fallbackProgress={stepsProgress}
+            />
+          </div>
+        ) : (
+          <HomeTaskPeekStepsChecklist
+            threadId={threadId}
+            status={status}
+            fallbackProgress={stepsProgress}
+          />
+        )
+      ) : null}
+    </PeekAsyncReveal>
+  );
+}
+
 export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
   threadId,
   title,
@@ -1893,31 +2009,17 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
   hasDeliverables,
   previewAttachments,
   onPeekDismiss,
-  onPeekDismissOutside,
-  onRestoreFocus,
   onPeekSuspendForDrawer,
   onPeekCancelClose,
   onPeekRequestClose,
   onSelectThread,
-  onPrefetchThread,
   onOpenDeliverable,
   onOpenArtifact,
   onOpenAgent,
   onOpenWorkspace,
-  taskActions,
-  onActionsMenuOpenChange,
 }: HomeTaskPeekCardContentProps) {
   const { t } = useDokodI18n();
   const workbench = useService(IAgentWorkbench);
-  const floatingHoverZIndex = useFloatingHoverZIndex();
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-  const actionsMenuDismissOnCloseRef = useRef<"none" | "peek" | "outside">("none");
-  const actionsMenuSkipCloseCheckRef = useRef(false);
-  const actionsMenuCloseReasonRef = useRef<
-    "default" | "outside" | "item-dismiss" | "item-navigate" | "item-dialog"
-  >("default");
-  const onActionsMenuOpenChangeRef = useRef(onActionsMenuOpenChange);
-  onActionsMenuOpenChangeRef.current = onActionsMenuOpenChange;
   const syncEnabled = isPeekOpen && remoteSyncEnabled;
   const rounds = useTaskPromptRounds(useService(IAssistantService).taskOriginalPrompts, peek.promptQuery, syncEnabled);
   const { text, round: currentRound, earlier } = taskPeekPromptWindow(rounds ?? [], peek.promptQuery?.resultRunId, peek.originalPrompt);
@@ -1938,112 +2040,10 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
     const found = extractLatestPeekTodoList(loadedThread.store.messages, targetRunId);
     return found?.kind === "found" ? found.steps : undefined;
   }, [canToggleSteps, peek.stepsProgress, progress, runningRunId, threadId, status, workbench]);
-  const detailPrefetchTimerRef = useRef<number | null>(null);
-  const cancelDetailPrefetch = useCallback(() => {
-    if (detailPrefetchTimerRef.current !== null) {
-      window.clearTimeout(detailPrefetchTimerRef.current);
-      detailPrefetchTimerRef.current = null;
-    }
-  }, []);
-  const scheduleDetailPrefetch = useCallback(() => {
-    if (!onPrefetchThread || !threadId || !isPeekOpen) return;
-    cancelDetailPrefetch();
-    detailPrefetchTimerRef.current = window.setTimeout(() => {
-      detailPrefetchTimerRef.current = null;
-      onPrefetchThread(threadId);
-    }, DETAIL_PREFETCH_HOVER_DELAY_MS);
-  }, [cancelDetailPrefetch, isPeekOpen, onPrefetchThread, threadId]);
-  useEffect(() => {
-    if (!isPeekOpen) {
-      cancelDetailPrefetch();
-      setActionsMenuOpen(false);
-      onActionsMenuOpenChangeRef.current?.(false);
-    }
-    return cancelDetailPrefetch;
-  }, [cancelDetailPrefetch, isPeekOpen, threadId]);
-  useEffect(() => {
-    setActionsMenuOpen(false);
-    onActionsMenuOpenChangeRef.current?.(false);
-  }, [threadId]);
-  useEffect(
-    () => () => {
-      onActionsMenuOpenChangeRef.current?.(false);
-    },
-    [],
-  );
-  const handleActionsMenuOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      setActionsMenuOpen(nextOpen);
-      onActionsMenuOpenChangeRef.current?.(nextOpen);
-      if (nextOpen) {
-        actionsMenuDismissOnCloseRef.current = "none";
-        actionsMenuSkipCloseCheckRef.current = false;
-        actionsMenuCloseReasonRef.current = "default";
-        onPeekCancelClose();
-        cancelDetailPrefetch();
-        if (threadId) onPrefetchThread?.(threadId);
-        return;
-      }
-      const dismissMode = actionsMenuDismissOnCloseRef.current;
-      const skipCloseCheck = actionsMenuSkipCloseCheckRef.current;
-      actionsMenuDismissOnCloseRef.current = "none";
-      actionsMenuSkipCloseCheckRef.current = false;
-      if (dismissMode === "outside") {
-        (onPeekDismissOutside ?? onPeekDismiss)();
-        return;
-      }
-      if (dismissMode === "peek") {
-        onPeekDismiss();
-        return;
-      }
-      if (skipCloseCheck) {
-        return;
-      }
-      window.requestAnimationFrame(() => {
-        if (typeof document === "undefined") return;
-        if (!document.querySelector(".dokod-home-task-peek:hover")) {
-          onPeekRequestClose(threadId);
-        }
-      });
-    },
-    [
-      cancelDetailPrefetch,
-      onPeekCancelClose,
-      onPeekDismiss,
-      onPeekDismissOutside,
-      onPeekRequestClose,
-      onPrefetchThread,
-      threadId,
-    ],
-  );
-  const canCopyThreadLink = Boolean(taskActions.onCopyThreadLink);
-  const canLocateLatest = Boolean(taskActions.onLocateLatest);
-  const menuSections = useMemo(
-    () => resolveTaskPeekMenuSections(taskActions, canCopyThreadLink, canLocateLatest),
-    [
-      canCopyThreadLink,
-      canLocateLatest,
-      taskActions.archived,
-      taskActions.canArchive,
-      taskActions.canHandoff,
-      taskActions.canStop,
-      taskActions.pinned,
-      taskActions.stopping,
-    ],
-  );
-  const moreActionsLabel = t("assistant.inbox.moreAria");
-  const pinLabel = taskActions.pinned
-    ? t("agent.tasks.actions.unpin")
-    : t("agent.tasks.actions.pin");
-  const stopLabel = taskActions.stopping
-    ? t("assistant.tasksRail.status.stopping")
-    : t("agent.conversation.taskTrace.stopTask");
-  const archiveLabel = taskActions.archived
-    ? t("assistant.tasksRail.actions.unarchive")
-    : t("assistant.tasksRail.actions.archive");
   const summary =
     status === "running" || status === "stopping" ? runningProgress.text : peekSummary;
   const summaryState = resolveTaskPeekSummaryState({ status, summary });
+  const shownStatus = splitWaitingStatus(status, threadId, useNeedsYouTasks());
   const showChecklist = Boolean(canToggleSteps && stepsExpanded && peek.stepsProgress);
   const showArtifactSection = hasDeliverables || Boolean(peek.primaryArtifact);
   const headerDiffIdentityKey = gitDiffIdentityKey(threadId, peek.diff);
@@ -2060,7 +2060,7 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
       <div className="dokod-home-task-peek__top">
         <div className="dokod-home-task-peek__head">
           <div className="dokod-home-task-peek__status-group">
-            <span className={`dokod-home-task-peek__status-pill is-${status}`}>
+            <span className={`dokod-home-task-peek__status-pill is-${shownStatus}`}>
               <span className="dokod-home-task-peek__status-dot" aria-hidden="true" />
               <span className="dokod-home-task-peek__status-text">{statusLabel}</span>
             </span>
@@ -2075,335 +2075,27 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
               </span>
             ) : null}
             {canToggleSteps && peek.stepsProgress ? (
-              <button
-                type="button"
-                className="dokod-home-task-peek__steps-trigger"
-                data-expanded={stepsExpanded ? "true" : undefined}
-                aria-expanded={stepsExpanded}
-                aria-label={
-                  stepsExpanded
-                    ? t("common.chat.messages.collapseStepsAria")
-                    : t("common.chat.messages.expandStepsAria")
-                }
-                onClick={(event) => {
-                  event.stopPropagation();
-                  playUiSound("tick");
-                  onToggleSteps();
-                }}
-              >
-                <span className="dokod-home-task-peek__steps">
-                  {status === "running"
-                    ? (() => {
-                        const current = resolveCurrentRunningStep(
-                          peek.stepsProgress.completed,
-                          peek.stepsProgress.total,
-                          loadedTodoSteps,
-                        );
-                        return renderStepsProgressLabel(
-                          t("assistant.tasksRail.peek.stepsProgressRunning", {
-                            current,
-                            total: peek.stepsProgress.total,
-                          }),
-                          `${current}/${peek.stepsProgress.total}`,
-                          threadId,
-                        );
-                      })()
-                    : renderStepsProgressLabel(
-                        t("assistant.tasksRail.peek.stepsProgress", {
-                          completed: peek.stepsProgress.completed,
-                          total: peek.stepsProgress.total,
-                        }),
-                        `${peek.stepsProgress.completed} / ${peek.stepsProgress.total}`,
-                        threadId,
-                      )}
-                </span>
-                <ChevronDownIcon
-                  size={12}
-                  className="dokod-home-task-peek__steps-chevron"
-                  aria-hidden
-                />
-              </button>
-            ) : null}
-            {showHeaderDiff && peek.diff ? (
-              <span className="dokod-home-task-diff">
-                {peek.diff.additions > 0 || peek.diff.deletions > 0 ? (
-                  <>
-                    <span className="dokod-home-task-diff__add">+<RollingNumber value={peek.diff.additions} identityKey={headerDiffIdentityKey} /></span>
-                    <span className="dokod-home-task-diff__del">-<RollingNumber value={peek.diff.deletions} identityKey={headerDiffIdentityKey} /></span>
-                  </>
-                ) : peek.diff.files > 0 ? (
-                  <span className="dokod-home-task-diff__files">
-                    <RollingText
-                      identityKey={headerDiffIdentityKey}
-                      text={t("assistant.inbox.cards.pullRequest.filesChanged", {
-                        count: peek.diff.files,
-                      })}
-                    />
-                  </span>
-                ) : null}
-              </span>
-            ) : null}
-          </div>
-          <div className="dokod-home-task-peek__head-actions">
-            {threadId && taskActions.canHandoff !== false ? (
-              <PeekHandoffButton
-                mention={() => taskActions.handoffMention(threadId, title)}
-                tooltipDisabled={actionsMenuOpen}
-                onHandoff={() => {
-                  onPeekDismiss();
-                  taskActions.onHandoffTask(threadId, title);
-                }}
-              />
-            ) : null}
-            <DropdownMenu
-              modal={false}
-              open={actionsMenuOpen}
-              onOpenChange={handleActionsMenuOpenChange}
-            >
-              <QuickTooltip label={moreActionsLabel} disabled={actionsMenuOpen}>
-                <DropdownMenuTrigger asChild>
-                  <BareIconButton
-                    aria-label={moreActionsLabel}
-                    title=""
-                    className="dokod-home-task-peek__more-btn"
-                    onMouseEnter={scheduleDetailPrefetch}
-                    onMouseLeave={cancelDetailPrefetch}
-                    onFocus={scheduleDetailPrefetch}
-                    onBlur={cancelDetailPrefetch}
-                    onPointerDown={(event) => {
-                      event.stopPropagation();
-                      cancelDetailPrefetch();
-                      if (threadId) onPrefetchThread?.(threadId);
-                    }}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                    }}
-                  >
-                    <MoreHorizontalIcon aria-hidden size={15} />
-                  </BareIconButton>
-                </DropdownMenuTrigger>
-              </QuickTooltip>
-            <DropdownMenuContent
-              align="end"
-              sideOffset={6}
-              mobilePresentation="anchored"
-              data-interaction-boundary={TASK_PEEK_OVERLAY_BOUNDARY}
-              className={`${TASK_PEEK_ACTIONS_MENU_CLASS} min-w-[184px] p-1`}
-              style={floatingHoverZIndex ? { zIndex: floatingHoverZIndex } : undefined}
-              onCloseAutoFocus={(event) => {
-                const reason = actionsMenuCloseReasonRef.current;
-                actionsMenuCloseReasonRef.current = "default";
-                if (reason === "item-navigate" || reason === "item-dialog" || reason === "outside") {
-                  event.preventDefault();
-                  return;
-                }
-                if (reason === "item-dismiss") {
-                  event.preventDefault();
-                  onRestoreFocus?.();
-                  return;
-                }
-                if (onRestoreFocus) {
-                  event.preventDefault();
-                  onRestoreFocus();
-                }
-              }}
-              onPointerEnter={(event) => {
-                if (event.pointerType === "mouse") {
-                  onPeekCancelClose();
-                }
-              }}
-              onPointerDownOutside={(event) => {
-                const target = event.target instanceof Element ? event.target : null;
-                if (target && !target.closest(".dokod-home-task-peek")) {
-                  actionsMenuCloseReasonRef.current = "outside";
-                  const insidePalette = Boolean(
-                    target.closest(
-                      '[data-composer-palette="true"], [data-composer-palette-portal="true"], .chat-mention-palette',
-                    ),
-                  );
-                  actionsMenuDismissOnCloseRef.current = insidePalette ? "peek" : "outside";
-                }
-              }}
-              onClick={(event) => event.stopPropagation()}
-              onKeyDown={(event) => event.stopPropagation()}
-            >
-              {menuSections.primary.map((item) => {
-                if (item.id === "locateLatest") {
-                  return (
-                    <DropdownMenuItem
-                      key={item.id}
-                      onSelect={(event) => {
-                        event.stopPropagation();
-                        actionsMenuSkipCloseCheckRef.current = true;
-                        actionsMenuCloseReasonRef.current = "item-navigate";
-                        onPeekDismiss();
-                        taskActions.onLocateLatest?.();
-                      }}
-                    >
-                      <ArrowDownIcon aria-hidden size={14} />
-                      <span>{t("assistant.tasksRail.actions.locateLatest")}</span>
-                    </DropdownMenuItem>
-                  );
-                }
-                if (item.id !== "viewDetails") return null;
-                return (
-                  <DropdownMenuItem
-                    key={item.id}
-                    onSelect={(event) => {
-                      event.stopPropagation();
-                      actionsMenuSkipCloseCheckRef.current = true;
-                      actionsMenuCloseReasonRef.current = "item-navigate";
-                      cancelDetailPrefetch();
-                      onPeekDismiss();
-                      onSelectThread(threadId);
-                    }}
-                  >
-                    <ArrowUpRightIcon aria-hidden size={14} />
-                    <span>{t("assistant.tasksRail.actions.viewDetails")}</span>
-                  </DropdownMenuItem>
-                );
-              })}
-              <DropdownMenuSeparator />
-              {menuSections.manage.map((item) => {
-                switch (item.id) {
-                  case "handoff":
-                    return (
-                      <DropdownMenuItem
-                        key={item.id}
-                        onSelect={(event) => {
-                          event.stopPropagation();
-                          actionsMenuSkipCloseCheckRef.current = true;
-                          actionsMenuCloseReasonRef.current = "item-navigate";
-                          onPeekDismiss();
-                          taskActions.onHandoffTask(threadId, title);
-                        }}
-                      >
-                        <SendToChatLinedIcon aria-hidden size={14} />
-                        <span>{t("assistant.inbox.handoffAction")}</span>
-                      </DropdownMenuItem>
-                    );
-                  case "pin":
-                    return (
-                      <DropdownMenuItem
-                        key={item.id}
-                        onSelect={(event) => {
-                          event.stopPropagation();
-                          actionsMenuSkipCloseCheckRef.current = true;
-                          actionsMenuCloseReasonRef.current = "item-dismiss";
-                          onPeekDismiss();
-                          taskActions.onTogglePinned(threadId);
-                        }}
-                      >
-                        <PinIcon
-                          aria-hidden
-                          size={14}
-                          className={
-                            taskActions.pinned ? "text-[var(--brand-ink)]" : undefined
-                          }
-                        />
-                        <span>{pinLabel}</span>
-                      </DropdownMenuItem>
-                    );
-                  case "copyLink":
-                    return (
-                      <DropdownMenuItem
-                        key={item.id}
-                        onSelect={(event) => {
-                          event.stopPropagation();
-                          actionsMenuSkipCloseCheckRef.current = true;
-                          actionsMenuCloseReasonRef.current = "item-dismiss";
-                          onPeekDismiss();
-                          taskActions.onCopyThreadLink?.(threadId);
-                        }}
-                      >
-                        <CopyIcon aria-hidden size={14} />
-                        <span>{t("assistant.tasksRail.actions.copyThreadLink")}</span>
-                      </DropdownMenuItem>
-                    );
-                  default:
-                    return null;
-                }
-              })}
-              <DropdownMenuSeparator />
-              {menuSections.lifecycle.map((item) => {
-                if (item.id !== "archive") return null;
-                return (
-                  <DropdownMenuItem
-                    key={item.id}
-                    onSelect={(event) => {
-                      event.stopPropagation();
-                      actionsMenuSkipCloseCheckRef.current = true;
-                      const openedConfirm =
-                        taskActions.onToggleArchive(threadId, taskActions.archived) === true;
-                      actionsMenuCloseReasonRef.current = openedConfirm
-                        ? "item-dialog"
-                        : "item-dismiss";
-                      if (!openedConfirm) {
-                        onPeekDismiss();
-                      }
-                    }}
-                  >
-                    {taskActions.archived ? (
-                      <ArchiveRestoreLinedIcon aria-hidden size={14} />
-                    ) : (
-                      <ArchiveBoxLinedIcon aria-hidden size={14} />
-                    )}
-                    <span>{archiveLabel}</span>
-                  </DropdownMenuItem>
-                );
-              })}
-              {menuSections.destructive.length > 0 ? (
-                <>
-                  <DropdownMenuSeparator />
-                  {menuSections.destructive.map((item) => {
-                    if (item.id !== "stop") return null;
-                    return (
-                      <DropdownMenuItem
-                        key={item.id}
-                        disabled={item.disabled}
-                        variant={item.destructive ? "destructive" : "default"}
-                        onSelect={(event) => {
-                          event.stopPropagation();
-                          actionsMenuSkipCloseCheckRef.current = true;
-                          actionsMenuCloseReasonRef.current = "item-dialog";
-                          taskActions.onStopTask(threadId, event.currentTarget as Element);
-                        }}
-                      >
-                        {taskActions.stopping ? (
-                          <Spinner size={13} />
-                        ) : (
-                          <StopIcon aria-hidden size={14} />
-                        )}
-                        <span>{stopLabel}</span>
-                      </DropdownMenuItem>
-                    );
-                  })}
-                </>
-              ) : null}
-            </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-        <PeekAsyncReveal present={showChecklist} resetKey={threadId}>
-          {showChecklist && peek.stepsProgress ? (
-            runningRunId ? (
-              <div className="dokod-home-task-peek__checklist" role="region">
-                <HomeTaskPeekChecklistContents
-                  todo={progress?.todo ?? null}
-                  loading={progress === undefined}
-                  status={status}
-                  fallbackProgress={peek.stepsProgress}
-                />
-              </div>
-            ) : (
-              <HomeTaskPeekStepsChecklist
+              <HomeTaskPeekStepsTrigger
                 threadId={threadId}
                 status={status}
-                fallbackProgress={peek.stepsProgress}
+                stepsProgress={peek.stepsProgress}
+                loadedSteps={loadedTodoSteps}
+                expanded={stepsExpanded}
+                onToggle={onToggleSteps}
               />
-            )
-          ) : null}
-        </PeekAsyncReveal>
+            ) : null}
+            {showHeaderDiff && peek.diff ? (
+              <HomeTaskPeekHeaderDiff diff={peek.diff} identityKey={headerDiffIdentityKey} />
+            ) : null}
+          </div>
+        </div>
+        <HomeTaskPeekStepsReveal
+          threadId={threadId}
+          status={status}
+          stepsProgress={showChecklist ? peek.stepsProgress : undefined}
+          runningRunId={runningRunId}
+          progress={progress}
+        />
         <HomeTaskPeekUserPrompts
           identityKey={threadId}
           title={title}
@@ -2430,7 +2122,7 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
                 className={`dokod-home-task-peek__summary dokod-clamp-text${
                   status === "running"
                     ? " is-running"
-                    : status === "waiting"
+                    : shownStatus === "waiting"
                       ? " is-waiting"
                       : status === "failed"
                         ? " is-failed"

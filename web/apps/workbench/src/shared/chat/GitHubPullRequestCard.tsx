@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import {
   GitMergeIcon,
@@ -114,6 +114,29 @@ function GitHubPullRequestCardView({
     };
   }, [staticPreview, hasObserverCallback, repository, prNumber]);
 
+  const openPullRequestInDrawer = (event: ReactMouseEvent<HTMLElement>) => {
+    if (
+      staticPreview ||
+      deepLink ||
+      prNumber < 1 ||
+      prNumber > 2147483647 ||
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return false;
+    }
+    return Boolean(
+      bridge?.openPullRequest(repository, prNumber, tab, {
+        externalUrl: href,
+        fromLink: bridge.inConversation,
+      }),
+    );
+  };
+
   const card = (
     <span
       ref={cardRef}
@@ -127,21 +150,7 @@ function GitHubPullRequestCardView({
         rel="noreferrer"
         className="chat-gh-pr-card__body"
         onClick={(event) => {
-          if (
-            staticPreview ||
-            deepLink ||
-            prNumber < 1 ||
-            prNumber > 2147483647 ||
-            event.defaultPrevented ||
-            event.button !== 0 ||
-            event.metaKey ||
-            event.ctrlKey ||
-            event.shiftKey ||
-            event.altKey
-          ) {
-            return;
-          }
-          if (bridge?.openPullRequest(repository, prNumber, tab, { externalUrl: href, fromLink: bridge.inConversation })) {
+          if (openPullRequestInDrawer(event)) {
             event.preventDefault();
           }
         }}
@@ -173,6 +182,11 @@ function GitHubPullRequestCardView({
   return (
     <HoverCopyBar
       value={href}
+      onOpen={(event) => {
+        if (!openPullRequestInDrawer(event)) {
+          window.open(href, "_blank", "noopener,noreferrer");
+        }
+      }}
       content={
         <>
           {title ? (

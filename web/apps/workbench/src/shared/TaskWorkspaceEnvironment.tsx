@@ -95,18 +95,19 @@ export function TaskWorkspaceEnvironmentIcon({
   }
   const { tooltip } = formatTaskWorkspaceEnvironmentText(environment, t);
   return (
-    <span
-      className={className}
-      data-location={environment.location}
-      role="img"
-      aria-label={tooltip}
-      title={tooltip}
-    >
-      {environment.location === "local" ? (
-        <LocalRuntimeLinedIcon aria-hidden size={size} className="dokod-workspace-local-icon" />
-      ) : (
-        <CloudRuntimeLinedIcon aria-hidden size={size} />
-      )}
-    </span>
+    <QuickTooltip label={tooltip}>
+      <span
+        className={className}
+        data-location={environment.location}
+        role="img"
+        aria-label={tooltip}
+      >
+        {environment.location === "local" ? (
+          <LocalRuntimeLinedIcon aria-hidden size={size} className="dokod-workspace-local-icon" />
+        ) : (
+          <CloudRuntimeLinedIcon aria-hidden size={size} />
+        )}
+      </span>
+    </QuickTooltip>
   );
 }

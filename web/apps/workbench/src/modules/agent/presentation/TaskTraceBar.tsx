@@ -46,6 +46,7 @@ import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
 import { usePromptThreadPeek, type PromptThreadPeekController } from "../../../shared/chat/promptThreadPeekContext";
 import { useBubbleMatterAttribution } from "../../../shared/chat/bubbleMatterContext";
 import { TaskReportFootersContext } from "../../../shared/chat/taskReportFooters";
+import { splitWaitingStatus, useNeedsYouTasks, type NeedsYouTasks } from "../../../shared/needsYouTasks";
 import { formatTaskReportRunsAttribute } from "../../../shared/chat/taskReportRunToken";
 import { TaskWorkspaceEnvironmentTag } from "../../../shared/TaskWorkspaceEnvironment";
 import { AgentMonoIcon } from "../../../shared/chat/AgentMonoIcon";
@@ -69,7 +70,7 @@ const MAX_VISIBLE_DISPATCH_ROWS = 2;
 // Avoid folding a single trailing item into a "+1" row that takes the same vertical space.
 const MIN_FOLDED_DISPATCH_ROWS = 2;
 const OVERFLOW_PEEK_KEEP_OPEN_SELECTOR =
-  '.dokod-home-task-peek, .dokod-home-task-peek__deliverable-preview, .dokod-home-task-peek__followup-popover, .dokod-home-task-peek__actions-menu, [data-interaction-boundary="task-peek-overlay"], .drive-lightbox-shell, .drive-lightbox-overlay';
+  '.dokod-home-task-peek, .dokod-home-task-peek__deliverable-preview, .dokod-home-task-peek__followup-popover, [data-interaction-boundary="task-peek-overlay"], .drive-lightbox-shell, .drive-lightbox-overlay';
 export type TaskHeaderUnreadTone = "info" | "warning" | "danger";
 
 function TaskReportFooter(props: ComponentProps<"div"> & { "data-task-report-runs"?: string }) {
@@ -98,11 +99,12 @@ function orderTaskLinksForOrigin(
 
 function formatTaskOverflowTrigger(
   overflowTasks: readonly AssistantTaskLink[],
+  needsYou: NeedsYouTasks,
   translate: DokodTranslateFn,
   taskStatuses?: ReadonlyMap<string, TaskExecutionStatus>,
   runningThreadIds?: ReadonlySet<string>,
 ) {
-  const summary = summarizeOverflowTasks(overflowTasks, taskStatuses, runningThreadIds);
+  const summary = summarizeOverflowTasks(overflowTasks, needsYou, taskStatuses, runningThreadIds);
   const label =
     summary.waitingCount > 0 && summary.failedCount > 0
       ? translate("agent.conversation.taskTrace.moreTasksWaitingAndFailed", {
@@ -579,6 +581,7 @@ export function AssistantTaskFooter({
   const { t } = useDokodI18n();
   const threadPeek = usePromptThreadPeek();
   const taskAgents = useContext(DispatchedTaskAgentsContext);
+  const needsYou = useNeedsYouTasks();
   const bubbleMatter = useBubbleMatterAttribution();
   const overflowTriggerRef = useRef<HTMLButtonElement | null>(null);
   const footerBaseId = useId();
@@ -638,7 +641,7 @@ export function AssistantTaskFooter({
       summary: overflowSummary,
       label: overflowLabel,
       ariaLabel: overflowAriaLabel,
-    } = formatTaskOverflowTrigger(overflowTasks, t, taskStatuses, runningThreadIds);
+    } = formatTaskOverflowTrigger(overflowTasks, needsYou, t, taskStatuses, runningThreadIds);
     return (
       <DropdownMenu
         onOpenChange={(nextOpen) => {
@@ -730,6 +733,7 @@ export function AssistantTaskFooter({
                 >
                   <span className="dokod-origin-header__task-menu-main">
                     <TaskLeadingStatusIcon
+                      threadId={link.threadId}
                       status={itemMeta.status}
                       tooltipDisabled={Boolean(threadPeek)}
                       fallback={<DispatchKindBadge />}
@@ -817,6 +821,7 @@ export function AssistantTaskFooter({
             </span>
           ) : primaryMatterSlots?.leading ? (
             <TaskLeadingStatusIcon
+              threadId={primaryTask.threadId}
               status={showStatus ? effectiveStatus : undefined}
               statusId={statusDescId}
               tooltipDisabled={Boolean(threadPeek)}
@@ -841,6 +846,7 @@ export function AssistantTaskFooter({
           >
             {hasStoppableLeading || primaryMatterSlots?.leading ? null : (
               <TaskLeadingStatusIcon
+                threadId={primaryTask.threadId}
                 status={showStatus ? effectiveStatus : undefined}
                 statusId={statusDescId}
                 tooltipDisabled={Boolean(threadPeek)}
@@ -912,15 +918,19 @@ function TaskTodoCount({
 
 export function TaskExecutionStatusPill({
   id,
+  threadId,
   status,
   className = "dokod-task-footer__status",
 }: {
   id?: string;
+  threadId: string;
   status: TaskExecutionStatus;
   className?: string;
 }) {
   const { t } = useDokodI18n();
-  switch (status) {
+  const needsYou = useNeedsYouTasks();
+  const shown = splitWaitingStatus(status, threadId, needsYou);
+  switch (shown) {
     case "running":
       return (
         <RunningBars
@@ -960,6 +970,16 @@ export function TaskExecutionStatusPill({
           tone="warn"
           size="sm"
           label={t("agent.tasks.trailing.waiting")}
+          className={className}
+        />
+      );
+    case "later":
+      return (
+        <StatusBadge
+          id={id}
+          tone="idle"
+          size="sm"
+          label={t("agent.tasks.trailing.later")}
           className={className}
         />
       );
@@ -1047,6 +1067,7 @@ function TaskStoppableStatusSlot({
       <span className="dokod-dispatch-tail__status-resting">
         <TaskExecutionStatusPill
           id={statusId}
+          threadId={threadId}
           status={status}
           className={pillClassName}
         />
@@ -1094,13 +1115,15 @@ function TaskStoppableStatusSlot({
 }
 
 function TaskLeadingStatusIcon({
-  status,
+  threadId,
+  status: rawStatus,
   statusId,
   tooltipDisabled,
   hideStoppedStatus = false,
   fallback,
   className,
 }: {
+  threadId: string;
   status: TaskExecutionStatus | undefined;
   statusId?: string;
   tooltipDisabled?: boolean;
@@ -1109,6 +1132,8 @@ function TaskLeadingStatusIcon({
   className?: string;
 }) {
   const { t } = useDokodI18n();
+  const needsYou = useNeedsYouTasks();
+  const status = rawStatus && splitWaitingStatus(rawStatus, threadId, needsYou);
   const baseClass = ["dokod-dispatch-tail__leading", className].filter(Boolean).join(" ");
   const statusClass = ["dokod-dispatch-tail__leading", "dokod-dispatch-tail__status", className]
     .filter(Boolean)
@@ -1119,6 +1144,7 @@ function TaskLeadingStatusIcon({
       <span className={baseClass}>
         <TaskExecutionStatusPill
           id={statusId}
+          threadId={threadId}
           status="running"
           className="dokod-dispatch-tail__status"
         />
@@ -1141,18 +1167,22 @@ function TaskLeadingStatusIcon({
       </QuickTooltip>
     );
   }
-  if (status === "waiting") {
-    const waitingLabel = t("agent.tasks.trailing.waiting");
+  if (status === "waiting" || status === "later") {
+    const waitingLabel = t(`agent.tasks.trailing.${status}`);
     return (
       <QuickTooltip label={waitingLabel} side="top" disabled={tooltipDisabled}>
         <span
           id={statusId}
           role="status"
           aria-label={waitingLabel}
-          data-status="waiting"
+          data-status={status}
           className={statusClass}
         >
-          <WarningLinedIcon size={13} aria-hidden="true" />
+          {status === "waiting" ? (
+            <WarningLinedIcon size={13} aria-hidden="true" />
+          ) : (
+            <RecentLinedIcon size={13} aria-hidden="true" />
+          )}
         </span>
       </QuickTooltip>
     );
@@ -1314,6 +1344,7 @@ function DispatchListOverflowToggle({
   onToggle: () => void;
 }) {
   const { t } = useDokodI18n();
+  const needsYou = useNeedsYouTasks();
   const threadPeek = usePromptThreadPeek();
   if (hiddenTasks.length === 0) return null;
 
@@ -1321,7 +1352,7 @@ function DispatchListOverflowToggle({
     summary: overflowSummary,
     label: overflowLabel,
     ariaLabel: collapsedAriaLabel,
-  } = formatTaskOverflowTrigger(hiddenTasks, t, taskStatuses, runningThreadIds);
+  } = formatTaskOverflowTrigger(hiddenTasks, needsYou, t, taskStatuses, runningThreadIds);
   const overflowAriaLabel = expanded ? t("common.actions.collapse") : collapsedAriaLabel;
 
   return (
@@ -1523,6 +1554,7 @@ export function AssistantDispatchTail({
           </span>
         ) : leadingMatter ? (
           <TaskLeadingStatusIcon
+            threadId={link.threadId}
             status={showStatus ? effectiveStatus : undefined}
             statusId={statusDescId}
             tooltipDisabled={Boolean(threadPeek)}
@@ -1548,6 +1580,7 @@ export function AssistantDispatchTail({
           >
             {hasStoppableLeading || leadingMatter ? null : (
               <TaskLeadingStatusIcon
+                threadId={link.threadId}
                 status={showStatus ? effectiveStatus : undefined}
                 statusId={statusDescId}
                 tooltipDisabled={Boolean(threadPeek)}

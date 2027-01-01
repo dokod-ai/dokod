@@ -30,6 +30,7 @@ import {
 } from "@dokod/ui-system/icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
+import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { InlineLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useWorkbenchShell } from "../../workbench-shell/presentation";
@@ -71,6 +72,7 @@ export function HomeTaskDetailHeader({
   archived,
   composerShown,
   canPinSplit,
+  backButton,
   locating = false,
   modelPickerRequested,
   onConsumeModelPickerRequest,
@@ -90,6 +92,7 @@ export function HomeTaskDetailHeader({
   archived: boolean;
   composerShown: boolean;
   canPinSplit: boolean;
+  backButton?: ReactNode;
   locating?: boolean;
   modelPickerRequested: boolean;
   onConsumeModelPickerRequest(): void;
@@ -137,6 +140,7 @@ export function HomeTaskDetailHeader({
       composerShown={composerShown}
       pinned={(fallbackThread ?? liveThread)?.pinned === true}
       canPinSplit={canPinSplit}
+      backButton={backButton}
       locating={locating}
       configuration={thread && meta ? (
         <SurfaceErrorBoundary resetKey={threadId}>
@@ -181,6 +185,7 @@ function TaskDetailHeaderView({
   composerShown,
   pinned,
   canPinSplit,
+  backButton,
   locating = false,
   configuration,
   onLocateInConversation,
@@ -195,6 +200,7 @@ function TaskDetailHeaderView({
   composerShown: boolean;
   pinned: boolean;
   canPinSplit: boolean;
+  backButton?: ReactNode;
   locating?: boolean;
   configuration: ReactNode;
   onLocateInConversation?(threadId: string): void;
@@ -205,7 +211,9 @@ function TaskDetailHeaderView({
 }) {
   const { t } = useDokodI18n();
   const { detailDrawerPinned, toggleDetailDrawerPinned } = useWorkbenchShell();
+  const needsYou = useNeedsYouTasks();
   const title = thread ? threadLabel(thread) : t("assistant.layout.sideThreadFallbackTitle");
+  const heading = <h3 className="dokod-home-task-detail__title">{title}</h3>;
   const locateLabel = locating
     ? t("assistant.tasksRail.actions.locating")
     : t("assistant.tasksRail.actions.locateInChat");
@@ -217,13 +225,10 @@ function TaskDetailHeaderView({
       <div className="dokod-home-task-detail__head">
         <div className="dokod-home-task-detail__head-inner">
           <div className="dokod-home-task-detail__head-left">
-            <TaskStatusIcon status={status} />
+            {backButton}
+            <TaskStatusIcon status={splitWaitingStatus(status, thread?.id, needsYou)} />
             <OverflowTooltip label={title}>
-              <DrawerTitle asChild>
-                <h3 className="dokod-home-task-detail__title">
-                  {title}
-                </h3>
-              </DrawerTitle>
+              {backButton ? heading : <DrawerTitle asChild>{heading}</DrawerTitle>}
             </OverflowTooltip>
             {status === "stopping" || status === "stopped" ? (
               <StatusBadge
@@ -233,7 +238,7 @@ function TaskDetailHeaderView({
                 data-status={status}
               />
             ) : null}
-            <DrawerDescription className="sr-only">{title}</DrawerDescription>
+            {!backButton && <DrawerDescription className="sr-only">{title}</DrawerDescription>}
           </div>
           <div className="dokod-home-task-detail__head-actions">
             {onLocateInConversation && thread?.id ? (

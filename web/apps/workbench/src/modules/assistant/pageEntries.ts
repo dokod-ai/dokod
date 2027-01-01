@@ -19,6 +19,14 @@ export async function preloadAssistantPage(): Promise<void> {
   await Promise.all([assistantPage.preload(), assistantTopbar.preload()]);
 }
 
+const needsYouTasksDriver = preloadableLazy(() =>
+  import("./presentation/NeedsYouTasksDriver").then(({ NeedsYouTasksDriver }) => ({
+    default: NeedsYouTasksDriver,
+  })),
+  "home",
+);
+export const NeedsYouTasksDriver = needsYouTasksDriver.Component;
+
 const assistantChannelsPage = preloadableLazy(async () => {
   const [{ AssistantChannelsPage }] = await Promise.all([
     import("./presentation/AssistantChannelsPage"),

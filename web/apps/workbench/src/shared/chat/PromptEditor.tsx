@@ -691,7 +691,7 @@ function PromptEditor(p: AgentPromptComposerProps) {
       window.cancelAnimationFrame(frame);
       frame = window.requestAnimationFrame(() => {
         if (!input.current || !hasPendingOpenWorkflowPalette()) return;
-        if (shellRef.current?.closest('[data-pane-hidden="true"], .dokod-surface-layer[data-active="false"]')) return;
+        if (shellRef.current?.closest('[inert], [data-pane-hidden="true"], .dokod-surface-layer[data-active="false"]')) return;
         clearPendingOpenWorkflowPalette();
         openWorkflowPaletteRef.current();
       });

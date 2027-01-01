@@ -78,6 +78,8 @@ export interface UseThreadConversationScrollOptions {
   readonly contentRevision?: string;
   /** Suppresses restoring a previously saved position (e.g. explicit locate-in-chat or URL hash jump). */
   readonly suppressScrollRestore?: boolean;
+  /** Keep the live scroll handlers while the covering pane fades out. */
+  readonly deferScrollRestore?: boolean;
   /**
    * "newest-run" (Router): follows bottom while the active run fits in the viewport,
    * then locks cleanly at the top of the latest user message when a long reply exceeds
@@ -1306,6 +1308,7 @@ export function useThreadConversationScroll(
     ? `${service.store.thread.id}#${partKey}`
     : service.store.thread.id;
   const suppressScrollRestore = Boolean(options?.suppressScrollRestore);
+  const deferScrollRestore = Boolean(options?.deferScrollRestore);
   const contentRevision = options?.contentRevision ?? "";
   const restoreHandleRef = options?.restoreHandleRef;
   const followTarget: ThreadConversationFollowTarget = options?.followTarget ?? "bottom";
@@ -1332,8 +1335,14 @@ export function useThreadConversationScroll(
   followTargetRef.current = followTarget;
   const baselineAuthoritativeRef = useRef(baselineAuthoritative);
   baselineAuthoritativeRef.current = baselineAuthoritative;
+  const scrolledDuringExitRef = useRef<string | null>(null);
   const onUserScrollIntentRef = useRef(options?.onUserScrollIntent);
-  onUserScrollIntentRef.current = options?.onUserScrollIntent;
+  onUserScrollIntentRef.current = deferScrollRestore
+    ? () => {
+        scrolledDuringExitRef.current = threadId;
+        options?.onUserScrollIntent?.();
+      }
+    : options?.onUserScrollIntent;
   const pendingOpenRef = useRef<{
     readonly threadId: string;
     readonly messageId: string;
@@ -2497,13 +2506,7 @@ export function useThreadConversationScroll(
       ],
     });
 
-    if (visibleRef.current && readyRef.current) {
-      viewport.dataset.followMode = host.getSnapshot();
-      host.syncObservedGeometry(viewport);
-      syncScrolledPastScreen(viewport);
-    } else {
-      viewport.dataset.followMode = host.getSnapshot();
-    }
+    viewport.dataset.followMode = host.getSnapshot();
 
     return () => {
       host.pointerIntent(false);
@@ -2540,12 +2543,20 @@ export function useThreadConversationScroll(
     syncScrolledPastScreen,
   ]);
 
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (!effectiveVisible || !readyRef.current || !viewport || deferScrollRestore) return;
+    host.syncObservedGeometry(viewport);
+    syncScrolledPastScreen(viewport);
+  }, [effectiveVisible, deferScrollRestore, host, syncScrolledPastScreen]);
+
   const wasHiddenBeforeLayoutRef = useRef(!effectiveVisible);
   const wasBaselineAuthoritativeRef = useRef(baselineAuthoritative);
   const wasBaselineRevisionRef = useRef(baselineRevision);
 
   useLayoutEffect(() => {
     if (!effectiveVisible) {
+      scrolledDuringExitRef.current = null;
       wasHiddenBeforeLayoutRef.current = true;
       wasBaselineAuthoritativeRef.current = baselineAuthoritative;
       wasBaselineRevisionRef.current = baselineRevision;
@@ -2564,6 +2575,14 @@ export function useThreadConversationScroll(
       wasBaselineRevisionRef.current = baselineRevision;
       return;
     }
+    // Leave an already mounted viewport in place. Input and resize observers
+    // are live, so scrolling during the exit still updates the follow mode.
+    if (
+      deferScrollRestore &&
+      restoredTarget.current?.completed &&
+      restoredTarget.current.viewport === viewport &&
+      restoredTarget.current.threadId === threadId
+    ) return;
     const returningFromHidden = wasHiddenBeforeLayoutRef.current;
     wasHiddenBeforeLayoutRef.current = false;
     const authoritativeJustSettled =
@@ -2572,6 +2591,13 @@ export function useThreadConversationScroll(
         wasBaselineRevisionRef.current !== baselineRevision);
     wasBaselineAuthoritativeRef.current = baselineAuthoritative;
     wasBaselineRevisionRef.current = baselineRevision;
+    const readerMoved = scrolledDuringExitRef.current === threadId;
+    scrolledDuringExitRef.current = null;
+    if (readerMoved) {
+      // A new position, even zero, wins over the saved anchor before scrollend.
+      flushPersist(true);
+      return;
+    }
     const returningFromPart = returningFromPartRef.current;
     if (detachedOverride || suppressScrollRestore) {
       if (!returningFromPart || threadScrollStore.read(threadId)?.mode !== "detached") return;
@@ -2781,6 +2807,7 @@ export function useThreadConversationScroll(
     startStabilization,
     stopStabilization,
     suppressScrollRestore,
+    deferScrollRestore,
     syncScrolledPastScreen,
     writeSnapshotNow,
     effectiveVisible,

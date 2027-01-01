@@ -1,10 +1,12 @@
 import { useMemo, useRef } from "react";
 import {
   FailedLinedIcon,
+  RecentLinedIcon,
   StopIcon,
   SuccessLinedIcon,
   WarningLinedIcon,
 } from "@dokod/ui-system/icons";
+import type { DokodTranslateFn } from "../../../i18n";
 import { RunningBars } from "../../../shared/RunningBars";
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import {
@@ -215,7 +217,13 @@ export function useHomeTaskEntries({ threadsById, unreadState, showRouterThreads
   }, [rawThreads, unreadState]);
 }
 
-export function TaskStatusIcon({ status, size = 15 }: { status: HomeTaskStatus; size?: number }) {
+/** Second line of a Task that stopped for the owner without a question or setup request. */
+export function waitingLaterLabel(progress: Thread["progress"], t: DokodTranslateFn): string {
+  const reason = progress?.waitingSummary?.trim();
+  return reason ? t("assistant.tasksRail.status.laterReason", { reason }) : t("assistant.tasksRail.status.later");
+}
+
+export function TaskStatusIcon({ status, size = 15 }: { status: HomeTaskStatus | "later"; size?: number }) {
   if (status === "running") {
     return (
       <span className="dokod-home-task-status-icon is-running" aria-hidden="true">
@@ -241,6 +249,13 @@ export function TaskStatusIcon({ status, size = 15 }: { status: HomeTaskStatus; 
     return (
       <span className="dokod-home-task-status-icon is-waiting" aria-hidden="true">
         <WarningLinedIcon size={size} />
+      </span>
+    );
+  }
+  if (status === "later") {
+    return (
+      <span className="dokod-home-task-status-icon is-later" aria-hidden="true">
+        <RecentLinedIcon size={size} />
       </span>
     );
   }

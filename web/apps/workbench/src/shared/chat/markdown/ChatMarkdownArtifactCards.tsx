@@ -1189,14 +1189,15 @@ export function DeliveredPageCard({
   const workspace = useContext(WorkspaceNameContext)(page.workspaceId);
   const { host } = new URL(page.url);
   const domains = t("common.chat.markdown.deliveredPage.domains", { domains: page.domains.join(", ") });
+  const openDeliveredPage = () => {
+    if (onOpen) onOpen(href);
+    else window.open(href, "_blank", "noopener,noreferrer");
+  };
   const card = (
     <button
       type="button"
       className="chat-web-preview-card__button"
-      onClick={() => {
-        if (onOpen) onOpen(href);
-        else window.open(href, "_blank", "noopener,noreferrer");
-      }}
+      onClick={openDeliveredPage}
     >
       <span className="chat-web-preview-card__footer chat-delivered-page-card__content">
         <span className="chat-web-preview-card__icon" aria-hidden>
@@ -1230,6 +1231,7 @@ export function DeliveredPageCard({
       ) : (
         <HoverCopyBar
           value={page.url}
+          onOpen={openDeliveredPage}
           content={
             <>
               <SlashWrapText text={page.url} className="text-[var(--text-primary)]" />
@@ -1394,7 +1396,7 @@ export function WebPreviewLinkCard({
       {staticPreview ? (
         <QuickTooltip label={url}>{card}</QuickTooltip>
       ) : (
-        <HoverCopyBar value={url} content={url}>
+        <HoverCopyBar value={url} content={url} onOpen={openInSidebar}>
           {card}
         </HoverCopyBar>
       )}

@@ -6,6 +6,7 @@ import {
   useState,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -13,7 +14,8 @@ import {
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
 import { Popover, PopoverAnchor, PopoverContent } from "@dokod/ui-system/components/popover";
-import { CopyIcon } from "@dokod/ui-system/icons/system-icons";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
+import { CopyIcon, OpenLinkLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { cn } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../i18n";
 import { useCopyFeedback } from "../useCopyFeedback";
@@ -138,14 +140,22 @@ type CopyKind = "link" | "path";
 function CopyBarContent({
   value,
   kind,
+  side,
   buttonRef,
-  onKeyDown,
+  openButtonRef,
+  onOpen,
+  onCopyKeyDown,
+  onOpenKeyDown,
   children,
 }: {
   value: string;
   kind: CopyKind;
+  side: "top" | "bottom";
   buttonRef: Ref<HTMLButtonElement>;
-  onKeyDown: (event: ReactKeyboardEvent) => void;
+  openButtonRef: Ref<HTMLButtonElement>;
+  onOpen?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  onCopyKeyDown: (event: ReactKeyboardEvent) => void;
+  onOpenKeyDown: (event: ReactKeyboardEvent) => void;
   children: ReactNode;
 }) {
   const { t } = useDokodI18n();
@@ -158,6 +168,7 @@ function CopyBarContent({
             : "workspaces.preview.embedBlocked.copyLinkTitle",
         )
       : t(copied ? "common.actions.copied" : "common.actions.copy");
+  const openLabel = t("assistant.tasksRail.peek.openLink");
   return (
     <>
       <BareIconButton
@@ -165,7 +176,7 @@ function CopyBarContent({
         className="min-h-0!"
         aria-label={label}
         onClick={() => void copy(value, { inlineSuccess: true })}
-        onKeyDown={onKeyDown}
+        onKeyDown={onCopyKeyDown}
       >
         <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={16} />} />
       </BareIconButton>
@@ -176,6 +187,19 @@ function CopyBarContent({
       ) : (
         <span className="min-w-0 truncate type-meta text-[var(--text-secondary)]">{value}</span>
       )}
+      {onOpen ? (
+        <QuickTooltip label={openLabel} side={side}>
+          <BareIconButton
+            ref={openButtonRef}
+            className="min-h-0!"
+            aria-label={openLabel}
+            onClick={onOpen}
+            onKeyDown={onOpenKeyDown}
+          >
+            <OpenLinkLinedIcon size={16} aria-hidden />
+          </BareIconButton>
+        </QuickTooltip>
+      ) : null}
     </>
   );
 }
@@ -197,22 +221,27 @@ export function HoverCopyBar({
   value,
   kind = "link",
   content,
+  onOpen,
   children,
 }: {
   value: string;
   kind?: CopyKind;
   /** Replaces the value, cut to one line, as the text of the bar. A string is a path or URL. */
   content?: ReactNode;
+  /** Opens the target link using the trigger's own navigation logic. */
+  onOpen?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   children: ReactElement<HTMLAttributes<HTMLElement>>;
 }) {
   const triggerRef = useRef<HTMLElement | null>(null);
   const focusedRef = useRef<HTMLElement | null>(null);
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
   const copyButtonRef = useRef<HTMLButtonElement>(null);
+  const openButtonRef = useRef<HTMLButtonElement>(null);
   const hoverRef = useRef<HoverState>({ open: false, dismissed: false });
   const [placement, setPlacement] = useState<BarPlacement | null>(null);
   const [side, setSide] = useState<"top" | "bottom">("top");
   const [open, setOpen] = useState(false);
+  const showOpenButton = kind === "link";
 
   const stop = () => {
     const hover = hoverRef.current;
@@ -332,7 +361,11 @@ export function HoverCopyBar({
             // The pseudo-elements fill the gap to the trigger, so the pointer never leaves both.
             className={cn(
               "relative w-auto items-center gap-1 overflow-visible bg-[var(--popover-raised)] py-1 ring-[var(--popover-raised-edge)] before:absolute before:inset-x-0 before:bottom-full before:h-0.5 after:absolute after:inset-x-0 after:top-full after:h-0.5",
-              placement.leftward ? "flex-row-reverse pr-1 pl-2.5" : "flex-row pr-2.5 pl-1",
+              showOpenButton
+                ? "flex-row px-1"
+                : placement.leftward
+                  ? "flex-row-reverse pr-1 pl-2.5"
+                  : "flex-row pr-2.5 pl-1",
             )}
             style={{ maxWidth: placement.maxWidth }}
             onOpenAutoFocus={(event) => event.preventDefault()}
@@ -352,12 +385,40 @@ export function HoverCopyBar({
             <CopyBarContent
               value={value}
               kind={kind}
+              side={side}
               buttonRef={copyButtonRef}
-              onKeyDown={(event) => {
+              openButtonRef={openButtonRef}
+              onOpen={
+                showOpenButton
+                  ? (event) => {
+                      dismiss();
+                      if (onOpen) onOpen(event);
+                      else window.open(value, "_blank", "noopener,noreferrer");
+                    }
+                  : undefined
+              }
+              onCopyKeyDown={(event) => {
                 if (event.key !== "Tab") return;
-                // The bar sits at the end of the page; go back to the trigger so that Tab goes on from there.
                 event.stopPropagation();
+                if (!event.shiftKey && openButtonRef.current) {
+                  event.preventDefault();
+                  openButtonRef.current.focus({ preventScroll: true });
+                  return;
+                }
+                // The bar sits at the end of the page; go back to the trigger so that Tab goes on from there.
                 if (event.shiftKey) event.preventDefault();
+                focusedRef.current?.focus({ preventScroll: true });
+                dismiss();
+              }}
+              onOpenKeyDown={(event) => {
+                if (event.key !== "Tab") return;
+                event.stopPropagation();
+                if (event.shiftKey && copyButtonRef.current) {
+                  event.preventDefault();
+                  copyButtonRef.current.focus({ preventScroll: true });
+                  return;
+                }
+                // The bar sits at the end of the page; go back to the trigger so that Tab goes on from there.
                 focusedRef.current?.focus({ preventScroll: true });
                 dismiss();
               }}

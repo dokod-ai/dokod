@@ -58,15 +58,24 @@ const { HistoricalUserInput } = await import("./HistoricalUserInput.tsx");
 
 async function withImage(
   run: (page: {
+    remount: () => Promise<void>;
+    finishDecode: () => Promise<void>;
     signed: () => number;
     shownUrl: () => string | undefined;
     retryButton: () => HTMLButtonElement | null;
     settle: (event: "error" | "load") => Promise<void>;
     click: (button: HTMLButtonElement) => Promise<void>;
   }) => Promise<void>,
+  preview?: string,
 ) {
   const dom = new JSDOM("<!doctype html><div id='root'></div>", { url: "https://workbench.example/" });
-  const globals = { window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true };
+  const decoded = Promise.withResolvers<void>();
+  function PendingImage() {
+    const image = new dom.window.Image();
+    image.decode = () => decoded.promise;
+    return image;
+  }
+  const globals = { Image: PendingImage, window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true };
   const previous = Object.fromEntries(Object.keys(globals).map((key) => [key, (globalThis as Record<string, unknown>)[key]]));
   Object.assign(globalThis, globals);
   let signed = 0;
@@ -84,11 +93,18 @@ async function withImage(
     await service.settled();
   });
   try {
-    await act(() => root.render(React.createElement(TooltipProvider, null, React.createElement(HistoricalUserInput, {
+    if (preview) service.setLocalPreview("image-1", preview);
+    const render = () => root.render(React.createElement(TooltipProvider, null, React.createElement(HistoricalUserInput, {
       service,
       message: { role: "user", input: { content: [{ type: "image", attachmentId: "image-1", name: "shot.png", mimeType: "image/png" }] } },
-    } as unknown as React.ComponentProps<typeof HistoricalUserInput>))));
+    } as unknown as React.ComponentProps<typeof HistoricalUserInput>)));
+    await act(render);
     await run({
+      remount: async () => {
+        await act(() => root.render(null));
+        await act(render);
+      },
+      finishDecode: async () => { await act(() => decoded.resolve()); },
       signed: () => signed,
       shownUrl: () => image()?.src,
       retryButton: () => container.querySelector<HTMLButtonElement>(".dokod-historical-image-retry"),
@@ -132,3 +148,41 @@ it("an image recovered by a fresh link can be re-signed again on a later failure
       assert.equal(retryButton(), null);
     }
   }));
+
+it("keeps the local image across remounts and revokes it once the displayed server image loads", async (t) => {
+  const revoke = t.mock.method(URL, "revokeObjectURL", () => {});
+  const local = "blob:local-shot";
+  await withImage(async ({ shownUrl, remount, finishDecode, settle }) => {
+    assert.equal(shownUrl(), local);
+    await settle("load");
+    await remount();
+    assert.equal(shownUrl(), local);
+    await finishDecode();
+    assert.equal(shownUrl(), "https://cdn.test/image-1?sign=1");
+    assert.equal(revoke.mock.callCount(), 0);
+    await settle("load");
+    assert.deepEqual(revoke.mock.calls.map(call => call.arguments), [[local]]);
+    await settle("load");
+  }, local);
+  assert.equal(revoke.mock.callCount(), 1);
+});
+
+it("bounds outstanding previews and revokes each URL once across replacement, expiry and disposal", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const revoke = t.mock.method(URL, "revokeObjectURL", () => {});
+  const service = new HistoricalAttachmentService({} as Pick<DokodPort, "attachment" | "batchResolveAttachments">);
+  const urls = Array.from({ length: 100 }, (_, i) => `blob:shot-${i}`);
+  urls.forEach((url, i) => service.setLocalPreview(String(i), url));
+  assert.equal(Object.keys(service.store.localPreviews).length, 30);
+  assert.equal(revoke.mock.callCount(), 70);
+  service.setLocalPreview("99", "blob:replacement");
+  assert.equal(revoke.mock.callCount(), 71);
+  setTimeout(() => service.releaseLocalPreview("98"), 600_000);
+  t.mock.timers.tick(600_000);
+  assert.deepEqual(service.store.localPreviews, {});
+  service.setLocalPreview("100", "blob:last");
+  service.dispose();
+  t.mock.timers.tick(600_000);
+  const revoked = revoke.mock.calls.map(call => call.arguments[0]);
+  assert.deepEqual(revoked.sort(), [...urls, "blob:replacement", "blob:last"].sort());
+});

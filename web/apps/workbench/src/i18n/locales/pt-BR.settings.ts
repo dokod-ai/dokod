@@ -30,10 +30,6 @@ export const ptBRSettings = {
       defaultHint: "Mesmo ocultos, você pode digitar @, $ ou /.",
       hiddenHint: "Botões ocultos. Você ainda pode digitar {{marks}}.",
     },
-    outputs: {
-      label: "Mostrar resultados na página inicial",
-      description: "Adicione a aba Resultados ao lado da caixa de entrada para ver os arquivos criados nas conversas.",
-    },
     feedback: {
       sidebarShown: "{{name}} voltou para a barra lateral",
       sidebarMoved: "{{name}} foi para o menu da conta",
@@ -53,10 +49,6 @@ export const ptBRSettings = {
     appearance: "Mensagens",
     faq: "Perguntas frequentes",
     developer: "Desenvolvedor",
-  },
-  mattersView: {
-    label: "Visualização de assuntos e progresso",
-    description: "Substitui a barra lateral clássica de tarefas pela lista de assuntos, linha do tempo unificada de progresso e recortes focados da conversa.",
   },
   billingPreview: {
     label: "Testar a cobrança por plano",
@@ -197,5 +189,9 @@ export const ptBRSettings = {
   },
   assistantLink: {
     label: "Configurações de doko",
+  },
+  githubStarPreview: {
+    label: "Prévia do cartão de estrela do GitHub",
+    description: "Mostra na hora o cartão no canto inferior esquerdo para testes repetidos, sem alterar as condições nem o estado salvo.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

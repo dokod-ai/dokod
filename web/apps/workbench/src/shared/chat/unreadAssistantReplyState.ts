@@ -973,18 +973,18 @@ export function createThreadUnreadAssistantReplyTracker(options: {
   };
 
   return {
-    sync({
-      messages,
-      rawMessages = messages,
-      silentRunIds,
-      focusedMatterByInputId,
-      readAboveOnly = false,
-      paneVisible: visible = true,
-      baselineReady,
-      isActivelyFollowing,
-      historyFocused = false,
-      hasMoreOlder = false,
-    }) {
+    sync(input) {
+      const {
+        messages,
+        rawMessages = messages,
+        silentRunIds,
+        focusedMatterByInputId,
+        readAboveOnly = false,
+        paneVisible: visible = true,
+        baselineReady,
+        historyFocused = false,
+        hasMoreOlder = false,
+      } = input;
       const resumed = !paneVisible && visible;
       const exitedReadAboveOnly = currentReadAboveOnly && !readAboveOnly;
       const returnedToFullStream = resumed || exitedReadAboveOnly;
@@ -1142,7 +1142,7 @@ export function createThreadUnreadAssistantReplyTracker(options: {
         // Catch-up and earlier history still need dwell, even at the live tail.
         const earlier = ord > 0 && (ord < baselineMinOrdinal ||
           (unverifiedEarlierCeiling < Infinity && ord < maxContiguousObservedOrdinal));
-        if (!initial && !returnedToFullStream && isActivelyFollowing && !earlier) {
+        if (!initial && !returnedToFullStream && !earlier && input.isActivelyFollowing) {
           consumedIds.add(msg.id);
           recordReadOrdinal(ord);
         } else {

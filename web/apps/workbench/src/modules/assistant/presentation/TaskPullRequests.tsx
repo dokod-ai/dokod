@@ -70,7 +70,6 @@ export function TaskPullRequestBadge({
       className="dokod-home-task-pr"
       data-pr-state={glyph}
       aria-label={more > 0 ? `${label}, ${t("assistant.tasksRail.pullRequests.more", { count: more })}` : label}
-      title={primary.title || `${primary.repository}#${primary.number}`}
       onPointerDown={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
       onClick={(event) => open(event, primary)}

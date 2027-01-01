@@ -81,6 +81,7 @@ export const itAgent = {
     liveOverview: "Panoramica live attività",
     trailing: {
       waiting: "Richiede input",
+      later: "In attesa di una tua risposta",
       failed: "Non riuscito",
       pinned: "Pin",
     },
@@ -425,6 +426,8 @@ export const itAgent = {
     downloadAria: "Scarica {{name}}",
     openInSidePanel: "Apri nel pannello",
     openInSidePanelAria: "Apri {{name}} nella barra laterale",
+    globalPreview: "Anteprima globale",
+    globalPreviewAria: "Apri {{name}} nell’anteprima globale",
     cite: "Cita",
     cited: "Aggiunto al messaggio",
     citeAria: "Cita {{name}} nel messaggio",

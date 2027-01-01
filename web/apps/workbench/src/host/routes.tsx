@@ -206,6 +206,7 @@ function readExternalTaskDeepLink(pathname: string, search: string) {
   }
   const params = new URLSearchParams(search);
   const threadId = params.get("thread")?.trim() ?? "";
+  const matterId = params.get("matter")?.trim() ?? "";
   const envRequestId = params.get("environmentVariableRequest")?.trim() ?? "";
   const customMcpRequestId = params.get("customMcpRequest")?.trim() ?? "";
   const attachmentId = envRequestId
@@ -221,7 +222,7 @@ function readExternalTaskDeepLink(pathname: string, search: string) {
         params.get("connectorRequest") ?? "",
       )
     : null;
-  return { threadId, attachmentId, guidance };
+  return { threadId, matterId, attachmentId, guidance };
 }
 
 function WorkbenchRoute({ application }: { application: DokodApplication }) {
@@ -266,6 +267,9 @@ function WorkbenchRoute({ application }: { application: DokodApplication }) {
         }
       : null,
   );
+  const [pendingMatterId, setPendingMatterId] = useState(
+    () => externalTaskLink?.matterId ?? "",
+  );
   const [pendingGuidance, setPendingGuidance] = useState(
     () => externalTaskLink?.guidance ?? null,
   );
@@ -277,6 +281,9 @@ function WorkbenchRoute({ application }: { application: DokodApplication }) {
         ...(externalTaskLink.attachmentId ? { attachmentId: externalTaskLink.attachmentId } : {}),
       });
     }
+    if (externalTaskLink.matterId) {
+      setPendingMatterId(externalTaskLink.matterId);
+    }
     if (externalTaskLink.guidance) {
       setPendingGuidance(externalTaskLink.guidance);
     }
@@ -284,6 +291,9 @@ function WorkbenchRoute({ application }: { application: DokodApplication }) {
   }, [externalTaskLink, homeDestination, navigate]);
   const consumePendingThread = useCallback(() => {
     setPendingThreadTarget(null);
+  }, []);
+  const consumePendingMatter = useCallback(() => {
+    setPendingMatterId("");
   }, []);
   const dismissGuidance = useCallback(() => {
     setPendingGuidance(null);
@@ -347,6 +357,8 @@ function WorkbenchRoute({ application }: { application: DokodApplication }) {
             initialThreadId={pendingThreadTarget?.threadId}
             initialAttachmentId={pendingThreadTarget?.attachmentId}
             onConsumedInitialThread={consumePendingThread}
+            initialMatterId={pendingMatterId || undefined}
+            onConsumedInitialMatter={consumePendingMatter}
             connectorGuidance={pendingGuidance}
             onDismissConnector={dismissGuidance}
             onOpenDriveFolder={openDriveFolder}

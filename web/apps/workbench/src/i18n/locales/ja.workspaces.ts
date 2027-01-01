@@ -542,7 +542,6 @@ export const jaWorkspaces = {
       paused: "クラウドブラウザは一時停止中です",
       pausedAt: "「{{page}}」で停止しています。再開するとこのページから続けます。",
       pausedAnywhere: "再開すると同じページから続けます。",
-      pausedDetail: "再開すると実行料金がかかります。",
       resume: "再開",
       unavailable: "クラウドのタブに接続できません",
       tabClosed: "このタブは閉じられました",

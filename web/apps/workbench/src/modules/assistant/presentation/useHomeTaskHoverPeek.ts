@@ -54,9 +54,6 @@ export function useHomeTaskHoverPeek({
   }
   driveViewerOpenRef.current = driveViewerOpen;
 
-  const [peekMenuOpen, setPeekMenuOpen] = useState(false);
-  const peekMenuOpenRef = useRef(false);
-  peekMenuOpenRef.current = peekMenuOpen;
   const confirmDialogOpenRef = useRef(confirmDialogOpen);
   confirmDialogOpenRef.current = confirmDialogOpen;
   const isGlobalPreviewHoldingPeek = useCallback(
@@ -64,7 +61,6 @@ export function useHomeTaskHoverPeek({
       driveViewerOpenRef.current ||
       driveViewer.store.open ||
       Date.now() < driveViewerHoldUntilRef.current ||
-      peekMenuOpenRef.current ||
       confirmDialogOpenRef.current,
     [driveViewer],
   );
@@ -221,8 +217,6 @@ export function useHomeTaskHoverPeek({
     clearPeekTimers();
     clearSuspendedPeek();
     hoverCoordinator.suppressUntilMove(lastPointerRef.current);
-    peekMenuOpenRef.current = false;
-    setPeekMenuOpen(false);
     hoverCoordinator.closePeek();
     setContextMenu(null);
   }, [clearPeekTimers, clearSuspendedPeek, hoverCoordinator]);
@@ -319,17 +313,6 @@ export function useHomeTaskHoverPeek({
     isGlobalPreviewHoldingPeek,
     sharedThreadPeek,
   ]);
-
-  const handlePeekMenuOpenChange = useCallback(
-    (open: boolean) => {
-      peekMenuOpenRef.current = open;
-      setPeekMenuOpen(open);
-      if (open) {
-        handlePeekCancelClose();
-      }
-    },
-    [handlePeekCancelClose],
-  );
 
   const releaseHeldRow = useCallback(() => {
     const row = heldRowRef.current;
@@ -573,7 +556,6 @@ export function useHomeTaskHoverPeek({
   }, [activeCollapsed, clearSuspendedPeek, doneCollapsed]);
 
   const isPeekHeldOpen = isTaskPeekHeldOpen({
-    actionsMenuOpen: peekMenuOpen,
     confirmDialogOpen,
     globalViewerOpen: driveViewerOpen,
   });
@@ -588,7 +570,7 @@ export function useHomeTaskHoverPeek({
   useEffect(() => {
     const wasOpen = prevConfirmDialogOpenRef.current;
     prevConfirmDialogOpenRef.current = confirmDialogOpen;
-    if (wasOpen && !confirmDialogOpen && !peekMenuOpenRef.current && !driveViewer.store.open) {
+    if (wasOpen && !confirmDialogOpen && !driveViewer.store.open) {
       const activePeekId = peekController.getThreadId();
       if (!activePeekId) return;
       window.requestAnimationFrame(() => {
@@ -704,7 +686,6 @@ export function useHomeTaskHoverPeek({
     suspendPeekForDrawer,
     handleCardPeekCancelOpen,
     handlePeekCancelClose,
-    handlePeekMenuOpenChange,
     handlePeekRequestOpen,
     handlePeekClose,
     handlePeekRequestClose,

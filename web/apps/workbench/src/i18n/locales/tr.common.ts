@@ -34,6 +34,13 @@ export const trCommon = {
     connectAction: "Sohbet Kanalı Bağla",
     dismiss: "Şimdi değil",
   },
+  githubStarPrompt: {
+    title: "dokod’u beğendin mi?",
+    description: "dokod sana zaman kazandırdıysa daha çok kişinin keşfetmesi için GitHub’da bize yıldız ver.",
+    starAction: "GitHub’da yıldız ver",
+    laterAction: "Belki sonra",
+    menuAction: "GitHub’da yıldız ver",
+  },
   computer: {
     defaultName: "Bilgisayar",
     label: "Bilgisayar ({{shortId}})",

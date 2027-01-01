@@ -539,7 +539,6 @@ export const enWorkspaces = {
       paused: "The cloud browser is paused",
       pausedAt: "Stopped at “{{page}}”. It continues from there once you resume.",
       pausedAnywhere: "It continues from the same page once you resume.",
-      pausedDetail: "Running it has a cost.",
       resume: "Resume",
       unavailable: "Couldn’t connect to the cloud tab",
       tabClosed: "This tab was closed",

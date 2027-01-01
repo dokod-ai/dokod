@@ -317,14 +317,6 @@
           if (parsedLayout.activePanelTab === "inbox" || parsedLayout.activePanelTab === "tasks") {
             return parsedLayout.activePanelTab;
           }
-          if (
-            parsedLayout.activePanelTab === "outputs" &&
-            parsedPrefs &&
-            parsedPrefs.showHomeOutputsTab === true &&
-            parsedPrefs.mattersEnabled !== true
-          ) {
-            return "outputs";
-          }
           return Array.isArray(parsedLayout.panelTabOrder) && parsedLayout.panelTabOrder[0] === "inbox"
             ? "inbox"
             : "tasks";

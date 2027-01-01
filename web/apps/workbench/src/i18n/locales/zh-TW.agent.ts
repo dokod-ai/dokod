@@ -81,6 +81,7 @@ export const zhTWAgent = {
     liveOverview: "任務即時總覽",
     trailing: {
       waiting: "待確認",
+      later: "等你處理",
       failed: "執行失敗",
       pinned: "已釘選",
     },
@@ -425,6 +426,8 @@ export const zhTWAgent = {
     downloadAria: "下載 {{name}}",
     openInSidePanel: "側欄檢視",
     openInSidePanelAria: "在右側欄檢視 {{name}}",
+    globalPreview: "全域預覽",
+    globalPreviewAria: "在全域預覽中開啟 {{name}}",
     cite: "引用",
     cited: "已引用到輸入框",
     citeAria: "引用 {{name}} 到輸入框",

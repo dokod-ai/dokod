@@ -125,8 +125,10 @@
 /* Shown while the pointer is on the bar but not on a button. A finger has no way to rest there. */
 .tab-control-bar > .tab-control-tip { visibility: hidden; opacity: 0; pointer-events: none; padding: 4px 10px; border-radius: 9999px; background: var(--tooltip-pill-bg); box-shadow: 0 0 0 1px var(--tooltip-pill-ring), var(--tooltip-pill-shadow); color: var(--tooltip-pill-fg); font-size: 12px; font-weight: 500; line-height: 1.4; white-space: nowrap; }
 .tip-below > .tab-control-tip { position: absolute; top: calc(100% + 6px); }
-@media (hover: hover) { .tab-control-bar:has(> .tab-control-pill:hover):not(:has(button:hover)) > .tab-control-tip { visibility: visible; opacity: 1; } }
+@media (hover: hover) { .tab-control-bar:has(> .tab-control-pill:hover):not(:has(button:hover)):not(:has([data-tooltip-open="true"])) > .tab-control-tip { visibility: visible; opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) { .tab-control-tip { transition: opacity 120ms ease-out; } }
+.remote-tab-tooltip { position: fixed; z-index: var(--z-tooltip, 100700); pointer-events: none; max-width: min(360px, calc(100vw - 24px)); padding: 4px 10px; border-radius: 9999px; background: var(--tooltip-pill-bg); box-shadow: 0 0 0 1px var(--tooltip-pill-ring), var(--tooltip-pill-shadow); color: var(--tooltip-pill-fg); font: 500 11.5px/16px -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; overflow-wrap: anywhere; }
+.remote-tab-tooltip[hidden] { display: none; }
 .tab-control-problem > svg { color: #f87171; }
 .tab-control-problem-text { min-width: 0; overflow-wrap: anywhere; }
 .tab-control-bar .tab-control-dismiss { width: 18px; height: 18px; padding: 0; background: transparent; color: rgb(254 202 202 / 78%); }

@@ -34,6 +34,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/compon
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n, type DokodLocale } from "../../../i18n";
+import { splitWaitingStatus, useNeedsYouTasks, type NeedsYouTasks } from "../../../shared/needsYouTasks";
 import { usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import {
   formatCompactMessageTimestamp,
@@ -143,12 +144,12 @@ function HighlightedText({ text, query }: { readonly text: string; readonly quer
   );
 }
 
-type TaskVisualKind = "running" | "waiting" | "done" | "failed";
+type TaskVisualKind = "running" | "waiting" | "later" | "done" | "failed";
 
-function classifyPinnedTaskStatus(thread: Thread): TaskVisualKind {
+function classifyPinnedTaskStatus(thread: Thread, needsYou: NeedsYouTasks): TaskVisualKind {
   const state = thread.progress?.state;
   if (state === "working") return "running";
-  if (state === "waiting") return "waiting";
+  if (state === "waiting") return splitWaitingStatus(state, thread.id, needsYou);
   return "done";
 }
 
@@ -260,7 +261,11 @@ export const ThreadPinnedBar = memo(function ThreadPinnedBar(props: ThreadPinned
   const [tab, setTab] = useState<PinHubTab>("all");
   const [query, setQuery] = useState("");
   const [paneBoundary, setPaneBoundary] = useState<HTMLElement | null>(null);
+  const barParentRef = useRef<HTMLElement | null>(null);
   const barRef = useCallback((node: HTMLDivElement | null) => {
+    if (node?.parentElement) {
+      barParentRef.current = node.parentElement;
+    }
     setPaneBoundary(
       node?.closest<HTMLElement>(".chat-pane") ??
         node?.closest<HTMLElement>(".dokod-workbench-column") ??
@@ -330,6 +335,18 @@ export const ThreadPinnedBar = memo(function ThreadPinnedBar(props: ThreadPinned
   }, [open, paneVisible]);
 
   useEffect(() => {
+    if (counts.all > 0 || !open) return;
+    setOpen(false);
+    if (typeof document === "undefined" || pointerOpen.current) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    const fallback = barParentRef.current?.parentElement?.querySelector<HTMLElement>(
+      'button:not([disabled]):not([tabindex="-1"])',
+    );
+    fallback?.focus({ preventScroll: true });
+  }, [counts.all, open]);
+
+  useEffect(() => {
     onOpenChange?.(open);
     return () => {
       if (open) onOpenChange?.(false);
@@ -367,7 +384,7 @@ export const ThreadPinnedBar = memo(function ThreadPinnedBar(props: ThreadPinned
     [onOpenInbox],
   );
 
-  if (counts.all === 0 && !open) return null;
+  if (counts.all === 0) return null;
 
   const title = t("agent.conversation.pins.title");
 
@@ -375,7 +392,7 @@ export const ThreadPinnedBar = memo(function ThreadPinnedBar(props: ThreadPinned
     <div
       ref={barRef}
       className="chat-pinned-bar"
-      data-count={counts.all === 0 ? "empty" : "hub"}
+      data-count="hub"
     >
       <Popover open={open} onOpenChange={handleOpenChange}>
         <Tooltip>
@@ -384,11 +401,7 @@ export const ThreadPinnedBar = memo(function ThreadPinnedBar(props: ThreadPinned
               <button
                 type="button"
                 className={`${topbarSurfaceClass} group cursor-pointer focus-visible:outline-none focus-visible:shadow-[var(--focus-halo)]`}
-                aria-label={
-                  counts.all > 0
-                    ? t("agent.conversation.pins.countAria", { count: counts.all })
-                    : t("agent.conversation.pins.emptyPill")
-                }
+                aria-label={t("agent.conversation.pins.countAria", { count: counts.all })}
                 onClick={(event) => {
                   pointerOpen.current = event.detail > 0;
                 }}
@@ -398,15 +411,9 @@ export const ThreadPinnedBar = memo(function ThreadPinnedBar(props: ThreadPinned
                   aria-hidden
                   className="shrink-0 text-[var(--text-tertiary)] transition-colors duration-[var(--duration-tactile)] group-hover:text-inherit group-aria-expanded:text-inherit"
                 />
-                {counts.all > 0 ? (
-                  <span className="text-[var(--text-tertiary)] tabular-nums transition-colors duration-[var(--duration-tactile)] group-hover:text-inherit group-aria-expanded:text-inherit">
-                    <RollingNumber value={counts.all} identityKey={props.identityKey} />
-                  </span>
-                ) : (
-                  <span className="font-medium text-[var(--text-secondary)]">
-                    {t("agent.conversation.pins.emptyPill")}
-                  </span>
-                )}
+                <span className="text-[var(--text-tertiary)] tabular-nums transition-colors duration-[var(--duration-tactile)] group-hover:text-inherit group-aria-expanded:text-inherit">
+                  <RollingNumber value={counts.all} identityKey={props.identityKey} />
+                </span>
               </button>
             </PopoverTrigger>
           </TooltipTrigger>
@@ -517,15 +524,18 @@ function PinHubContent(
     return map;
   }, [workspaces]);
 
+  const needsYou = useNeedsYouTasks();
   const taskEntries = useMemo(() => {
     return activePinnedTasks.map((thread) => {
       const title = resolveTaskTitle(thread, t("agent.tasks.untitledTask"));
-      const visualStatus = classifyPinnedTaskStatus(thread);
+      const visualStatus = classifyPinnedTaskStatus(thread, needsYou);
       const statusLabel =
         visualStatus === "running"
           ? t("agent.conversation.pins.statusRunning")
           : visualStatus === "waiting"
             ? t("agent.conversation.pins.statusWaiting")
+          : visualStatus === "later"
+            ? t("agent.tasks.trailing.later")
             : visualStatus === "failed"
               ? t("agent.conversation.pins.statusFailed")
               : t("agent.conversation.pins.statusDone");
@@ -538,7 +548,7 @@ function PinHubContent(
       const searchable = `${title} ${statusLabel} ${computerLabel}`;
       return { thread, title, visualStatus, statusLabel, isLocal, computerLabel, ms, searchable };
     });
-  }, [activePinnedTasks, computerById, t]);
+  }, [activePinnedTasks, computerById, needsYou, t]);
 
   const inboxEntries = useMemo(() => {
     return activePinnedInbox.map((item) => {
@@ -626,6 +636,8 @@ function PinHubContent(
         ? "running"
         : entry.visualStatus === "waiting"
           ? "warn"
+          : entry.visualStatus === "later"
+            ? "idle"
           : entry.visualStatus === "failed"
             ? "err"
             : "ok";

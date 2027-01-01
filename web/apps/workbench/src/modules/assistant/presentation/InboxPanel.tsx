@@ -1853,6 +1853,8 @@ export const InboxCardRow = memo(function InboxCardRow({
   const backlinkStatusLabel =
     backlink?.status === "waiting"
       ? t("assistant.routerConversations.statusWaiting")
+      : backlink?.status === "later"
+      ? t("assistant.tasksRail.status.later")
       : backlink?.status === "done"
         ? t("assistant.inbox.cards.automation.badges.succeeded")
         : t("assistant.routerConversations.statusRunning");
@@ -1939,6 +1941,7 @@ export const InboxCardRow = memo(function InboxCardRow({
               document.documentElement.dataset.resizingPane === "true";
             if (
               shouldDismissInboxUnreadOnHover({
+                item,
                 itemState,
                 unread: Boolean(item.unread),
                 archiving,

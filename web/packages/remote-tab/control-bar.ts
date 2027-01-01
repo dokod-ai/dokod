@@ -1,3 +1,5 @@
+import { attachTooltip, type RemoteTabTooltipHandle } from "./tooltip.ts";
+
 /** The texts of the bar, which are those of the desktop client. */
 export interface ControlBarMessages {
   readonly agentHolding: string;
@@ -82,8 +84,8 @@ const symbols = {
   human: ["M17 8A5 5 0 1 1 7 8A5 5 0 1 1 17 8Z", "M20 21A8 8 0 0 0 4 21"],
 };
 
-function name(target: HTMLElement, text: string): void {
-  target.title = text;
+function name(target: HTMLElement, tooltip: RemoteTabTooltipHandle, text: string): void {
+  tooltip.set(text);
   target.setAttribute("aria-label", text);
 }
 
@@ -95,14 +97,17 @@ function name(target: HTMLElement, text: string): void {
 export class ControlBar {
   readonly #problemText = element("span", "problem-text");
   readonly #dismiss: HTMLButtonElement;
+  readonly #dismissTip: RemoteTabTooltipHandle;
   readonly #problem: HTMLElement;
   readonly #symbol = element("span", "symbol");
   readonly #title = element("span", "title");
   readonly #request = element("span", "request");
+  readonly #requestTip: RemoteTabTooltipHandle;
   readonly #changeSymbol = element("span", "change-symbol");
   readonly #changeText = element("span", "");
   readonly #change: HTMLButtonElement;
   readonly #end: HTMLButtonElement;
+  readonly #endTip: RemoteTabTooltipHandle;
   readonly #tip = element("div", "tip");
   readonly #pill: HTMLElement;
   readonly #bar: HTMLElement;
@@ -116,6 +121,7 @@ export class ControlBar {
 
   constructor(container: HTMLElement, actions: ControlBarActions, places?: Map<string, ControlBarPlace>) {
     this.#dismiss = button("dismiss", () => actions.dismissProblem(), icon(11, 12, "M3 3L9 9M9 3L3 9"));
+    this.#dismissTip = attachTooltip(this.#dismiss);
     this.#problem = element(
       "div",
       "problem",
@@ -131,6 +137,8 @@ export class ControlBar {
       else actions.takeOver();
     }, this.#changeSymbol, this.#changeText);
     this.#end = button("icon", () => actions.end(), icon(12, 12, "M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5"));
+    this.#endTip = attachTooltip(this.#end);
+    this.#requestTip = attachTooltip(this.#request, { overflowOnly: true });
     const labels = element("span", "labels", this.#title, this.#request);
     labels.setAttribute("role", "status");
     this.#pill = element("div", "pill", this.#symbol, labels, this.#change, this.#end);
@@ -156,7 +164,12 @@ export class ControlBar {
     const human = owner === "human", asked = human && request !== "";
     if (owner !== undefined && owner !== this.#owner) this.#changeSymbol.replaceChildren(icon(15, 24, ...symbols[human ? "agent" : "human"]));
     this.#owner = owner;
-    if (owner === undefined) return;
+    if (owner === undefined) {
+      this.#dismissTip.hide();
+      this.#endTip.hide();
+      this.#requestTip.hide();
+      return;
+    }
     const state = asked ? "waiting" : owner;
     if (state !== this.#bar.dataset.state) {
       this.#bar.dataset.state = state;
@@ -166,16 +179,20 @@ export class ControlBar {
     this.#problemText.textContent = problem;
     this.#title.textContent = asked ? messages.needsHelp : human ? messages.humanTakeover : messages.agentHolding;
     this.#request.hidden = !asked;
-    this.#request.textContent = this.#request.title = asked ? request : "";
+    this.#request.textContent = asked ? request : "";
+    this.#requestTip.set(asked ? request : "");
     this.#changeText.textContent = human ? messages.handBack : messages.takeOver;
     this.#change.disabled = this.#end.disabled = busy;
-    name(this.#dismiss, messages.dismiss);
-    name(this.#end, messages.end);
+    name(this.#dismiss, this.#dismissTip, messages.dismiss);
+    name(this.#end, this.#endTip, messages.end);
     this.#tip.textContent = messages.moveBack;
     this.#arrange();
   }
 
   dispose(): void {
+    this.#dismissTip.dispose();
+    this.#endTip.dispose();
+    this.#requestTip.dispose();
     this.#resized?.disconnect();
     this.#bar.remove();
   }

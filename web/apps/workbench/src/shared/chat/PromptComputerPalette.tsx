@@ -4,7 +4,7 @@ import {
   buildMentionPaletteModel,
   mentionPaletteGroup,
 } from "@dokod/ui-rich-text/at-panel";
-import { TooltipProvider } from "@dokod/ui-system/components/tooltip";
+import { OverflowTooltip, TooltipProvider } from "@dokod/ui-system/components/tooltip";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
 import {
   CloudRuntimeLinedIcon,
@@ -149,12 +149,14 @@ export function PromptComputerPalette({
               >
                 <Icon size={15} />
               </span>
-              <span
-                className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]"
-                title={item.name}
+              <OverflowTooltip
+                label={item.name}
+                alwaysShow={computerDisplayName(item.name) !== item.name}
               >
-                {computerDisplayName(item.name)}
-              </span>
+                <span className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
+                  {computerDisplayName(item.name)}
+                </span>
+              </OverflowTooltip>
               {item.overloadLabel ? (
                 <QuickTooltip
                   label={item.overloadDetail || item.overloadLabel}
@@ -178,12 +180,11 @@ export function PromptComputerPalette({
                   ariaLabel={t("common.commandPalette.sources.live")}
                 />
               ) : item.statusLabel ? (
-                <span
-                  className="min-w-0 truncate text-xs text-[var(--text-tertiary)]"
-                  title={item.statusLabel}
-                >
-                  {item.statusLabel}
-                </span>
+                <OverflowTooltip label={item.statusLabel}>
+                  <span className="min-w-0 truncate text-xs text-[var(--text-tertiary)]">
+                    {item.statusLabel}
+                  </span>
+                </OverflowTooltip>
               ) : null}
             </div>
           );

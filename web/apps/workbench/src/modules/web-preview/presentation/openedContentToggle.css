@@ -1,5 +1,5 @@
-/* The entry to the opened content. While Agents work in the browser its icon turns blue, light
- * spreads from the window, and a badge on its corner counts the tabs. */
+/* The entry to the opened content. While Agents work in the browser light spreads from the window,
+ * and a badge on its corner counts the tabs. */
 .dokod-opened-toggle[data-empty="true"] {
   opacity: 0;
   visibility: hidden;
@@ -11,6 +11,7 @@
 /* 36px across, the height of the top bar: the window in the middle, and around it room for the light. */
 .dokod-opened-window {
   position: absolute;
+  z-index: 0;
   inset: -5px;
   display: grid;
   place-items: center;
@@ -18,22 +19,22 @@
   transition: color 400ms ease;
 }
 
-/* The mask leaves out the badge and 1.5px around it, so that neither the window nor the light touches it. */
+/* The mask leaves out the badge and 1.5px around it, so that the window stroke stays clear of it. */
 [data-agent-running="true"] > .dokod-opened-window {
-  color: var(--text-link);
   mask:
     linear-gradient(black 0 0) exclude,
     radial-gradient(circle at 28px 10px, black 7.25px, transparent 7.75px),
     linear-gradient(black 0 0) 28px 2.5px / 8px 15px no-repeat;
 }
 
-/* A faint light that stays, and a brighter one that spreads from the window up and down, then rests. */
+/* A faint light that stays, and a brighter one that spreads over the window and badge, then rests. */
 .dokod-opened-glow {
   --light: 66%;
   --rest: 17%;
   position: absolute;
-  z-index: -1;
-  inset: 0 5px;
+  z-index: 2;
+  inset: -5px 0;
+  pointer-events: none;
   background: radial-gradient(
     ellipse 8px 7px,
     color-mix(in srgb, var(--chroma-blue) var(--rest), transparent) 20%,
@@ -113,16 +114,17 @@
 /* It grows to the right, so that a longer number covers no more of the window. */
 .dokod-opened-count {
   position: absolute;
+  z-index: 1;
   top: -1px;
   left: 17px;
   min-width: 12px;
   height: 12px;
   padding: 0 3px;
   border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--badge-unread-color) 22%, var(--chat-canvas-bg));
-  color: var(--badge-unread-foreground);
+  background: var(--transparency-block);
+  color: var(--text-tertiary);
   font-size: 9px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 12px;
   text-align: center;
   font-variant-numeric: tabular-nums;

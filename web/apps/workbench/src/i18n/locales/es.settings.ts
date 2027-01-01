@@ -30,10 +30,6 @@ export const esSettings = {
       defaultHint: "Puedes seguir escribiendo @, $ o / aunque estén ocultos.",
       hiddenHint: "Botones ocultos. Puedes seguir escribiendo {{marks}}.",
     },
-    outputs: {
-      label: "Mostrar resultados en Inicio",
-      description: "Añade la pestaña Resultados junto a la bandeja de entrada para ver los archivos creados en las conversaciones.",
-    },
     feedback: {
       sidebarShown: "{{name}} vuelve a la barra lateral",
       sidebarMoved: "{{name}} se ha movido al menú de cuenta",
@@ -53,10 +49,6 @@ export const esSettings = {
     appearance: "Mensajes",
     faq: "Preguntas frecuentes",
     developer: "Desarrollador",
-  },
-  mattersView: {
-    label: "Vista de asuntos y progreso",
-    description: "Sustituye la barra lateral clásica de tareas por la lista de asuntos, una línea de progreso unificada y vistas enfocadas de la conversación.",
   },
   billingPreview: {
     label: "Probar la facturación por plan",
@@ -197,5 +189,9 @@ export const esSettings = {
   },
   assistantLink: {
     label: "Ajustes de doko",
+  },
+  githubStarPreview: {
+    label: "Vista previa de la tarjeta de estrella de GitHub",
+    description: "Muestra al instante la tarjeta de la esquina inferior izquierda para probarla varias veces, sin cambiar las condiciones ni el estado guardado.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

@@ -30,10 +30,6 @@ export const frSettings = {
       defaultHint: "Vous pouvez toujours saisir @, $ ou /.",
       hiddenHint: "Boutons masqués. Vous pouvez toujours saisir {{marks}}.",
     },
-    outputs: {
-      label: "Afficher les résultats sur l’accueil",
-      description: "Ajoutez un onglet Résultats à côté de la boîte de réception pour voir les fichiers créés dans les conversations.",
-    },
     feedback: {
       sidebarShown: "{{name}} rétabli dans la barre latérale",
       sidebarMoved: "{{name}} déplacé dans le menu du compte",
@@ -53,10 +49,6 @@ export const frSettings = {
     appearance: "Messages",
     faq: "FAQ",
     developer: "Développeur",
-  },
-  mattersView: {
-    label: "Vue Sujets et progression",
-    description: "Remplace la barre latérale classique des tâches par la liste des sujets, une chronologie de progression unifiée et des vues ciblées de la conversation.",
   },
   billingPreview: {
     label: "Essayer la facturation par forfait",
@@ -202,5 +194,9 @@ export const frSettings = {
   },
   assistantLink: {
     label: "Paramètres de doko",
+  },
+  githubStarPreview: {
+    label: "Aperçu de la carte d’étoile GitHub",
+    description: "Affiche aussitôt la carte en bas à gauche pour la tester plusieurs fois, sans modifier les conditions d’affichage ni l’état enregistré.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

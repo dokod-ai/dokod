@@ -17,7 +17,6 @@ import {
   SendToChatLinedIcon,
   ShieldLinedIcon,
   StopIcon,
-  WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
@@ -106,8 +105,9 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   onToggleArchive,
   onStopTask,
   needsYouKind,
-  sourceTaskTitle,
+  detail,
   restingTimeLabel,
+  highlighted = false,
   dismissing = false,
   onDismiss,
 }: {
@@ -166,8 +166,10 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   onToggleArchive(threadId: string, currentlyArchived: boolean, press?: ArchivePress): void;
   onStopTask(threadId: string, control: Element): void;
   needsYouKind?: NeedsYouItem["kind"];
-  sourceTaskTitle?: string;
+  /** Grey second line: the Task a question comes from, or what a stopped Task waits for. */
+  detail?: string;
   restingTimeLabel?: string;
+  highlighted?: boolean;
   dismissing?: boolean;
   onDismiss?(threadId: string): void;
 }) {
@@ -356,14 +358,6 @@ export const HomeTaskCard = memo(function HomeTaskCard({
           <ShieldLinedIcon aria-hidden size={15} />
         )}
       </span>
-    ) : leadingRestingIcon === "waiting" ? (
-      <span
-        className="dokod-home-task-card__leading-icon is-waiting"
-        role="img"
-        aria-label={t("assistant.tasksRail.status.waiting")}
-      >
-        <WarningLinedIcon aria-hidden size={15} />
-      </span>
     ) : leadingRestingIcon === "failed" ? (
       <span
         className="dokod-home-task-card__leading-icon is-failed"
@@ -543,11 +537,13 @@ export const HomeTaskCard = memo(function HomeTaskCard({
       data-just-completed={justCompleted ? "true" : undefined}
       data-unread-done={isUnreadDone ? "true" : undefined}
       data-read-done={status === "done" && !isUnreadDone && !justCompleted ? "true" : undefined}
-      data-leading-status={leadingStatus ?? undefined}
-      data-leading-icon={leadingRestingIcon}
-      data-needs-you={needsYouKind === "question" ? "true" : undefined}
+      data-leading-status={needsYouKind ? "waiting" : (leadingStatus ?? undefined)}
+      data-leading-icon={needsYouKind ? "waiting" : leadingRestingIcon}
+      data-needs-you={needsYouKind ? "true" : undefined}
+      data-detail={detail ? "true" : undefined}
       data-can-locate={canLocate ? "true" : undefined}
       data-locating={locating ? "true" : undefined}
+      data-locate-highlight={highlighted ? "true" : undefined}
       data-menu-open={!exitingGhost && isMenuOpen ? "true" : undefined}
       data-has-trail-action={hasTrailAction ? "true" : undefined}
       // Sizes the title fade under the actions, which beside a PR badge cover nothing.
@@ -686,15 +682,15 @@ export const HomeTaskCard = memo(function HomeTaskCard({
         <span className="dokod-home-task-card__lead">
           <span
             className={
-              needsYouKind === "question"
+              needsYouKind
                 ? "dokod-home-task-card__title dokod-clamp-text"
                 : "dokod-home-task-card__title"
             }
           >
-            {needsYouKind === "question" ? <SoftWrapText text={title} /> : title}
+            {needsYouKind ? <SoftWrapText text={title} /> : title}
           </span>
-          {sourceTaskTitle ? (
-            <span className="dokod-home-task-card__source">{sourceTaskTitle}</span>
+          {detail ? (
+            <span className="dokod-home-task-card__source">{detail}</span>
           ) : null}
         </span>
         {showTrail ? (

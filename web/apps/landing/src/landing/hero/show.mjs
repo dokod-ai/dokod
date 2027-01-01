@@ -54,7 +54,7 @@ export class Show {
     this.unit = unit;
     // 只取当前语言的字体。定格时字体、标志到齐也要重画。
     this.ready = Promise.allSettled([
-      document.fonts.load(font(700, 16), W.local + W.cloudPC + prompt + making + Object.values(labels).join('')),
+      document.fonts.load(font(700, 16), W.local + W.cloudTag + prompt + making + Object.values(labels).join('')),
       ...Object.values(badge).map(image => image.decode()),
     ]).then(() => wide.clear());
   }
@@ -96,7 +96,7 @@ export class Show {
     if (this.calm && at) this.seek(at + 0.5);
   }
   name(j) { return j.label ?? this.labels[j.w]; }
-  W(pc) { return pc.mac ? W.local : W.cloudPC; }
+  W(pc) { return pc.mac ? W.local : W.cloudTag; }
   /* 整张画缩小时，字少缩一点（下面几屏同款算法） */
   size(n) { return Math.min(n * 1.25, Math.max(n, (n * 0.86) / this.v.k)); }
 

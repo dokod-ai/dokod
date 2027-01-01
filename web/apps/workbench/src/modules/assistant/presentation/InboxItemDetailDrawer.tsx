@@ -1671,7 +1671,9 @@ export function InboxItemDetailDrawer({
                                 <p className="dokod-inbox-detail-asset-name">{memberView.title}</p>
                                 <p className="dokod-inbox-detail-asset-meta flex flex-wrap gap-x-2">
                                   <span>{memberMeta.label}</span>
-                                  <time dateTime={member.displayAt} title={time.full}>{time.label}</time>
+                                  <QuickTooltip label={time.full}>
+                                    <time dateTime={member.displayAt}>{time.label}</time>
+                                  </QuickTooltip>
                                 </p>
                               </div>
                             </div>

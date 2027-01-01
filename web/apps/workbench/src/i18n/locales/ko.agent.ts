@@ -81,6 +81,7 @@ export const koAgent = {
     liveOverview: "실시간 작업 개요",
     trailing: {
       waiting: "확인 필요",
+      later: "응답 대기 중",
       failed: "실패",
       pinned: "고정됨",
     },
@@ -425,6 +426,8 @@ export const koAgent = {
     downloadAria: "{{name}} 다운로드",
     openInSidePanel: "사이드바에서 열기",
     openInSidePanelAria: "사이드 패널에서 {{name}} 열기",
+    globalPreview: "전체 미리보기",
+    globalPreviewAria: "전체 미리보기에서 {{name}} 열기",
     cite: "인용",
     cited: "입력창에 인용함",
     citeAria: "{{name}} 입력창에 인용",

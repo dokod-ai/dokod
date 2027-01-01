@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { subscribe } from "valtio";
+import { dequal } from "dequal";
+import { snapshot, subscribe } from "valtio";
 import { useService } from "@dokod/infra/di";
+import { subscribeStoreFields } from "../../../shared/valtioFieldSubscribe";
 import { useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { IConnectorGuidance } from "../../computers/contract";
 import { IBrowserSignIns } from "../../browser/contract";
 import { ICustomMCP } from "../../custom-mcp/contract";
 import { IEnvironmentVariable } from "../../environment-variables/contract";
-import { IAssistantService, type PendingSetupRequest } from "../contract";
+import { IAssistantService, type AssistantSnapshot, type PendingSetupRequest } from "../contract";
 import {
   selectNeedsYouItems,
   setupRequestKey,
@@ -29,6 +31,43 @@ function collectSetupRequests(
   return out;
 }
 
+type ConversationPendingItems = Pick<AssistantSnapshot, "pendingQuestions" | "pendingSetupRequests"> & {
+  readonly routerConversationId: string;
+};
+
+/** The account refresh replaces both lists, including items for unchanged conversations. */
+export function useConversationPendingItems(routerConversationId: string, visible: boolean) {
+  const { store } = useService(IAssistantService);
+  const last = useRef<{
+    questions: AssistantSnapshot["pendingQuestions"];
+    requests: AssistantSnapshot["pendingSetupRequests"];
+    items: ConversationPendingItems;
+  } | null>(null);
+  const listen = useCallback(
+    (onChange: () => void) => visible
+      ? subscribeStoreFields(store, ["pendingQuestions", "pendingSetupRequests"], onChange)
+      : () => {},
+    [store, visible],
+  );
+  const read = () => {
+    const previous = last.current;
+    const { pendingQuestions, pendingSetupRequests } = snapshot(store);
+    if (
+      previous?.items.routerConversationId === routerConversationId &&
+      (!visible || (previous.questions === pendingQuestions && previous.requests === pendingSetupRequests))
+    ) return previous.items;
+    const next = {
+      routerConversationId,
+      pendingQuestions: pendingQuestions.filter(q => q.routerConversationId === routerConversationId),
+      pendingSetupRequests: pendingSetupRequests.filter(r => r.routerConversationId === routerConversationId),
+    };
+    const items = previous && dequal(previous.items, next) ? previous.items : next;
+    last.current = { questions: pendingQuestions, requests: pendingSetupRequests, items };
+    return items;
+  };
+  return useSyncExternalStore(listen, read, read);
+}
+
 /**
  * Single client-side derivation hook for "Needs you" items, shared between the
  * right-rail `AssistantNeedsYouSection` (all loaded Router conversations) and
@@ -42,9 +81,10 @@ function collectSetupRequests(
  */
 export function useNeedsYouItems(options: {
   readonly visible: boolean;
-  readonly routerConversationId?: string;
+  readonly conversation?: ConversationPendingItems;
 }): readonly NeedsYouItem[] {
-  const { visible, routerConversationId } = options;
+  const { visible, conversation } = options;
+  const routerConversationId = conversation?.routerConversationId;
   const assistant = useService(IAssistantService);
   const environmentVariableService = useService(IEnvironmentVariable);
   const customMCPService = useService(ICustomMCP);
@@ -52,22 +92,18 @@ export function useNeedsYouItems(options: {
   const browserSignIns = useService(IBrowserSignIns);
   const assistantState = useVisibleSnapshot(assistant.store, visible);
 
+  const allQuestions = conversation?.pendingQuestions ?? assistantState.pendingQuestions;
+  const allSetupRequests = conversation?.pendingSetupRequests ?? assistantState.pendingSetupRequests;
   const routerGroups = useMemo<readonly NeedsYouRouterPendingGroup[]>(() => {
     const views = assistantState.routerViews;
-    const allQuestions = assistantState.pendingQuestions ?? [];
-    const allSetupRequests = assistantState.pendingSetupRequests ?? [];
 
     if (routerConversationId) {
       const view = views[routerConversationId];
       return [
         {
           routerConversationId,
-          pendingQuestions: allQuestions.filter(
-            (q) => q.routerConversationId === routerConversationId,
-          ),
-          pendingSetupRequests: allSetupRequests.filter(
-            (r) => r.routerConversationId === routerConversationId,
-          ),
+          pendingQuestions: allQuestions,
+          pendingSetupRequests: allSetupRequests,
           locallyAnsweredReplyIds: Object.keys(
             assistantState.locallyAnsweredQuestions[routerConversationId] ?? {},
           ),
@@ -112,18 +148,18 @@ export function useNeedsYouItems(options: {
     return groups;
   }, [
     assistantState.locallyAnsweredQuestions,
-    assistantState.pendingQuestions,
-    assistantState.pendingSetupRequests,
+    allQuestions,
+    allSetupRequests,
     assistantState.routerViews,
     routerConversationId,
   ]);
 
   const directSetupRequests = useMemo<readonly PendingSetupRequest[]>(() => {
     if (routerConversationId) return [];
-    return (assistantState.pendingSetupRequests ?? []).filter(
+    return allSetupRequests.filter(
       (req) => !req.routerConversationId && Boolean(req.sourceThreadId),
     );
-  }, [assistantState.pendingSetupRequests, routerConversationId]);
+  }, [allSetupRequests, routerConversationId]);
 
   const trackedSetupRequests = useMemo(
     () => [...collectSetupRequests(routerGroups), ...directSetupRequests],

@@ -3,6 +3,7 @@ import type { AccountTokenUsage, TokenCounts } from "@dokod/sdk";
 import { Button } from "@dokod/ui-system/components/button";
 import { Empty, EmptyDescription } from "@dokod/ui-system/components/empty";
 import { SegmentBar } from "@dokod/ui-system/components/segment-bar";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { ChevronRightIcon } from "@dokod/ui-system/icons";
 import { formatLocaleNumber, useDokodI18n } from "../../../../i18n";
@@ -26,7 +27,7 @@ import { distinctModelLabels, fullModelLabel, shortModelLabel } from "../../../.
 import { ModelLabel } from "../../../../shared/chat/ModelLabel";
 import { Records, ResourceView, useCenterState } from "./Common";
 import { day, usageCost } from "./format";
-import { TokenTrend } from "./TokenTrend";
+import { TokenTrend, UsageSeriesIcon } from "./TokenTrend";
 import "./tokenUsage.css";
 
 function Count({ value }: { value: number }) {
@@ -38,9 +39,11 @@ function OverviewCount({ value }: { value: number }) {
   const billions = value >= 1_000_000_000;
   const scaled = value / (billions ? 1_000_000_000 : 1_000_000);
   return (
-    <data value={value} title={formatLocaleNumber(value)}>
-      {formatLocaleNumber(scaled, { maximumFractionDigits: 2 })}{billions ? "b" : "m"}
-    </data>
+    <QuickTooltip label={formatLocaleNumber(value)} onceKey={false}>
+      <data value={value}>
+        {formatLocaleNumber(scaled, { maximumFractionDigits: 2 })}{billions ? "b" : "m"}
+      </data>
+    </QuickTooltip>
   );
 }
 
@@ -70,15 +73,25 @@ function Overview({ days, totals, totalCost, selected, onDay }: {
         </div>
         <div className="ac-token-kpi">
           <span className="ac-token-kpi-label">{t("accountCenter.usageReport.totalCost")}</span>
-          <strong className="ac-token-kpi-value" title={empty || totalCost === undefined ? t("accountCenter.usageReport.noCost") : undefined}>
-            {empty ? "—" : usageCost(totalCost)}
-          </strong>
+          <QuickTooltip label={empty || totalCost === undefined ? t("accountCenter.usageReport.noCost") : undefined}>
+            <strong
+              className="ac-token-kpi-value"
+              data-missing={empty || totalCost === undefined ? "true" : undefined}
+            >
+              {empty ? "—" : usageCost(totalCost)}
+            </strong>
+          </QuickTooltip>
         </div>
         <div className="ac-token-kpi">
           <span className="ac-token-kpi-label">{t("accountCenter.usageReport.hitRate")}</span>
-          <strong className="ac-token-kpi-value" title={hitRate === undefined ? t("accountCenter.usageReport.noRate") : undefined}>
-            {hitRate === undefined ? "—" : formatLocaleNumber(hitRate, { style: "percent", maximumFractionDigits: 1 })}
-          </strong>
+          <QuickTooltip label={hitRate === undefined ? t("accountCenter.usageReport.noRate") : undefined}>
+            <strong
+              className="ac-token-kpi-value"
+              data-missing={hitRate === undefined ? "true" : undefined}
+            >
+              {hitRate === undefined ? "—" : formatLocaleNumber(hitRate, { style: "percent", maximumFractionDigits: 1 })}
+            </strong>
+          </QuickTooltip>
         </div>
         <div className="ac-token-kpi ac-token-kpi-split">
           <dl>
@@ -87,7 +100,7 @@ function Overview({ days, totals, totalCost, selected, onDay }: {
               return (
                 <div key={key} data-tone={key}>
                   <dt>
-                    <span className="usage-series-icon" aria-hidden />
+                    <UsageSeriesIcon kind={key} size={14} />
                     <span>{t("accountCenter.usageReport." + key)}</span>
                   </dt>
                   <dd>{total === null ? "—" : <OverviewCount value={total} />}</dd>
@@ -144,8 +157,8 @@ function tokenCells(tokens: TokenCounts) {
   const hitRate = cacheHitRate(tokens);
   return (
     <>
-      <td><Count value={newInputTokens(tokens) + tokens.cacheRead} /></td>
-      <td><Count value={tokens.output} /></td>
+      <td><OverviewCount value={newInputTokens(tokens) + tokens.cacheRead} /></td>
+      <td><OverviewCount value={tokens.output} /></td>
       <td>{hitRate === undefined ? "—" : formatLocaleNumber(hitRate, { style: "percent", maximumFractionDigits: 1 })}</td>
     </>
   );

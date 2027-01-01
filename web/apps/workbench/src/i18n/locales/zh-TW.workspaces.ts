@@ -538,7 +538,6 @@ export const zhTWWorkspaces = {
       paused: "雲端瀏覽器已暫停",
       pausedAt: "停在「{{page}}」，恢復後從這一頁繼續。",
       pausedAnywhere: "恢復後從原來的頁面繼續。",
-      pausedDetail: "恢復後會產生執行費用。",
       resume: "恢復",
       unavailable: "暫時無法連線雲端分頁",
       tabClosed: "這個分頁已經關閉",

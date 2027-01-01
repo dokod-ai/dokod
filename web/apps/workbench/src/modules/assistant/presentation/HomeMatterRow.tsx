@@ -5,11 +5,11 @@ import { Spinner } from "@dokod/ui-system/components/spinner";
 import {
   ArchiveRestoreLinedIcon,
   CheckAllLinedIcon,
-  Layers2LinedIcon,
+  FailedLinedIcon,
   LocateCrosshairLinedIcon,
   PinIcon,
   SendToChatLinedIcon,
-  WarningLinedIcon,
+  StopIcon,
 } from "@dokod/ui-system/icons";
 import {
   CloudRuntimeLinedIcon,
@@ -19,13 +19,15 @@ import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
 import { useActionPreview } from "../../../shared/actionPreview";
+import { AgentAvatar, normalizeAgentKey } from "../../../shared/chat/agentArtwork";
+import { AgentMonoIcon } from "../../../shared/chat/AgentMonoIcon";
 import { previewInComposer } from "../../../shared/chat/composerPreview";
 import { getHoverPrefetcher, isMouseHoverPointer } from "../../../shared/hoverPrefetch";
 import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
-import { progressTimeLabel } from "../../agent/contract";
 import { resolveMatterRowStatus, type MatterRowStatus } from "../domain/matterPeek";
 import type { ArchivePress } from "./ArchivedRows";
 import type { MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
+import type { MatterLiveProgressInput } from "./MatterCardLiveProgress";
 import { TaskPullRequestBadge } from "./TaskPullRequests";
 import { recordTaskListPointerY } from "./homeTaskRailShared";
 import type { useHomeTaskHoverPeek } from "./useHomeTaskHoverPeek";
@@ -42,44 +44,22 @@ export type MatterRowHover = Pick<
   | "dismissPeekAndRowTooltip"
 >;
 
-/** Every row has an icon here, so the titles line up; a row with nothing new shows the plain one. */
 function MatterLeadingIcon({
   status,
-  runningWorkspaceEnv,
+  workspaceEnv,
 }: {
   readonly status: MatterRowStatus;
-  readonly runningWorkspaceEnv?: MatterTaskWorkspaceEnv;
+  readonly workspaceEnv?: MatterTaskWorkspaceEnv;
 }) {
   const { t } = useDokodI18n();
-  if (status === "waiting") {
+  if (status === "failed") {
     return (
       <span
-        className="dokod-home-task-card__leading-icon is-waiting"
+        className="dokod-home-task-card__leading-icon is-failed"
         role="img"
-        aria-label={t("assistant.tasksRail.status.waiting")}
+        aria-label={t("assistant.tasksRail.status.failed")}
       >
-        <WarningLinedIcon aria-hidden size={15} />
-      </span>
-    );
-  }
-  if (status === "running") {
-    const RunningIcon =
-      runningWorkspaceEnv?.location === "local"
-        ? LocalRuntimeLinedIcon
-        : runningWorkspaceEnv?.location === "cloud"
-          ? CloudRuntimeLinedIcon
-          : Layers2LinedIcon;
-    return (
-      <span
-        className="dokod-home-task-card__leading-icon is-running"
-        role="img"
-        aria-label={
-          runningWorkspaceEnv
-            ? `${t("assistant.tasksRail.status.running")} ${runningWorkspaceEnv.label}`
-            : t("assistant.tasksRail.status.running")
-        }
-      >
-        <RunningIcon aria-hidden size={14} />
+        <FailedLinedIcon aria-hidden size={15} />
       </span>
     );
   }
@@ -94,9 +74,21 @@ function MatterLeadingIcon({
       </span>
     );
   }
+  const isLocal = workspaceEnv?.location === "local";
+  const DeviceIcon = isLocal ? LocalRuntimeLinedIcon : CloudRuntimeLinedIcon;
   return (
-    <span className="dokod-home-task-card__leading-icon is-fallback" aria-hidden="true">
-      <Layers2LinedIcon size={14} />
+    <span
+      className="dokod-home-task-card__leading-icon is-fallback"
+      data-location={workspaceEnv?.location}
+      role={workspaceEnv ? "img" : undefined}
+      aria-label={workspaceEnv?.label}
+      aria-hidden={workspaceEnv ? undefined : "true"}
+    >
+      <DeviceIcon
+        aria-hidden
+        size={14}
+        className={isLocal ? "dokod-workspace-local-icon" : undefined}
+      />
     </span>
   );
 }
@@ -104,10 +96,21 @@ function MatterLeadingIcon({
 /** One Matter on the right rail. It looks and answers the pointer as a Task row does. */
 export const HomeMatterRow = memo(function HomeMatterRow({
   item,
-  runningWorkspaceEnv,
+  summaryMode = "always",
+  taskProgressSummary,
+  suppressAssistantReply = false,
+  liveProgress,
+  holdRunningVisual = false,
+  unreadFailure,
+  hoverRead = false,
+  agentKey,
+  runningAgentKeys,
+  workspaceEnv,
   highlighted,
   locating,
   busy,
+  canStop = false,
+  stopping = false,
   isMenuOpen,
   hover,
   onRegisterRow,
@@ -116,13 +119,25 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   onLocateLatest,
   handoffMention,
   onHandoff,
+  onStop,
   onToggleArchive,
 }: {
   readonly item: MatterSummary;
-  readonly runningWorkspaceEnv?: MatterTaskWorkspaceEnv;
+  readonly summaryMode?: "always" | "hover";
+  readonly taskProgressSummary?: string;
+  readonly suppressAssistantReply?: boolean;
+  readonly liveProgress?: MatterLiveProgressInput;
+  readonly holdRunningVisual?: boolean;
+  readonly unreadFailure: boolean;
+  readonly hoverRead?: boolean;
+  readonly agentKey?: string;
+  readonly runningAgentKeys?: readonly string[];
+  readonly workspaceEnv?: MatterTaskWorkspaceEnv;
   readonly highlighted: boolean;
   readonly locating: boolean;
   readonly busy: boolean;
+  readonly canStop?: boolean;
+  readonly stopping?: boolean;
   readonly isMenuOpen: boolean;
   readonly hover: MatterRowHover;
   readonly onRegisterRow: (matterId: string, node: HTMLElement) => () => void;
@@ -132,26 +147,46 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   /** The mention `onHandoff` would stage, or empty while it is not known yet. */
   readonly handoffMention: (item: MatterSummary) => string;
   readonly onHandoff: (item: MatterSummary) => void;
+  readonly onStop?: (item: MatterSummary, control: Element) => void;
   readonly onToggleArchive: (item: MatterSummary, press?: ArchivePress) => void;
 }) {
   const { t } = useDokodI18n();
   const rowRef = useRef<HTMLDivElement | null>(null);
   const ownerId = useId();
   const { id } = item;
-  const status = resolveMatterRowStatus(item);
+  const useHoverSummary = summaryMode === "hover";
+  const rawStatus = resolveMatterRowStatus(item, unreadFailure);
+  const status =
+    holdRunningVisual && rawStatus === "unread-done"
+      ? "running"
+      : hoverRead && rawStatus === "unread-done"
+        ? null
+        : rawStatus;
+  const archived = Boolean(item.archivedAt);
   const title = item.title || t("assistant.matters.untitled");
   const assistantReply = useMemo(
     () => (item.latestAssistantReply ? stripMarkdownForPlainText(item.latestAssistantReply) : ""),
     [item.latestAssistantReply],
   );
-  const timeLabel = item.lastActivityAt ? progressTimeLabel(item.lastActivityAt) : "";
-  const archived = Boolean(item.archivedAt);
+  const summaryLine =
+    (suppressAssistantReply ? "" : assistantReply) || taskProgressSummary?.trim() || "";
+  const showPinnedIndicator = Boolean(item.pinned && !archived);
   const pullRequests = item.pullRequests ?? [];
   const hasPullRequests = pullRequests.length > 0;
   const locateLabel = locating
     ? t("assistant.tasksRail.actions.locating")
     : t("assistant.matters.locateLatest");
   const canHandoff = item.taskThreadIds.length > 0;
+  const trailActionCount = canHandoff ? 2 : 1;
+  const hasRunningElapsed = Boolean(liveProgress);
+  const hasRunningAgents = Boolean(
+    (liveProgress || holdRunningVisual) && runningAgentKeys && runningAgentKeys.length > 0,
+  );
+  const showMetaRow =
+    !useHoverSummary && !hasRunningElapsed && Boolean(summaryLine || hasPullRequests);
+  const hasFirstLinePullRequests = (useHoverSummary || hasRunningElapsed) && hasPullRequests;
+  const isTrailOverlay = !showPinnedIndicator && !hasFirstLinePullRequests && !hasRunningAgents;
+  const isTrailSlotOverlay = (showPinnedIndicator || hasFirstLinePullRequests) && !hasRunningAgents;
   const handoffLabel = t("assistant.inbox.handoffAction");
   const handoffPreview = useActionPreview(
     canHandoff
@@ -161,6 +196,10 @@ export const HomeMatterRow = memo(function HomeMatterRow({
         }
       : null,
   );
+  const showStopAction = Boolean(canStop && !archived && onStop);
+  const stopLabel = stopping
+    ? t("assistant.tasksRail.status.stopping")
+    : t("agent.conversation.taskTrace.stopTask");
   const archiveLabel = archived ? t("assistant.matters.unarchive") : t("assistant.matters.archive");
   const {
     dismissPeekAndRowTooltip,
@@ -172,6 +211,15 @@ export const HomeMatterRow = memo(function HomeMatterRow({
     handlePeekRequestOpen,
     handlePullRequestOpen,
   } = hover;
+  const pullRequestBadge = hasPullRequests ? (
+    <TaskPullRequestBadge
+      pullRequests={pullRequests}
+      identityKey={id}
+      onOpen={(openedInDrawer) => {
+        handlePullRequestOpen(id, openedInDrawer);
+      }}
+    />
+  ) : null;
 
   useEffect(
     () => () => {
@@ -207,28 +255,36 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       ref={rowRef}
       role="button"
       tabIndex={0}
-      className="dokod-inbox-card dokod-home-task-card"
+      className="dokod-inbox-card dokod-home-task-card dokod-matter-row"
       data-home-task-id={id}
       data-matter-id={id}
-      data-leading-status={status === "running" ? undefined : (status ?? undefined)}
+      data-leading-status={status === "running" || status === "waiting" ? undefined : (status ?? undefined)}
       data-can-locate="true"
       data-locating={locating ? "true" : undefined}
       data-locate-highlight={highlighted ? "true" : undefined}
       data-menu-open={isMenuOpen ? "true" : undefined}
       data-has-trail-action="true"
-      data-has-reply={assistantReply ? "true" : undefined}
-      data-has-pull-requests={hasPullRequests ? "true" : undefined}
-      data-trail-action-count={canHandoff ? "2" : "1"}
+      data-trail-action-count={
+        trailActionCount > 0 && !hasFirstLinePullRequests ? String(trailActionCount) : undefined
+      }
+      data-trail-overlay={isTrailOverlay ? "true" : undefined}
+      data-trail-slot-overlay={isTrailSlotOverlay ? "true" : undefined}
+      data-quiet={status ? undefined : "true"}
+      data-single-action={canHandoff ? undefined : "true"}
+      data-summary-mode={summaryMode}
       onPointerEnter={(event) => {
         if (!isMouseHoverPointer(event)) return;
         recordTaskListPointerY(event.clientY);
         if (
           event.target instanceof Element &&
-          event.target.closest(".dokod-home-task-card__locate-wrap")
+          event.target.closest(".dokod-home-task-card__locate-wrap, .dokod-home-task-card__actions")
         ) {
           return;
         }
-        getHoverPrefetcher().schedule(`matter:${id}`, () => onPrefetch(id));
+        // Compact past rows wait for settled hover dwell (onRowSettled) before fetching detail.
+        if (!useHoverSummary) {
+          getHoverPrefetcher().schedule(`matter:${id}`, () => onPrefetch(id));
+        }
         handlePeekRequestOpen(id, { x: event.clientX, y: event.clientY }, ownerId);
       }}
       onPointerLeave={(event) => {
@@ -245,7 +301,9 @@ export const HomeMatterRow = memo(function HomeMatterRow({
         getHoverPrefetcher().cancel(`matter:${id}`);
         handleCardPeekCancelOpen(id, ownerId);
       }}
-      onPointerDownCapture={() => handleCardPeekCancelOpen(id, ownerId)}
+      onPointerDownCapture={() => {
+        handleCardPeekCancelOpen(id, ownerId);
+      }}
       onPointerDown={(event) => {
         if (event.button === 0) getHoverPrefetcher().now(`matter:${id}`, () => onPrefetch(id));
       }}
@@ -274,7 +332,9 @@ export const HomeMatterRow = memo(function HomeMatterRow({
           data-task-row-tooltip-align="start"
           data-task-row-tooltip-kind="locate"
           onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") handleCardPeekCancelOpen(id, ownerId);
+            if (event.pointerType === "mouse") {
+              handleCardPeekCancelOpen(id, ownerId);
+            }
           }}
           onPointerLeave={(event) => {
             if (event.pointerType !== "mouse" || event.buttons !== 0) return;
@@ -286,7 +346,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={locate}
         >
-          <MatterLeadingIcon status={status} runningWorkspaceEnv={runningWorkspaceEnv} />
+          <MatterLeadingIcon status={status} workspaceEnv={workspaceEnv} />
           <BareIconButton
             size="sm"
             sound={false}
@@ -304,91 +364,147 @@ export const HomeMatterRow = memo(function HomeMatterRow({
             {locating ? <Spinner size={14} /> : <LocateCrosshairLinedIcon aria-hidden size={16} />}
           </BareIconButton>
         </span>
-        <span className="dokod-home-task-card__lead">
-          <span className="dokod-home-task-card__title">{title}</span>
-          {assistantReply && !hasPullRequests ? (
-            <span className="dokod-matter-row__reply">{assistantReply}</span>
-          ) : null}
-        </span>
-        <div className="dokod-home-task-card__trail">
-          {item.pinned && !archived ? (
-            <span className="dokod-home-task-card__pin" aria-label={t("assistant.matters.pinned")}>
-              <PinIcon aria-hidden size={11.5} />
-            </span>
-          ) : null}
-          <div className="dokod-home-task-card__trail-slot">
-            {timeLabel ? <span className="dokod-home-task-time">{timeLabel}</span> : null}
-            <div
-              className="dokod-home-task-card__actions"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {canHandoff ? (
-                <BareIconButton
-                  size="sm"
-                  aria-label={handoffLabel}
-                  className="dokod-home-task-card__action-btn dokod-home-task-card__handoff-btn"
-                  data-handoff-action="true"
-                  {...handoffPreview}
-                  data-task-row-tooltip={handoffLabel}
-                  data-task-row-tooltip-align="center"
-                  title=""
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    dismissPeekAndRowTooltip();
-                    onHandoff(item);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Escape") event.stopPropagation();
-                  }}
-                >
-                  <SendToChatLinedIcon aria-hidden size={14} />
-                </BareIconButton>
+        <div className="dokod-matter-row__main">
+          <div className="dokod-matter-row__title-line">
+            <span className="dokod-home-task-card__title">{title}</span>
+            <div className="dokod-home-task-card__trail">
+              {showPinnedIndicator ? (
+                <span className="dokod-home-task-card__pin" aria-label={t("assistant.matters.pinned")}>
+                  <PinIcon aria-hidden size={11.5} />
+                </span>
               ) : null}
-              <BareIconButton
-                size="sm"
-                disabled={busy}
-                aria-label={archiveLabel}
-                className="dokod-home-task-card__action-btn dokod-home-task-card__archive-btn"
-                data-archive-action={archived ? undefined : "true"}
-                data-task-row-tooltip={archiveLabel}
-                data-task-row-tooltip-align="center"
-                title=""
-                onClick={(event) => {
-                  event.stopPropagation();
-                  dismissPeekAndRowTooltip();
-                  onToggleArchive(
-                    item,
-                    !archived && event.detail > 0 ? { button: event.currentTarget, title } : undefined,
-                  );
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") event.stopPropagation();
-                }}
-              >
-                {archived ? (
-                  <ArchiveRestoreLinedIcon aria-hidden size={15} />
-                ) : (
-                  <CheckAllLinedIcon aria-hidden size={15} />
-                )}
-              </BareIconButton>
+              {hasFirstLinePullRequests ? pullRequestBadge : null}
+              <div className="dokod-home-task-card__trail-slot">
+                {hasRunningAgents && runningAgentKeys ? (
+                  <span className="dokod-home-task-time" aria-hidden="true">
+                    <span className="dokod-matter-row__running-agents">
+                      {runningAgentKeys.map((key) => (
+                        <span key={key} className="dokod-matter-row__running-agent">
+                          <span className="dokod-matter-row__running-agent-mono">
+                            <AgentMonoIcon agentKey={key} label="" size={12} />
+                          </span>
+                          <span className="dokod-matter-row__running-agent-color">
+                            <AgentAvatar agentKey={key} label="" size={12} />
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  </span>
+                ) : null}
+                <div
+                  className="dokod-home-task-card__actions"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  {canHandoff ? (
+                    <BareIconButton
+                      size="sm"
+                      aria-label={handoffLabel}
+                      className="dokod-home-task-card__action-btn dokod-home-task-card__handoff-btn"
+                      data-handoff-action="true"
+                      {...handoffPreview}
+                      data-task-row-tooltip={handoffLabel}
+                      data-task-row-tooltip-align="center"
+                      title=""
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        dismissPeekAndRowTooltip();
+                        onHandoff(item);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Escape") event.stopPropagation();
+                      }}
+                    >
+                      <SendToChatLinedIcon aria-hidden size={14} />
+                    </BareIconButton>
+                  ) : null}
+                  {showStopAction ? (
+                    <span
+                      className="dokod-home-task-card__stop-wrap"
+                      data-stopping={stopping ? "true" : undefined}
+                      data-task-row-tooltip={stopLabel}
+                      data-task-row-tooltip-align="center"
+                      onClick={(event) => {
+                        if (stopping) event.stopPropagation();
+                      }}
+                    >
+                      <BareIconButton
+                        size="sm"
+                        disabled={stopping}
+                        aria-label={stopLabel}
+                        className="dokod-home-task-card__action-btn dokod-home-task-card__stop-btn"
+                        title=""
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          if (stopping) return;
+                          dismissPeekAndRowTooltip();
+                          onStop?.(item, event.currentTarget);
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== "Escape") event.stopPropagation();
+                        }}
+                      >
+                        {stopping ? <Spinner size={13} /> : <StopIcon size={14} />}
+                      </BareIconButton>
+                    </span>
+                  ) : (
+                    <BareIconButton
+                      size="sm"
+                      disabled={busy}
+                      aria-label={archiveLabel}
+                      className="dokod-home-task-card__action-btn dokod-home-task-card__archive-btn"
+                      data-archive-action={archived ? undefined : "true"}
+                      data-task-row-tooltip={archiveLabel}
+                      data-task-row-tooltip-align="center"
+                      title=""
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        dismissPeekAndRowTooltip();
+                        onToggleArchive(
+                          item,
+                          !archived && event.detail > 0 ? { button: event.currentTarget, title } : undefined,
+                        );
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+                      }}
+                    >
+                      {archived ? (
+                        <ArchiveRestoreLinedIcon aria-hidden size={15} />
+                      ) : (
+                        <CheckAllLinedIcon aria-hidden size={15} />
+                      )}
+                    </BareIconButton>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
+          {showMetaRow ? (
+            <div className="dokod-matter-row__meta">
+              <span className="dokod-matter-row__reply-wrap">
+                {summaryLine && agentKey ? (
+                  <span
+                    className="dokod-matter-row__line-avatar"
+                    data-agent={normalizeAgentKey(agentKey)}
+                    aria-hidden="true"
+                  >
+                    {normalizeAgentKey(agentKey) === "codex" ? (
+                      <AgentMonoIcon agentKey={agentKey} label="" size={12} />
+                    ) : (
+                      <AgentAvatar agentKey={agentKey} label="" size={12} />
+                    )}
+                  </span>
+                ) : null}
+                {summaryLine ? (
+                  <span className="dokod-matter-row__reply">{summaryLine}</span>
+                ) : null}
+              </span>
+              {pullRequestBadge}
+            </div>
+          ) : null}
         </div>
-        {hasPullRequests ? (
-          <div className="dokod-matter-row__second-line">
-            {assistantReply ? (
-              <span className="dokod-matter-row__reply">{assistantReply}</span>
-            ) : null}
-            <TaskPullRequestBadge
-              pullRequests={pullRequests}
-              identityKey={id}
-              onOpen={(openedInDrawer) => {
-                handlePullRequestOpen(id, openedInDrawer);
-              }}
-            />
-          </div>
-        ) : null}
       </div>
     </div>
   );

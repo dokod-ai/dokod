@@ -542,7 +542,6 @@ export const ptBRWorkspaces = {
       paused: "O navegador na nuvem está pausado",
       pausedAt: "Parou em “{{page}}”. Ao retomar, continua dali.",
       pausedAnywhere: "Ao retomar, continua na mesma página.",
-      pausedDetail: "A execução gera custos.",
       resume: "Retomar",
       unavailable: "Não foi possível conectar à guia na nuvem",
       tabClosed: "Esta guia foi fechada",

@@ -39,6 +39,7 @@ export function InstallAgentFlatCard({
           onPrepareCreate();
           onRequestOpen();
         }}
+        data-compact={hasExistingAgents ? "true" : undefined}
         className="dokod-agent-install-card group/install-card"
       >
         <span aria-hidden="true" className="dokod-agent-install-card__icon">

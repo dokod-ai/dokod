@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useService } from "@dokod/infra/di";
 import { Badge } from "@dokod/ui-system/components/badge";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   CodeXmlIcon,
   FileTextIcon,
@@ -295,7 +296,8 @@ export function useHomeOutputHoverPeek({
         buttons === 0 &&
         hoverCoordinator.hasPendingScrollRecovery() &&
         !hoverCoordinator.isCoolingDownFromScroll() &&
-        target instanceof Element
+        target instanceof Element &&
+        !target.closest("[data-home-output-row-action]")
       ) {
         const row = target.closest<HTMLElement>("[data-home-output-peek-id]");
         const itemId = row?.dataset.homeOutputPeekId;
@@ -520,9 +522,11 @@ const HomeOutputPeekCardContent = memo(function HomeOutputPeekCardContent({
           <span className="dokod-home-output-peek__icon" aria-hidden="true">
             <OutputPeekTypeIcon item={item} />
           </span>
-          <span className="dokod-home-output-peek__title" title={item.title}>
-            {item.title}
-          </span>
+          <OverflowTooltip label={item.title}>
+            <span className="dokod-home-output-peek__title">
+              {item.title}
+            </span>
+          </OverflowTooltip>
         </span>
         <Badge variant="outline" size="sm" className="shrink-0">
           {kindLabel}

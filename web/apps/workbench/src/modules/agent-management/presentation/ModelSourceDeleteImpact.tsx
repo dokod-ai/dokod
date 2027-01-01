@@ -1,6 +1,7 @@
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { Badge } from "@dokod/ui-system/components/badge";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { LaptopLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import {
   computerTitle,
@@ -34,10 +35,12 @@ export function ModelSourceDeleteImpact({ agents }: { agents: readonly AffectedA
               const Icon =
                 computer && isLocalComputer(computer.kind) ? LaptopLinedIcon : CloudComputerIcon;
               return (
-                <Badge key={computerId} variant="outline" className="max-w-full" title={name}>
-                  <Icon aria-hidden size={12} className="shrink-0" />
-                  <span className="truncate">{name}</span>
-                </Badge>
+                <OverflowTooltip key={computerId} label={name} targetSelector=".truncate">
+                  <Badge variant="outline" className="max-w-full">
+                    <Icon aria-hidden size={12} className="shrink-0" />
+                    <span className="truncate">{name}</span>
+                  </Badge>
+                </OverflowTooltip>
               );
             })}
           </span>

@@ -5,6 +5,9 @@ const DISPATCHED_TASK = "[data-dispatch-thread-id]";
 const MENTIONED_TASK = ".chat-thread-mention[data-agent-thread-id]";
 /** These show what their click does: archiving fades its own row, handing over previews in the composer. */
 const PREVIEWING_ACTION = "[data-archive-action], [data-handoff-action]";
+const CONVERSATION = ".dokod-assistant-conversation";
+/** A scroll counts as over once this long has passed without another scroll event. */
+const SCROLL_SETTLE_MS = 150;
 
 /** The other side's elements of the Task that `target` belongs to; empty when it belongs to none. */
 function counterpartSelector(target: EventTarget | null): string {
@@ -28,8 +31,9 @@ function isShown(element: Element): boolean {
  * While a Task is pointed at or has keyboard focus in the task list, marks its cards in the
  * conversation, and the other way round. The element under the pointer keeps its own hover
  * look: only the other side is marked, so a Task without a counterpart looks no different.
- * Nothing scrolls. It writes to the elements directly: a hover in a long conversation must
- * not render the messages again.
+ * Cards that scroll past a resting pointer are not pointed at: scrolling the conversation
+ * clears the mark until the pointer itself moves again. Nothing scrolls. It writes to the
+ * elements directly: a hover in a long conversation must not render the messages again.
  */
 export function useLinkedTaskHighlight(rootRef: RefObject<HTMLElement | null>): void {
   useEffect(() => {
@@ -38,6 +42,8 @@ export function useLinkedTaskHighlight(rootRef: RefObject<HTMLElement | null>): 
     let pointed = "";
     let current = "";
     let marked: HTMLElement[] = [];
+    let scrollHeld = false;
+    let lastScrollAt = 0;
 
     const clear = () => {
       for (const element of marked) delete element.dataset.linkedHighlight;
@@ -56,8 +62,34 @@ export function useLinkedTaskHighlight(rootRef: RefObject<HTMLElement | null>): 
       for (const element of marked) element.dataset.linkedHighlight = "true";
     };
 
-    const onPointerOver = (event: PointerEvent) => {
+    const point = (event: PointerEvent) => {
       pointed = event.pointerType === "mouse" && event.buttons === 0 ? counterpartSelector(event.target) : "";
+      update();
+    };
+    const onPointerOver = (event: PointerEvent) => {
+      if (!scrollHeld) point(event);
+    };
+    // Listens only while held, so ordinary pointer movement costs nothing.
+    const onPointerMove = (event: PointerEvent) => {
+      // Browsers can report a move without movement when content scrolls under the pointer.
+      if (event.movementX === 0 && event.movementY === 0) return;
+      if (performance.now() - lastScrollAt < SCROLL_SETTLE_MS) return;
+      releaseScrollHold();
+      point(event);
+    };
+    const releaseScrollHold = () => {
+      scrollHeld = false;
+      root.removeEventListener("pointermove", onPointerMove);
+    };
+    const onScroll = (event: Event) => {
+      const scroller = event.target;
+      // A reply that scrolls the conversation must not clear a Task pointed at in the task list.
+      if (!(scroller instanceof Element) || !scroller.closest(CONVERSATION) || !scroller.matches(":hover")) return;
+      lastScrollAt = performance.now();
+      if (scrollHeld) return;
+      scrollHeld = true;
+      root.addEventListener("pointermove", onPointerMove, { passive: true });
+      pointed = "";
       update();
     };
     const onPointerLeave = () => {
@@ -66,11 +98,14 @@ export function useLinkedTaskHighlight(rootRef: RefObject<HTMLElement | null>): 
     };
     root.addEventListener("pointerover", onPointerOver);
     root.addEventListener("pointerleave", onPointerLeave);
+    root.addEventListener("scroll", onScroll, { capture: true, passive: true });
     root.addEventListener("focusin", update);
     root.addEventListener("focusout", update);
     return () => {
       root.removeEventListener("pointerover", onPointerOver);
       root.removeEventListener("pointerleave", onPointerLeave);
+      root.removeEventListener("scroll", onScroll, { capture: true });
+      releaseScrollHold();
       root.removeEventListener("focusin", update);
       root.removeEventListener("focusout", update);
       clear();

@@ -542,7 +542,6 @@ export const koWorkspaces = {
       paused: "클라우드 브라우저가 일시 중지되었습니다",
       pausedAt: "‘{{page}}’에서 멈췄습니다. 다시 시작하면 이 페이지부터 이어집니다.",
       pausedAnywhere: "다시 시작하면 같은 페이지부터 이어집니다.",
-      pausedDetail: "다시 시작하면 실행 비용이 발생합니다.",
       resume: "다시 시작",
       unavailable: "클라우드 탭에 연결할 수 없습니다",
       tabClosed: "이 탭은 닫혔습니다",

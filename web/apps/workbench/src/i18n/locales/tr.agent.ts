@@ -81,6 +81,7 @@ export const trAgent = {
     liveOverview: "Canlı görev genel bakışı",
     trailing: {
       waiting: "İşlem gerekiyor",
+      later: "Yanıtınızı bekliyor",
       failed: "Başarısız",
       pinned: "Pin",
     },
@@ -435,6 +436,8 @@ export const trAgent = {
     downloadAria: "{{name}} dosyasını indir",
     openInSidePanel: "Kenar çubuğunda aç",
     openInSidePanelAria: "{{name}} dosyasını kenar çubuğunda aç",
+    globalPreview: "Genel önizleme",
+    globalPreviewAria: "{{name}} dosyasını genel önizlemede aç",
     cite: "Alıntıla",
     cited: "Mesaj alanına eklendi",
     citeAria: "{{name}} dosyasını mesaj alanında alıntıla",

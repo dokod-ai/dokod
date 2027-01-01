@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { after, afterEach, beforeEach, describe, it } from "node:test";
+import { after, afterEach, beforeEach, describe, it, mock } from "node:test";
 import { pathToFileURL } from "node:url";
 import { build } from "esbuild";
 
@@ -25,6 +25,8 @@ describe("openCallAudio", () => {
   let failing: Step | undefined;
   let microphoneOn: boolean;
   let openContexts: number;
+  let capturing: boolean;
+  let loading: Promise<void> | undefined;
   const restore: (() => void)[] = [];
 
   const reach = (step: Step) => {
@@ -43,6 +45,9 @@ describe("openCallAudio", () => {
     failing = undefined;
     microphoneOn = false;
     openContexts = 0;
+    capturing = false;
+    loading = undefined;
+    mock.timers.enable({ apis: ["setTimeout"] });
     replace("navigator", {
       mediaDevices: {
         getUserMedia: async () => {
@@ -54,7 +59,7 @@ describe("openCallAudio", () => {
     });
     replace("AudioContext", class {
       readonly sampleRate = 48_000;
-      readonly audioWorklet = { addModule: async () => reach("worklet") };
+      readonly audioWorklet = { addModule: async () => { reach("worklet"); await loading; } };
       constructor(options?: { sampleRate?: number }) {
         reach(options ? "speaker" : "capture");
         openContexts += 1;
@@ -67,21 +72,47 @@ describe("openCallAudio", () => {
       }
     });
     replace("AudioWorkletNode", class {
-      readonly port = {};
-      constructor() { reach("node"); }
+      readonly port = {
+        onmessage: null,
+        postMessage: (data: unknown) => { if (data === "flush") capturing = false; },
+        close() {},
+      };
+      constructor() {
+        reach("node");
+        capturing = true;
+      }
       connect() {}
+      disconnect() {}
     });
   });
   afterEach(() => {
+    mock.timers.reset();
     for (const undo of restore.splice(0)) undo();
   });
 
-  const open = () => openCallAudio({ onHeard() {}, onLost() {} }, new AbortController().signal);
+  const open = (signal = new AbortController().signal) => openCallAudio({ onHeard() {}, onLost() {} }, signal);
 
   it("keeps the microphone until the call closes it", async () => {
     const audio = await open();
-    assert.deepEqual([microphoneOn, openContexts], [true, 2]);
+    assert.deepEqual([microphoneOn, openContexts, capturing], [true, 2, true]);
     audio.close();
+    // The context of the capture goes on for a moment, so that the browser can let go of the node.
+    assert.deepEqual([microphoneOn, openContexts, capturing], [false, 1, false]);
+    mock.timers.runAll();
+    assert.equal(openContexts, 0);
+  });
+
+  it("lets go of the microphone at once when the call is hung up while the worklet still loads", async () => {
+    let loaded = () => {};
+    loading = new Promise((resolve) => { loaded = resolve; });
+    const opening = new AbortController();
+    const audio = open(opening.signal);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual([microphoneOn, openContexts], [true, 2]);
+    opening.abort();
+    assert.deepEqual([microphoneOn, openContexts], [false, 0]);
+    loaded();
+    await assert.rejects(audio, { reason: "microphone-failed" });
     assert.deepEqual([microphoneOn, openContexts], [false, 0]);
   });
 
@@ -89,7 +120,8 @@ describe("openCallAudio", () => {
     it(`lets go of the microphone when setting up fails at the ${step}`, async () => {
       failing = step;
       await assert.rejects(open(), { reason: "microphone-failed" });
-      assert.deepEqual([microphoneOn, openContexts], [false, 0]);
+      mock.timers.runAll();
+      assert.deepEqual([microphoneOn, openContexts, capturing], [false, 0, false]);
     });
   }
 });

@@ -25,6 +25,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { DialogBackButton } from "../../../shared/DialogBackButton";
 import type { IAssistantService, SlackController } from "../contract";
 import { GuestConversationSettings } from "./GuestConversationSettings";
 import { SlackConfigurationTokenSteps } from "./SlackConfigurationTokenSteps";
@@ -148,6 +149,7 @@ export function SlackDialog({
   const defaultSetupMode: SlackSetupMode =
     sharedAppEnabled && initialMode !== "custom" ? "official" : "custom";
   const [setupMode, setSetupMode] = useState<SlackSetupMode>(defaultSetupMode);
+  const [officialSeen, setOfficialSeen] = useState(defaultSetupMode === "official");
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   useEffect(() => {
@@ -196,16 +198,20 @@ export function SlackDialog({
       >
         <DialogHeader>
           {showCustomConnect && sharedAppEnabled ? (
-            <Button
-              type="button"
+            <DialogBackButton
               variant="ghost"
               size="xs"
               className="-ml-2 mb-1 w-fit text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-              onClick={() => setSetupMode("official")}
+              layered={officialSeen}
+              disabled={state.busy}
+              onBack={() => {
+                setOfficialSeen(true);
+                setSetupMode("official");
+              }}
             >
               <ArrowLeftIcon aria-hidden size={14} />
               {t("assistant.channels.slack.backToQuickConnect")}
-            </Button>
+            </DialogBackButton>
           ) : null}
           {showOfficial ? (
             <div className="flex items-center gap-2.5">

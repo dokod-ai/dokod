@@ -81,6 +81,7 @@ export const ptBRAgent = {
     liveOverview: "Visão ao vivo de tarefas",
     trailing: {
       waiting: "Aguardando",
+      later: "Aguardando sua resposta",
       failed: "Falhou",
       pinned: "Com Pin",
     },
@@ -425,6 +426,8 @@ export const ptBRAgent = {
     downloadAria: "Baixar {{name}}",
     openInSidePanel: "Abrir na barra lateral",
     openInSidePanelAria: "Abrir {{name}} no painel lateral",
+    globalPreview: "Prévia global",
+    globalPreviewAria: "Abrir {{name}} na prévia global",
     cite: "Citar",
     cited: "Adicionado à mensagem",
     citeAria: "Citar {{name}} na mensagem",

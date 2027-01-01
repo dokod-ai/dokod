@@ -610,11 +610,19 @@ export function MarkdownLink({ href = "", children }: ComponentProps<"a">) {
     );
   }
 
+  const openInApp = !repositoryLink && Boolean(open || mention);
   const openLink = (event: ReactMouseEvent<HTMLAnchorElement>) => {
-    if (!repositoryLink && (open || mention)) {
+    if (openInApp) {
       event.preventDefault();
       open?.(href);
     }
+  };
+  const openFromBar = () => {
+    if (openInApp) {
+      open?.(href);
+      return;
+    }
+    window.open(href, "_blank", "noopener,noreferrer");
   };
   const link = (
     <a href={href || undefined} target="_blank" rel="noreferrer" onClick={openLink}>
@@ -622,7 +630,7 @@ export function MarkdownLink({ href = "", children }: ComponentProps<"a">) {
     </a>
   );
   return collapsible && !staticPreview && WEB_ADDRESS.test(href) ? (
-    <HoverCopyBar value={href}>{link}</HoverCopyBar>
+    <HoverCopyBar value={href} onOpen={openFromBar}>{link}</HoverCopyBar>
   ) : link;
 }
 

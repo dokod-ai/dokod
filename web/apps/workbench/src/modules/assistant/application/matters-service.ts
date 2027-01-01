@@ -17,6 +17,15 @@ export type ReadTaskPublishedFiles = (
   signal: AbortSignal,
 ) => Promise<readonly ThreadPublishedFilePreview[]>;
 
+export interface MatterTaskDetailLocate {
+  readonly nonce: number;
+  readonly threadId: string;
+  /** Oldest-first Task Run IDs belonging to the clicked progress card. */
+  readonly taskRunIds?: readonly string[];
+  /** True when the clicked card is the currently running latest round of that Task. */
+  readonly followLive?: boolean;
+}
+
 export interface MattersStoreSnapshot {
   readonly loaded: boolean;
   readonly loading: boolean;
@@ -32,6 +41,10 @@ export interface MattersStoreSnapshot {
   readonly archivedLoaded: boolean;
   readonly loadingArchived: boolean;
   readonly selectedMatterId: string;
+  /** The Task shown in place of progress in the open Matter dialog. */
+  readonly detailTaskThreadId?: string;
+  /** One-shot round locate request for the open Matter dialog's Task Detail. */
+  readonly detailTaskLocate?: MatterTaskDetailLocate;
   readonly detailById: Readonly<Record<string, MatterDetail>>;
   readonly detailLoading: boolean;
   readonly detailError: string;
@@ -111,9 +124,9 @@ export function createMattersState(): MutableMattersStore {
 }
 
 /**
- * The Matters state every page shares. Matters are behind a developer switch, so
- * what reads and changes them is downloaded with the Matters panel: before the
- * panel opens there is no controller, and no Matter is selected.
+ * The Matters state every page shares. What reads and changes Matters is
+ * downloaded with the Matters panel: before the panel opens there is no
+ * controller, and no Matter is selected.
  */
 export class AssistantMattersService {
   declare readonly _serviceBrand: undefined;

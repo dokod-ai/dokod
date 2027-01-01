@@ -1,11 +1,11 @@
 import { NoticeBanner, NoticeGroup } from "../../../shared/NoticeBanner";
-import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 import { composerBlocksForInstallation } from "./composerInstallGate";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
 import { ReplyQuote } from "./ReplyQuote";
 import { InputMentionsContext } from "./inputMentionsContext";
-import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
+import { PaneVisibilityProvider, usePaneSnapshot, usePaneVisibility, useRetainedStoreFields } from "../../../shared/useVisibleSnapshot";
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import { RetryLinedIcon } from "@dokod/ui-system/icons/system-icons";
@@ -98,6 +98,8 @@ type Props = { service: ThreadService; settings?: ThreadSettingsService; onSend?
   disabledReason?: string;
   /** Incrementing revision from the caller to focus the composer input. */
   focusRevision?: number;
+  /** A dialog taking or returning focus must not replay a past focus request on remount. */
+  ignoreInitialFocusRevision?: boolean;
   /** True while a Router message may be written before its Agent is installed. */
   allowInstallDraft?: boolean;
   /** Optional direct action to open Assistant settings when a Router target is missing or uninstalled. */
@@ -115,9 +117,50 @@ type Props = { service: ThreadService; settings?: ThreadSettingsService; onSend?
 };
 
 /** One composer owns ordinary Thread input, queue, steer, cancellation and retries. */
-export const ThreadComposer = memo(function ThreadComposer({ service, settings, computerCatalog, setupAction, isControlCommand, onSend, onFocusedChange, dockLeading, leading, voiceInput, toolbar, extraNote, notedRefusal, nextExecutionTarget, visibleTaskThreadId = null, controlsPlacement = "footer", composerLayout, showPaletteTriggers, toolbarPlacement, cancellable = true, disabled = false, disabledReason: disabledReasonOverride, focusRevision = 0, allowInstallDraft = false, onOpenAssistantSettings, placeholder, placeholderOverride, sendLabelOverride, onJumpToQuote }: Props) {
+export const ThreadComposer = memo(function ThreadComposer({
+  draftMatterId = "",
+  blocked = false,
+  ...props
+}: Props & {
+  /** Takes no input, but still follows its draft. */
+  readonly blocked?: boolean;
+  /** The Matter whose draft this composer edits. While the Thread holds another draft, it stands still. */
+  readonly draftMatterId?: string;
+}) {
+  const { service } = props;
+  const paneVisible = usePaneVisibility();
+  const heldDraft = useRetainedStoreFields(
+    service.store,
+    DRAFT_MATTER_FIELDS,
+    paneVisible,
+    () => service.store.draftMatterId ?? "",
+  );
+  const paused = heldDraft !== draftMatterId;
+  // Its first content must not come from the other draft.
+  const started = useRef(!paused);
+  if (!paused) started.current = true;
+  return (
+    <AgentComposerDock inert={paused || blocked}>
+      {started.current ? (
+        <PaneVisibilityProvider visible={paneVisible && !paused}>
+          <ThreadComposerContent {...props} draftMatterId={draftMatterId} paused={paused} />
+        </PaneVisibilityProvider>
+      ) : null}
+    </AgentComposerDock>
+  );
+});
+
+const DRAFT_MATTER_FIELDS = ["draftMatterId"] as const;
+
+function ThreadComposerContent({ draftMatterId, paused, service, settings, computerCatalog, setupAction, isControlCommand, onSend, onFocusedChange, dockLeading, leading, voiceInput, toolbar, extraNote, notedRefusal, nextExecutionTarget, visibleTaskThreadId = null, controlsPlacement = "footer", composerLayout, showPaletteTriggers, toolbarPlacement, cancellable = true, disabled = false, disabledReason: disabledReasonOverride, focusRevision = 0, ignoreInitialFocusRevision = false, allowInstallDraft = false, onOpenAssistantSettings, placeholder, placeholderOverride, sendLabelOverride, onJumpToQuote }: Props & { draftMatterId: string; paused: boolean }) {
   const { t } = useDokodI18n();
   const state = usePaneSnapshot(service.store);
+  const requestedFocus = state.composerFocusRevision + focusRevision;
+  const initialFocus = useRef(ignoreInitialFocusRevision ? requestedFocus : 0);
+  // Focus requests made while another draft was open were for that draft's composer.
+  const wasPaused = useRef(paused);
+  if (wasPaused.current && !paused) initialFocus.current = requestedFocus;
+  wasPaused.current = paused;
   const pullRequestBridge = useContext(MarkdownPullRequestContext);
   const handleComposerMentionClick = useCallback(
     (href: string) => {
@@ -369,10 +412,13 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
     [account, directory.driveItemsError, directory.driveItemsLoading],
   );
 
+  const seenTextRef = useRef("");
   const handleTextChange = useCallback(
-    (value: string, meta?: { readonly programmatic?: boolean }) =>
-      service.changeText(value, !meta?.programmatic),
-    [service],
+    (value: string, meta?: { readonly programmatic?: boolean }) => {
+      service.changeText(value, !meta?.programmatic, { matterId: draftMatterId, seenText: seenTextRef.current });
+      seenTextRef.current = value;
+    },
+    [draftMatterId, service],
   );
   const handleFocusedChange = useCallback(
     (focused: boolean) => {
@@ -381,8 +427,13 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
     },
     [onFocusedChange, taskPlaceholder.onFocusedChange],
   );
+  const ownsDraft = useCallback(
+    () => (service.store.draftMatterId ?? "") === draftMatterId,
+    [draftMatterId, service],
+  );
   const handleSend = useCallback((options: { readonly draftContinues: boolean }) => {
-    if (service.store.switchingExecution) return false;
+    // A send held back by an input method can arrive after another draft was opened.
+    if (service.store.switchingExecution || !ownsDraft()) return false;
     const sentText = service.store.text.trim();
     const hadContent =
       Boolean(sentText) ||
@@ -403,7 +454,7 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
       taskPlaceholder.notifySent();
     }
     return cleared;
-  }, [onSend, placeholder, service, state.thread.origin, taskPlaceholder.notifySent]);
+  }, [onSend, ownsDraft, placeholder, service, state.thread.origin, taskPlaceholder.notifySent]);
   const nextComputer = targetComputerId
     ? computerDirectory.computers.find(computer => computer.computerId === targetComputerId)
     : undefined;
@@ -471,7 +522,9 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
     return result;
   }, [service]);
   const handleCancel = useCallback(() => void service.cancel(), [service]);
-  const handleFiles = useCallback((files: File[]) => service.addFiles(files), [service]);
+  const handleFiles = useCallback((files: File[]) => {
+    if (ownsDraft()) service.addFiles(files);
+  }, [ownsDraft, service]);
   const handleRemoveAttachment = useCallback(
     (id: string) => void service.removeAttachment(id),
     [service],
@@ -489,9 +542,9 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
   return (
       <AgentThreadCreatorPresentationProvider lookup={lookupThreadCreator}>
       <WebsiteCommentImagesContext.Provider value={draftWebsiteImageSources.size ? draftWebsiteImageSources : null}>
-      <AgentComposerDock>
         <ThreadPromptTextBridge
           service={service}
+          seenTextRef={seenTextRef}
           promptSuggestions={promptSuggestions}
           agentSupportsPromptSuggestions={managedSnapshot?.management.promptSuggestions === true}
           setupAction={setup}
@@ -565,8 +618,8 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
           </NoticeGroup>}
           disabledReason={disabledReason || undefined}
           replyPreview={state.replyTo ? <ReplyQuote quote={state.replyTo} onClear={() => service.clearReply()} /> : undefined}
-          focusRevision={state.composerFocusRevision + focusRevision}
-          takePendingInsert={state.composerInsert ? () => service.takeComposerInsert() : undefined}
+          focusRevision={requestedFocus === initialFocus.current ? 0 : requestedFocus}
+          takePendingInsert={!paused && state.composerInsert ? () => service.takeComposerInsert() : undefined}
           onMentionClick={handleComposerMentionClick}
           onCancelReply={state.replyTo ? () => service.clearReply() : undefined}
           hasAdditionalContent={state.websiteComments.length > 0}
@@ -653,11 +706,10 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
           }
           labels={composerLabels}
         />
-      </AgentComposerDock>
       </WebsiteCommentImagesContext.Provider>
       </AgentThreadCreatorPresentationProvider>
   );
-});
+}
 
 const PROMPT_SUGGESTION_MAX_AGE_MS = 10 * 60 * 1000;
 const EMPTY_PROMPT_SUGGESTIONS_STATE: PromptSuggestionsState = proxy({
@@ -706,6 +758,7 @@ function isTouchPrimaryInput(): boolean {
 
 function ThreadPromptTextBridge({
   service,
+  seenTextRef,
   promptSuggestions,
   agentSupportsPromptSuggestions,
   isControlCommand,
@@ -714,9 +767,12 @@ function ThreadPromptTextBridge({
   Pick<Props, "service" | "isControlCommand"> & {
     promptSuggestions?: PromptSuggestionsService;
     agentSupportsPromptSuggestions: boolean;
+    /** The text of the draft as this composer last saw it. */
+    seenTextRef: RefObject<string>;
   }) {
   const state = usePaneSnapshot(service.store);
   const { text, draftMessageQuotes } = state;
+  if (usePaneVisibility()) seenTextRef.current = text;
   const hasSuggestionsService =
     typeof promptSuggestions?.requestForRun === "function" &&
     typeof promptSuggestions?.dismiss === "function" &&

@@ -34,6 +34,13 @@ export const deCommon = {
     connectAction: "Chat-Kanal verbinden",
     dismiss: "Jetzt nicht",
   },
+  githubStarPrompt: {
+    title: "Gefällt dir dokod?",
+    description: "Wenn dokod dir etwas Zeit gespart hat, gib uns einen Stern auf GitHub, damit mehr Menschen es finden.",
+    starAction: "Stern auf GitHub geben",
+    laterAction: "Vielleicht später",
+    menuAction: "Stern auf GitHub geben",
+  },
   computer: {
     defaultName: "Computer",
     label: "Computer ({{shortId}})",

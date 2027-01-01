@@ -7,7 +7,11 @@
  */
 
 export const TRANSCRIPT_FIRST_FRAME_ROWS = 12;
+/** Rows drawn first where they have to appear together with their dialog. */
+export const TRANSCRIPT_FEW_FIRST_FRAME_ROWS = 4;
 export const TRANSCRIPT_TAIL_WINDOW_ROWS = 36;
+/** Rows added at a time where the tail window is filled gradually. */
+export const TRANSCRIPT_FILL_STEP_ROWS = 4;
 export const TRANSCRIPT_MAX_WINDOW_ROWS = 72;
 export const TRANSCRIPT_WINDOW_STEP_ROWS = 24;
 export const TRANSCRIPT_WINDOW_EDGE_PX = 900;
@@ -41,12 +45,12 @@ export function createTailWindow(
   };
 }
 
-export function createInitialWindow(totalRows: number): TranscriptWindow {
-  if (totalRows <= TRANSCRIPT_FIRST_FRAME_ROWS) {
-    return { start: 0, end: null };
-  }
+export function createInitialWindow(
+  totalRows: number,
+  firstFrameRows = TRANSCRIPT_FIRST_FRAME_ROWS,
+): TranscriptWindow {
   return {
-    start: Math.max(0, totalRows - TRANSCRIPT_FIRST_FRAME_ROWS),
+    start: Math.max(0, totalRows - firstFrameRows),
     end: null,
   };
 }

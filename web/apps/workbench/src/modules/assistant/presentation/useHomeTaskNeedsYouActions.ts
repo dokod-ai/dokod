@@ -1,12 +1,13 @@
 import { useCallback, type RefObject } from "react";
-import type { Snapshot } from "valtio/vanilla";
+import { useService } from "@dokod/infra/di";
 import { playUiSound } from "@dokod/ui-system/sound";
 import type { DokodTranslateFn } from "../../../i18n";
-import type { IBrowserSignIns } from "../../browser/contract";
-import type { ConnectorGuidance } from "../../computers/contract";
-import type { CustomMCPService } from "../../custom-mcp/contract";
-import type { EnvironmentVariableService } from "../../environment-variables/contract";
-import type { AssistantSnapshot, IAssistantService } from "../contract";
+import { useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
+import { IBrowserSignIns } from "../../browser/contract";
+import { IConnectorGuidance } from "../../computers/contract";
+import { ICustomMCP } from "../../custom-mcp/contract";
+import { IEnvironmentVariable } from "../../environment-variables/contract";
+import { IAssistantService } from "../contract";
 import {
   buildNeedsYouItemQuote,
   formatNeedsYouItemTitle,
@@ -16,16 +17,7 @@ import {
 interface HomeTaskNeedsYouActionsOptions {
   /** The rows on screen by row key. The panel owns the ref and updates it on every render. */
   readonly needsYouByKeyRef: RefObject<ReadonlyMap<string, NeedsYouItem>>;
-  readonly assistant: IAssistantService;
-  readonly assistantState: Snapshot<Pick<AssistantSnapshot, "dismissingQuestionReplyIds">>;
-  readonly environmentVariableService: EnvironmentVariableService;
-  readonly envDismissingIds: Readonly<Record<string, boolean>>;
-  readonly connectorGuidance: ConnectorGuidance;
-  readonly connectorDismissingIds: Readonly<Record<string, boolean>>;
-  readonly customMCPService: CustomMCPService;
-  readonly customMCPDismissingIds: Readonly<Record<string, boolean>>;
-  readonly browserSignIns: IBrowserSignIns;
-  readonly signInAnsweringIds: Readonly<Record<string, boolean>>;
+  readonly visible: boolean;
   readonly onLocateNeedsYouItem: (item: NeedsYouItem, options?: { readonly customAnswer?: boolean }) => void;
   readonly t: DokodTranslateFn;
 }
@@ -33,19 +25,20 @@ interface HomeTaskNeedsYouActionsOptions {
 /** What a Needs You row and its peek card can do: quote, locate, answer and dismiss. */
 export function useHomeTaskNeedsYouActions({
   needsYouByKeyRef,
-  assistant,
-  assistantState,
-  environmentVariableService,
-  envDismissingIds,
-  connectorGuidance,
-  connectorDismissingIds,
-  customMCPService,
-  customMCPDismissingIds,
-  browserSignIns,
-  signInAnsweringIds,
+  visible,
   onLocateNeedsYouItem,
   t,
 }: HomeTaskNeedsYouActionsOptions) {
+  const assistant = useService(IAssistantService);
+  const environmentVariableService = useService(IEnvironmentVariable);
+  const connectorGuidance = useService(IConnectorGuidance);
+  const customMCPService = useService(ICustomMCP);
+  const browserSignIns = useService(IBrowserSignIns);
+  const { dismissingQuestionReplyIds } = useVisibleSnapshot(assistant.store, visible);
+  const envDismissingIds = useVisibleSnapshot(environmentVariableService.store, visible).dismissingIds;
+  const connectorDismissingIds = useVisibleSnapshot(connectorGuidance.store, visible).dismissingRequestIds;
+  const customMCPDismissingIds = useVisibleSnapshot(customMCPService.store, visible).dismissingRequestIds;
+  const signInAnsweringIds = useVisibleSnapshot(browserSignIns.store, visible).answeringIds;
   const handleQuoteNeedsYou = useCallback(
     (key: string) => {
       const item = needsYouByKeyRef.current.get(key);
@@ -97,7 +90,7 @@ export function useHomeTaskNeedsYouActions({
   const isNeedsYouDismissing = useCallback(
     (item: NeedsYouItem): boolean => {
       if (item.kind === "question") {
-        return Boolean(assistantState.dismissingQuestionReplyIds[item.replyId]);
+        return Boolean(dismissingQuestionReplyIds[item.replyId]);
       }
       if (item.setupKind === "environment_variable") {
         return Boolean(envDismissingIds[item.requestId]);
@@ -111,7 +104,7 @@ export function useHomeTaskNeedsYouActions({
       return Boolean(customMCPDismissingIds[item.requestId]);
     },
     [
-      assistantState.dismissingQuestionReplyIds,
+      dismissingQuestionReplyIds,
       connectorDismissingIds,
       customMCPDismissingIds,
       envDismissingIds,

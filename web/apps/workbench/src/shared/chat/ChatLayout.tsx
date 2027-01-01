@@ -23,11 +23,6 @@ export {
 function applyChatDockHeight(pane: HTMLElement, next: { dock: number; transcript: number } | null): boolean {
   const viewport = pane.querySelector<HTMLElement>(":scope > .chat-viewport");
   const floating = pane.querySelector<HTMLElement>(":scope > .chat-floating-bottom");
-  const focusPane = pane.querySelector<HTMLElement>(
-    ":scope > .dokod-matter-focus-layer > .dokod-matter-focus-pane",
-  );
-  const focusViewport = focusPane?.querySelector<HTMLElement>(":scope > .chat-viewport") ?? null;
-  const focusFloating = focusPane?.querySelector<HTMLElement>(":scope > .chat-floating-bottom") ?? null;
   const apply = (target: HTMLElement | null, height: number | undefined): boolean => {
     if (!target) return false;
     if (height === undefined) {
@@ -40,21 +35,18 @@ function applyChatDockHeight(pane: HTMLElement, next: { dock: number; transcript
   };
   apply(pane, next?.dock);
   apply(floating, next?.dock);
-  apply(focusFloating, next?.dock);
-  const groundChanged = apply(viewport, next?.transcript);
-  const focusChanged = apply(focusViewport, next?.transcript);
-  return groundChanged || focusChanged;
+  return apply(viewport, next?.transcript);
 }
 
 /** How much taller the quote being replied to makes the composer; the transcript has room for it (workbench.css). */
-function readReplyGrowth(dock: HTMLElement): number {
+function readReplyGrowth(dock: HTMLElement, scale: number): number {
   const shell = dock.querySelector<HTMLElement>(".chat-input-shell");
   const reply = shell?.querySelector<HTMLElement>(":scope > .chat-input-reply");
   if (!shell || !reply) return 0;
   const shellStyle = getComputedStyle(shell);
-  const height = shell.getBoundingClientRect().height;
+  const height = shell.getBoundingClientRect().height / scale;
   const taken =
-    reply.getBoundingClientRect().height +
+    reply.getBoundingClientRect().height / scale +
     Number.parseFloat(getComputedStyle(reply).marginBottom) +
     (Number.parseFloat(shellStyle.rowGap) || 0);
   return height - Math.max(Number.parseFloat(shellStyle.minHeight) || 0, height - taken);
@@ -70,8 +62,10 @@ export function syncChatComposerDockHeight(node: HTMLElement | null) {
   const dock = node?.closest<HTMLElement>(".chat-dock") ?? null;
   const pane = dock?.parentElement;
   if (!dock || !pane?.classList.contains("chat-pane") || isElementInHiddenPane(pane)) return;
-  const height = dock.getBoundingClientRect().height;
-  if (height <= 0) return;
+  const drawn = dock.getBoundingClientRect().height;
+  if (drawn <= 0) return;
+  // An opening dialog draws it smaller than it is laid out.
+  const height = Number.parseFloat(getComputedStyle(dock).height) || drawn;
   // A preview must not move the message its button belongs to.
   const held = dock.querySelector('.chat-input-shell[data-previewing="true"]')
     ? Number.parseFloat(
@@ -83,14 +77,14 @@ export function syncChatComposerDockHeight(node: HTMLElement | null) {
   if (
     applyChatDockHeight(pane, {
       dock: Math.ceil(height),
-      transcript: held || Math.ceil(height - readReplyGrowth(dock)),
+      transcript: held || Math.ceil(height - readReplyGrowth(dock, drawn / height)),
     })
   ) {
     compensateTranscriptLayoutInScope(pane);
   }
 }
 
-export function AgentComposerDock({ children }: { children: ReactNode }) {
+export function AgentComposerDock({ children, inert }: { children: ReactNode; inert?: boolean }) {
   const dockRef = useRef<HTMLDivElement | null>(null);
   const paneVisible = usePaneVisibility();
   useLayoutEffect(() => {
@@ -147,7 +141,7 @@ export function AgentComposerDock({ children }: { children: ReactNode }) {
     };
   }, [paneVisible]);
   return (
-    <div ref={dockRef} className="chat-dock">
+    <div ref={dockRef} className="chat-dock" inert={inert}>
       {children}
     </div>
   );
@@ -270,10 +264,7 @@ export function AgentTimelineViewport(p: {
     if (!floating) return;
     // The dock can finish sizing before a scroll or cue mounts the floating controls.
     // Its non-inherited height is already current on the pane.
-    const hostPane =
-      floating.parentElement?.classList.contains("dokod-matter-focus-pane")
-        ? floating.closest<HTMLElement>(".dokod-assistant-router-pane")
-        : floating.parentElement;
+    const hostPane = floating.parentElement;
     const height = hostPane?.style.getPropertyValue("--chat-dock-height");
     if (height) {
       if (floating.style.getPropertyValue("--chat-dock-height") !== height) {
