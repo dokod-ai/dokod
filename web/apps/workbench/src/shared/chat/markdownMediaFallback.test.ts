@@ -164,7 +164,7 @@ describe("markdownPlugins media classification", () => {
     assert.equal(isKnownNonMediaMarkdownTarget("架构截图"), false);
     assert.equal(isKnownNonMediaMarkdownTarget("Codex 6.3"), false);
     assert.equal(isKnownNonMediaMarkdownTarget("3. Codex 6.3 补充"), false);
-    assert.equal(isKnownNonMediaMarkdownTarget("Screenshot of dokod.com"), false);
+    assert.equal(isKnownNonMediaMarkdownTarget("Screenshot of dokod.ai"), false);
     assert.equal(isKnownNonMediaMarkdownTarget("Next.js"), false);
     assert.equal(isKnownNonMediaMarkdownTarget("Build v2.0rc1"), false);
     assert.equal(isKnownNonMediaMarkdownTarget("Fig 1.a"), false);

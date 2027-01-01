@@ -4,7 +4,6 @@ const SANDBOX_OR_TUNNEL_HOST_SUFFIXES: readonly string[] = [
   "e2b.app",
   "e2b.dev",
   "dokod.ai",
-  "dokod.dev",
   "nscluster.cloud",
 ];
 

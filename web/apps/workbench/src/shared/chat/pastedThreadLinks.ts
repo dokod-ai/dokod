@@ -5,7 +5,6 @@ import { createAgentThreadMarkdownLink } from "./mentions";
 
 const KNOWN_DOKOD_HOST_SUFFIXES: readonly string[] = [
   "dokod.ai",
-  "dokod.dev",
 ];
 
 const TRAILING_PUNCTUATION_RE = /[.,;:!?。，；：！？、」』）)\]}'"`>]+$/u;

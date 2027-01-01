@@ -605,8 +605,8 @@ function createNoCircularChunksPlugin(): Plugin {
 export default defineConfig({
   base: workbenchBase,
   server: {
-    // Workspace preview URLs preserve the public `<id>-preview.dokod.dev` Host header.
-    allowedHosts: [".dokod.dev"],
+    // Workspace preview URLs preserve the public `<id>-preview.dokod.ai` Host header.
+    allowedHosts: [".dokod.ai"],
   },
   plugins: [
     localeDictionaryHmr(),
