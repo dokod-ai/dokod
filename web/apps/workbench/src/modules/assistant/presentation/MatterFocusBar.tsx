@@ -83,32 +83,48 @@ export const MatterFocusOverlay = memo(function MatterFocusOverlay({
   const { t } = useDokodI18n();
   const matters = useService(IAssistantMatters);
   const mattersState = useVisibleSnapshot(matters.store, visible);
-  const mainThreadState = useVisibleSnapshot(conversationProps.service.store, visible && Boolean(focusedMatterId));
 
   const storedMatterSlice = focusedMatterId ? (mattersState.sliceById[focusedMatterId] ?? null) : null;
+  const needsOptimisticSlice = Boolean(
+    contentReady && focusedMatterId && !storedMatterSlice && routerConversationId && mainContext,
+  );
+  const mainThreadState = useVisibleSnapshot(
+    conversationProps.service.store,
+    visible && needsOptimisticSlice,
+  );
+  const optimisticMessages = needsOptimisticSlice ? mainThreadState.messages : null;
+  const optimisticRuns = needsOptimisticSlice ? mainThreadState.runs : null;
+  const optimisticInteractions = needsOptimisticSlice ? mainThreadState.interactions : null;
   const optimisticMatterSlice = useMemo(() => {
-    if (!contentReady || !focusedMatterId || storedMatterSlice || !routerConversationId || !mainContext) {
+    if (
+      !needsOptimisticSlice ||
+      !focusedMatterId ||
+      !routerConversationId ||
+      !mainContext ||
+      !optimisticMessages ||
+      !optimisticRuns ||
+      !optimisticInteractions
+    ) {
       return null;
     }
     return buildLocalMatterSlice({
       matterId: focusedMatterId,
       routerConversationId,
-      messages: mainThreadState.messages,
-      runs: mainThreadState.runs,
-      interactions: mainThreadState.interactions,
+      messages: optimisticMessages,
+      runs: optimisticRuns,
+      interactions: optimisticInteractions,
       context: mainContext,
       attribution: matterAttribution,
     });
   }, [
-    contentReady,
     focusedMatterId,
     mainContext,
-    mainThreadState.interactions,
-    mainThreadState.messages,
-    mainThreadState.runs,
     matterAttribution,
+    needsOptimisticSlice,
+    optimisticInteractions,
+    optimisticMessages,
+    optimisticRuns,
     routerConversationId,
-    storedMatterSlice,
   ]);
   const focusedMatterSlice = storedMatterSlice ?? optimisticMatterSlice;
   const locateTarget =

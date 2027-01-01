@@ -391,4 +391,50 @@ describe("usePaneSnapshot hidden-pane pause and immediate resync", () => {
     }
   });
 
+  it("keeps the last value of a retained reader while hidden and resyncs when shown", async () => {
+    const { useRetainedStoreFields } = await import("./useVisibleSnapshot.ts");
+    const dom = installMinimalDom();
+    const store = proxy({ selected: "first", unrelated: 0 });
+    const fields = ["selected"] as const;
+    const rendered: string[] = [];
+
+    function Probe({ visible }: { readonly visible: boolean }) {
+      const selected = useRetainedStoreFields(store, fields, visible, () => store.selected);
+      rendered.push(selected);
+      return React.createElement("span", null, selected);
+    }
+
+    const root = createRoot(dom.container);
+    try {
+      await act(async () => {
+        root.render(React.createElement(Probe, { visible: true }));
+      });
+      await act(async () => {
+        store.selected = "second";
+        await Promise.resolve();
+      });
+      assert.equal(dom.container.textContent, "second");
+
+      await act(async () => {
+        root.render(React.createElement(Probe, { visible: false }));
+      });
+      assert.equal(dom.container.textContent, "second", "hiding must not reset the value");
+      const rendersWhileHidden = rendered.length;
+      await act(async () => {
+        store.selected = "third";
+        await Promise.resolve();
+      });
+      assert.equal(rendered.length, rendersWhileHidden);
+
+      await act(async () => {
+        root.render(React.createElement(Probe, { visible: true }));
+      });
+      assert.deepEqual(rendered.slice(rendersWhileHidden), ["third"]);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      dom.cleanup();
+    }
+  });
 });

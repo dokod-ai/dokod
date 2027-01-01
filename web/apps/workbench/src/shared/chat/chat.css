@@ -3091,8 +3091,9 @@
   max-width: calc(100% - 24px);
   height: 18px;
 }
-/* The conversation already says it. */
-.chat-pane:has([data-run-confirming]) > .chat-dock .chat-run-confirming {
+/* The conversation already says it. Driven by an attribute on `.chat-pane` rather than
+   `:has([data-run-confirming])` so streaming DOM mutations never re-check the whole pane. */
+.chat-pane[data-conversation-run-confirming="true"] > .chat-dock .chat-run-confirming {
   display: none;
 }
 .chat-draft {
