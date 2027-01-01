@@ -7,18 +7,23 @@
 :root:lang(ja) { --cjk: JP, var(--sys); }
 :root:lang(ko) { --cjk: KR, var(--sys); }
 
-/* 其他语言比中文长：首屏标题按这句话实际有多宽往回收，正文行距收一点。简繁中文不受影响。
-   --n = 整句宽，--k = 手机上较长那一行的宽，单位 em。改了 hero.title 要重量一次 */
+/* Longer than Chinese: size the hero title by its measured width and tighten the
+   body line height. Simplified and Traditional Chinese are unaffected.
+   --n is the width of the whole line, --k the longer of the two lines on phones,
+   both in em. Measure again after changing hero.title.
+   Russian also takes two lines on desktop: there --n is the longer line, and --k
+   the width once it wraps again on phones. */
 .hero { --n: 18.5; --k: 12.9; }
-.hero:lang(ja) { --n: 15.9; --k: 8.3; }
-.hero:lang(ko) { --n: 15.8; --k: 10.7; }
-.hero:lang(es) { --n: 14.3; --k: 9.1; }
-.hero:lang(pt) { --n: 14.2; --k: 9.0; }
-.hero:lang(de) { --n: 17.3; --k: 10.5; }
-.hero:lang(fr) { --n: 14.7; --k: 8.4; }
-.hero:lang(it) { --n: 17.0; --k: 9.8; }
-.hero:lang(tr) { --n: 12.0; --k: 7.2; }
-.hero:lang(ru) { --n: 19.0; --k: 9.7; }
+.hero:lang(ja) { --n: 17.7; --k: 12.9; }
+.hero:lang(ko) { --n: 17.3; --k: 13.5; }
+.hero:lang(es) { --n: 20.5; --k: 12.7; }
+.hero:lang(pt) { --n: 18.6; --k: 12.1; }
+.hero:lang(de) { --n: 20.8; --k: 15.4; }
+.hero:lang(fr) { --n: 19.1; --k: 12.6; }
+.hero:lang(it) { --n: 17.0; --k: 11.8; }
+.hero:lang(tr) { --n: 15.7; --k: 10.6; }
+.hero:lang(ru) { --n: 18.7; --k: 12; }
+.hero:lang(ru) h1 .mb { display: inline; }
 /* 居中的中日文标题，行末标点只占半格，往右收一点才是真的居中 */
 .end h2:is(:lang(zh), :lang(ja)) { margin-right: -0.42em; }
 
@@ -31,4 +36,5 @@
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .hero:not(:lang(zh)) { --h1: min(9.4vw, 76px, (100vw - 40px) / var(--k)); }
+  .hero:lang(ru) h1 { white-space: normal; text-wrap: balance; }
 }
