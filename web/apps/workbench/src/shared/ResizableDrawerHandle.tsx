@@ -386,30 +386,33 @@ export function ResizableDrawerHandle({
           onResizeStart?.();
         }
         const requested = Math.round(drag.anchorWidth + delta);
-        if (requested < minWidth - COLLAPSE_DRAG_OVERSHOOT_PX) {
-          const restoredWidth = drag.anchorWidth;
-          drag.active = false;
-          drag.width = restoredWidth;
-          setDragging(false);
-          setApproachingCollapse(false);
-          if (typeof document !== "undefined") {
-            delete document.documentElement.dataset.resizingPane;
+        const canCollapse = Boolean(onToggle || onDragCollapse);
+        if (canCollapse) {
+          if (requested < minWidth - COLLAPSE_DRAG_OVERSHOOT_PX) {
+            const restoredWidth = drag.anchorWidth;
+            drag.active = false;
+            drag.width = restoredWidth;
+            setDragging(false);
+            setApproachingCollapse(false);
+            if (typeof document !== "undefined") {
+              delete document.documentElement.dataset.resizingPane;
+            }
+            playUiSound("off", { volume: 0.75 });
+            if (onDragCollapse) {
+              onDragCollapse();
+            } else {
+              if (restoredWidth >= minWidth) onResize(restoredWidth);
+              onToggle?.();
+            }
+            return;
           }
-          playUiSound("off", { volume: 0.75 });
-          if (onDragCollapse) {
-            onDragCollapse();
-          } else {
-            if (restoredWidth >= minWidth) onResize(restoredWidth);
-            onToggle?.();
-          }
-          return;
-        }
-        const nextApproaching = requested < minWidth;
-        if (nextApproaching !== drag.approaching) {
-          drag.approaching = nextApproaching;
-          setApproachingCollapse(nextApproaching);
-          if (nextApproaching) {
-            playUiSound("detent", { volume: 0.65 });
+          const nextApproaching = requested < minWidth;
+          if (nextApproaching !== drag.approaching) {
+            drag.approaching = nextApproaching;
+            setApproachingCollapse(nextApproaching);
+            if (nextApproaching) {
+              playUiSound("detent", { volume: 0.65 });
+            }
           }
         }
         const next = Math.max(minWidth, Math.min(maxWidth, requested));

@@ -1,3 +1,4 @@
+import { HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import { signInModal } from "./sign-in/signInModalEntry";
 import { Suspense, useState, useRef, useCallback, useEffect, type MouseEvent as ReactMouseEvent, type ComponentProps, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
@@ -57,6 +58,7 @@ import { AccountProfileAvatar, AccountProfileHeader, AccountAvatarEditor } from 
 import { useDokodI18n } from "../i18n";
 import { markGitHubStarred, resolveGitHubStarRepoUrl } from "../shared/githubStarPrompt";
 
+/** Opening preloads the account center, so it keeps its earlier rest. */
 const ACCOUNT_MENU_HOVER_OPEN_DELAY_MS = 160;
 const ACCOUNT_MENU_HOVER_CLOSE_DELAY_MS = 200;
 
@@ -473,6 +475,7 @@ export function AccountMenu({
         sideOffset={8}
         collisionPadding={12}
         className="dokod-account-menu"
+        style={HOVER_OPEN_STYLE}
         onPointerEnter={(event) => {
           if (event.pointerType !== "mouse") return;
           pointerInContentRef.current = true;

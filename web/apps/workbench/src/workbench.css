@@ -243,8 +243,8 @@ html[data-desktop-window="true"]
   display: none;
 }
 .dokod-strip-tab-label[data-overflowing="true"] {
-  -webkit-mask-image: linear-gradient(to right, var(--black-stationary) max(0px, calc(100% - 16px)), transparent);
-  mask-image: linear-gradient(to right, var(--black-stationary) max(0px, calc(100% - 16px)), transparent);
+  -webkit-mask-image: linear-gradient(to right, var(--black-stationary) calc(100% - min(16px, 40%)), transparent);
+  mask-image: linear-gradient(to right, var(--black-stationary) calc(100% - min(16px, 40%)), transparent);
 }
 .dokod-browser-loading-bar {
   position: absolute;

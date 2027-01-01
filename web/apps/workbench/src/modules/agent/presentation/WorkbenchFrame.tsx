@@ -1,5 +1,5 @@
 import { IDriveSaves } from "../../drive/contract";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { useDokodI18n } from "../../../i18n";
@@ -15,6 +15,7 @@ import { IWebsiteAnnotations } from "../../web-preview/contract";
 import { OpenedContentToggle, OpenedTabs, createWebPreviewSidebarConfigs } from "../../web-preview/presentation";
 import { createComputerSidebarConfig } from "../../workspaces/presentation";
 import {
+  ICloudBrowser,
   createDesktopBrowserSidebarContent,
   desktopBrowserBridge,
 } from "../../browser/contract";
@@ -29,8 +30,9 @@ import {
   watchDesktopDownloads,
 } from "../../browser/application/openPanel";
 import { ISettings, mergeVisibleSidebarOrder } from "../../settings/contract";
-import { listIdleThreadIds } from "../domain/listedThreads";
-import { useListedThreads } from "./useListedThreads";
+import { getDesktopBrowserMonitorStore } from "../../browser/application/desktopBrowserMonitor";
+import { preloadableLazy } from "../../../shared/preloadableLazy";
+import { FallbackErrorBoundary } from "../../../shared/SurfaceErrorBoundary";
 import { WorkbenchNavigation, type NavigationIconProps } from "./WorkbenchNavigation";
 import { CompactPersonaAvatar } from "../../assistant/presentation/CompactPersonaAvatar";
 import { createSubTaskSidebarConfig, createSubTaskSidebarContent } from "./SubTaskSidebarConfig";
@@ -39,6 +41,29 @@ import {
   useWorkbenchDetailTrack,
   useWorkbenchShell,
 } from "../../workbench-shell/presentation";
+
+const BrowserWorkTracker = preloadableLazy(() => import("./BrowserWorkTracker")).Component;
+
+function BrowserWorkTrackerGate() {
+  const hasBridge = Boolean(desktopBrowserBridge());
+  const monitor = useSnapshot(getDesktopBrowserMonitorStore());
+  const { tabs: cloudTabs } = useSnapshot(useService(ICloudBrowser).store);
+  const agentTabs = useMemo(
+    () =>
+      [...((hasBridge && monitor.snapshot?.tabs) || []), ...cloudTabs].filter(
+        (tab) => tab.ownerKind === "agent" && tab.threadId,
+      ),
+    [cloudTabs, hasBridge, monitor.snapshot],
+  );
+  if (!agentTabs.length) return null;
+  return (
+    <FallbackErrorBoundary fallback={null}>
+      <Suspense fallback={null}>
+        <BrowserWorkTracker agentTabs={agentTabs} />
+      </Suspense>
+    </FallbackErrorBoundary>
+  );
+}
 
 function SidebarAssistantIcon({ className, size = 20 }: NavigationIconProps) {
   const numericSize = typeof size === "number" ? size : Number.parseFloat(String(size)) || 20;
@@ -69,11 +94,6 @@ function FallbackSidebarSearchTrigger({
       </button>
     </QuickTooltip>
   );
-}
-
-/** Follows the task lists on its own, so that a Run that starts or ends does not render the whole frame. */
-function HomeOpenedContentToggle() {
-  return <OpenedContentToggle idleThreadIds={useListedThreads(listIdleThreadIds, true)} />;
 }
 
 /** Geometry and temporary panel visibility are presentation concerns. */
@@ -208,6 +228,7 @@ export function WorkbenchFrame({
   );
   return (
     <>
+      <BrowserWorkTrackerGate />
       <WorkbenchLayout
         isHomeSurface={home}
         onKeyDown={(event) => {
@@ -237,7 +258,7 @@ export function WorkbenchFrame({
                 <div className="dokod-topbar-actions">
                   {headerActions}
                   {showTopbarVoiceCall ? <VoiceCall placement="topbar" /> : null}
-                  {home ? <HomeOpenedContentToggle /> : null}
+                  {home ? <OpenedContentToggle /> : null}
                 </div>
               ) : null}
             </header>

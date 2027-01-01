@@ -377,6 +377,12 @@
 .dokod-matter-row .dokod-home-task-card__actions {
   position: static;
   gap: 6px;
+  /* Align the 22px trailing button's center (R - 6px) with the rightmost 12px agent icon. */
+  margin-inline-end: -3px;
+}
+
+.dokod-matter-row .dokod-home-task-card__handoff-btn {
+  margin-inline-end: -2px;
 }
 
 /* Keep the elapsed time tight to the PR badge at rest, then give hover actions layout space so they never cover the PR badge. */
@@ -1914,38 +1920,8 @@
   justify-items: center;
 }
 
-.dokod-matter-dialog__body[data-collapsed="true"] > .dokod-matter-dialog__progress {
-  visibility: hidden;
-}
-
-/* The folded progress keeps a strip of its own, so it cannot be taken for the conversation's scrollbar. */
-.dokod-matter-dialog__body > .dokod-matter-dialog__expand-handle {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  z-index: 10;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 28px;
-  border: 0;
-  border-inline-start: 1px solid var(--border-1);
-  padding: 0;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-
-.dokod-matter-dialog__body > .dokod-matter-dialog__expand-handle:focus-visible {
-  outline: 1px solid var(--border-focus);
-  outline-offset: -3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .dokod-matter-dialog__body > .dokod-matter-dialog__expand-handle:hover {
-    background: var(--transparency-hover);
-    color: var(--text-primary);
-  }
+.dokod-matter-dialog__body > .dokod-drawer-resize-handle::after {
+  content: none;
 }
 
 .dokod-matter-dialog__progress {

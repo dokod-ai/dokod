@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import {
   memo,
   useCallback,
@@ -50,7 +51,6 @@ import {
 import { isLongDeliverableImage, preloadDeliverableImage } from "./deliverableImagePreload";
 
 const MAX_VISIBLE_DELIVERABLES = 4;
-const HOVER_OPEN_DELAY_MS = 65;
 const HOVER_CLOSE_DELAY_MS = 140;
 const MAX_EXCERPT_CACHE = 40;
 const MAX_EXCERPT_BYTES = 48_000;

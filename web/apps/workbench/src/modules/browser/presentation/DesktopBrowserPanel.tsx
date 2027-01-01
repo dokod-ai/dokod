@@ -35,10 +35,11 @@ import { closeCloudTab } from "../application/closeCloudTab";
 import { tabDownloads } from "../application/downloads";
 import { showNativePage } from "../application/nativePage";
 import { openBrowserTab, takeLinksBefore } from "../application/openPanel";
-import { moveBrowserStripTab } from "../application/stripTabOrder";
+import { moveBrowserStripTab, stripTabKey } from "../application/stripTabOrder";
 import {
   activeVisibleDesktopBrowserTab,
   clearsSignInOnClose,
+  isBlankUserTab,
   visibleDesktopBrowserTabs,
 } from "../application/tabs";
 import {
@@ -145,7 +146,6 @@ export function DesktopBrowserPanel({
   const cloudTabs = useCloudBrowserTabs();
   const sidebar = useService(ICompanionSidebar);
   const previews = useService(IWebPreview);
-  const opened = useOpenedTabs();
   const { setRightInspectorOpen } = useWorkbenchShell();
   const { companionSplitOpen } = useWorkbenchDetailTrack();
   const [optimisticTabId, setOptimisticTabId] = useState<string | null>(null);
@@ -158,6 +158,8 @@ export function DesktopBrowserPanel({
   const visibleTabs = visibleDesktopBrowserTabs(tabsSnapshot);
   const activeVisibleTab = activeVisibleDesktopBrowserTab(tabsSnapshot);
   const allStripTabs = useOrderedBrowserStripTabs(visibleTabs, cloudTabs);
+  const localBlank = isBlankUserTab(activeVisibleTab) ? activeVisibleTab?.tabId : undefined;
+  const opened = useOpenedTabs(allStripTabs, visible ? activeVisibleTab ?? undefined : undefined);
   const { badgeOf: agentBadgeOf } = useBrowserTabAgents(allStripTabs);
   const activeAgentKey =
     activeVisibleTab?.ownerKind === "agent" ? (agentBadgeOf(activeVisibleTab)?.agentKey ?? "") : "";
@@ -251,6 +253,13 @@ export function DesktopBrowserPanel({
   const { card: download, lines: downloadLines } = tabDownloads(downloads, activeVisibleTab);
   const activeUrl = activeTabForToolbar ? activeTabForToolbar.url : state.url;
   const shownUrl = activeUrl || (download?.url ?? "");
+  useEffect(() => {
+    if (!visible || !localBlank || download || (openUrl && (openRequest ?? 0) > lastTakenRequest)) return;
+    setAddress("");
+    setError("");
+    addressInput.current?.focus();
+  }, [visible, localBlank, download, openUrl, openRequest]);
+
   const canGoBack = activeTabForToolbar ? activeTabForToolbar.canGoBack : state.canGoBack;
   const canGoForward = activeTabForToolbar ? activeTabForToolbar.canGoForward : state.canGoForward;
   const isSecure = activeTabForToolbar ? activeTabForToolbar.secure : state.secure;
@@ -416,6 +425,10 @@ export function DesktopBrowserPanel({
   const pageSnapshot = usePanelCover(bridge, stage, visible);
 
   const closeLocalTab = (tabId: string): void => {
+    if (tabId === localBlank && activeVisibleTab && opened.selectNeighbor(stripTabKey(activeVisibleTab))) {
+      void bridge?.closeTab?.(tabId);
+      return;
+    }
     void bridge?.closeTab?.(tabId);
     if (visibleTabs.some((other) => other.tabId !== tabId)) return;
     // The last page is gone: on to the file beside it, or back to what the sidebar covers.
@@ -591,6 +604,10 @@ export function DesktopBrowserPanel({
     }
     const target = address.trim();
     if (!target) return;
+    if (localBlank && opened.switchToOpenPage(target)) {
+      addressInput.current?.blur();
+      return;
+    }
     void bridge?.navigate(target).then((navigated) => {
       setError(navigated ? "" : t("workspaces.preview.service.invalidHttpsUrl"));
     });
@@ -607,7 +624,7 @@ export function DesktopBrowserPanel({
           the chrome band instead of flipping over the page. */}
       <BrowserTabStrip
         visible={visible}
-        before={opened.row}
+        previews={opened.rows}
         tabs={allStripTabs}
         selectedId={selectedTabId}
         agentBadgeOf={agentBadgeOf}
@@ -830,6 +847,8 @@ export function DesktopBrowserPanel({
           <div className="absolute inset-0">
             <DelayedDocumentLoader kind="website" delayMs={150} />
           </div>
+        ) : localBlank && visible ? (
+          opened.recent
         ) : activeUrl ? null : (
           <>
             <WebIcon aria-hidden size={22} />

@@ -238,7 +238,7 @@ registerHooks({
       return { url: realTabsUrl.href, shortCircuit: true };
     }
     if (
-      specifier.startsWith("@dokod/ui-system/") ||
+      (specifier.startsWith("@dokod/ui-system/") && specifier !== "@dokod/ui-system/hover-timing") ||
       specifier.startsWith("#icons/") ||
       specifier.startsWith("#components/") ||
       specifier.startsWith("#lib/") ||

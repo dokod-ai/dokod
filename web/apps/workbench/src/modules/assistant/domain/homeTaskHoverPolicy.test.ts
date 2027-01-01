@@ -156,9 +156,10 @@ describe("HomeTaskHoverCoordinator", () => {
       onDwellSettled: (threadId) => settledThreads.push(threadId),
     });
 
-    // Open the first peek at 130ms (still below 220ms dwell so syncEnabled stays false).
     coordinator.requestOpen("task-0", { pointer: { x: 900, y: 100 } });
-    timers.advanceBy(135);
+    timers.advanceBy(149);
+    assert.equal(peekController.get().threadId, null);
+    timers.advanceBy(1);
     assert.deepEqual(peekController.get(), { threadId: "task-0", syncEnabled: false });
     assert.deepEqual(settledThreads, []);
 
@@ -242,7 +243,7 @@ describe("HomeTaskHoverCoordinator", () => {
     });
 
     coordinator.requestOpen("task-early", { pointer: { x: 900, y: 120 } });
-    timers.advanceBy(140);
+    timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS);
     assert.deepEqual(peekController.get(), { threadId: "task-early", syncEnabled: false });
     assert.deepEqual(settledThreads, []);
 
@@ -288,7 +289,7 @@ describe("HomeTaskHoverCoordinator", () => {
     assert.equal(peekController.getThreadId(), null);
     assert.equal(coordinator.hasPendingOpen(), true);
 
-    // 130ms later peek opens in memory-only mode; at 220ms dwell settles once.
+    // 150ms later peek opens in memory-only mode; at 220ms dwell settles once.
     timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS);
     assert.deepEqual(peekController.get(), { threadId: "task-new", syncEnabled: false });
     assert.deepEqual(settledThreads, []);

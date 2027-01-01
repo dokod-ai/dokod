@@ -126,7 +126,7 @@ const esbuild = createRequire(new URL("../../../../../package.json", import.meta
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@dokod/ui-system/")) {
+    if (specifier.startsWith("@dokod/ui-system/") && specifier !== "@dokod/ui-system/hover-timing") {
       return { url: `data:text/javascript,${encodeURIComponent(UI_STUB)}`, shortCircuit: true };
     }
     if (specifier === "@dokod/infra/di") {
@@ -137,7 +137,7 @@ registerHooks({
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../web-preview/presentation/useOpenedTabs") {
-      const source = "export const useOpenedTabs = () => ({ tabs: [], row: null });";
+      const source = "export const useOpenedTabs = () => ({ tabs: [], rows: new Map(), recent: null, selectNeighbor: () => false, switchToOpenPage: () => false });";
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../agent/presentation/useWorkingThreads") {

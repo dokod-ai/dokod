@@ -5452,7 +5452,7 @@ function frArt(e, t, o) {
   }
   var ii, li;
   function ci(e, t, o, s) {
-    let n = { yaw: Oe.yaw, f: Oe.f, open: t.lid, up: f(-70, 0, t.rise) + 8 * t.lift }, r = (a) => {
+    let n = { yaw: Oe.yaw, f: Oe.f, open: t.lid, up: f(-70, 0, t.rise) + 8 * t.lift, deck: 1 }, r = (a) => {
       e.save(), t.rise < 0.97 && vn(e, o), e.translate(Oe.x, Oe.y), a(), e.restore();
     };
     if(t.rise>.97&&Flow.plane(e,n,e.getTransform().translate(Oe.x,Oe.y),s))return

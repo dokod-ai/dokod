@@ -1,5 +1,5 @@
 import { proxy } from "valtio/vanilla";
-import { previewTabKey, type PreviewTab, type PreviewTabFacts, type PreviewTabsSnapshot } from "../contract.ts";
+import { IMAGE_URL_SIDEBAR_KIND, NEW_TAB_SIDEBAR_KIND, previewTabKey, type NewTabDestination, type PreviewTab, type PreviewTabFacts, type PreviewTabsSnapshot } from "../contract.ts";
 
 type TabStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -11,7 +11,7 @@ const MAX_SCOPES = 30;
  * load. A tab is only the address of its content, so tabs that are not on screen cost nothing.
  */
 export class PreviewTabs {
-  readonly store = proxy<PreviewTabsSnapshot>({ scopes: {}, verifiedMacPaths: {} });
+  readonly store = proxy<PreviewTabsSnapshot>({ scopes: {}, verifiedMacPaths: {}, browserOpenedAt: {} });
 
   constructor(
     private readonly storage: TabStorage | null,
@@ -35,15 +35,23 @@ export class PreviewTabs {
   }
 
   /** Adds an opened tab, or selects the one that is there already. */
-  record(scopeKey: string, tab: PreviewTab): void {
+  record(scopeKey: string, tab: PreviewTab, destination?: NewTabDestination): void {
     const key = previewTabKey(tab);
     const tabs = [...this.list(scopeKey)];
+    const blankIndex = destination?.blankKey
+      ? tabs.findIndex((item) => item.kind === NEW_TAB_SIDEBAR_KIND && previewTabKey(item) === destination.blankKey)
+      : -1;
+    if (blankIndex >= 0) tabs.splice(blankIndex, 1);
     const index = tabs.findIndex((item) => previewTabKey(item) === key);
-    if (index < 0) tabs.push(tab);
-    // A link in the conversation may not know the name that the file itself told before.
-    else {
-      const { name, mimeType, title } = tabs[index]!;
-      tabs[index] = { ...tab, name: name || tab.name, mimeType: mimeType || tab.mimeType, title };
+    const openedAtMs = Date.now();
+    if (index < 0) {
+      tabs.splice(blankIndex < 0 ? tabs.length : blankIndex, 0, {
+        ...tab, openedAtMs, afterBrowser: destination?.afterBrowser ?? tab.afterBrowser,
+      });
+    } else {
+      // A link in the conversation may not know the name that the file itself told before.
+      const { name, mimeType, title, afterBrowser } = tabs[index]!;
+      tabs[index] = { ...tab, name: name || tab.name, mimeType: mimeType || tab.mimeType, title, afterBrowser, openedAtMs };
     }
     // Written last, so the oldest scope is the first one.
     delete this.store.scopes[scopeKey];
@@ -112,7 +120,13 @@ export class PreviewTabs {
 
   private write(): void {
     try {
-      const saved = Object.entries(this.store.scopes).filter(([scopeKey]) => scopeKey.startsWith("assistant:"));
+      const saved = Object.entries(this.store.scopes)
+        .filter(([scopeKey]) => scopeKey.startsWith("assistant:"))
+        .map(([key, scope]) => {
+          const tabs = scope.tabs.filter((tab) => tab.kind !== NEW_TAB_SIDEBAR_KIND && tab.kind !== IMAGE_URL_SIDEBAR_KIND);
+          const selected = tabs.some((tab) => previewTabKey(tab) === scope.selected) ? scope.selected : "";
+          return [key, { tabs, selected }];
+        });
       this.storage?.setItem(this.storageKey, JSON.stringify(Object.fromEntries(saved)));
     } catch {
       // Without storage the tabs last until the page is loaded again.

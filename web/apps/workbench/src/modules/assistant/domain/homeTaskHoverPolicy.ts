@@ -7,7 +7,7 @@
  * fast sweeps across 30-100+ rows never trigger layout thrashing, accidental
  * unread dismissal, remote history/subscription bursts, or duplicate refreshes:
  *
- * - Tier 1 (In-memory Hover Peek Card): opens in 130ms and switches row-to-row
+ * - Tier 1 (In-memory Hover Peek Card): opens in 150ms and switches row-to-row
  *   in 45ms (`syncEnabled: false`), rendering only in-memory data.
  * - Tier 2 (Settled Dwell / Peek Entry): activates at 220ms dwell OR immediately
  *   when the pointer enters the open peek card, flipping `syncEnabled: true` and
@@ -19,12 +19,14 @@
  *   opens its peek card and refreshes its preview.
  */
 
-export const TASK_PEEK_RAIL_OPEN_DELAY_MS = 130;
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
+
+export const TASK_PEEK_RAIL_OPEN_DELAY_MS = HOVER_OPEN_DELAY_MS;
 export const TASK_PEEK_RAIL_SWITCH_DELAY_MS = 45;
 export const TASK_PEEK_BRIDGE_SWITCH_DELAY_MS = 180;
 export const TASK_PEEK_SCROLL_COOLDOWN_MS = 160;
 export const TASK_HOVER_NETWORK_DWELL_MS = 220;
-export const TASK_ROW_TOOLTIP_OPEN_DELAY_MS = 420;
+export const TASK_ROW_TOOLTIP_OPEN_DELAY_MS = HOVER_OPEN_DELAY_MS;
 
 export interface TaskPeekOpenDelayInput {
   readonly openPeekThreadId: string | null;

@@ -20,7 +20,6 @@ import { Button } from "@dokod/ui-system/components/button";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { Dialog, DialogContent, useDialogStep } from "@dokod/ui-system/components/dialog";
 import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
-import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
 import { AgentTranscriptSkeleton } from "../../../shared/chat/ConversationMessages";
 import { syncChatComposerDockHeight } from "../../../shared/chat/ChatLayout";
@@ -261,10 +260,6 @@ export const MatterFocusOverlay = memo(function MatterFocusOverlay({
     };
   }, [matters, overlayVisible, pullRequests, sidebar]);
 
-  const [progressCollapsed, setProgressCollapsed] = useState(false);
-  // Every opened Matter starts with its progress, and a task always opens in view.
-  useLayoutEffect(() => setProgressCollapsed(false), [overlayVisible, focusedMatterId, detailTaskId]);
-
   const shown = overlayVisible && shownMatterId === focusedMatterId;
   useEffect(() => {
     const pane = paneRef.current;
@@ -285,10 +280,7 @@ export const MatterFocusOverlay = memo(function MatterFocusOverlay({
     lastBodyRef.current = (
       <MatterDialogBody
         taskOpen={shown && Boolean(detailTaskId)}
-        collapsed={progressCollapsed}
-        onCollapsedChange={setProgressCollapsed}
         progressId={progressId}
-        onBack={backToProgress}
       >
         <div className="dokod-workbench dokod-surface-home dokod-assistant-conversation dokod-matter-dialog__conversation">
           <div ref={paneRef} className="dokod-matter-focus-pane chat-pane">
@@ -383,17 +375,11 @@ function MatterComposerFrame({ height }: { height?: string }) {
 
 function MatterDialogBody({
   taskOpen,
-  collapsed,
-  onCollapsedChange,
   progressId,
-  onBack,
   children,
 }: {
   taskOpen: boolean;
-  collapsed: boolean;
-  onCollapsedChange: (collapsed: boolean) => void;
   progressId: string;
-  onBack: () => void;
   children: ReactNode;
 }) {
   const { t } = useDokodI18n();
@@ -401,7 +387,6 @@ function MatterDialogBody({
   const [bodyWidth, setBodyWidth] = useState(0);
   const [taskWidth, setTaskWidth] = useState<number>();
   const [progressWidth, setProgressWidth] = useState<number | undefined>(readStoredProgressWidth);
-  const widthBeforeDragRef = useRef(progressWidth);
 
   useEffect(() => {
     if (!taskOpen) setTaskWidth(undefined);
@@ -409,12 +394,12 @@ function MatterDialogBody({
 
   useLayoutEffect(() => {
     const body = bodyRef.current;
-    if (collapsed || !body) return;
+    if (!body) return;
     setBodyWidth(body.clientWidth);
     const observer = new ResizeObserver(() => setBodyWidth(body.clientWidth));
     observer.observe(body);
     return () => observer.disconnect();
-  }, [collapsed]);
+  }, []);
 
   // Keep both columns usable when the dialog is narrower than the workbench split.
   const minWidth = taskOpen
@@ -426,77 +411,43 @@ function MatterDialogBody({
     : Math.max(260, Math.min(520, Math.round(bodyWidth * 0.42)));
   const activeCustomWidth = taskOpen ? taskWidth : progressWidth;
   const width = Math.max(minWidth, Math.min(maxWidth, activeCustomWidth ?? defaultWidth));
-  const column = collapsed
-    ? "28px"
-    : taskOpen
-      ? (taskWidth === undefined ? "50%" : `${width}px`)
-      : (progressWidth === undefined ? undefined : `${width}px`);
+  const column = taskOpen
+    ? (taskWidth === undefined ? "50%" : `${width}px`)
+    : (progressWidth === undefined ? undefined : `${width}px`);
   const railLabel = t("assistant.matters.milestones");
-  // The divider closes the task first, so only the progress itself can be folded away.
-  const collapse = taskOpen ? onBack : () => onCollapsedChange(true);
 
   return (
     <div
       ref={bodyRef}
       className="dokod-matter-dialog__body"
-      data-collapsed={collapsed ? "true" : undefined}
       style={column !== undefined ? { gridTemplateColumns: `minmax(0, 1fr) ${column}` } : undefined}
     >
       {children}
-      {collapsed ? (
-        <QuickTooltip label={t("assistant.layout.expandRail", { label: railLabel })}>
-          <button
-            type="button"
-            className="dokod-matter-dialog__expand-handle"
-            aria-expanded={false}
-            aria-controls={progressId}
-            aria-label={t("assistant.layout.expandRail", { label: railLabel })}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={(event) => {
-              if (event.detail > 0) event.currentTarget.blur();
-              playUiSound("detent", { volume: 0.7 });
-              onCollapsedChange(false);
-            }}
-          >
-            <ArrowLeftIcon size={16} aria-hidden />
-          </button>
-        </QuickTooltip>
-      ) : (
-        <ResizableDrawerHandle
-          label={railLabel}
-          ariaLabel={taskOpen ? t("assistant.matters.backToList") : undefined}
-          controls={progressId}
-          width={width}
-          minWidth={minWidth}
-          maxWidth={maxWidth}
-          onToggle={collapse}
-          onResizeStart={() => {
-            widthBeforeDragRef.current = progressWidth;
-          }}
-          onDragCollapse={() => {
-            if (!taskOpen) setProgressWidth(widthBeforeDragRef.current);
-            collapse();
-          }}
-          onResize={taskOpen ? setTaskWidth : setProgressWidth}
-          onResizeEnd={(next) => {
-            if (next === undefined) return;
-            if (taskOpen) {
-              setTaskWidth(next);
-            } else {
-              setProgressWidth(next);
-              writeStoredProgressWidth(next);
-            }
-          }}
-          onResetWidth={() => {
-            if (taskOpen) {
-              setTaskWidth(undefined);
-            } else {
-              setProgressWidth(undefined);
-              writeStoredProgressWidth(undefined);
-            }
-          }}
-        />
-      )}
+      <ResizableDrawerHandle
+        label={railLabel}
+        controls={progressId}
+        width={width}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
+        onResize={taskOpen ? setTaskWidth : setProgressWidth}
+        onResizeEnd={(next) => {
+          if (next === undefined) return;
+          if (taskOpen) {
+            setTaskWidth(next);
+          } else {
+            setProgressWidth(next);
+            writeStoredProgressWidth(next);
+          }
+        }}
+        onResetWidth={() => {
+          if (taskOpen) {
+            setTaskWidth(undefined);
+          } else {
+            setProgressWidth(undefined);
+            writeStoredProgressWidth(undefined);
+          }
+        }}
+      />
     </div>
   );
 }

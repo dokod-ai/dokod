@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import "./desktopBrowserOrb.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
@@ -88,6 +89,7 @@ function useOrbPreview() {
   const anchorRef = useRef<HTMLElement | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hoverOpenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
 
@@ -115,22 +117,44 @@ function useOrbPreview() {
     }
   }, []);
 
+  const cancelHoverOpen = useCallback(() => {
+    if (hoverOpenTimerRef.current !== null) {
+      clearTimeout(hoverOpenTimerRef.current);
+      hoverOpenTimerRef.current = null;
+    }
+  }, []);
+  useEffect(() => cancelHoverOpen, [cancelHoverOpen]);
+
   const openPopover = useCallback((anchor: HTMLElement | null) => {
+    cancelHoverOpen();
     cancelScheduledClose();
     anchorRef.current = anchor;
     if (anchor) {
       setCoords(computePopoverCoords(anchor));
     }
     setPopoverOpen(true);
-  }, [cancelScheduledClose]);
+  }, [cancelHoverOpen, cancelScheduledClose]);
+
+  const openPopoverSoon = useCallback(
+    (anchor: HTMLElement | null) => {
+      cancelScheduledClose();
+      cancelHoverOpen();
+      hoverOpenTimerRef.current = setTimeout(() => {
+        hoverOpenTimerRef.current = null;
+        openPopover(anchor);
+      }, HOVER_OPEN_DELAY_MS);
+    },
+    [cancelHoverOpen, cancelScheduledClose, openPopover],
+  );
 
   const scheduleClosePopover = useCallback(() => {
+    cancelHoverOpen();
     cancelScheduledClose();
     closeTimerRef.current = setTimeout(() => {
       closeTimerRef.current = null;
       setPopoverOpen(false);
     }, POPOVER_CLOSE_DELAY_MS);
-  }, [cancelScheduledClose]);
+  }, [cancelHoverOpen, cancelScheduledClose]);
 
   useEffect(() => () => cancelScheduledClose(), [cancelScheduledClose]);
 
@@ -209,6 +233,7 @@ function useOrbPreview() {
   const state = desktopBrowserOrbState(projection);
 
   const openPrimary = (anchor: HTMLElement | null) => {
+    cancelHoverOpen();
     if (primary) handleOpenTab(primary);
     else openPopover(anchor);
   };
@@ -347,7 +372,7 @@ function useOrbPreview() {
         )
       : null;
 
-  return { projection, state, popoverOpen, popoverNode, popoverRef, openPopover, scheduleClosePopover, openPrimary };
+  return { projection, state, popoverOpen, popoverNode, popoverRef, openPopover, openPopoverSoon, scheduleClosePopover, openPrimary };
 }
 
 /** The 26px button for these tabs, in the top bar of the pages other than Home. Never opens the panel by itself. */
@@ -361,7 +386,7 @@ export function DesktopBrowserOrb() {
       ref={slotRef}
       className="dokod-browser-orb-slot"
       data-slot="desktop-browser-orb-slot"
-      onMouseEnter={(event) => preview.openPopover(event.currentTarget)}
+      onMouseEnter={(event) => preview.openPopoverSoon(event.currentTarget)}
       onMouseLeave={preview.scheduleClosePopover}
     >
       <button
@@ -394,7 +419,7 @@ export function BrowserDesk() {
         aria-hidden="true"
         className="dokod-browser-desk"
         data-slot="desktop-browser-desk"
-        onMouseEnter={(event) => preview.openPopover(event.currentTarget)}
+        onMouseEnter={(event) => preview.openPopoverSoon(event.currentTarget)}
         onMouseLeave={preview.scheduleClosePopover}
         onClick={(event) => {
           playUiSound("tick", { event });
@@ -413,18 +438,19 @@ export function BrowserDesk() {
 export function BrowserActivityPreview({ anchor }: { readonly anchor: RefObject<HTMLElement | null> }) {
   const preview = useOrbPreview();
   const open = preview?.openPopover;
+  const openSoon = preview?.openPopoverSoon;
   const close = preview?.scheduleClosePopover;
   const popover = preview?.popoverRef;
   useEffect(() => {
     const element = anchor.current;
-    if (!element || !open || !close) return undefined;
-    const enter = () => open(element);
+    if (!element || !open || !openSoon || !close) return undefined;
+    const enter = () => openSoon(element);
     // React has told the preview by now that the pointer came in, so closing here would win over that.
     const leave = (event: MouseEvent) => {
       if (!popover?.current?.contains(event.relatedTarget as Node | null)) close();
     };
     const focus = () => {
-      if (element.matches(":focus-visible")) enter();
+      if (element.matches(":focus-visible")) open(element);
     };
     // It may load while the pointer is on the button already.
     if (element.matches(":hover")) enter();
@@ -440,6 +466,6 @@ export function BrowserActivityPreview({ anchor }: { readonly anchor: RefObject<
       element.removeEventListener("blur", close);
       element.removeEventListener("click", close);
     };
-  }, [anchor, close, open, popover]);
+  }, [anchor, close, open, openSoon, popover]);
   return preview?.popoverNode ?? null;
 }

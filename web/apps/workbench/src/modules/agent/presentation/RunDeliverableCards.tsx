@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS, HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import { useDriveSave } from "../../drive/presentation";
 import "./runDeliverables.css";
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
@@ -592,7 +593,7 @@ export function InlineArtifactActions({
             timer.current = window.setTimeout(() => {
               openedByHover.current = true;
               setOpen(true);
-            }, 160);
+            }, HOVER_OPEN_DELAY_MS);
           }}
           onPointerLeave={scheduleClose}
           onPointerDown={cancelHover}
@@ -611,6 +612,7 @@ export function InlineArtifactActions({
         collisionPadding={12}
         mobilePresentation="anchored"
         className="w-fit max-w-[min(22rem,calc(100vw-24px))] gap-1 rounded-[var(--radius-row)] bg-[var(--popover-raised)] p-1 ring-[var(--popover-raised-edge)]"
+        style={HOVER_OPEN_STYLE}
         aria-label={file.name}
         onPointerEnter={cancelHover}
         onPointerLeave={scheduleClose}

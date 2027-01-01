@@ -45,10 +45,3 @@ export function subscribeListedThreads(source: ListedThreadsSource, listener: ()
 export function isAtWork({ currentRunState }: Pick<Thread, "currentRunState">): boolean {
   return ["pending", "running", "cancel_requested"].includes(currentRunState ?? "");
 }
-
-/** The Threads whose Agent has nothing to do now. */
-export function listIdleThreadIds({ byId }: ListedThreads): readonly string[] {
-  return [...byId.values()]
-    .filter((thread) => !isAtWork(thread))
-    .map(({ id }) => id);
-}

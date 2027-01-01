@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import "./taskPeekCard.css";
 import "../../agent/presentation/taskTrace.css";
 import { EarlierRoundsToggle, EarlierTaskRounds } from "../../../shared/chat/TaskEarlierRounds";
@@ -133,7 +134,6 @@ export const TASK_PEEK_AUXILIARY_OVERLAY_SELECTOR = [
 
 export const RUNNING_ONE_MINUTE_MS = 60_000;
 const PEEK_READ_DWELL_MS = 5_000;
-const FOLLOWUP_HOVER_OPEN_DELAY_MS = 80;
 const FOLLOWUP_HOVER_CLOSE_DELAY_MS = 140;
 
 export const TASK_PEEK_WIDTH = 438;
@@ -979,7 +979,7 @@ export const HomeTaskPeekUserPrompts = memo(function HomeTaskPeekUserPrompts({
     openTimerRef.current = window.setTimeout(() => {
       openTimerRef.current = null;
       setPopoverOpen(true);
-    }, FOLLOWUP_HOVER_OPEN_DELAY_MS);
+    }, HOVER_OPEN_DELAY_MS);
   }, [measureTruncation, onPeekCancelClose, popoverOpen]);
 
   const scheduleClose = useCallback((relatedTarget?: EventTarget | null) => {

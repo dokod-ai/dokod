@@ -15,6 +15,7 @@ import {
   ATTACHMENT_SIDEBAR_KIND,
   DRIVE_ITEM_SIDEBAR_KIND,
   IMAGE_URL_SIDEBAR_KIND,
+  NEW_TAB_SIDEBAR_KIND,
   WEBSITE_SIDEBAR_KIND,
   type AttachmentSidebarPayload,
   type DriveItemSidebarPayload,
@@ -207,23 +208,32 @@ export function createWebPreviewSidebarConfigs({
     ),
   });
 
+  const newTabConfig = defineSidebarContentConfig({
+    kind: NEW_TAB_SIDEBAR_KIND,
+    label: () => t("workspaces.preview.desktopBrowserNewTabTitle"),
+    widthTier: "code-preview",
+    minWidth: 440,
+    withTabStrip: true,
+    render: ({ content }) => (
+      <SurfaceErrorBoundary>
+        <Suspense fallback={<SidebarLoadingFallback />}>
+          <LazyWebsitePreviewHomePanel key={content.key} />
+        </Suspense>
+      </SurfaceErrorBoundary>
+    ),
+  });
+
   const home: CompanionSidebarHomeConfig = {
     label: () => t("workspaces.preview.layout.websiteWorkspaceAria"),
     handleLabel: () => t("workspaces.preview.layout.previewSidebarLabel"),
     widthTier: "code-preview",
     minWidth: 440,
     withTabStrip: true,
-    render: () => (
-      <SurfaceErrorBoundary>
-        <Suspense fallback={<SidebarLoadingFallback />}>
-          <LazyWebsitePreviewHomePanel />
-        </Suspense>
-      </SurfaceErrorBoundary>
-    ),
+    render: () => <SidebarLoadingFallback />,
   };
 
   return {
-    configs: [websiteConfig, attachmentConfig, driveItemConfig, imageUrlConfig],
+    configs: [websiteConfig, attachmentConfig, driveItemConfig, imageUrlConfig, newTabConfig],
     home,
   };
 }

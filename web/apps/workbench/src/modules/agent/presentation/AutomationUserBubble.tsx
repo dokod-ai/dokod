@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS, HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import "./automationBubble.css";
 import {
   useCallback,
@@ -24,8 +25,8 @@ import { errorMessage } from "../../../shared/errors";
 import { QuoteSource } from "../../../shared/chat/QuoteSource";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 
+/** Opening the bubble can load the full message, so it keeps its longer rest. */
 const BUBBLE_HOVER_OPEN_DELAY_MS = 180;
-const MARKER_HOVER_OPEN_DELAY_MS = 110;
 const HOVER_CLOSE_DELAY_MS = 160;
 
 export interface BubbleOriginMark {
@@ -218,7 +219,7 @@ export function AutomationUserBubble({
                     aria-haspopup="dialog"
                     onPointerEnter={(event) => {
                       if (event.pointerType !== "mouse") return;
-                      scheduleOpen(MARKER_HOVER_OPEN_DELAY_MS);
+                      scheduleOpen(HOVER_OPEN_DELAY_MS);
                     }}
                     onClick={(event) => {
                       event.stopPropagation();
@@ -268,6 +269,7 @@ export function AutomationUserBubble({
           aria-label={fullInstructionTitle}
           data-automation-popover-owner={popoverOwnerId}
           className="dokod-automation-prompt-popover"
+          style={HOVER_OPEN_STYLE}
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onEscapeKeyDown={(event) => {

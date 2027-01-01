@@ -7,6 +7,7 @@ import { deliveredPageFromLink } from "../contract.ts";
 import {
   blankLinkIntent,
   desktopBrowserUrl,
+  openCloudBrowserLink,
   openDesktopBrowserPanel,
   openDesktopBrowserTab,
   opensInSystemBrowser,
@@ -123,6 +124,30 @@ it("opens a delivered page in the desktop client, and its cloud tab everywhere e
   await new Promise((done) => setImmediate(done));
   assert.deepEqual(asked, [page]);
   assert.deepEqual(desktop.calls, [{ scopeKey: "scope-1", content: { kind: "desktop-browser", key: "panel", payload: {}, tabbed: true } }]);
+});
+
+it("replaces a blank with a delivered page only after the desktop accepts the proxy", async () => {
+  appLocation(APP_ORIGIN);
+  const accepted = Promise.withResolvers<{ ok: boolean }>();
+  const asked: unknown[] = [];
+  shellWindow({ setBounds: () => {}, openDeliveredPage: (wanted: unknown) => {
+    asked.push(wanted);
+    return accepted.promise;
+  } });
+  const kinds: string[] = [];
+  const replace = (content: { kind: string }) => {
+    kinds.push(content.kind);
+    return true;
+  };
+  assert.equal(openCloudBrowserLink("https://example.com", replace), false);
+  assert.equal(openCloudBrowserLink(delivered({}), replace), true);
+  assert.deepEqual(asked, [page]);
+  assert.deepEqual(kinds, []);
+  accepted.resolve({ ok: true });
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(kinds, ["desktop-browser"]);
+  assert.equal(openCloudBrowserLink(APP_ORIGIN + "/browser/live?context=c1&tab=t2", replace), true);
+  assert.deepEqual(kinds, ["desktop-browser", "cloud-browser-tab"]);
 });
 
 it("does not take a link for a delivered page whose address its domains do not cover", () => {

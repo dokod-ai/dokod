@@ -15,6 +15,25 @@ import type { ConversationLocateTarget } from "./taskConversationTarget";
 /** What a Matter asks the owner to notice, or `null` when nothing is new. */
 export type MatterRowStatus = "waiting" | "failed" | "running" | "unread-done" | null;
 
+/**
+ * Counts active Matters shown in the "In progress" section and the Matters tab badge,
+ * excluding Matters surfaced solely under "Needs you".
+ */
+export function computeActiveMattersCount(input: {
+  readonly active: readonly Pick<MatterSummary, "id">[];
+  readonly activeTotalCount: number;
+  readonly visibleActiveCount?: number;
+  readonly excludedNeedsYouCount?: number;
+}): number {
+  const total = Math.max(
+    0,
+    (input.activeTotalCount || input.active.length) - (input.excludedNeedsYouCount ?? 0),
+  );
+  return input.visibleActiveCount === undefined
+    ? total
+    : Math.max(input.visibleActiveCount, total);
+}
+
 export function resolveMatterRowStatus(
   matter: Pick<MatterSummary, "hasWaitingInput" | "hasRunningTask" | "hasUnreadDone">,
   unreadFailure = false,

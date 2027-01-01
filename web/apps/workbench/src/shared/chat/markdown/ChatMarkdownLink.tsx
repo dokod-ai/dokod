@@ -11,6 +11,7 @@ import { Link } from "react-router";
 import { MentionPill } from "@dokod/ui-system/components/mention-pill";
 import { OpenComputerStatusContext } from "../../openComputerStatusContext";
 import { QuickTooltip } from "../../QuickTooltip";
+import { isDesktopShell } from "../../desktopShell";
 import {
   ArrowRightIcon,
   TaskIcon,
@@ -183,6 +184,17 @@ function stripLeadingAt(children: ReactNode): ReactNode {
 
 const DOKOD_SCHEME = /^dokod:/i;
 const WEB_ADDRESS = /^https?:\/\//i;
+
+function openExternalWebUrl(href: string): void {
+  if (!URL.canParse(href)) return;
+  const url = new URL(href);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return;
+  try {
+    window.open(url.href, "_blank", "noopener,noreferrer");
+  } catch {
+    return;
+  }
+}
 
 function isValidMemoryLinkPath(raw: string): boolean {
   if (!raw || raw.length > 256 || !raw.endsWith(".md")) return false;
@@ -618,6 +630,10 @@ export function MarkdownLink({ href = "", children }: ComponentProps<"a">) {
     }
   };
   const openFromBar = () => {
+    if (isDesktopShell()) {
+      openExternalWebUrl(href);
+      return;
+    }
     if (openInApp) {
       open?.(href);
       return;

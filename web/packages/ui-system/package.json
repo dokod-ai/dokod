@@ -29,6 +29,7 @@
     "./motion": "./src/motion/index.ts",
     "./sound": "./src/sound/index.ts",
     "./utils": "./src/lib/utils.ts",
+    "./hover-timing": "./src/lib/hover-timing.ts",
     "./components/agent-working-indicator": "./src/components/agent-working-indicator/index.tsx",
     "./components/avatar": "./src/components/avatar/index.tsx",
     "./components/badge": "./src/components/badge/index.tsx",

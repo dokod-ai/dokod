@@ -1869,7 +1869,7 @@ export const InboxCardRow = memo(function InboxCardRow({
   const statusNode = statusBadge ? (
     <span className="dokod-inbox-inline-status" data-tone={statusBadge.tone || undefined}>
       <span className="dokod-inbox-inline-status-dot" aria-hidden="true" />
-      <OverflowTooltip label={statusBadge.label} side="bottom" delayDuration={250}>
+      <OverflowTooltip label={statusBadge.label} side="bottom">
         <span className="dokod-inbox-inline-status-label">{statusBadge.label}</span>
       </OverflowTooltip>
     </span>
@@ -1998,7 +1998,6 @@ export const InboxCardRow = memo(function InboxCardRow({
                 side="left"
                 align="center"
                 sideOffset={54}
-                delayDuration={250}
                 contentClassName="max-w-[min(360px,calc(100vw-24px))] rounded-[var(--radius-control)] py-1.5 whitespace-normal text-left leading-[1.45] [overflow-wrap:anywhere]"
               >
                 <div className="dokod-inbox-card-line">
