@@ -512,7 +512,7 @@ export const Message = memo(function Message() {
                 ) : m.kind === "reasoning" ? (
                   <ReasoningDetails
                     messageId={m.id}
-                    label={config.labels.thinkingLabel}
+                    label={config.thinkingLabel}
                     content={text}
                     onLinkClick={link}
                     minimal={config.minimalTimeline}

@@ -767,7 +767,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       }
 
       let prompt: ArchiveUndoPrompt | undefined;
-      let archived: Promise<number> | undefined;
+      let archived: Promise<readonly string[]> | undefined;
       let archiveSettled = false;
       const commitArchive = () => {
         exitTimersRef.current.delete(threadId);
@@ -775,9 +775,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
         if (!prompt) markRecentlyArchived([threadId]);
         settleExit();
         archived = taskArchive.archive([threadId], { quiet: prompt !== undefined });
-        void archived.then((count) => {
+        void archived.then((archivedIds) => {
           archiveSettled = true;
-          if (count === 0) {
+          if (archivedIds.length === 0) {
             prompt?.close();
             inbox.archiveUndo.withdraw(undoKey);
           }
@@ -810,8 +810,8 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
           }
           undone = true;
           // Reopening overtakes an archive still on its way to the server unless it waits for it.
-          void archived.then((count) => {
-            if (count > 0) void taskArchive.unarchive([threadId], { fromUndo: true });
+          void archived.then((archivedIds) => {
+            if (archivedIds.length > 0) void taskArchive.unarchive([threadId], { fromUndo: true });
             prompt?.close();
           });
           return true;

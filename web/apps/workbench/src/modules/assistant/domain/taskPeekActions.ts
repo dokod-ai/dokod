@@ -17,6 +17,7 @@ export interface TaskPeekActionState {
   readonly archived: boolean;
   readonly canStop: boolean;
   readonly stopping: boolean;
+  readonly canViewDetails?: boolean;
   readonly canHandoff?: boolean;
   readonly canArchive?: boolean;
 }
@@ -256,6 +257,10 @@ export function resolveTaskPeekMenuSections(
   canCopyThreadLink: boolean,
   canLocateLatest = false,
 ): TaskPeekMenuSections {
+  const primary: TaskPeekMenuItemDescriptor[] = [];
+  if (state.canViewDetails !== false) primary.push({ id: "viewDetails" });
+  if (canLocateLatest) primary.push({ id: "locateLatest" });
+
   const manage: TaskPeekMenuItemDescriptor[] = [];
   if (state.canHandoff !== false) manage.push({ id: "handoff" });
   manage.push({ id: "pin" });
@@ -274,7 +279,7 @@ export function resolveTaskPeekMenuSections(
       ]
     : [];
   return {
-    primary: [{ id: "viewDetails" }, ...(canLocateLatest ? [{ id: "locateLatest" } as const] : [])],
+    primary,
     manage,
     lifecycle,
     destructive,

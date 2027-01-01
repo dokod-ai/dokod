@@ -14,6 +14,8 @@ export interface UnarchiveTaskOptions {
   readonly fromUndo?: boolean;
   /** Optional archive operation token scoping Toast Undo to its own archive operation. */
   readonly opId?: number;
+  /** When the caller shows on its own that the work is back. */
+  readonly quiet?: boolean;
 }
 
 function taskIds(workbench: AgentWorkbenchService, ids: readonly string[]): string[] {
@@ -65,7 +67,7 @@ export function useTaskArchive(
       if (toRepin.length > 0) {
         await Promise.allSettled(toRepin.map((id) => workbench.setThreadPinned(id, true, { silent: true })));
       }
-      toast.success(t("assistant.tasksRail.toast.unarchived"));
+      if (!unarchiveOptions?.quiet) toast.success(t("assistant.tasksRail.toast.unarchived"));
     }
   }, [onBeforeUnarchive, t, workbench]);
 
@@ -73,9 +75,9 @@ export function useTaskArchive(
     ids: readonly string[],
     /** `quiet` when the caller shows its own notice to undo from. */
     archiveOptions?: { readonly quiet?: boolean },
-  ): Promise<number> => {
+  ): Promise<readonly string[]> => {
     const threadIds = taskIds(workbench, ids);
-    if (!threadIds.length) return 0;
+    if (!threadIds.length) return [];
     // Record per-task pinned snapshots synchronously BEFORE optimistic close clears `pinned`.
     const opId = undoLedgerRef.current.recordArchiveStart(threadIds, (id) =>
       workbench.peekThread(id)?.pinned === true,
@@ -83,7 +85,7 @@ export function useTaskArchive(
     const results = await Promise.allSettled(threadIds.map((id) => workbench.closeThread(id)));
     const archived = threadIds.filter((_, index) => results[index]?.status === "fulfilled");
     const stillArchived = undoLedgerRef.current.settleArchiveResult(opId, threadIds, new Set(archived));
-    if (stillArchived.length === 0 || archiveOptions?.quiet) return archived.length;
+    if (stillArchived.length === 0 || archiveOptions?.quiet) return archived;
     const undo = {
       label: t("common.actions.undo"),
       onClick: () => void unarchive(stillArchived, { fromUndo: true, opId }),
@@ -93,7 +95,7 @@ export function useTaskArchive(
     } else {
       toast.success(t("assistant.tasksRail.toast.archivedAllDone", { count: stillArchived.length }), { action: undo });
     }
-    return stillArchived.length;
+    return stillArchived;
   }, [t, unarchive, workbench]);
 
   /** Runs `commit` now, or after confirming that archiving also stops the task's running work. */

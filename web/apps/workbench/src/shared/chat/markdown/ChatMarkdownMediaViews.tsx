@@ -159,8 +159,9 @@ export function ArtifactCoverView({
 }
 
 export function renderImagePlaceholder({
-  metrics, layout, overflowCount = 0, attachRef, children, footer, long = false,
+  artifactId, metrics, layout, overflowCount = 0, attachRef, children, footer, long = false,
 }: {
+  artifactId?: string;
   metrics: MediaDimensions | null;
   long?: boolean;
   layout?: ChatGalleryLayout;
@@ -173,6 +174,7 @@ export function renderImagePlaceholder({
   const style = buildChatImageStyle(metrics, layout, long);
   const placeholder = (
     <span ref={footer ? undefined : attachRef} className="chat-media-loading" data-media-kind="image"
+      data-image-artifact={footer ? undefined : artifactId}
       data-sized={style && !galleryTile ? "true" : undefined}
       style={footer ? (!galleryTile && style ? { width: "100%", height: "100%" } : undefined) : style}>
       <span className="chat-image-placeholder">
@@ -185,7 +187,7 @@ export function renderImagePlaceholder({
   if (!footer) return placeholder;
   return (
     <span ref={attachRef} className="chat-image-card chat-image-card--loading"
-      data-media-kind="image" data-gallery-tile={galleryTile ? "true" : undefined}
+      data-media-kind="image" data-image-artifact={artifactId} data-gallery-tile={galleryTile ? "true" : undefined}
       data-small={!galleryTile && !long && isSmallChatImage(metrics) ? "true" : undefined}
       style={style}>
       {placeholder}
@@ -393,6 +395,7 @@ export function ArtifactMedia({
         className={resolvedKind === "image" ? "chat-image-card" : "chat-media-card"}
         data-failed="true"
         data-media-kind={resolvedKind || "image"}
+        data-image-artifact={!resolvedKind || resolvedKind === "image" ? artifactId : undefined}
         data-gallery-tile={galleryTile ? "true" : undefined}
         style={resolvedKind === "image" && galleryTile ? buildChatImageStyle(knownMetrics, layout, long) : undefined}
       >
@@ -439,7 +442,7 @@ export function ArtifactMedia({
   if (!content) {
     if (!resolvedKind || resolvedKind === "image") {
       return renderImagePlaceholder({
-        attachRef, layout, overflowCount, metrics: placeholderMetrics, long,
+        artifactId, attachRef, layout, overflowCount, metrics: placeholderMetrics, long,
         footer: mediaFooterNode,
       });
     }
@@ -537,7 +540,7 @@ export function ArtifactMedia({
   if (!isImageReady) {
     const finishImageLoad = (img: HTMLImageElement) => afterImageDecode(img, () => recordImageMetrics(img));
     return renderImagePlaceholder({
-      attachRef, layout, overflowCount, metrics: placeholderMetrics, long,
+      artifactId, attachRef, layout, overflowCount, metrics: placeholderMetrics, long,
       footer: mediaFooterNode,
       children: (
         <img
@@ -634,6 +637,7 @@ export function ArtifactMedia({
     <span
       ref={attachRef}
       className="chat-image-card"
+      data-image-artifact={artifactId}
       data-image-shape={long ? "long" : undefined}
       data-small={!galleryTile && !long && isSmallChatImage(knownMetrics) ? "true" : undefined}
       data-gallery-tile={galleryTile ? "true" : undefined}

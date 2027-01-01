@@ -631,6 +631,8 @@ function setupHarness(opts?: {
         },
       },
       locallyAnsweredQuestions: {},
+      pendingQuestions: [],
+      pendingSetupRequests: [],
       dismissingQuestionReplyIds: {},
       answeringQuestionOptionIds: {},
       agent: {

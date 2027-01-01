@@ -457,7 +457,7 @@ export function useAssistantAgentInstall(
     />
   );
 
-  const install = {
+  const install = useMemo(() => ({
     installation,
     installGuideRevealed,
     agentReady,
@@ -476,7 +476,12 @@ export function useAssistantAgentInstall(
     newComputerName: defaultNewComputerName,
     labelOfAgent,
     captureContinuation: captureContinuationForOptions,
-  } as const;
+  } as const), [
+    installation, installGuideRevealed, agentReady, creatingCloudComputer, computerSetupStage,
+    installing, openInstallAgentDialog, openAgentAuthSetup, invalidateRetryOptions, interceptSend,
+    cancelAutoContinuation, firstInstallError, retryInstall, firstInstallSendPending,
+    defaultNewComputerName, labelOfAgent, captureContinuationForOptions,
+  ]);
   return { install, dialog };
 }
 

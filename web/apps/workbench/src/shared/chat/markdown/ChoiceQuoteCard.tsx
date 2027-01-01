@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
+import { resolveFloatingHoverZIndex } from "../../FloatingHoverPopover";
 import { buildQuoteCardArrow, type QuoteCardArrow } from "../choiceConnectorArrow";
 import {
   measureHighlightLines,
@@ -15,6 +16,7 @@ import {
   type ChoiceQuoteExcerpt,
   type ScrollViewportBounds,
 } from "../choiceQuoteHighlight";
+import { ChoiceQuoteContext } from "./ChoiceQuoteContext";
 import { HandDrawnArrow } from "./HandDrawnArrow";
 import { HighlighterStroke } from "./HighlighterStroke";
 
@@ -152,6 +154,7 @@ export function ChoiceQuoteCard({
   return createPortal(
     <span
       className="chat-choice-quote-layer"
+      style={{ zIndex: resolveFloatingHoverZIndex(anchor) }}
       data-agent-annotation-exclude="true"
       data-search-match-exclude="true"
     >
@@ -184,15 +187,11 @@ export function ChoiceQuoteCard({
               />
             ))}
           </span>
-          {excerpt.before ? (
-            <span className="chat-choice-quote-card__context">{excerpt.before}</span>
-          ) : null}
+          <ChoiceQuoteContext context={excerpt.before} />
           <span className="chat-choice-quote-card__quote">
             <mark ref={quoteRef}>{excerpt.quote}</mark>
           </span>
-          {excerpt.after ? (
-            <span className="chat-choice-quote-card__context">{excerpt.after}</span>
-          ) : null}
+          <ChoiceQuoteContext context={excerpt.after} />
         </span>
       </button>
       <span ref={arrowLayerRef} className="chat-choice-quote-arrow" aria-hidden="true">

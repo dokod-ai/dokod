@@ -99,6 +99,7 @@ export function CollapsibleUserMarkdown({
   content,
   documentCacheKey,
   onLinkClick,
+  disableQuoteJump = false,
   collapsible = true,
   bodyTruncated = false,
   bodyBytes,
@@ -107,6 +108,7 @@ export function CollapsibleUserMarkdown({
   content: string;
   documentCacheKey?: string;
   onLinkClick?: (href: string) => void;
+  disableQuoteJump?: boolean;
   collapsible?: boolean;
   bodyTruncated?: boolean;
   bodyBytes?: number;
@@ -171,7 +173,7 @@ export function CollapsibleUserMarkdown({
       <LeadingMessageQuotes
         quotes={leadingQuotes}
         hasBody={hasBody}
-        onLinkClick={onLinkClick}
+        onLinkClick={disableQuoteJump ? undefined : onLinkClick}
       />
     ) : null;
 
@@ -339,6 +341,7 @@ export function HistoricalUserInput({
   service,
   documentCacheKey,
   onLinkClick,
+  disableQuoteJump = false,
   bodyTruncated = false,
   bodyBytes,
   onLoadFull,
@@ -349,6 +352,7 @@ export function HistoricalUserInput({
   service: HistoricalAttachmentService;
   documentCacheKey?: string;
   onLinkClick?: (href: string) => void;
+  disableQuoteJump?: boolean;
   bodyTruncated?: boolean;
   bodyBytes?: number;
   onLoadFull?: () => Promise<void>;
@@ -692,6 +696,7 @@ export function HistoricalUserInput({
                   documentCacheKey ? `${documentCacheKey}:block:${index}` : undefined
                 }
                 onLinkClick={onLinkClick}
+                disableQuoteJump={disableQuoteJump}
                 bodyTruncated={bodyTruncated}
                 bodyBytes={bodyBytes}
                 onLoadFull={onLoadFull}

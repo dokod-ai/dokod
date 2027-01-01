@@ -669,7 +669,10 @@ export function useUnreadAssistantReplyShimmer({
       return passedAbove.length > 0 ? tracker.markManyRead(passedAbove) : 0;
     };
 
-    const { liveMode, liveAtBottom } = resolveLiveFollowFlags();
+    // Reading live scroll geometry can force layout. A resumed pane needs dwell
+    // for catch-up replies, so only measure if this sync actually needs it.
+    let followFlags: ReturnType<typeof resolveLiveFollowFlags> | undefined;
+    const currentFollow = () => (followFlags ??= resolveLiveFollowFlags());
     const silentRuns = silentRunIds?.length ? new Set(silentRunIds) : undefined;
     tracker.sync({
       messages,
@@ -679,13 +682,15 @@ export function useUnreadAssistantReplyShimmer({
       readAboveOnly,
       paneVisible,
       baselineReady,
-      isActivelyFollowing:
-        liveMode === "following" && liveAtBottom && isPresent && !historyFocused && !readAboveOnly,
+      get isActivelyFollowing() {
+        return isPresent && !historyFocused && !readAboveOnly && currentFollow().liveAtBottom;
+      },
       historyFocused,
       hasMoreOlder,
     });
 
     if (pendingJumpToBottomConvergeRef.current && !historyFocused) {
+      const { liveMode } = currentFollow();
       if (baselineReady && liveMode === "following" && isPresent) {
         pendingJumpToBottomConvergeRef.current = false;
         convergeLoadedUnreadsNow();
@@ -702,7 +707,7 @@ export function useUnreadAssistantReplyShimmer({
       pendingWindowRefocusConvergeRef.current = false;
     } else if (pendingWindowRefocusConvergeRef.current) {
       pendingWindowRefocusConvergeRef.current = false;
-      if (isPresent && liveAtBottom && !historyFocused) {
+      if (isPresent && !historyFocused && currentFollow().liveAtBottom) {
         convergeLoadedUnreadsNow();
       }
     }

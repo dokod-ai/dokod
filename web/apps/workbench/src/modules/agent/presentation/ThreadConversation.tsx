@@ -145,7 +145,8 @@ import {
   type CompanionSidebarScopeKey,
 } from "../../companion-sidebar/contract";
 import { threadSidebarScopeKey } from "../domain/sidebarScope";
-import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
+import { usePaneSnapshot, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
+import { subscribeStoreFields } from "../../../shared/valtioFieldSubscribe";
 import { signalBootReady } from "../../../host/bootLoader";
 import {
   ATTACHMENT_SIDEBAR_KIND,
@@ -496,7 +497,7 @@ export interface ThreadUnreadRecap {
   }): ReactNode;
 }
 
-const ThreadConversationContent = memo(function ThreadConversationContent({ service, externalPendingConfirmations, hidePendingConfirmationCue = false, agentIdentity, empty, topBanner, trailingFooter, runAttachments, runAttachmentLocatorRef, quoteJumpRef, ensureTargetReady, runActivities, taskStatuses, resumedTaskIds = EMPTY_STRING_SET, taskEnvironments, handoffAgents, unreadTaskTones, onAcknowledgeUnreadTask, renderMessageAction, routerBackup, renderRunFailureActions, renderReferenceMessage, referenceMessageSignature, canRenderReferenceMessage, cornerAction, webPreviewInCorner = true, pinHubSlot = null, registerPreviewCatalog = true, catalogVisible, annotationContext, scrollVisible: scrollVisibleOverride, suppressScrollRestore = false, workDispatches = EMPTY_WORK_DISPATCHES, pendingReports = EMPTY_PENDING_REPORTS, runLinks = EMPTY_RUN_LINKS, runLinkedThreads = EMPTY_RUN_LINKED_THREADS, runTaskTitles = EMPTY_TASK_TITLES, replyTaskTitles = EMPTY_TASK_TITLES, hideSettledRunDuration, hideSettledRunWork, timeSeparators, processingLabel, dialogueOnly = false, keepProcessingIndicator = false, publishedReplies = EMPTY_PUBLISHED_REPLIES, ownerDecisionRunIds, toolSettledRunIds, suppressedNativeReplyRunIds, dispatchReceiptRunIds, focusedMatterByInputId, focusedMatterSlice, handoffReadRunIds, unreadRecap, onSelectChoice, choicesDisabled, suppressChoiceEnterMessageIds, onOpenAgentThread, locatingInputId, onLocateInputSource, enteringMessageIds, sidebarScopeKey, onOpenAttachmentInSidebar, onOpenDriveItemInSidebar, onOpenImageUrlInSidebar, onCiteAttachment, activeAttachmentId, activeDriveItemId }: {
+const ThreadConversationContent = memo(function ThreadConversationContent({ service, externalPendingConfirmations, hidePendingConfirmationCue = false, agentIdentity, empty, topBanner, trailingFooter, runAttachments, runAttachmentLocatorRef, quoteJumpRef, returnToLatestRef, onUserScrollIntent, ensureTargetReady, runActivities, taskStatuses, resumedTaskIds = EMPTY_STRING_SET, taskEnvironments, handoffAgents, unreadTaskTones, onAcknowledgeUnreadTask, renderMessageAction, routerBackup, renderRunFailureActions, renderReferenceMessage, referenceMessageSignature, canRenderReferenceMessage, cornerAction, webPreviewInCorner = true, pinHubSlot = null, registerPreviewCatalog = true, catalogVisible, annotationContext, scrollVisible: scrollVisibleOverride, deferScrollRestore, suppressScrollRestore = false, workDispatches = EMPTY_WORK_DISPATCHES, pendingReports = EMPTY_PENDING_REPORTS, runLinks = EMPTY_RUN_LINKS, runLinkedThreads = EMPTY_RUN_LINKED_THREADS, runTaskTitles = EMPTY_TASK_TITLES, replyTaskTitles = EMPTY_TASK_TITLES, hideSettledRunDuration, hideSettledRunWork, timeSeparators, processingLabel, dialogueOnly = false, keepProcessingIndicator = false, publishedReplies = EMPTY_PUBLISHED_REPLIES, ownerDecisionRunIds, toolSettledRunIds, suppressedNativeReplyRunIds, dispatchReceiptRunIds, focusedMatterByInputId, focusedMatterSlice, handoffReadRunIds, unreadRecap, onSelectChoice, choicesDisabled, suppressChoiceEnterMessageIds, onOpenAgentThread, locatingInputId, onLocateInputSource, enteringMessageIds, sidebarScopeKey, onOpenAttachmentInSidebar, onOpenDriveItemInSidebar, onOpenImageUrlInSidebar, onCiteAttachment, activeAttachmentId, activeDriveItemId }: {
   /** Authoritative pending confirmation items and unified locate handler supplied by the parent surface (e.g. unified Needs you selector). */
   externalPendingConfirmations?: {
     readonly items: readonly BlockingConfirmationItem[];
@@ -523,6 +524,10 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
   runAttachmentLocatorRef?: Ref<(targetId: string) => boolean>;
   /** Receives a handler to jump to a quoted message excerpt using this view's jump engine. */
   quoteJumpRef?: Ref<(payload: MessageQuotePayload) => void>;
+  /** Receives a handler that exits history focus and snaps back to the live bottom. */
+  returnToLatestRef?: Ref<(() => void) | null>;
+  /** Notified whenever the user initiates a manual scroll gesture in this viewport. */
+  onUserScrollIntent?: () => void;
   /** Optional hook to await auxiliary data (e.g. Router replies) for a newly loaded page before locating `targetId`. */
   ensureTargetReady?: (targetId: string, signal: AbortSignal) => Promise<void>;
   runActivities?: Readonly<Record<string, ChatAvatarActivity>>;
@@ -544,6 +549,7 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
   catalogVisible: boolean;
   annotationContext: WebsitePreviewContext | null;
   scrollVisible?: boolean;
+  deferScrollRestore?: boolean;
   /** Suppresses restoring persisted scroll state when an explicit locate-in-chat jump is pending. */
   suppressScrollRestore?: boolean;
   workDispatches?: readonly TaskSummaryDispatch[];
@@ -647,14 +653,28 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     accountStore: account.store,
     taskProgressStore: account.taskProgress.store,
     currentThreadId: state.thread.id,
-    dialogueOnly,
     referencedTaskThreadIds,
   });
+  const paneVisible = usePaneVisibility();
   useEffect(() => {
-    if (dialogueOnly && directorySlice.hasActiveTaskProgress) {
-      account.taskProgress.activate();
+    if (!dialogueOnly || !paneVisible) return;
+    // Activation lasts for the service lifetime. Account-wide counts need no timeline render.
+    const { taskProgress } = account;
+    const hasOpenTasks = () => {
+      const { working, needs_me } = taskProgress.store.counts;
+      return (working ?? 0) > 0 || (needs_me ?? 0) > 0;
+    };
+    if (hasOpenTasks()) {
+      taskProgress.activate();
+      return;
     }
-  }, [account.taskProgress, dialogueOnly, directorySlice.hasActiveTaskProgress]);
+    const unsubscribe = subscribeStoreFields(taskProgress.store, ["counts"], () => {
+      if (!hasOpenTasks()) return;
+      unsubscribe();
+      taskProgress.activate();
+    });
+    return unsubscribe;
+  }, [account, dialogueOnly, paneVisible]);
   const sidebar = useService(ICompanionSidebar);
   const websites = useService(IWebPreview);
   const connectorGuidance = useService(IConnectorGuidance);
@@ -742,6 +762,8 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
   const authoritativeBaselineRevision = state.liveSyncRevision ?? 0;
   const keepOpeningPlaceRef = useRef<(() => void) | null>(null);
   const cancelJumpOnUserScrollRef = useRef<(() => void) | null>(null);
+  const onUserScrollIntentRef = useRef(onUserScrollIntent);
+  onUserScrollIntentRef.current = onUserScrollIntent;
   const scroll = useThreadConversationScroll(
     service,
     state.phase === "ready" && !(focusedMatterSlice?.loading && sliceMessageCount === 0),
@@ -751,6 +773,7 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     Boolean(state.historyFocus) && !focusedMatterId,
     {
       partKey: focusedMatterId,
+      deferScrollRestore: deferScrollRestore && !hasExplicitLocateIntent,
       restoreHandleRef: scrollRestoreRef,
       contentRevision: scrollContentRevision,
       suppressScrollRestore: focusedMatterId
@@ -766,6 +789,7 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
       onUserScrollIntent: () => {
         keepOpeningPlaceRef.current?.();
         cancelJumpOnUserScrollRef.current?.();
+        onUserScrollIntentRef.current?.();
       },
     },
   );
@@ -1918,13 +1942,14 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
         inputOrigin={markedInputOrigin(message.input?.inputOrigin)}
         onLinkClick={openLink}
         onJumpToQuote={jumpToMessage}
+        disableReplyQuoteJump={Boolean(focusedMatterSlice)}
         silentlyCompleted={silentAutomationIds.has(message.id)}
         locatingSource={Boolean(locatingInputId) && message.input?.inputId === locatingInputId}
         onLocateSource={onLocateInputSource}
         footer={footer}
       />
     );
-  }, [jumpToMessage, locatingInputId, onLocateInputSource, service, openLink, silentAutomationIds]);
+  }, [focusedMatterSlice, jumpToMessage, locatingInputId, onLocateInputSource, service, openLink, silentAutomationIds]);
   const navigableChoiceIds = useMemo(
     () =>
       onSelectChoice && !readOnlyCards
@@ -2232,6 +2257,14 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     }
     scroll.scrollToBottom();
   }, [jump.cancel, jumpBack.clear, scroll, service]);
+  useEffect(() => {
+    if (typeof returnToLatestRef === "function") returnToLatestRef(handleReturnToLatest);
+    else if (returnToLatestRef) returnToLatestRef.current = handleReturnToLatest;
+    return () => {
+      if (typeof returnToLatestRef === "function") returnToLatestRef(null);
+      else if (returnToLatestRef) returnToLatestRef.current = null;
+    };
+  }, [handleReturnToLatest, returnToLatestRef]);
   const handleLoadMessageBody = useCallback(
     async (id: string, version: string) => {
       const sourceThreadId = sliceSourceThreadByMessageId?.get(id);
@@ -2556,9 +2589,9 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
           resolveAssistantCollapse={dialogueOnly ? resolveAssistantCollapse : undefined}
           voiceMinutesCandidateIds={voiceMinutesCandidates}
           isLoading={
-            Boolean(focusedMatterSlice?.loading && !renderedConversation.messages.length) ||
-            (state.phase === "loading" && !renderedConversation.messages.length) ||
-            loadingSuppressedEmptyWindow
+            focusedMatterSlice
+              ? Boolean(focusedMatterSlice.loading && !renderedConversation.messages.length)
+              : (state.phase === "loading" && !renderedConversation.messages.length) || loadingSuppressedEmptyWindow
           }
           liveReady={authoritativeBaselineReady}
           tailEnterBaselineReady={authoritativeBaselineReady}

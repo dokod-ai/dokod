@@ -1,4 +1,3 @@
-import { DriveSaveAction } from "../../drive/presentation";
 import {
   memo,
   useCallback,
@@ -615,7 +614,7 @@ function sameDrivePreview(
   );
 }
 
-function resolveDeliverableVisual(
+export function resolveDeliverableVisual(
   item: HomeTaskDeliverable,
   attachments: HistoricalAttachmentService,
   driveEntries: Readonly<Record<string, { readonly item: DriveItem | null } | undefined>>,
@@ -1185,13 +1184,6 @@ const WebPreviewMiniShot = memo(function WebPreviewMiniShot({
   );
 });
 
-function DeliverableSave({ item }: { item: HomeTaskDeliverable }) {
-  if (item.kind === "inbox-asset") {
-    return <DriveSaveAction input={{ kind: "inbox", itemId: item.itemId, assetId: item.asset.id }} />;
-  }
-  return "attachmentId" in item ? <DriveSaveAction input={{ kind: "attachment", id: item.attachmentId }} /> : null;
-}
-
 const MediaDeliverableTile = memo(function MediaDeliverableTile({
   item,
   visual,
@@ -1245,92 +1237,89 @@ const MediaDeliverableTile = memo(function MediaDeliverableTile({
 
   return (
     <>
-      <div className="relative inline-flex min-w-0">
-        <button
-          ref={tileRef}
-          type="button"
-          role="listitem"
-          className={`dokod-home-task-peek__deliv-tile${
-            visual.isVideo
-              ? isVideoReady
-                ? " is-video"
-                : " is-video-fallback"
-              : " is-image"
-          }${isHovered ? " is-hovered" : ""}`}
-          aria-label={visual.label}
-          onPointerEnter={(event) => {
-            if (event.pointerType !== "mouse") return;
-            onPointerEnter(item.key);
-          }}
-          onPointerDown={(event) => {
-            if (event.pointerType === "mouse" && event.button !== 0) return;
-            onPointerDown(item);
-          }}
-          onPointerLeave={(event) => {
-            if (event.pointerType !== "mouse") return;
-            onPointerLeave(event);
-          }}
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen(item);
-          }}
-        >
-          {visual.isVideo ? (
-            isVideoReady ? (
-              <>
+      <button
+        ref={tileRef}
+        type="button"
+        role="listitem"
+        className={`dokod-home-task-peek__deliv-tile${
+          visual.isVideo
+            ? isVideoReady
+              ? " is-video"
+              : " is-video-fallback"
+            : " is-image"
+        }${isHovered ? " is-hovered" : ""}`}
+        aria-label={visual.label}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "mouse") return;
+          onPointerEnter(item.key);
+        }}
+        onPointerDown={(event) => {
+          if (event.pointerType === "mouse" && event.button !== 0) return;
+          onPointerDown(item);
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "mouse") return;
+          onPointerLeave(event);
+        }}
+        onClick={(event) => {
+          event.stopPropagation();
+          onOpen(item);
+        }}
+      >
+        {visual.isVideo ? (
+          isVideoReady ? (
+            <>
+              <img
+                src={videoFrame.dataUrl}
+                alt={visual.label}
+                className="dokod-home-task-peek__deliv-thumb"
+                draggable={false}
+              />
+              <span className="dokod-home-task-peek__video-scrim" aria-hidden="true" />
+              <span className="dokod-home-task-peek__video-play" aria-hidden="true">
+                <PlayTriangleGlyph />
+              </span>
+              {durationLabel ? (
+                <span className="dokod-home-task-peek__video-duration">
+                  {durationLabel}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <span className="dokod-home-task-peek__video-fallback-icon" aria-hidden="true">
                 <img
-                  src={videoFrame.dataUrl}
-                  alt={visual.label}
-                  className="dokod-home-task-peek__deliv-thumb"
+                  src={bootstrapArtifactIconUrls.video}
+                  alt=""
+                  className="size-4 object-contain"
                   draggable={false}
                 />
-                <span className="dokod-home-task-peek__video-scrim" aria-hidden="true" />
-                <span className="dokod-home-task-peek__video-play" aria-hidden="true">
-                  <PlayTriangleGlyph />
+              </span>
+              <span className="dokod-home-task-peek__video-fallback-name truncate">
+                {visual.label}
+              </span>
+              {isVideoDecodeFailed ? (
+                <span className="dokod-home-task-peek__video-fallback-meta truncate">
+                  {t("assistant.tasksRail.peek.videoNoFrame")}
                 </span>
-                {durationLabel ? (
-                  <span className="dokod-home-task-peek__video-duration">
-                    {durationLabel}
-                  </span>
-                ) : null}
-              </>
-            ) : (
-              <>
-                <span className="dokod-home-task-peek__video-fallback-icon" aria-hidden="true">
-                  <img
-                    src={bootstrapArtifactIconUrls.video}
-                    alt=""
-                    className="size-4 object-contain"
-                    draggable={false}
-                  />
-                </span>
-                <span className="dokod-home-task-peek__video-fallback-name truncate">
-                  {visual.label}
-                </span>
-                {isVideoDecodeFailed ? (
-                  <span className="dokod-home-task-peek__video-fallback-meta truncate">
-                    {t("assistant.tasksRail.peek.videoNoFrame")}
-                  </span>
-                ) : null}
-              </>
-            )
-          ) : tileImageUrl ? (
-            <img
-              src={tileImageUrl}
-              alt={visual.label}
-              data-long-image={longImage ? "true" : undefined}
-              className="dokod-home-task-peek__deliv-thumb"
-              draggable={false}
-              onError={handleTileImageError}
-            />
-          ) : (
-            <span className="dokod-home-task-peek__deliv-thumb-fallback" aria-hidden="true">
-              <ImageFileIcon size={18} />
-            </span>
-          )}
-        </button>
-        <span className="absolute right-1 top-1 rounded-md bg-[var(--surface-1)]"><DeliverableSave item={item} /></span>
-      </div>
+              ) : null}
+            </>
+          )
+        ) : tileImageUrl ? (
+          <img
+            src={tileImageUrl}
+            alt={visual.label}
+            data-long-image={longImage ? "true" : undefined}
+            className="dokod-home-task-peek__deliv-thumb"
+            draggable={false}
+            onError={handleTileImageError}
+          />
+        ) : (
+          <span className="dokod-home-task-peek__deliv-thumb-fallback" aria-hidden="true">
+            <ImageFileIcon size={18} />
+          </span>
+        )}
+      </button>
       {isHovered ? (
         <FloatingHoverPopover
           open
@@ -1358,7 +1347,6 @@ const MediaDeliverableTile = memo(function MediaDeliverableTile({
           onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => event.stopPropagation()}
         >
-          <div className="absolute right-2 top-2 z-10 rounded-md bg-[var(--surface-1)]"><DeliverableSave item={item} /></div>
           <DeliverableHoverPreviewCard
             item={item}
             visual={visual}
@@ -2083,70 +2071,68 @@ export const HomeTaskPeekDeliverables = memo(function HomeTaskPeekDeliverables({
               : resolveDriveFileIconKey(visual.label, visual.mimeType);
 
             return (
-              <div key={item.key} className="inline-flex min-w-0 max-w-full items-center">
-                <button
-                  ref={(node) => {
-                    if (node) {
-                      chipAnchorByKeyRef.current.set(item.key, node);
-                    } else {
-                      chipAnchorByKeyRef.current.delete(item.key);
-                    }
-                  }}
-                  type="button"
-                  role="listitem"
-                  className={`dokod-home-task-peek__deliv-chip${
-                    isHovered ? " is-hovered" : ""
-                  }`}
-                  aria-label={visual.label}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType !== "mouse") return;
-                    scheduleHoverOpen(item.key);
-                  }}
-                  onPointerDown={(event) => {
-                    if (event.pointerType === "mouse" && event.button !== 0) return;
-                    warmDeliverablePointerDown(item);
-                  }}
-                  onPointerLeave={(event) => {
-                    if (event.pointerType !== "mouse") return;
-                    scheduleHoverClose(event);
-                  }}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    handleOpenItem(item);
-                  }}
-                >
-                  {item.kind === "web-preview" ? (
-                    <WebPreviewMiniShot
-                      visual={visual}
-                      onPreviewFailed={handlePreviewFailed}
-                    />
-                  ) : item.kind === "external-link" ? (
-                    <OpenLinkLinedIcon
-                      aria-hidden
-                      size={13}
-                      className="dokod-home-task-peek__deliv-icon"
-                    />
-                  ) : visual.isFolder ? (
-                    <FolderIcon
-                      aria-hidden
-                      size={13.5}
-                      className="dokod-home-task-peek__deliv-icon"
-                    />
-                  ) : (
-                    <img
-                      src={bootstrapArtifactIconUrls[fileIconKey]}
-                      alt=""
-                      aria-hidden="true"
-                      className="dokod-home-task-peek__deliv-file-icon"
-                      draggable={false}
-                    />
-                  )}
-                  <span className="dokod-home-task-peek__deliv-label truncate">
-                    {visual.label}
-                  </span>
-                </button>
-                <DeliverableSave item={item} />
-              </div>
+              <button
+                key={item.key}
+                ref={(node) => {
+                  if (node) {
+                    chipAnchorByKeyRef.current.set(item.key, node);
+                  } else {
+                    chipAnchorByKeyRef.current.delete(item.key);
+                  }
+                }}
+                type="button"
+                role="listitem"
+                className={`dokod-home-task-peek__deliv-chip${
+                  isHovered ? " is-hovered" : ""
+                }`}
+                aria-label={visual.label}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "mouse") return;
+                  scheduleHoverOpen(item.key);
+                }}
+                onPointerDown={(event) => {
+                  if (event.pointerType === "mouse" && event.button !== 0) return;
+                  warmDeliverablePointerDown(item);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== "mouse") return;
+                  scheduleHoverClose(event);
+                }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleOpenItem(item);
+                }}
+              >
+                {item.kind === "web-preview" ? (
+                  <WebPreviewMiniShot
+                    visual={visual}
+                    onPreviewFailed={handlePreviewFailed}
+                  />
+                ) : item.kind === "external-link" ? (
+                  <OpenLinkLinedIcon
+                    aria-hidden
+                    size={13}
+                    className="dokod-home-task-peek__deliv-icon"
+                  />
+                ) : visual.isFolder ? (
+                  <FolderIcon
+                    aria-hidden
+                    size={13.5}
+                    className="dokod-home-task-peek__deliv-icon"
+                  />
+                ) : (
+                  <img
+                    src={bootstrapArtifactIconUrls[fileIconKey]}
+                    alt=""
+                    aria-hidden="true"
+                    className="dokod-home-task-peek__deliv-file-icon"
+                    draggable={false}
+                  />
+                )}
+                <span className="dokod-home-task-peek__deliv-label truncate">
+                  {visual.label}
+                </span>
+              </button>
             );
           })}
           {(() => {
@@ -2181,7 +2167,6 @@ export const HomeTaskPeekDeliverables = memo(function HomeTaskPeekDeliverables({
                 onClick={(event) => event.stopPropagation()}
                 onKeyDown={(event) => event.stopPropagation()}
               >
-                <div className="absolute right-2 top-2 z-10 rounded-md bg-[var(--surface-1)]"><DeliverableSave item={hoveredChip.item} /></div>
                 <DeliverableHoverPreviewCard
                   item={hoveredChip.item}
                   visual={hoveredChip.visual}

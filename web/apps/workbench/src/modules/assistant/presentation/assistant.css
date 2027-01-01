@@ -1245,7 +1245,7 @@
   container: assistant-rail / inline-size;
 }
 .dokod-assistant-panel-tabs {
-  --assistant-rail-scroll-pad-top: 16px;
+  --assistant-rail-scroll-pad-top: 10px;
   --assistant-rail-group-gap: 12px;
   --assistant-rail-group-head-gap: 3px;
   --assistant-rail-row-gap: 2px;
@@ -2329,7 +2329,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  margin-top: var(--assistant-action-clearance, 6px);
+  margin-top: var(--assistant-footer-gap, var(--assistant-action-clearance, 6px));
   min-height: var(--chat-message-action-size);
   flex-wrap: nowrap;
   transform: none;
@@ -2339,9 +2339,7 @@
 :root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
   .chat-row[data-assistant-markdown="true"] > .chat-message-anchor:has(> [data-agent-quote-role] > .chat-inline-choices-wrap) {
   --chat-choices-exit-gap: var(--assistant-action-clearance, 6px);
-  & > .chat-message-footer {
-    margin-top: 0;
-  }
+  --assistant-footer-gap: 0px;
 }
 :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] > .chat-message-anchor > .chat-message-footer .chat-message-actions {
   padding: 0;

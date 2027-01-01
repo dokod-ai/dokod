@@ -325,8 +325,15 @@ export interface ThreadService {
   cancelLocate(): void;
   /** Clears any temporarily revealed hidden message. */
   clearRevealedMessage(): void;
+  /** Clears a pending in-page scroll target (optionally only if matching `revision`). */
+  clearScrollTarget?(revision?: number): void;
   returnToConversation(): void;
-  revealMessage(messageId: string, terms?: readonly string[], quote?: ConversationQuotePayload): void;
+  revealMessage(
+    messageId: string,
+    terms?: readonly string[],
+    quote?: ConversationQuotePayload,
+    options?: import("./domain/models").RevealMessageRequestOptions,
+  ): void;
   returnToLatest(): Promise<boolean>;
   changeText(text: string, composerEdit?: boolean): void;
   addFiles(files: File[]): void;

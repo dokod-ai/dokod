@@ -1843,10 +1843,20 @@ export class ThreadService implements ThreadContract {
   clearRevealedMessage(): void {
     this.store.revealedMessageId = undefined;
   }
+  clearScrollTarget(revision?: number): void {
+    if (revision === undefined || this.store.scrollTarget?.revision === revision) {
+      this.store.scrollTarget = undefined;
+    }
+  }
   /** Scrolls the live transcript to one of its loaded messages, without entering
    *  the history focus view. Aborts any in-flight off-page locate so it cannot
    *  overwrite the user's newer in-page navigation. */
-  revealMessage(messageId: string, terms?: readonly string[], quote?: ConversationQuotePayload): void {
+  revealMessage(
+    messageId: string,
+    terms?: readonly string[],
+    quote?: ConversationQuotePayload,
+    options?: import("../domain/models").RevealMessageRequestOptions,
+  ): void {
     const target = parseMessageContextTarget(messageId);
     if (!this.store.messages.some((item) => matchesMessageContextTarget(item, target))) return;
     this.cancelLocate();
@@ -1856,7 +1866,13 @@ export class ThreadService implements ThreadContract {
     }
     this.store.locateQuote = quote;
     nextScrollTargetRevision += 1;
-    this.store.scrollTarget = { messageId, revision: nextScrollTargetRevision };
+    this.store.scrollTarget = {
+      messageId,
+      revision: nextScrollTargetRevision,
+      ...(options?.align ? { align: options.align } : {}),
+      ...(options?.instant ? { instant: true } : {}),
+      ...(options?.oneWay ? { oneWay: true } : {}),
+    };
   }
   private clearHistoryFocus(options?: { readonly preserveHead?: boolean }): void {
     if (this.focusedSlice || this.store.historyFocus) {

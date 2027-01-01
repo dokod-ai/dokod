@@ -503,7 +503,11 @@ export function describeRunningActivity(
    * `assistantVoice`: the messages are the personal assistant's own, not an Agent's.
    * `runSettled`: `assistant_reply_skip` finished every input of the Run.
    */
-  options?: { reasoningLabel?: string; assistantVoice?: boolean; runSettled?: boolean },
+  options?: {
+    reasoningLabel?: string;
+    assistantVoice?: boolean;
+    runSettled?: boolean;
+  },
 ): RunningActivitySummary {
   const assistantVoice = options?.assistantVoice ?? false;
   const translate = assistantVoice ? assistantProgressTranslate(translateCopy) : translateCopy;

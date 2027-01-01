@@ -927,7 +927,8 @@ export function AgentTranscriptSelectionActionProvider({
     };
   }, [action, activateCommand, boundsSelector, rowSelector, traverseShadowRoots]);
 
-  const inDrawer = Boolean(root.current?.closest('[data-slot="drawer-content"]'));
+  const inDialog = root.current?.closest('[data-slot="dialog-content"]');
+  const inDrawer = root.current?.closest('[data-slot="drawer-content"]');
 
   return (
     <TranscriptSelectionActionContext value={action ?? null}>
@@ -942,7 +943,9 @@ export function AgentTranscriptSelectionActionProvider({
               action={action}
               command={selection.command}
               tooltipSide={selection.placement === "below" ? "bottom" : "top"}
-              className={inDrawer ? "fixed z-[var(--z-panel-popover)]" : "fixed z-[var(--z-panel)]"}
+              className={inDialog
+                ? "fixed z-[var(--z-dialog-popover)]"
+                : inDrawer ? "fixed z-[var(--z-panel-popover)]" : "fixed z-[var(--z-panel)]"}
               style={{
                 left: 0,
                 top: selection.top,

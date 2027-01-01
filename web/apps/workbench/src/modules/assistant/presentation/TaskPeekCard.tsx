@@ -860,7 +860,7 @@ export const HomeTaskPeekAssistantAvatar = memo(function HomeTaskPeekAssistantAv
   );
 });
 
-const HomeTaskPeekAvatar = memo(function HomeTaskPeekAvatar({
+export const HomeTaskPeekAvatar = memo(function HomeTaskPeekAvatar({
   agentKey,
   agentLabel,
   compact = false,
@@ -894,7 +894,7 @@ const HomeTaskPeekAvatar = memo(function HomeTaskPeekAvatar({
   );
 });
 
-const HomeTaskPeekUserPrompts = memo(function HomeTaskPeekUserPrompts({
+export const HomeTaskPeekUserPrompts = memo(function HomeTaskPeekUserPrompts({
   identityKey,
   title,
   initialTitle,
@@ -2026,6 +2026,7 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
       taskActions.archived,
       taskActions.canArchive,
       taskActions.canHandoff,
+      taskActions.canViewDetails,
       taskActions.canStop,
       taskActions.pinned,
       taskActions.stopping,
@@ -2263,7 +2264,7 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
                   </DropdownMenuItem>
                 );
               })}
-              <DropdownMenuSeparator />
+              {menuSections.primary.length > 0 ? <DropdownMenuSeparator /> : null}
               {menuSections.manage.map((item) => {
                 switch (item.id) {
                   case "handoff":

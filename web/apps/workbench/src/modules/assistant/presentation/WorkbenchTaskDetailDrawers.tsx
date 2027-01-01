@@ -42,11 +42,7 @@ import {
   type WorkbenchLocation,
 } from "../../agent/contract";
 import { IDriveItemViewer } from "../../drive/contract";
-import {
-  acknowledgeHomeTaskUnread,
-  markHomeTaskPeekRead,
-  resolveHomeTaskPeekReadToken,
-} from "../domain/homeTasksUnread";
+import { useAcknowledgeTaskDetail } from "./useAcknowledgeTaskDetail";
 import { resolveEffectiveTaskDrawerThreadId } from "../domain/homeTasksProjection";
 import {
   canAssistantSwitchComputer,
@@ -65,14 +61,12 @@ import { ResizableDrawerHandle, useResizableDrawerWidth } from "../../../shared/
 import {
   buildHomeTaskAgentMeta,
   useHomeTaskComputers,
-  isHomeTaskUnreadDone,
   resolveHomeTaskStatus,
   type HomeTaskAgentMeta,
 } from "./TaskPeekCard";
 import { HomeTaskDetailPane } from "./HomeTaskDetailPane";
 import {
   LazyTaskLiveWallPanel,
-  isDocumentForegroundVisible,
   preloadTaskLiveWallPanel,
 } from "./homeTaskRailShared";
 
@@ -337,28 +331,7 @@ export function WorkbenchTaskDetailDrawers({
     }
   }, [liveOverviewOpen, liveOverviewRendered]);
 
-  const prevAcknowledgedThreadIdRef = useRef<string | null>(null);
-  useEffect(() => {
-    const prev = prevAcknowledgedThreadIdRef.current;
-    if (!selectedThreadId) {
-      prevAcknowledgedThreadIdRef.current = null;
-      return;
-    }
-    if (!isDocumentForegroundVisible()) return;
-    if (selectedThreadId === prev) return;
-    prevAcknowledgedThreadIdRef.current = selectedThreadId;
-    acknowledgeHomeTaskUnread(selectedThreadId);
-    const openedThread = workbench.peekThread(selectedThreadId);
-    if (
-      openedThread &&
-      isHomeTaskUnreadDone(openedThread, resolveHomeTaskStatus(openedThread))
-    ) {
-      markHomeTaskPeekRead(selectedThreadId, resolveHomeTaskPeekReadToken(openedThread));
-    }
-    if (openedThread?.progress?.canMarkDone) {
-      void workbench.taskProgress.markDone(openedThread, true);
-    }
-  }, [selectedThreadId, workbench]);
+  useAcknowledgeTaskDetail(selectedThreadId);
 
   const handleCloseDetail = useCallback(() => {
     workbench.closeTaskDrawer();

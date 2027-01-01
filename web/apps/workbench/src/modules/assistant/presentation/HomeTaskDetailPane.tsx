@@ -1,4 +1,5 @@
 import { useTaskConversationLocate } from "./useTaskConversationLocate";
+import { useTaskRoundLocate, type TaskRoundLocateRequest } from "./useTaskRoundLocate";
 import { questionAttachmentId } from "../domain/needsYouItems";
 import { isProactiveSuggestionReply } from "../domain/proactiveSuggestions";
 import {
@@ -69,6 +70,9 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
   bodyReady,
   knownThread,
   canPinSplit,
+  backButton,
+  roundLocate,
+  onConsumeRoundLocate,
   computerScopeKey,
   locating,
   resolveAgentMeta,
@@ -85,6 +89,9 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
   bodyReady: boolean;
   knownThread: Thread | undefined;
   canPinSplit: boolean;
+  backButton?: ReactNode;
+  roundLocate?: TaskRoundLocateRequest;
+  onConsumeRoundLocate?(nonce: number): void;
   computerScopeKey: CompanionSidebarScopeKey | null;
   /** The locate under way: the whole Task, or the message that sent one input. */
   locating?: { readonly inputId?: string };
@@ -214,7 +221,22 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
   }, [bodyReady, threadId]);
 
   const replyLocator = useRef<(id: string) => boolean>(null);
-  const drawerLocate = locate?.threadId === threadId ? locate : undefined;
+  const returnToLatestRef = useRef<(() => void) | null>(null);
+  const {
+    suppressScrollRestore: suppressRoundScrollRestore,
+    onUserScrollIntent: handleRoundLocateUserScroll,
+  } = useTaskRoundLocate({
+    threadId,
+    thread: error ? null : activeObserved,
+    bodyReady,
+    paneVisible,
+    threadReady,
+    error,
+    locate: roundLocate,
+    returnToLatestRef,
+    onConsume: onConsumeRoundLocate,
+  });
+  const drawerLocate = !backButton && locate?.threadId === threadId ? locate : undefined;
   const [archivedTarget, setArchivedTarget] = useState<typeof drawerLocate>();
   useEffect(() => {
     if (drawerLocate) setArchivedTarget(drawerLocate);
@@ -270,7 +292,7 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
       autoFocusedRef.current = false;
       return;
     }
-    if (autoFocusedRef.current) return;
+    if (backButton || autoFocusedRef.current) return;
     autoFocusedRef.current = true;
     const hasPendingLocate =
       Boolean(locate && locate.threadId === threadId) ||
@@ -289,7 +311,7 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
       });
     }
     activeObserved.focusComposer();
-  }, [activeObserved, bodyReady, locate, paneVisible, threadId, threadReady, workbench]);
+  }, [activeObserved, backButton, bodyReady, locate, paneVisible, threadId, threadReady, workbench]);
 
   useEffect(() => {
     if (isMatchingObserved || !observed || error) {
@@ -325,6 +347,7 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
         archived={archived}
         composerShown={!error && bodyReady && Boolean(activeObserved)}
         canPinSplit={canPinSplit}
+        backButton={backButton}
         locating={Boolean(locating && !locating.inputId)}
         modelPickerRequested={modelPickerThreadId === threadId}
         onConsumeModelPickerRequest={consumeModelPickerRequest}
@@ -357,11 +380,15 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
         <div className="chat-pane dokod-home-task-detail__pane">
           <HomeTaskDetailBody
             key={activeObserved.store.thread.id}
+            embedded={Boolean(backButton)}
             service={activeObserved}
             publishedReply={archivedTarget?.reply?.routerConversationId === threadId ? archivedTarget.reply : undefined}
             toolSettledRunIds={archivedTarget?.threadId === threadId ? archivedTarget.toolSettledRunIds : undefined}
             suppressedNativeReplyRunIds={archivedTarget?.threadId === threadId ? archivedTarget.suppressedNativeReplyRunIds : undefined}
             replyLocator={replyLocator}
+            returnToLatestRef={returnToLatestRef}
+            suppressScrollRestore={suppressRoundScrollRestore}
+            onUserScrollIntent={handleRoundLocateUserScroll}
             settings={settings}
             onOpenModelPicker={openModelPicker}
             computerScopeKey={computerScopeKey}
@@ -407,10 +434,14 @@ function stripWebsiteCommentMentionsForHandoff(text: string): string {
 
 const HomeTaskDetailBody = memo(function HomeTaskDetailBody({
   service,
+  embedded,
   publishedReply,
   toolSettledRunIds,
   suppressedNativeReplyRunIds,
   replyLocator,
+  returnToLatestRef,
+  suppressScrollRestore,
+  onUserScrollIntent,
   settings,
   onOpenModelPicker,
   computerScopeKey,
@@ -420,10 +451,14 @@ const HomeTaskDetailBody = memo(function HomeTaskDetailBody({
   onHandoffTask,
 }: {
   service: ThreadService;
+  embedded?: boolean;
   publishedReply?: RouterReply;
   toolSettledRunIds?: readonly string[];
   suppressedNativeReplyRunIds?: readonly string[];
   replyLocator?: Ref<(id: string) => boolean>;
+  returnToLatestRef?: Ref<(() => void) | null>;
+  suppressScrollRestore?: boolean;
+  onUserScrollIntent?: () => void;
   settings?: ThreadSettingsService;
   onOpenModelPicker?(): void;
   computerScopeKey: CompanionSidebarScopeKey | null;
@@ -660,6 +695,9 @@ const HomeTaskDetailBody = memo(function HomeTaskDetailBody({
           dialogueOnly={state.thread.origin === "router"}
           runAttachmentLocatorRef={replyLocator}
           quoteJumpRef={quoteJumpRef}
+          returnToLatestRef={returnToLatestRef}
+          suppressScrollRestore={suppressScrollRestore}
+          onUserScrollIntent={onUserScrollIntent}
           webPreviewInCorner={false}
           sidebarTarget={sidebarTarget}
           scrollVisible={paneVisible}
@@ -672,6 +710,7 @@ const HomeTaskDetailBody = memo(function HomeTaskDetailBody({
       </MarkdownPullRequestContext.Provider>
       <ThreadComposer
         service={service}
+        ignoreInitialFocusRevision={embedded}
         settings={settings}
         dockLeading={state.thread.readOnlyReason === "guest_conversation" ? null : handoffButton}
         toolbar={null}

@@ -17,6 +17,15 @@ export type ReadTaskPublishedFiles = (
   signal: AbortSignal,
 ) => Promise<readonly ThreadPublishedFilePreview[]>;
 
+export interface MatterTaskDetailLocate {
+  readonly nonce: number;
+  readonly threadId: string;
+  /** Oldest-first Task Run IDs belonging to the clicked progress card. */
+  readonly taskRunIds?: readonly string[];
+  /** True when the clicked card is the currently running latest round of that Task. */
+  readonly followLive?: boolean;
+}
+
 export interface MattersStoreSnapshot {
   readonly loaded: boolean;
   readonly loading: boolean;
@@ -32,6 +41,10 @@ export interface MattersStoreSnapshot {
   readonly archivedLoaded: boolean;
   readonly loadingArchived: boolean;
   readonly selectedMatterId: string;
+  /** The Task shown in place of progress in the open Matter dialog. */
+  readonly detailTaskThreadId?: string;
+  /** One-shot round locate request for the open Matter dialog's Task Detail. */
+  readonly detailTaskLocate?: MatterTaskDetailLocate;
   readonly detailById: Readonly<Record<string, MatterDetail>>;
   readonly detailLoading: boolean;
   readonly detailError: string;

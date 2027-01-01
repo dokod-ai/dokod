@@ -10,11 +10,14 @@ import {
   type ReactNode,
   type Ref,
 } from "react";
-import { flushSync } from "react-dom";
+import { createPortal } from "react-dom";
+import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
-import type { MatterSummary, Thread } from "@dokod/sdk";
+import type { MatterMilestone, MatterSummary, Thread } from "@dokod/sdk";
+import type { AgentHandoff, RouterRunTaskLink } from "../../handoffs/contract";
 import { createAssistantMattersClient } from "@dokod/sdk/assistant-matters";
 import { Button } from "@dokod/ui-system/components/button";
+import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dialog";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { TooltipOncePerVisitProvider } from "@dokod/ui-system/components/tooltip";
 import { toast } from "@dokod/ui-system/components/sonner";
@@ -28,12 +31,25 @@ import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { accountPlanStore } from "../../../shared/planUpgrade";
 import { errorMessage } from "../../../shared/errors";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { RunningBars } from "../../../shared/RunningBars";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { computerDisplayName } from "../../../shared/chat/mentions";
-import { IAgentWorkbench, progressTimeLabel, threadLabel } from "../../agent/contract";
+import { runFailureMessage } from "../../../shared/chat/failure";
+import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
+import {
+  StopTaskConfirmPopover,
+  togglePendingTaskStop,
+  type PendingTaskStop,
+} from "../../../shared/StopTaskConfirmPopover";
+import {
+  IAgentWorkbench,
+  isActiveTaskThread,
+  progressTimeLabel,
+  threadLabel,
+} from "../../agent/contract";
 import {
   computerTitle,
   IComputerDirectory,
@@ -50,14 +66,19 @@ import {
   IPullRequestViewerService,
 } from "../contract";
 import type { ArchiveUndoPrompt } from "../domain/archiveUndo";
+import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import {
+  hasUnreadFailure,
   selectMatterCurrentTask,
   selectNewestTask,
+  withKnownFailure,
 } from "../domain/matterPeek";
+import { TASK_PEEK_OVERLAY_BOUNDARY } from "../domain/taskPeekActions";
 import type { ConversationLocateTarget } from "../domain/taskConversationTarget";
 import {
   foldNeedsYouItems,
   formatNeedsYouItemTitle,
+  needsYouOutsideMatter,
   type NeedsYouItem,
 } from "../domain/needsYouItems";
 import {
@@ -70,14 +91,94 @@ import { LiveOverviewAction } from "./HomeTasksHeaderActions";
 import type { HomeTaskRailLocator } from "./HomeTasksPanel";
 import { recordTaskListPointerY } from "./homeTaskRailShared";
 import { HomeMatterDetail, type MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
+import type { MatterLiveProgressInput } from "./MatterCardLiveProgress";
 import { HomeMatterContextMenu, HomeMatterPeekHost } from "./HomeMatterPeekHost";
 import { HomeMatterRow, type MatterRowHover } from "./HomeMatterRow";
 import { HomeTaskRailTooltipHost } from "./HomeTaskRailContextMenu";
+import { useMatterEntrance } from "./useMatterEntrance";
+import { MatterDetailSlot } from "./MatterDetailSlot";
 import { taskHandoffMention } from "./TaskPeekCard";
 import { useHomeTaskHoverPeek } from "./useHomeTaskHoverPeek";
 import { useNeedsYouItems } from "./useNeedsYouItems";
+import { useTaskArchive } from "./useTaskArchive";
 import "./assistant.css";
 import "./assistantMatters.css";
+
+const NO_NEEDS_YOU_ITEMS: readonly NeedsYouItem[] = [];
+
+function matterHoverReadToken(matter: MatterSummary): string {
+  const taskTokens = (matter.previewTasks ?? [])
+    .filter((task) => task.progress?.canMarkDone)
+    .map((task) => `${task.id}:${task.progress?.runId ?? ""}`)
+    .sort()
+    .join(",");
+  return `${matter.lastActivityAt ?? ""}|${matter.taskCount}|${matter.latestPreview ?? ""}|${taskTokens}`;
+}
+const NO_MATTER_IDS: ReadonlySet<string> = new Set();
+const MAX_HOME_LIVE_PROGRESS_SUBSCRIPTIONS = 5;
+
+/**
+ * Returns `matter.latestAssistantReply` only when causal links prove it was spoken
+ * by the Router Run that dispatched this exact running Task Run (never a late report
+ * or reply from an earlier round).
+ */
+function resolveCurrentRoundDokoReply(input: {
+  readonly matter: MatterSummary;
+  readonly taskThreadId: string;
+  readonly taskRunId: string;
+  readonly runLinks: readonly RouterRunTaskLink[];
+  readonly handoffs: readonly AgentHandoff[];
+  readonly milestones?: readonly MatterMilestone[];
+}): string {
+  const { matter, taskThreadId, taskRunId, runLinks, handoffs, milestones } = input;
+  if (!matter.latestPreviewFromAssistant) return "";
+  const replyText = matter.latestAssistantReply.trim();
+  const replyRouterRunId = matter.latestMessageLocation?.routerRunId?.trim() || "";
+  if (!replyText || !replyRouterRunId || !taskThreadId || !taskRunId) return "";
+
+  const matchedDispatchLink = runLinks.some(
+    (link) =>
+      link.relation === "dispatch" &&
+      link.routerRunId === replyRouterRunId &&
+      link.taskThreadId === taskThreadId &&
+      link.taskRunId === taskRunId,
+  );
+  if (matchedDispatchLink) return stripMarkdownForPlainText(replyText);
+
+  const matchedHandoff = handoffs.some(
+    (handoff) =>
+      handoff.taskThreadId === taskThreadId &&
+      handoff.lastRun?.runId === taskRunId &&
+      handoff.lastRun.sourceRunId === replyRouterRunId,
+  );
+  if (matchedHandoff) return stripMarkdownForPlainText(replyText);
+
+  const matchedMilestone = Boolean(
+    milestones?.some(
+      (ms) =>
+        ms.kind === "task_step" &&
+        ms.taskThreadId === taskThreadId &&
+        ms.sourceRunId === replyRouterRunId &&
+        ms.taskRunIds.includes(taskRunId),
+    ),
+  );
+  return matchedMilestone ? stripMarkdownForPlainText(replyText) : "";
+}
+
+/** Whether a Task Thread currently has a running execution that can be stopped. */
+function isStoppableMatterTask(task: Thread): boolean {
+  if (task.readOnlyReason === "guest_conversation") return false;
+  const status = resolveHomeTaskStatus(task);
+  if (status === "running" || status === "stopping") return true;
+  if (status === "waiting") {
+    return (
+      task.currentRunState === "pending" ||
+      task.currentRunState === "running" ||
+      task.currentRunState === "cancel_requested"
+    );
+  }
+  return false;
+}
 
 /** The Tasks of a Matter that are already in memory. */
 function loadedMatterTasks(
@@ -100,6 +201,7 @@ function MatterSection({
   label,
   count,
   running = false,
+  variant = "past",
   open,
   onToggle,
   onLoadMore,
@@ -109,6 +211,7 @@ function MatterSection({
   readonly label: string;
   readonly count?: number | string;
   readonly running?: boolean;
+  readonly variant?: "active" | "past";
   readonly open: boolean;
   readonly onToggle: () => void;
   readonly onLoadMore?: () => void;
@@ -117,7 +220,7 @@ function MatterSection({
 }) {
   const { t } = useDokodI18n();
   return (
-    <section className="dokod-home-tasks__group">
+    <section className="dokod-home-tasks__group" data-section-kind={variant}>
       <div className="dokod-home-tasks__group-bar">
         <button
           type="button"
@@ -161,6 +264,8 @@ function MatterSection({
 }
 
 export const HomeMattersPanel = memo(function HomeMattersPanel({
+  progressHost,
+  actionsHost,
   locatingMatterId = "",
   onSelectThread,
   onLocateNeedsYouItem,
@@ -168,6 +273,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   onLocateFailed,
   locateTaskRef,
 }: {
+  readonly progressHost: HTMLDivElement | null;
+  readonly actionsHost: HTMLDivElement | null;
   readonly locatingMatterId?: string;
   readonly onSelectThread: (threadId: string) => void;
   /** Shows a message in its conversation. */
@@ -190,12 +297,15 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const workbench = useService(IAgentWorkbench);
   const driveViewer = useService(IDriveItemViewer);
   const computerDirectory = useService(IComputerDirectory);
+  const accountPlan = useSnapshot(accountPlanStore);
 
   const mattersState = useVisibleSnapshot(matters.store, homeVisible);
   /** The list stands still while an open Matter covers it. */
   const listVisible = homeVisible && !mattersState.selectedMatterId;
   const listState = useVisibleSnapshot(matters.store, listVisible);
-  const { threadsById } = useVisibleSnapshot(workbench.store, listVisible);
+  const handoffsState = useVisibleSnapshot(assistant.handoffs.store, listVisible);
+  const { threadsById, stoppingThreadIds } = useVisibleSnapshot(workbench.store, listVisible);
+  const stoppingThreadIdSet = useMemo(() => new Set(stoppingThreadIds), [stoppingThreadIds]);
   const liveOverviewOpen = useVisibleSnapshot(liveThreads.store, homeVisible).open;
   const { computers: directoryComputers } = useVisibleSnapshot(
     computerDirectory.store.directory,
@@ -220,29 +330,217 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   /** The computer of the newest loaded Task that is in the state the Matter shows. */
   const resolveMatterWorkspaceEnv = useCallback(
     (matter: MatterSummary): MatterTaskWorkspaceEnv | undefined => {
-      const task = selectMatterCurrentTask(
-        matter,
-        loadedMatterTasks(matter, { threadsById, detailById: listState.detailById }),
-      );
+      const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
+      const task = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
       return task?.workspaceComputerId
         ? workspaceEnvByComputerId.get(task.workspaceComputerId)
         : undefined;
     },
     [listState.detailById, threadsById, workspaceEnvByComputerId],
   );
-  const runningWorkspaceEnvByMatterId = useMemo(() => {
+  const workspaceEnvByMatterId = useMemo(() => {
     const map = new Map<string, MatterTaskWorkspaceEnv>();
-    for (const matter of listState.active) {
-      if (!matter.hasRunningTask) continue;
+    for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
       const env = resolveMatterWorkspaceEnv(matter);
       if (env) map.set(matter.id, env);
     }
     return map;
-  }, [listState.active, resolveMatterWorkspaceEnv]);
+  }, [listState.active, listState.archived, listState.recent, resolveMatterWorkspaceEnv]);
+  const agentKeyByMatterId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
+      const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
+      const task = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
+      const agentKey = task?.agentKey?.trim();
+      if (agentKey) map.set(matter.id, agentKey);
+    }
+    return map;
+  }, [listState.active, listState.archived, listState.detailById, listState.recent, threadsById]);
+  /** Matters with a failure the owner has not opened yet, as far as the Task directory has loaded their Tasks. */
+  const unreadFailureIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
+      const tasks = matter.taskThreadIds.flatMap((id) => (threadsById[id] as Thread | undefined) ?? []);
+      if (hasUnreadFailure(tasks)) ids.add(matter.id);
+    }
+    return ids;
+  }, [listState.active, listState.archived, listState.recent, threadsById]);
+  const { actions: taskArchive } = useTaskArchive(workbench);
+  const [pendingStop, setPendingStop] = useState<{ readonly commit: () => void } | null>(null);
+  const [pendingTaskStop, setPendingTaskStop] = useState<PendingTaskStop | null>(null);
+  const [stopsSeveralTasks, setStopsSeveralTasks] = useState(false);
+  /** Being stopped and archived: off the list from the confirmation on, however long its Tasks take to stop. */
+  const [stoppingIds, setStoppingIds] = useState(NO_MATTER_IDS);
+  const rowMetaByMatterId = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        readonly summary: string;
+        readonly suppressAssistantReply: boolean;
+        readonly liveProgress?: MatterLiveProgressInput;
+        readonly canStop: boolean;
+        readonly stopping: boolean;
+      }
+    >();
+    const stoppingSet = new Set(stoppingThreadIds);
+    for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
+      const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
+      const stoppable = matter.archivedAt ? [] : tasks.filter(isStoppableMatterTask);
+      const canStop = stoppable.length > 0;
+      const stopping =
+        canStop &&
+        stoppable.every(
+          (task) => resolveHomeTaskStatus(task) === "stopping" || stoppingSet.has(task.id),
+        );
+
+      const currentTask = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
+      const taskStatus = currentTask ? resolveHomeTaskStatus(currentTask) : null;
+      const isCurrentStopping = Boolean(
+        currentTask && (taskStatus === "stopping" || stoppingSet.has(currentTask.id)),
+      );
+      const currentRunId =
+        currentTask?.progress?.runId || currentTask?.activity?.activeRun?.runId || "";
+      const hasMatchingCurrentRunPreview = Boolean(
+        currentTask?.preview?.currentRun &&
+          (!currentRunId || currentTask.preview.currentRun.runId === currentRunId),
+      );
+      const currentRunReplyText =
+        hasMatchingCurrentRunPreview && currentRunId
+          ? currentTask?.preview?.currentRun?.reply?.excerpt?.trim() || ""
+          : "";
+      const isRunningActive = Boolean(
+        matter.section === "active" &&
+          currentTask &&
+          taskStatus === "running" &&
+          !isCurrentStopping,
+      );
+
+      let summary = "";
+      let suppressAssistantReply = false;
+      let liveProgress: MatterLiveProgressInput | undefined;
+
+      if (matter.section === "active" && isCurrentStopping) {
+        suppressAssistantReply = true;
+        summary = t("assistant.tasksRail.status.stopping");
+      } else if (isRunningActive && currentTask) {
+        // While a task is running, never show the previous round's Router reply.
+        suppressAssistantReply = true;
+        const bgDescription =
+          [...(currentTask.backgroundTasks ?? [])]
+            .reverse()
+            .find((item) => item.description?.trim())
+            ?.description?.trim() || "";
+        const todo = currentTask.progress?.todoProgress;
+        const todoText =
+          todo && todo.totalSteps > 0
+            ? todo.completedSteps < todo.totalSteps
+              ? t("assistant.tasksRail.peek.stepsProgressRunning", {
+                  current: Math.min(todo.completedSteps + 1, todo.totalSteps),
+                  total: todo.totalSteps,
+                })
+              : t("assistant.tasksRail.peek.stepsProgress", {
+                  completed: todo.completedSteps,
+                  total: todo.totalSteps,
+                })
+            : "";
+        const rawLive = currentRunReplyText || bgDescription || todoText;
+        const dokoReply = resolveCurrentRoundDokoReply({
+          matter,
+          taskThreadId: currentTask.id,
+          taskRunId: currentRunId,
+          runLinks: handoffsState.runLinks,
+          handoffs: handoffsState.handoffs,
+          milestones: listState.detailById[matter.id]?.milestones,
+        });
+        liveProgress = {
+          threadId: currentTask.id,
+          runId: currentRunId,
+          startedAt:
+            currentTask.progress?.runStartedAt ||
+            currentTask.activity?.activeRun?.createdAt ||
+            currentTask.progress?.workStartedAt ||
+            currentTask.createdAt ||
+            "",
+          lastActivityAt: currentTask.progress?.lastActivityAt || "",
+          label: rawLive ? stripMarkdownForPlainText(rawLive) : "",
+          dokoReply,
+          active: listVisible,
+        };
+      } else if (!matter.latestAssistantReply.trim()) {
+        const waitingText =
+          taskStatus === "waiting" ? currentTask?.progress?.waitingSummary?.trim() || "" : "";
+        const failure =
+          taskStatus === "failed" && hasMatchingCurrentRunPreview
+            ? currentTask?.preview?.currentRun?.failure
+            : undefined;
+        const failureText = failure
+          ? runFailureMessage(failure.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, {
+              ...accountPlan,
+              noLocal:
+                workspaceEnvByComputerId.get(currentTask?.workspaceComputerId ?? "")?.location !==
+                "local",
+            })
+          : "";
+        const completedReplyText = hasMatchingCurrentRunPreview
+          ? currentTask?.preview?.currentRun?.reply?.excerpt?.trim() || ""
+          : "";
+        const milestoneExcerpt = (() => {
+          const milestones = listState.detailById[matter.id]?.milestones;
+          if (!milestones?.length) return "";
+          for (let i = milestones.length - 1; i >= 0; i -= 1) {
+            const ms = milestones[i]!;
+            if (currentTask && ms.taskThreadId && ms.taskThreadId !== currentTask.id) continue;
+            const excerpt = ms.replyExcerpt.trim();
+            if (excerpt) return excerpt;
+          }
+          for (let i = milestones.length - 1; i >= 0; i -= 1) {
+            const excerpt = milestones[i]!.replyExcerpt.trim();
+            if (excerpt) return excerpt;
+          }
+          return "";
+        })();
+
+        const rawReal = waitingText || failureText || completedReplyText || milestoneExcerpt;
+        if (rawReal) {
+          summary = stripMarkdownForPlainText(rawReal);
+        } else if (matter.section === "active") {
+          if (taskStatus === "waiting" || matter.hasWaitingInput) {
+            summary = t("assistant.tasksRail.status.waiting");
+          } else if (taskStatus === "failed" || unreadFailureIds.has(matter.id)) {
+            summary = t("assistant.tasksRail.status.failed");
+          } else {
+            summary = t("assistant.conversation.processing");
+          }
+        }
+      }
+
+      map.set(matter.id, {
+        summary,
+        suppressAssistantReply,
+        liveProgress,
+        canStop,
+        stopping,
+      });
+    }
+    return map;
+  }, [
+    accountPlan,
+    handoffsState.handoffs,
+    handoffsState.runLinks,
+    listState.active,
+    listState.archived,
+    listState.detailById,
+    listState.recent,
+    listVisible,
+    stoppingThreadIds,
+    t,
+    threadsById,
+    unreadFailureIds,
+    workspaceEnvByComputerId,
+  ]);
   const { rows: archivedRows, show: showArchivedRow, hold: holdArchivedRow } = useArchivedRows<MatterSummary>();
   const displayedRowIdsRef = useRef<readonly string[]>([]);
   const lastMatterUndoKeyRef = useRef("");
-  const pendingReturnFocusMatterIdRef = useRef("");
 
   useEffect(() => {
     if (homeVisible && panelVisible) {
@@ -250,7 +548,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }
   }, [homeVisible, matters, panelVisible]);
 
-  const needsYouItems = useNeedsYouItems({ visible: homeVisible && panelVisible });
+  const needsYouItems = useNeedsYouItems({ visible: homeVisible && (panelVisible || Boolean(progressHost)) });
   const [needsYouExpanded, setNeedsYouExpanded] = useState(false);
   const needsYouFolded = useMemo(
     () => foldNeedsYouItems(needsYouItems, { expanded: needsYouExpanded }),
@@ -261,6 +559,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const [recentCollapsed, setRecentCollapsed] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [visibleRunningIds, setVisibleRunningIds] = useState<ReadonlySet<string>>(NO_MATTER_IDS);
   const [highlightedMatterId, setHighlightedMatterId] = useState("");
   const [highlightedTaskId, setHighlightedTaskId] = useState("");
   const [highlightedMilestoneId, setHighlightedMilestoneId] = useState("");
@@ -297,18 +597,10 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           setHighlightedMilestoneId(id);
           setHighlightedTaskId("");
           setHighlightedMatterId("");
-          const el = panelRef.current?.querySelector<HTMLElement>(
-            `.dokod-matter-tl-item[data-milestone-id="${CSS.escape(id)}"]`,
-          );
-          el?.scrollIntoView({ block: "nearest", behavior });
         } else {
           setHighlightedTaskId(id);
           setHighlightedMilestoneId("");
           setHighlightedMatterId("");
-          const el = panelRef.current?.querySelector<HTMLElement>(
-            `[data-task-thread-id="${CSS.escape(id)}"]`,
-          );
-          el?.scrollIntoView({ block: "nearest", behavior });
         }
         highlightTimerRef.current = setTimeout(() => {
           setHighlightedMatterId("");
@@ -362,18 +654,9 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     [flashLocate, matters],
   );
 
-  const handleCardToggleArchive = useCallback(
-    (item: MatterSummary, press?: ArchivePress): Promise<boolean> => {
-      const nextArchived = !item.archivedAt;
+  const archiveMatter = useCallback(
+    (item: MatterSummary, press?: ArchivePress, stopTasks = false): Promise<boolean> => {
       const undoKey = `matter:${item.id}`;
-      if (!nextArchived) {
-        inbox.archiveUndo.withdraw(undoKey);
-        return matters.setArchived(item.id, false).catch((err) => {
-          toast.error(errorMessage(err, t("assistant.matters.actionFailed")));
-          return false;
-        });
-      }
-
       if (lastMatterUndoKeyRef.current) {
         inbox.archiveUndo.withdraw(lastMatterUndoKeyRef.current);
       }
@@ -382,11 +665,13 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       let prompt: ArchiveUndoPrompt | undefined;
       let archivedPromise: Promise<boolean> | undefined;
       let undone = false;
+      let stoppedTaskIds: readonly string[] = [];
       const undo = () => {
         if (undone || !archivedPromise) return false;
         undone = true;
         void archivedPromise.then((ok) => {
           if (ok) {
+            restoreStoppedTasks();
             void matters.setArchived(item.id, false).catch((err) => {
               toast.error(errorMessage(err, t("assistant.matters.actionFailed")));
             });
@@ -404,14 +689,30 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           if (undo()) playUiSound("tick");
         });
       // Without a pressed row the list is not on screen yet, so its notice waits for the archive.
-      if (press?.button) prompt = showUndoRow(press);
+      if (press?.button?.isConnected) prompt = showUndoRow(press);
+
+      const stopRunning = async (tasks: readonly Thread[]) => {
+        const ids = tasks.filter(isActiveTaskThread).map((task) => task.id);
+        stoppedTaskIds = await taskArchive.archive(ids, { quiet: true });
+        if (stoppedTaskIds.length === ids.length) return true;
+        toast.error(t("assistant.matters.actionFailed"));
+        return false;
+      };
+      /** The Matter stays in the list, so the Tasks archived for it come back too. */
+      const restoreStoppedTasks = () => {
+        if (stoppedTaskIds.length > 0) {
+          void taskArchive.unarchive(stoppedTaskIds, { fromUndo: true, quiet: true });
+        }
+      };
+      if (stopTasks) setStoppingIds((prev) => new Set(prev).add(item.id));
 
       archivedPromise = matters
-        .setArchived(item.id, true)
+        .setArchived(item.id, true, stopTasks ? stopRunning : undefined)
         .then((ok) => {
           if (!ok) {
             prompt?.close();
             inbox.archiveUndo.withdraw(undoKey);
+            restoreStoppedTasks();
             return false;
           }
           if (press && !press.button) {
@@ -432,12 +733,104 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         .catch((err) => {
           prompt?.close();
           inbox.archiveUndo.withdraw(undoKey);
+          restoreStoppedTasks();
           toast.error(errorMessage(err, t("assistant.matters.actionFailed")));
           return false;
         });
+      if (stopTasks) {
+        void archivedPromise
+          // The lists may still be from before the archive.
+          .then((ok) => (ok ? matters.refresh({ includeSelected: false }) : undefined))
+          .finally(() =>
+            setStoppingIds((prev) => {
+              const next = new Set(prev);
+              next.delete(item.id);
+              return next;
+            }),
+          );
+      }
       return archivedPromise;
     },
-    [inbox, matters, showArchivedRow, t],
+    [inbox, matters, showArchivedRow, t, taskArchive],
+  );
+
+  const handleCardToggleArchive = useCallback(
+    (item: MatterSummary, press?: ArchivePress): Promise<boolean> => {
+      if (item.archivedAt) {
+        inbox.archiveUndo.withdraw(`matter:${item.id}`);
+        return matters.setArchived(item.id, false).catch((err) => {
+          toast.error(errorMessage(err, t("assistant.matters.actionFailed")));
+          return false;
+        });
+      }
+      const matter = matters.findSummary(item.id) ?? item;
+      const running =
+        matter.hasRunningTask ||
+        matter.previewTasks.some(isActiveTaskThread) ||
+        matter.taskThreadIds.some((id) => {
+          const task = workbench.store.threadsById[id];
+          return Boolean(task && isActiveTaskThread(task));
+        });
+      if (!running) return archiveMatter(item, press);
+      setPendingStop({
+        commit: () => void archiveMatter(matters.findSummary(item.id) ?? item, press, true),
+      });
+      return Promise.resolve(false);
+    },
+    [archiveMatter, inbox, matters, t, workbench],
+  );
+
+  const requestStopMatter = useCallback(
+    (item: MatterSummary, control: Element) => {
+      setStopsSeveralTasks(item.taskCount > 1);
+      setPendingTaskStop(togglePendingTaskStop(item.id, control));
+    },
+    [],
+  );
+
+  const handleStopMatter = useCallback(
+    async (matterId: string) => {
+      playUiSound("tick");
+      let tasks: readonly Thread[] | null;
+      try {
+        tasks = await matters.readTasksToStop(matterId);
+      } catch (err) {
+        toast.error(errorMessage(err, t("agent.conversation.taskTrace.stopFailed")));
+        return;
+      }
+      if (!tasks) return;
+      const targetIds = tasks.filter(isStoppableMatterTask).map((task) => task.id);
+      if (targetIds.length === 0) {
+        toast(t("agent.conversation.taskTrace.alreadyEndedToast"));
+        return;
+      }
+      void Promise.allSettled(targetIds.map((taskId) => workbench.stopThread(taskId))).then(
+        (results) => {
+          let stoppedCount = 0;
+          let endedCount = 0;
+          let firstError: unknown = null;
+          for (const result of results) {
+            if (result.status === "fulfilled") {
+              if (result.value === "stopped") stoppedCount += 1;
+              else endedCount += 1;
+            } else if (firstError === null) {
+              firstError = result.reason;
+            }
+          }
+          if (stoppedCount > 0) {
+            toast.success(t("agent.conversation.taskTrace.stopRequestedToast"));
+            void matters.refresh({ includeSelected: false });
+          } else if (endedCount > 0 && firstError === null) {
+            toast(t("agent.conversation.taskTrace.alreadyEndedToast"));
+            void matters.refresh({ includeSelected: false });
+          }
+          if (firstError !== null) {
+            toast.error(errorMessage(firstError, t("agent.conversation.taskTrace.stopFailed")));
+          }
+        },
+      );
+    },
+    [matters, t, workbench],
   );
 
   const handleCardTogglePin = useCallback(
@@ -464,10 +857,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     });
   }, [matters]);
 
-  const pendingDetailKeyboardFocusMatterIdRef = useRef("");
   const handleSelectMatter = useCallback(
-    (matterId: string, options?: { readonly keyboard?: boolean }) => {
-      pendingDetailKeyboardFocusMatterIdRef.current = options?.keyboard ? matterId : "";
+    (matterId: string) => {
       const mainId = assistant.store.agent?.mainRouterConversationId;
       if (mainId && assistant.store.selectedRouterConversationId !== mainId) {
         assistant.selectTab(mainId);
@@ -531,23 +922,72 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       const unread = tasks.filter((task) => task.progress?.canMarkDone);
       if (unread.length === 0) return;
       // One that fails still asks for a look, and is marked the next time it is seen.
-      await Promise.allSettled(unread.map((task) => workbench.taskProgress.markDone(task, true)));
+      await Promise.allSettled(
+        unread.map((task) => {
+          // The directory's copy also says how the Run ended, which marking the Matter's copy would erase.
+          const listed = workbench.store.threadsById[task.id];
+          const same = listed?.progress?.canMarkDone && listed.progress.runId === task.progress?.runId;
+          return workbench.taskProgress.markDone(same ? listed : task, true);
+        }),
+      );
       void matters.refresh({ includeSelected: false });
     },
     [matters, workbench],
   );
+  const [hoverReadTokenByMatterId, setHoverReadTokenByMatterId] = useState<
+    Readonly<Record<string, string>>
+  >({});
+  const hoverSeenInFlightRef = useRef(new Set<string>());
+
+  const handleHoverSeenRecentMatter = useCallback(
+    (matter: MatterSummary) => {
+      if (matter.section !== "recent" || matter.archivedAt || !matter.hasUnreadDone) return;
+      const token = matterHoverReadToken(matter);
+      setHoverReadTokenByMatterId((prev) =>
+        prev[matter.id] === token ? prev : { ...prev, [matter.id]: token },
+      );
+      const inFlightKey = `${matter.id}:${token}`;
+      if (hoverSeenInFlightRef.current.has(inFlightKey)) return;
+      hoverSeenInFlightRef.current.add(inFlightKey);
+
+      const readLoadedTasks = () =>
+        loadedMatterTasks(matter, {
+          threadsById: workbench.store.threadsById,
+          detailById: matters.store.detailById,
+        });
+
+      const run = async () => {
+        try {
+          let tasks = readLoadedTasks();
+          if (!tasks.some((task) => task.progress?.canMarkDone)) {
+            await matters.prefetchMatter(matter.id);
+            tasks = readLoadedTasks();
+          }
+          await markTasksSeen(tasks);
+        } finally {
+          hoverSeenInFlightRef.current.delete(inFlightKey);
+        }
+      };
+      void run();
+    },
+    [markTasksSeen, matters, workbench],
+  );
+
   const handlePrefetchMatter = useCallback(
     (matterId: string) => matters.prefetchMatter(matterId),
     [matters],
   );
 
+  /** Hovering previews; settling on an unread recent Matter also marks its done dot read. */
   const handleRowSettled = useCallback(
     (matterId: string) => {
-      matters.prefetchMatter(matterId);
+      void matters.prefetchMatter(matterId);
       const matter = matters.findSummary(matterId);
-      if (matter?.previewTasks?.length) void markTasksSeen(matter.previewTasks);
+      if (matter && matter.section === "recent" && !matter.archivedAt && matter.hasUnreadDone) {
+        handleHoverSeenRecentMatter(matter);
+      }
     },
-    [markTasksSeen, matters],
+    [handleHoverSeenRecentMatter, matters],
   );
 
   const rowByIdRef = useRef(new Map<string, HTMLElement>());
@@ -579,7 +1019,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     homeVisible,
     activeCollapsed,
     doneCollapsed: recentCollapsed,
-    confirmDialogOpen: false,
+    confirmDialogOpen: pendingStop !== null || pendingTaskStop !== null,
     listedRowIds,
     onRowSettled: handleRowSettled,
     resolveCardElement: resolveRow,
@@ -628,45 +1068,130 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const activeRows = useMemo(
     () =>
       withArchivedRows(
-        listState.active,
+        listState.active.filter((item) => !stoppingIds.has(item.id)),
         archivedRows.filter((row) => row.phase !== "leaving" && row.item.section === "active"),
         (item) => item.id,
       ),
-    [archivedRows, listState.active],
+    [archivedRows, listState.active, stoppingIds],
   );
   const recentRows = useMemo(
     () =>
       withArchivedRows(
-        listState.recent,
+        listState.recent.filter((item) => !stoppingIds.has(item.id)),
         archivedRows.filter((row) => row.phase !== "leaving" && row.item.section !== "active"),
         (item) => item.id,
       ),
-    [archivedRows, listState.recent],
+    [archivedRows, listState.recent, stoppingIds],
   );
   displayedRowIdsRef.current = [...activeRows, ...recentRows].map((item) => item.id);
 
-  const activeLocatingMatterId = fallbackLocatingMatterId || locatingMatterId;
-  const renderMatterRow = (item: MatterSummary) => (
-    <HomeMatterRow
-      key={item.id}
-      item={item}
-      runningWorkspaceEnv={
-        item.section === "active" ? runningWorkspaceEnvByMatterId.get(item.id) : undefined
-      }
-      highlighted={item.id === highlightedMatterId}
-      locating={item.id === activeLocatingMatterId}
-      busy={Boolean(mattersState.busyById[item.id])}
-      isMenuOpen={hoverPeek.menuThreadId === item.id}
-      hover={rowHover}
-      onRegisterRow={registerRow}
-      onSelect={handleSelectMatter}
-      onPrefetch={handlePrefetchMatter}
-      onLocateLatest={handleLocateLatest}
-      handoffMention={matterHandoffMention}
-      onHandoff={handleHandoffMatter}
-      onToggleArchive={handleCardToggleArchive}
-    />
+  const runningActiveMatterIds = useMemo(
+    () =>
+      activeRows
+        .filter((item) => {
+          const lp = rowMetaByMatterId.get(item.id)?.liveProgress;
+          return Boolean(lp && lp.threadId && lp.runId);
+        })
+        .map((item) => item.id),
+    [activeRows, rowMetaByMatterId],
   );
+  const runningActiveIdsKey = runningActiveMatterIds.join(",");
+
+  useEffect(() => {
+    if (!listVisible || activeCollapsed || runningActiveMatterIds.length === 0) {
+      setVisibleRunningIds((prev) => (prev.size === 0 ? prev : NO_MATTER_IDS));
+      return;
+    }
+    if (typeof IntersectionObserver === "undefined") {
+      setVisibleRunningIds(new Set(runningActiveMatterIds.slice(0, MAX_HOME_LIVE_PROGRESS_SUBSCRIPTIONS)));
+      return;
+    }
+    const root = scrollContainerRef.current;
+    const intersecting = new Set<string>();
+    const syncVisible = () => {
+      setVisibleRunningIds((prev) => {
+        if (prev.size === intersecting.size && [...prev].every((id) => intersecting.has(id))) {
+          return prev;
+        }
+        return new Set(intersecting);
+      });
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.matterId;
+          if (!id) continue;
+          if (entry.isIntersecting) intersecting.add(id);
+          else intersecting.delete(id);
+        }
+        syncVisible();
+      },
+      { root, threshold: 0 },
+    );
+    for (const id of runningActiveMatterIds) {
+      const node = rowByIdRef.current.get(id);
+      if (node) observer.observe(node);
+    }
+    return () => observer.disconnect();
+  }, [activeCollapsed, listVisible, runningActiveIdsKey]);
+
+  const subscribedRunningMatterIds = useMemo(() => {
+    if (!listVisible || activeCollapsed || runningActiveMatterIds.length === 0) {
+      return NO_MATTER_IDS;
+    }
+    const ids = new Set<string>();
+    for (const id of runningActiveMatterIds) {
+      if (!visibleRunningIds.has(id)) continue;
+      ids.add(id);
+      if (ids.size >= MAX_HOME_LIVE_PROGRESS_SUBSCRIPTIONS) break;
+    }
+    return ids;
+  }, [activeCollapsed, listVisible, runningActiveMatterIds, visibleRunningIds]);
+
+  const activeLocatingMatterId = fallbackLocatingMatterId || locatingMatterId;
+  const renderMatterRow = (item: MatterSummary) => {
+    const meta = rowMetaByMatterId.get(item.id);
+    const subscribeLive = subscribedRunningMatterIds.has(item.id);
+    const liveProgress = meta?.liveProgress
+      ? {
+          ...meta.liveProgress,
+          subscribeLive,
+          enableStaleNotice: subscribeLive,
+        }
+      : undefined;
+    return (
+      <HomeMatterRow
+        key={item.id}
+        item={item}
+        summaryMode={item.section === "active" ? "always" : "hover"}
+        taskProgressSummary={meta?.summary}
+        suppressAssistantReply={meta?.suppressAssistantReply}
+        liveProgress={liveProgress}
+        unreadFailure={unreadFailureIds.has(item.id)}
+        hoverRead={
+          item.section === "recent" &&
+          hoverReadTokenByMatterId[item.id] === matterHoverReadToken(item)
+        }
+        agentKey={agentKeyByMatterId.get(item.id)}
+        workspaceEnv={workspaceEnvByMatterId.get(item.id)}
+        highlighted={item.id === highlightedMatterId}
+        locating={item.id === activeLocatingMatterId}
+        busy={Boolean(mattersState.busyById[item.id])}
+        canStop={meta?.canStop}
+        stopping={meta?.stopping}
+        isMenuOpen={hoverPeek.menuThreadId === item.id}
+        hover={rowHover}
+        onRegisterRow={registerRow}
+        onSelect={handleSelectMatter}
+        onPrefetch={handlePrefetchMatter}
+        onLocateLatest={handleLocateLatest}
+        handoffMention={matterHandoffMention}
+        onHandoff={handleHandoffMatter}
+        onStop={requestStopMatter}
+        onToggleArchive={handleCardToggleArchive}
+      />
+    );
+  };
 
   const renderRow = (item: MatterSummary) => {
     const archivedRow = archivedRowById.get(item.id);
@@ -714,24 +1239,11 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     [mattersState.active, mattersState.recent],
   );
 
-  const handleExitMatter = useCallback(() => {
-    const currentId = matters.store.selectedMatterId;
-    if (currentId) {
-      pendingReturnFocusMatterIdRef.current = currentId;
-    }
-    matters.exitMatter();
-  }, [matters]);
-
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.defaultPrevented || isImeKeyboardEvent(event)) return;
       // Ignore synthetic events bubbled from portaled Dialogs / Menus rendered under this tree.
       if (event.target instanceof Node && panelRef.current && !panelRef.current.contains(event.target)) {
-        return;
-      }
-      if (event.key === "Escape" && matters.store.selectedMatterId) {
-        event.preventDefault();
-        handleExitMatter();
         return;
       }
       if (!matters.store.selectedMatterId && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
@@ -755,46 +1267,25 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         rows[nextIndex]?.focus();
       }
     },
-    [handleExitMatter, matters],
+    [matters],
   );
 
   const selectedId = mattersState.selectedMatterId;
+  const entrance = useMatterEntrance(Boolean(selectedId && progressHost));
   const selectedSummary = selectedId ? matters.findSummary(selectedId) : null;
   const selectedDetail = selectedId ? (mattersState.detailById[selectedId] ?? null) : null;
-
-  // The open Matter lies over the list and takes its clicks. Only Tab could still reach a row, and `inert`
-  // restyles every row, so the list becomes inert at the first Tab instead of every time a Matter opens.
-  const [listInert, setListInert] = useState(false);
-  useEffect(() => {
-    if (!selectedId) return;
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Tab") flushSync(() => setListInert(true));
-    };
-    document.addEventListener("keydown", onKeyDown, true);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown, true);
-      setListInert(false);
-    };
-  }, [selectedId]);
-
-  useEffect(() => {
-    if (selectedId) {
-      if (pendingDetailKeyboardFocusMatterIdRef.current === selectedId) {
-        pendingDetailKeyboardFocusMatterIdRef.current = "";
-      }
-      return;
-    }
-    pendingDetailKeyboardFocusMatterIdRef.current = "";
-    if (!pendingReturnFocusMatterIdRef.current) return;
-    const targetId = pendingReturnFocusMatterIdRef.current;
-    pendingReturnFocusMatterIdRef.current = "";
-    const root = panelRef.current;
-    if (!root) return;
-    const targetRow =
-      root.querySelector<HTMLElement>(`.dokod-home-task-card[data-matter-id="${CSS.escape(targetId)}"]`) ??
-      root.querySelector<HTMLElement>(".dokod-home-task-card[data-matter-id]");
-    targetRow?.focus({ preventScroll: true });
-  }, [selectedId]);
+  const selectedSlice = selectedDetail ? (mattersState.sliceById[selectedId] ?? null) : null;
+  // Without the detail, a question of this very Matter could pass for one from outside.
+  const othersWaiting = useMemo(
+    () =>
+      selectedDetail
+        ? needsYouOutsideMatter(needsYouItems, {
+            taskThreadIds: selectedDetail.matter.taskThreadIds,
+            milestones: selectedDetail.milestones,
+          })
+        : NO_NEEDS_YOU_ITEMS,
+    [needsYouItems, selectedDetail],
+  );
 
   // A card or menu of a row goes with the list it belongs to.
   useEffect(() => {
@@ -802,15 +1293,18 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   }, [dismissPeekAndRowTooltip, selectedId]);
 
   useEffect(() => {
-    if (homeVisible && panelVisible && selectedDetail) void markTasksSeen(selectedDetail.tasks as readonly Thread[]);
-  }, [homeVisible, markTasksSeen, panelVisible, selectedDetail]);
+    // Render cached progress immediately, but only count it as seen after the dialog opens.
+    if (homeVisible && progressHost && entrance.ready && selectedDetail) {
+      void markTasksSeen(selectedDetail.tasks as readonly Thread[]);
+    }
+  }, [entrance.ready, homeVisible, markTasksSeen, progressHost, selectedDetail]);
 
   const milestoneTarget = mattersState.milestoneLocateTarget;
   useEffect(() => {
-    if (!homeVisible || !panelVisible || !milestoneTarget || milestoneTarget.matterId !== selectedId) return;
+    if (!homeVisible || !progressHost || !selectedDetail || !milestoneTarget || milestoneTarget.matterId !== selectedId) return;
     flashLocate("milestone", milestoneTarget.milestoneId);
     matters.milestoneLocated();
-  }, [flashLocate, homeVisible, matters, milestoneTarget, panelVisible, selectedId]);
+  }, [flashLocate, homeVisible, matters, milestoneTarget, progressHost, selectedDetail, selectedId]);
 
   const isEmpty =
     mattersState.loaded &&
@@ -825,6 +1319,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       className="dokod-home-tasks dokod-matters-panel"
       onKeyDown={handleKeyDown}
       onPointerMove={(event) => {
+        if (!event.currentTarget.contains(event.target as Node)) return;
         recordTaskListPointerY(event.clientY);
         if (event.pointerType === "mouse") {
           hoverPeek.handlePeekBridgePointer(event.clientX, event.clientY, event.target, event.buttons);
@@ -833,42 +1328,51 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     >
       <AssistantPanelHeaderActions tab="tasks">{hostHeaderActions}</AssistantPanelHeaderActions>
 
-      {selectedId ? (
-        <HomeMatterDetail
-          matterId={selectedId}
-          summary={selectedSummary}
-          detail={selectedDetail}
-          loading={mattersState.detailLoading}
-          error={mattersState.detailError}
-          busy={Boolean(mattersState.busyById[selectedId])}
-          autoFocusBack={pendingDetailKeyboardFocusMatterIdRef.current === selectedId}
-          highlightedTaskId={highlightedTaskId}
-          highlightedMilestoneId={highlightedMilestoneId}
-          mergeCandidates={allUnarchived}
-          workspaceEnvByComputerId={workspaceEnvByComputerId}
-          onBack={handleExitMatter}
-          onRetry={() => matters.selectMatter(selectedId)}
-          onSelectThread={onSelectThread}
-          onLocateMilestone={(milestone) => matters.locateMilestoneInSlice(selectedId, milestone)}
-          onReadTaskPublishedFiles={(threadId) => matters.readTaskPublishedFiles(threadId)}
-          onRename={(id, title) => matters.rename(id, title)}
-          onTogglePin={(id, pinned) => matters.setPinned(id, pinned)}
-          onToggleArchive={(id, archived) => {
-            if (!archived) {
-              inbox.archiveUndo.withdraw(`matter:${id}`);
-              return matters.setArchived(id, false);
-            }
-            const item = selectedDetail?.matter ?? selectedSummary ?? listed.get(id);
-            if (!item) return matters.setArchived(id, true);
-            return handleCardToggleArchive(item, {
-              title: item.title || t("assistant.matters.untitled"),
-            });
-          }}
-          onMerge={(targetId, sourceId) => matters.merge(targetId, sourceId)}
-        />
-      ) : null}
-      <div className="dokod-matters-list" aria-hidden={Boolean(selectedId)} inert={Boolean(selectedId) && listInert}>
+      {progressHost && createPortal(
+        <MatterDetailSlot ref={entrance.ref} hidden={Boolean(mattersState.detailTaskThreadId)}>
+          {selectedId ? (
+            <HomeMatterDetail
+              actionsHost={actionsHost}
+              matterId={selectedId}
+              summary={selectedSummary}
+              detail={selectedDetail}
+              slice={selectedSlice}
+              loading={mattersState.detailLoading}
+              error={mattersState.detailError}
+              busy={Boolean(mattersState.busyById[selectedId])}
+              highlightedTaskId={highlightedTaskId}
+              highlightedMilestoneId={highlightedMilestoneId}
+              mergeCandidates={allUnarchived}
+              workspaceEnvByComputerId={workspaceEnvByComputerId}
+              othersWaiting={othersWaiting}
+              onOpenNeedsYou={handleNeedsYouClick}
+              onRetry={() => matters.selectMatter(selectedId)}
+              onSelectThread={(threadId, locate) => matters.selectTaskDetail(threadId, locate)}
+              onLocateMilestone={(milestone) => matters.locateMilestoneInSlice(selectedId, milestone)}
+              onLocateMessage={(messageId) => matters.locateSliceMessage(selectedId, messageId)}
+              onReadTaskPublishedFiles={(threadId) => matters.readTaskPublishedFiles(threadId)}
+              onRename={(id, title) => matters.rename(id, title)}
+              onTogglePin={(id, pinned) => matters.setPinned(id, pinned)}
+              onToggleArchive={(id, archived) => {
+                if (!archived) {
+                  inbox.archiveUndo.withdraw(`matter:${id}`);
+                  return matters.setArchived(id, false);
+                }
+                const item = selectedDetail?.matter ?? selectedSummary ?? listed.get(id);
+                if (!item) return matters.setArchived(id, true);
+                return handleCardToggleArchive(item, {
+                  title: item.title || t("assistant.matters.untitled"),
+                });
+              }}
+              onMerge={(targetId, sourceId) => matters.merge(targetId, sourceId)}
+            />
+          ) : null}
+        </MatterDetailSlot>,
+        progressHost,
+      )}
+      <div className="dokod-matters-list">
         <div
+          ref={scrollContainerRef}
           className="dokod-home-tasks__scroll"
           onPointerOver={hoverPeek.handleRowTooltipPointerOver}
           onPointerOut={hoverPeek.handleRowTooltipPointerOut}
@@ -890,21 +1394,23 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
                 <button
                   key={item.attachmentId}
                   type="button"
-                  className="dokod-inbox-card dokod-home-task-card"
+                  className="dokod-inbox-card dokod-home-task-card dokod-matter-row"
                   onClick={() => handleNeedsYouClick(item)}
                 >
                   <span className="dokod-home-task-card__row">
-                    <span className="dokod-home-task-card__locate-wrap">
+                    <span className="dokod-home-task-card__locate-wrap dokod-matter-row__tile" data-tone="waiting">
                       <span className="dokod-home-task-card__leading-icon is-waiting" aria-hidden="true">
-                        {item.kind === "question" ? <AskLinedIcon size={15} /> : <ShieldLinedIcon size={15} />}
+                        {item.kind === "question" ? <AskLinedIcon size={16} /> : <ShieldLinedIcon size={16} />}
                       </span>
                     </span>
-                    <span className="dokod-home-task-card__lead">
-                      <span className="dokod-home-task-card__title" title={title}>
-                        {title}
+                    <span className="dokod-matter-row__main">
+                      <span className="dokod-matter-row__title-line">
+                        <span className="dokod-home-task-card__title" title={title}>
+                          {title}
+                        </span>
+                        {time ? <span className="dokod-home-task-time">{time}</span> : null}
                       </span>
                     </span>
-                    {time ? <span className="dokod-home-task-time">{time}</span> : null}
                   </span>
                 </button>
               );
@@ -927,6 +1433,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
                   label={t("assistant.matters.sections.active")}
                   count={mattersState.activeTotalCount || mattersState.active.length}
                   running={hasAnyRunning}
+                  variant="active"
                   open={!activeCollapsed}
                   onToggle={() => setActiveCollapsed((prev) => !prev)}
                 >
@@ -936,8 +1443,9 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
 
               {recentRows.length > 0 ? (
                 <MatterSection
-                  label={t("assistant.matters.sections.recent")}
+                  label={t("assistant.tasksRail.sections.completed")}
                   count={mattersState.recentTotalCount || mattersState.recent.length}
+                  variant="past"
                   open={!recentCollapsed}
                   onToggle={() => setRecentCollapsed((prev) => !prev)}
                   onLoadMore={mattersState.nextRecentCursor ? () => void matters.loadMoreRecent() : undefined}
@@ -985,12 +1493,26 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
             <HomeMatterPeekHost
               hoverPeek={hoverPeek}
               resolveRow={resolveRow}
-              findMatter={(id) => listed.get(id)}
+              findMatter={(id) => {
+                const matter = listed.get(id);
+                return (
+                  matter && {
+                    ...matter,
+                    previewTasks: matter.previewTasks.map((task) =>
+                      withKnownFailure(task, threadsById[task.id] as Thread | undefined),
+                    ),
+                  }
+                );
+              }}
+              findTasks={(matter) =>
+                loadedMatterTasks(matter, {
+                  threadsById,
+                  detailById: mattersState.detailById,
+                })
+              }
+              findDetail={(id) => mattersState.detailById[id] ?? null}
+              stoppingThreadIds={stoppingThreadIdSet}
               resolveWorkspaceEnv={resolveMatterWorkspaceEnv}
-              onSelectMatter={handleSelectMatter}
-              onLocateLatest={handleLocateLatest}
-              onTogglePin={handleCardTogglePin}
-              onToggleArchive={handleCardToggleArchive}
               onSelectTask={onSelectThread}
               onPrefetchTask={handlePrefetchTask}
             />
@@ -1005,6 +1527,38 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           </TooltipOncePerVisitProvider>
         </div>
       </div>
+      <StopTaskConfirmPopover
+        pending={pendingTaskStop}
+        interactionBoundary={TASK_PEEK_OVERLAY_BOUNDARY}
+        title={stopsSeveralTasks ? t("assistant.matters.stopAllTitle") : undefined}
+        description={stopsSeveralTasks ? t("assistant.matters.stopAllDescription") : undefined}
+        onClose={() => setPendingTaskStop(null)}
+        onConfirm={(id) => {
+          setPendingTaskStop(null);
+          if (hoverPeek.peekController.getThreadId() === id) {
+            dismissPeekAndRowTooltip();
+          }
+          void handleStopMatter(id);
+        }}
+      />
+      <ConfirmationDialog
+        open={pendingStop !== null}
+        layer={progressHost ? "nested" : "default"}
+        onOpenChange={(open) => {
+          if (!open) setPendingStop(null);
+        }}
+        interactionBoundary={TASK_PEEK_OVERLAY_BOUNDARY}
+        tone="destructive"
+        title={t("assistant.matters.archiveStopTitle")}
+        description={t("assistant.matters.archiveStopDescription")}
+        confirmLabel={t("assistant.tasksRail.archiveStopConfirm.confirm")}
+        cancelLabel={t("common.actions.cancel")}
+        onConfirm={() => {
+          const commit = pendingStop?.commit;
+          setPendingStop(null);
+          commit?.();
+        }}
+      />
     </div>
   );
 });

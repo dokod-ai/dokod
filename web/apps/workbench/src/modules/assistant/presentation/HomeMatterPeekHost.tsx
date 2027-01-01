@@ -1,24 +1,14 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { MatterSummary, Thread } from "@dokod/sdk";
-import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@dokod/ui-system/components/dropdown-menu";
+import { memo, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useSnapshot } from "valtio";
+import { useService } from "@dokod/infra/di";
+import type { MatterMilestone, MatterSummary, Thread } from "@dokod/sdk";
 import { menuItemClassName } from "@dokod/ui-system/components/menu-surface";
 import { SoftWrapText } from "@dokod/ui-system/components/soft-wrap-text";
 import { ViewportMenuSurface } from "@dokod/ui-system/components/viewport-menu-surface";
 import {
   ArchiveBoxLinedIcon,
   ArchiveRestoreLinedIcon,
-  ArrowDownIcon,
-  ArrowUpRightIcon,
-  CheckAllLinedIcon,
   LocateCrosshairLinedIcon,
-  MoreHorizontalIcon,
   PinIcon,
 } from "@dokod/ui-system/icons";
 import {
@@ -27,161 +17,292 @@ import {
 } from "@dokod/ui-system/icons/runtime-location-icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
-import { useFloatingHoverZIndex } from "../../../shared/FloatingHoverPopover";
+import { accountPlanStore } from "../../../shared/planUpgrade";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
-import { resolveAgentArtwork } from "../../../shared/chat/ChatLayout";
+import { AgentAvatar, resolveAgentArtwork } from "../../../shared/chat/ChatLayout";
 import { distinctModelLabels, resolveThreadDisplayModel, threadDisplayModelLabel } from "../../../shared/chat/compactModelLabel";
+import { runFailureMessage } from "../../../shared/chat/failure";
+import { taskPeekPromptWindow } from "../../../shared/chat/taskPromptHistory";
+import { useTaskPromptRounds } from "../../../shared/chat/useTaskPromptRounds";
 import { getHoverPrefetcher, isMouseHoverPointer } from "../../../shared/hoverPrefetch";
 import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
 import { progressTimeLabel, threadLabel } from "../../agent/contract";
+import { IAssistantService } from "../contract";
+import { buildHomeTaskPeekData, type HomeTaskStatus } from "../domain/homeTaskPeek";
+import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import {
+  hasUnreadFailure,
   resolveMatterRowStatus,
+  selectMatterCurrentTask,
   selectMatterPeekTasks,
-  type MatterPeekTask,
+  selectNewestTask,
 } from "../domain/matterPeek";
-import {
-  TASK_PEEK_ACTIONS_MENU_CLASS,
-  TASK_PEEK_OVERLAY_BOUNDARY,
-} from "../domain/taskPeekActions";
 import type { MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
 import { TaskStatusIcon } from "./homeTaskRailShared";
 import type { HomeTaskContextMenuState } from "./HomeTaskRailContextMenu";
 import { HomeTaskRailPeekShell } from "./HomeTaskRailPeekHost";
+import { MatterCardLiveProgress } from "./MatterCardLiveProgress";
 import {
   HomeTaskAgentModel,
   homeTaskAgentTitle,
   HomeTaskPeekAssistantAvatar,
+  HomeTaskPeekAvatar,
   HomeTaskPeekUserAvatar,
+  HomeTaskPeekUserPrompts,
 } from "./TaskPeekCard";
 import { TaskPullRequestList } from "./TaskPullRequests";
 import type { useHomeTaskHoverPeek } from "./useHomeTaskHoverPeek";
 
 type HoverPeek = ReturnType<typeof useHomeTaskHoverPeek>;
 
+export interface MatterPeekDetailSlice {
+  readonly milestones: readonly MatterMilestone[];
+}
+
 /** The state the card names. A Matter without Tasks has none to finish, so it names nothing. */
 function resolvePill(
   matter: MatterSummary,
-  shown: readonly MatterPeekTask[],
-): "waiting" | "running" | "failed" | "done" | null {
-  const status = resolveMatterRowStatus(matter);
-  if (status === "waiting" || status === "running") return status;
-  if (shown.some((item) => item.status === "failed")) return "failed";
+  summaryTask?: Thread,
+  summaryStopping = false,
+): HomeTaskStatus | null {
+  const status = resolveMatterRowStatus(matter, hasUnreadFailure(matter.previewTasks ?? []));
+  const taskStatus = summaryTask ? resolveHomeTaskStatus(summaryTask) : null;
+  if (summaryStopping || taskStatus === "stopping") return "stopping";
+  if (status === "waiting" || status === "failed" || status === "running") return status;
+  if (taskStatus === "stopped" || taskStatus === "failed") return taskStatus;
   return matter.taskCount > 0 ? "done" : null;
 }
 
-/** The Agent and model a Task runs on; nothing while its model is unknown. */
-function MatterPeekTaskModel({ thread, labels }: {
+/** The Agent and model a Task runs on; nothing while its model is unknown unless `showFallbackAgent` is set. */
+function MatterPeekTaskModel({
+  thread,
+  labels,
+  showFallbackAgent = false,
+}: {
   readonly thread: Thread;
   readonly labels: ReadonlyMap<string, string>;
+  readonly showFallbackAgent?: boolean;
 }) {
   const displayModel = resolveThreadDisplayModel(thread);
-  if (!displayModel.model) return null;
   const agentKey = thread.agentKey?.trim() || "";
   const agentLabel = agentKey ? resolveAgentArtwork(agentKey, "threadColorful").displayName : "";
+  if (!displayModel.model && !(showFallbackAgent && agentKey)) return null;
   return (
     <span
       className="dokod-matter-peek__task-model"
       title={homeTaskAgentTitle({ agentLabel, ...displayModel })}
     >
-      <HomeTaskAgentModel
-        agentKey={agentKey}
-        agentLabel={agentLabel}
-        labels={labels}
-        {...displayModel}
-      />
+      {displayModel.model ? (
+        <HomeTaskAgentModel
+          agentKey={agentKey}
+          agentLabel={agentLabel}
+          labels={labels}
+          {...displayModel}
+        />
+      ) : (
+        <>
+          <AgentAvatar agentKey={agentKey} label={agentLabel} size={14} />
+          {agentLabel ? <span>{agentLabel}</span> : null}
+        </>
+      )}
     </span>
   );
 }
 
-/** The Task peek card's face for a Matter: its state, newest message, PRs and Tasks. */
+/** The Task peek card's face for a Matter: its state, task progress/summary, PRs and Tasks. */
 function MatterPeekCardContent({
   matter,
+  tasks,
+  detail,
+  stoppingThreadIds,
+  syncEnabled,
   workspaceEnv,
-  onSelectMatter,
-  onLocateLatest,
-  onTogglePin,
-  onToggleArchive,
   onSelectTask,
   onPrefetchTask,
   onOpenPullRequest,
-  onActionsMenuOpenChange,
   onPeekCancelClose,
   onPeekRequestClose,
-  onPeekDismiss,
 }: {
   readonly matter: MatterSummary;
+  readonly tasks: readonly Thread[];
+  readonly detail: MatterPeekDetailSlice | null;
+  readonly stoppingThreadIds: ReadonlySet<string>;
+  readonly syncEnabled: boolean;
   readonly workspaceEnv: MatterTaskWorkspaceEnv | undefined;
-  readonly onSelectMatter: (matterId: string) => void;
-  readonly onLocateLatest: (matterId: string) => void;
-  readonly onTogglePin: (matterId: string, pinned: boolean) => void;
-  readonly onToggleArchive: (matter: MatterSummary) => void;
   readonly onSelectTask: (threadId: string) => void;
   readonly onPrefetchTask: (threadId: string) => Promise<void>;
   readonly onOpenPullRequest: (openedInDrawer: boolean) => void;
-  readonly onActionsMenuOpenChange: (open: boolean) => void;
   readonly onPeekCancelClose: () => void;
   readonly onPeekRequestClose: () => void;
-  readonly onPeekDismiss: () => void;
 }) {
   const { t } = useDokodI18n();
-  const floatingHoverZIndex = useFloatingHoverZIndex();
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-  const skipCloseCheckRef = useRef(false);
-  const onActionsMenuOpenChangeRef = useRef(onActionsMenuOpenChange);
-  onActionsMenuOpenChangeRef.current = onActionsMenuOpenChange;
-
-  useEffect(() => {
-    setActionsMenuOpen(false);
-    onActionsMenuOpenChangeRef.current(false);
-  }, [matter.id]);
-
-  useEffect(
-    () => () => {
-      onActionsMenuOpenChangeRef.current(false);
-    },
-    [],
+  const assistantService = useService(IAssistantService);
+  const handoffs = useSnapshot(assistantService.handoffs.store).handoffs;
+  const accountPlan = useSnapshot(accountPlanStore);
+  const resolvedTasks = useMemo(
+    () => (tasks.length > 0 ? tasks : (matter.previewTasks ?? [])),
+    [matter.previewTasks, tasks],
   );
-
-  const handleMenuOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      setActionsMenuOpen(nextOpen);
-      onActionsMenuOpenChangeRef.current(nextOpen);
-      if (nextOpen) {
-        skipCloseCheckRef.current = false;
-        onPeekCancelClose();
-        return;
-      }
-      if (skipCloseCheckRef.current) {
-        skipCloseCheckRef.current = false;
-        return;
-      }
-      window.requestAnimationFrame(() => {
-        if (typeof document === "undefined") return;
-        if (!document.querySelector(".dokod-home-task-peek:hover")) {
-          onPeekRequestClose();
-        }
-      });
-    },
-    [onPeekCancelClose, onPeekRequestClose],
-  );
-
   const shown = useMemo(
-    () => selectMatterPeekTasks(matter.previewTasks ?? []).shown,
-    [matter.previewTasks],
+    () => selectMatterPeekTasks(resolvedTasks).shown,
+    [resolvedTasks],
   );
+  const summaryTask = useMemo(
+    () => selectMatterCurrentTask(matter, resolvedTasks) ?? selectNewestTask(resolvedTasks),
+    [matter, resolvedTasks],
+  );
+  const summaryTaskStatus = summaryTask ? resolveHomeTaskStatus(summaryTask) : null;
+  const isSummaryStopping = Boolean(
+    summaryTask && (summaryTaskStatus === "stopping" || stoppingThreadIds.has(summaryTask.id)),
+  );
+  const isSummaryRunning = Boolean(
+    summaryTask && summaryTaskStatus === "running" && !isSummaryStopping,
+  );
+  const summaryRunId =
+    summaryTask?.progress?.runId || summaryTask?.activity?.activeRun?.runId || "";
+  const summaryStartedAt =
+    summaryTask?.progress?.runStartedAt ||
+    summaryTask?.activity?.activeRun?.createdAt ||
+    summaryTask?.progress?.workStartedAt ||
+    summaryTask?.createdAt ||
+    "";
+  const summaryTaskPeek = useMemo(
+    () =>
+      summaryTask && summaryTaskStatus
+        ? buildHomeTaskPeekData({
+            thread: summaryTask,
+            status: summaryTaskStatus,
+            handoffs,
+          })
+        : null,
+    [handoffs, summaryTask, summaryTaskStatus],
+  );
+  const rounds = useTaskPromptRounds(
+    assistantService.taskOriginalPrompts,
+    summaryTaskPeek?.promptQuery,
+    syncEnabled && Boolean(summaryTaskPeek?.promptQuery),
+  );
+  const { text: promptText, round: currentRound, earlier } = taskPeekPromptWindow(
+    rounds ?? [],
+    summaryTaskPeek?.promptQuery?.resultRunId,
+    summaryTaskPeek?.originalPrompt,
+  );
+  const quotedPrompt =
+    promptText ?? (rounds === undefined && summaryTaskPeek?.promptQuery ? undefined : "");
+  const summaryAgentKey = summaryTask?.agentKey?.trim() || "";
+  const summaryAgentLabel = summaryTask
+    ? homeTaskAgentTitle({
+        agentLabel: summaryAgentKey
+          ? resolveAgentArtwork(summaryAgentKey, "threadColorful").displayName
+          : "",
+        ...resolveThreadDisplayModel(summaryTask),
+      })
+    : "";
+  const matterTitle = matter.title || t("assistant.matters.untitled");
   const modelLabels = useMemo(
     () => distinctModelLabels(shown.map(({ thread }) => threadDisplayModelLabel(resolveThreadDisplayModel(thread)))),
     [shown],
   );
-  const pill = resolvePill(matter, shown);
-  const hiddenCount = Math.max(0, matter.taskCount - shown.length);
-  const pullRequests = matter.pullRequests ?? [];
-  const latestText = useMemo(
-    () => (matter.latestPreview ? stripMarkdownForPlainText(matter.latestPreview) : ""),
-    [matter.latestPreview],
+  const pill = resolvePill(matter, summaryTask, isSummaryStopping);
+  const totalTaskCount = Math.max(
+    matter.taskCount,
+    matter.taskThreadIds.length,
+    resolvedTasks.length,
   );
-  const archived = Boolean(matter.archivedAt);
-  const moreActionsLabel = t("assistant.matters.moreActions");
+  const hiddenCount = Math.max(0, totalTaskCount - shown.length);
+  const isSingleTask = totalTaskCount === 1 && shown.length === 1;
+  const singleTask = isSingleTask ? shown[0]! : null;
+  const showSingleTaskBar = Boolean(
+    singleTask &&
+      (resolveThreadDisplayModel(singleTask.thread).model ||
+        singleTask.thread.agentKey?.trim()),
+  );
+  const pullRequests = matter.pullRequests ?? [];
+
+  const summaryLiveFallbackLabel = useMemo(() => {
+    if (!isSummaryRunning || !summaryTask) return "";
+    const hasMatchingCurrentRunPreview = Boolean(
+      summaryTask.preview?.currentRun &&
+        (!summaryRunId || summaryTask.preview.currentRun.runId === summaryRunId),
+    );
+    const currentRunReplyText =
+      hasMatchingCurrentRunPreview && summaryRunId
+        ? summaryTask.preview?.currentRun?.reply?.excerpt?.trim() || ""
+        : "";
+    const bgDescription =
+      [...(summaryTask.backgroundTasks ?? [])]
+        .reverse()
+        .find((item) => item.description?.trim())
+        ?.description?.trim() || "";
+    const todo = summaryTask.progress?.todoProgress;
+    const todoText =
+      todo && todo.totalSteps > 0
+        ? todo.completedSteps < todo.totalSteps
+          ? t("assistant.tasksRail.peek.stepsProgressRunning", {
+              current: Math.min(todo.completedSteps + 1, todo.totalSteps),
+              total: todo.totalSteps,
+            })
+          : t("assistant.tasksRail.peek.stepsProgress", {
+              completed: todo.completedSteps,
+              total: todo.totalSteps,
+            })
+        : "";
+    const raw = currentRunReplyText || bgDescription || todoText;
+    return raw ? stripMarkdownForPlainText(raw) : "";
+  }, [isSummaryRunning, summaryRunId, summaryTask, t]);
+
+  // Task-owned summary for non-running tasks (never doko's main-chat reply behind an Agent avatar).
+  const taskStaticSummary = useMemo(() => {
+    if (!summaryTask || isSummaryRunning) return "";
+    if (isSummaryStopping) return t("assistant.tasksRail.status.stopping");
+    if (summaryTaskPeek?.failureClass) {
+      return runFailureMessage(summaryTaskPeek.failureClass, t, {
+        ...accountPlan,
+        noLocal: workspaceEnv?.location !== "local",
+      });
+    }
+    if (summaryTaskPeek?.summary.trim()) return summaryTaskPeek.summary.trim();
+    const milestones = detail?.milestones;
+    if (milestones?.length) {
+      for (let i = milestones.length - 1; i >= 0; i -= 1) {
+        const ms = milestones[i]!;
+        if (ms.kind !== "task_step") continue;
+        if (ms.taskThreadId && ms.taskThreadId !== summaryTask.id) continue;
+        const excerpt = ms.replyExcerpt.trim();
+        if (excerpt) return stripMarkdownForPlainText(excerpt);
+      }
+      for (let i = milestones.length - 1; i >= 0; i -= 1) {
+        const ms = milestones[i]!;
+        if (ms.kind !== "task_step") continue;
+        const excerpt = ms.replyExcerpt.trim();
+        if (excerpt) return stripMarkdownForPlainText(excerpt);
+      }
+    }
+    if (summaryTaskStatus === "waiting") return t("assistant.tasksRail.status.waiting");
+    if (summaryTaskStatus === "failed") return t("assistant.tasksRail.status.failed");
+    if (summaryTaskStatus === "stopped") return t("assistant.tasksRail.status.stopped");
+    return "";
+  }, [
+    accountPlan,
+    detail?.milestones,
+    isSummaryRunning,
+    isSummaryStopping,
+    summaryTask,
+    summaryTaskPeek?.failureClass,
+    summaryTaskPeek?.summary,
+    summaryTaskStatus,
+    t,
+    workspaceEnv?.location,
+  ]);
+
+  // Pure main-chat Matter with no tasks at all falls back to latestPreview with doko/user avatar.
+  const nonTaskLatestText = useMemo(
+    () => (!summaryTask && matter.latestPreview ? stripMarkdownForPlainText(matter.latestPreview) : ""),
+    [matter.latestPreview, summaryTask],
+  );
+  const showTaskRow = Boolean(summaryTask && (isSummaryRunning || taskStaticSummary));
+  const hasSummaryRow = showTaskRow || Boolean(nonTaskLatestText);
+
   const WorkspaceIcon =
     workspaceEnv?.location === "local" ? LocalRuntimeLinedIcon : CloudRuntimeLinedIcon;
 
@@ -213,110 +334,58 @@ function MatterPeekCardContent({
               <span className="dokod-matter-peek__env-name">{workspaceEnv.label}</span>
             </span>
           ) : null}
-          <div className="dokod-home-task-peek__head-actions">
-            <DropdownMenu
-              modal={false}
-              open={actionsMenuOpen}
-              onOpenChange={handleMenuOpenChange}
+        </div>
+        <HomeTaskPeekUserPrompts
+          identityKey={summaryTask?.id ?? matter.id}
+          title={matterTitle}
+          key={summaryTask?.id ?? matter.id}
+          followup={quotedPrompt}
+          followupSender={currentRound?.sender}
+          earlier={earlier}
+          agentKey={summaryAgentKey}
+          agentLabel={summaryAgentLabel}
+          hasNext={hasSummaryRow}
+          isPeekOpen
+          onPeekCancelClose={onPeekCancelClose}
+          onPeekRequestClose={onPeekRequestClose}
+        />
+        {showTaskRow && summaryTask ? (
+          <div className="dokod-home-task-peek__summary-row">
+            <HomeTaskPeekAvatar
+              agentKey={summaryAgentKey}
+              agentLabel={summaryAgentLabel}
+            />
+            <p
+              className={`dokod-home-task-peek__summary dokod-clamp-text${
+                isSummaryRunning
+                  ? " is-running"
+                  : pill === "waiting"
+                    ? " is-waiting"
+                    : pill === "failed"
+                      ? " is-failed"
+                      : ""
+              }`}
             >
-              <QuickTooltip label={moreActionsLabel} disabled={actionsMenuOpen}>
-                <DropdownMenuTrigger asChild>
-                  <BareIconButton
-                    aria-label={moreActionsLabel}
-                    title=""
-                    className="dokod-home-task-peek__more-btn"
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    <MoreHorizontalIcon aria-hidden size={15} />
-                  </BareIconButton>
-                </DropdownMenuTrigger>
-              </QuickTooltip>
-              <DropdownMenuContent
-                align="end"
-                sideOffset={6}
-                mobilePresentation="anchored"
-                data-interaction-boundary={TASK_PEEK_OVERLAY_BOUNDARY}
-                className={`${TASK_PEEK_ACTIONS_MENU_CLASS} min-w-[184px] p-1`}
-                style={floatingHoverZIndex ? { zIndex: floatingHoverZIndex } : undefined}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse") onPeekCancelClose();
-                }}
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => event.stopPropagation()}
-              >
-                <DropdownMenuItem
-                  onSelect={(event) => {
-                    event.stopPropagation();
-                    skipCloseCheckRef.current = true;
-                    playUiSound("tick");
-                    onPeekDismiss();
-                    onSelectMatter(matter.id);
-                  }}
-                >
-                  <ArrowUpRightIcon aria-hidden size={14} />
-                  <span>{t("assistant.tasksRail.actions.viewDetails")}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={(event) => {
-                    event.stopPropagation();
-                    skipCloseCheckRef.current = true;
-                    playUiSound("tick");
-                    onPeekDismiss();
-                    onLocateLatest(matter.id);
-                  }}
-                >
-                  <ArrowDownIcon aria-hidden size={14} />
-                  <span>{t("assistant.matters.locateLatest")}</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {!archived ? (
-                  <DropdownMenuItem
-                    onSelect={(event) => {
-                      event.stopPropagation();
-                      skipCloseCheckRef.current = true;
-                      playUiSound("tick");
-                      onPeekDismiss();
-                      onTogglePin(matter.id, !matter.pinned);
-                    }}
-                  >
-                    <PinIcon
-                      aria-hidden
-                      size={14}
-                      className={matter.pinned ? "text-[var(--brand-ink)]" : undefined}
-                    />
-                    <span>{matter.pinned ? t("assistant.matters.unpin") : t("assistant.matters.pin")}</span>
-                  </DropdownMenuItem>
-                ) : null}
-                <DropdownMenuItem
-                  onSelect={(event) => {
-                    event.stopPropagation();
-                    skipCloseCheckRef.current = true;
-                    playUiSound("tick");
-                    onPeekDismiss();
-                    onToggleArchive(matter);
-                  }}
-                >
-                  {archived ? (
-                    <ArchiveRestoreLinedIcon aria-hidden size={14} />
-                  ) : (
-                    <ArchiveBoxLinedIcon aria-hidden size={14} />
-                  )}
-                  <span>
-                    {archived ? t("assistant.matters.unarchive") : t("assistant.matters.archive")}
-                  </span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+              {isSummaryRunning ? (
+                <MatterCardLiveProgress
+                  className="dokod-clamp-text min-w-0"
+                  threadId={summaryTask.id}
+                  runId={summaryRunId}
+                  startedAt={summaryStartedAt}
+                  lastActivityAt={summaryTask.progress?.lastActivityAt || ""}
+                  label={summaryLiveFallbackLabel}
+                  active
+                  subscribeLive={syncEnabled}
+                  enableStaleNotice={syncEnabled}
+                  showElapsed={false}
+                />
+              ) : (
+                <SoftWrapText text={taskStaticSummary} />
+              )}
+            </p>
           </div>
-        </div>
-        <div className="dokod-matter-peek__title">
-          <span className="dokod-home-task-peek__title dokod-clamp-text">
-            <SoftWrapText text={matter.title || t("assistant.matters.untitled")} />
-          </span>
-        </div>
-        {latestText ? (
-          <div className="dokod-home-task-peek__summary-row dokod-matter-peek__latest">
+        ) : nonTaskLatestText ? (
+          <div className="dokod-home-task-peek__summary-row">
             {matter.latestPreviewFromAssistant ? (
               <HomeTaskPeekAssistantAvatar />
             ) : (
@@ -327,7 +396,7 @@ function MatterPeekCardContent({
                 pill === "waiting" ? " is-waiting" : pill === "failed" ? " is-failed" : ""
               }`}
             >
-              <SoftWrapText text={latestText} />
+              <SoftWrapText text={nonTaskLatestText} />
             </p>
           </div>
         ) : null}
@@ -341,8 +410,51 @@ function MatterPeekCardContent({
           </div>
         ) : null}
       </div>
-      {shown.length > 0 ? (
+      {isSingleTask ? (
+        showSingleTaskBar && singleTask ? (
+          <div className="dokod-home-task-peek__related-task-bar">
+            <button
+              type="button"
+              className="dokod-home-task-peek__related-task dokod-matter-peek__single-task"
+              onPointerEnter={(event) => {
+                if (isMouseHoverPointer(event)) {
+                  getHoverPrefetcher().schedule(`thread:${singleTask.thread.id}`, () =>
+                    onPrefetchTask(singleTask.thread.id),
+                  );
+                }
+              }}
+              onPointerLeave={(event) => {
+                if (event.pointerType === "mouse") {
+                  getHoverPrefetcher().cancel(`thread:${singleTask.thread.id}`);
+                }
+              }}
+              onPointerDown={(event) => {
+                if (event.button === 0) {
+                  getHoverPrefetcher().now(`thread:${singleTask.thread.id}`, () =>
+                    onPrefetchTask(singleTask.thread.id),
+                  );
+                }
+              }}
+              onFocus={() =>
+                getHoverPrefetcher().now(`thread:${singleTask.thread.id}`, () =>
+                  onPrefetchTask(singleTask.thread.id),
+                )
+              }
+              onClick={() => onSelectTask(singleTask.thread.id)}
+            >
+              <MatterPeekTaskModel
+                thread={singleTask.thread}
+                labels={modelLabels}
+                showFallbackAgent
+              />
+            </button>
+          </div>
+        ) : null
+      ) : shown.length > 0 ? (
         <div className="dokod-home-task-peek__related-task-bar">
+          <div className="dokod-matter-peek__tasks-head">
+            {t("assistant.matters.taskCount", { count: totalTaskCount })}
+          </div>
           {shown.map(({ thread, status: taskStatus }) => {
             const todo = thread.progress?.todoProgress;
             const showSteps =
@@ -406,11 +518,10 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
   hoverPeek,
   resolveRow,
   findMatter,
+  findTasks,
+  findDetail,
+  stoppingThreadIds,
   resolveWorkspaceEnv,
-  onSelectMatter,
-  onLocateLatest,
-  onTogglePin,
-  onToggleArchive,
   onSelectTask,
   onPrefetchTask,
 }: {
@@ -427,16 +538,15 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
   >;
   readonly resolveRow: (matterId: string) => HTMLElement | null;
   readonly findMatter: (matterId: string) => MatterSummary | undefined;
+  readonly findTasks: (matter: MatterSummary) => readonly Thread[];
+  readonly findDetail: (matterId: string) => MatterPeekDetailSlice | null;
+  readonly stoppingThreadIds: ReadonlySet<string>;
   readonly resolveWorkspaceEnv: (matter: MatterSummary) => MatterTaskWorkspaceEnv | undefined;
-  readonly onSelectMatter: (matterId: string) => void;
-  readonly onLocateLatest: (matterId: string) => void;
-  readonly onTogglePin: (matterId: string, pinned: boolean) => void;
-  readonly onToggleArchive: (matter: MatterSummary) => void;
   readonly onSelectTask: (threadId: string) => void;
   readonly onPrefetchTask: (threadId: string) => Promise<void>;
 }) {
   const { peekController } = hoverPeek;
-  const { threadId: matterId } = useSyncExternalStore(
+  const { threadId: matterId, syncEnabled } = useSyncExternalStore(
     peekController.subscribe,
     peekController.get,
     peekController.get,
@@ -454,11 +564,11 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
     >
       <MatterPeekCardContent
         matter={matter}
+        tasks={findTasks(matter)}
+        detail={findDetail(matterId)}
+        stoppingThreadIds={stoppingThreadIds}
+        syncEnabled={syncEnabled}
         workspaceEnv={resolveWorkspaceEnv(matter)}
-        onSelectMatter={onSelectMatter}
-        onLocateLatest={onLocateLatest}
-        onTogglePin={onTogglePin}
-        onToggleArchive={onToggleArchive}
         onSelectTask={(threadId) => {
           hoverPeek.dismissPeekAndRowTooltip();
           onSelectTask(threadId);
@@ -467,10 +577,8 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
         onOpenPullRequest={(openedInDrawer) => {
           hoverPeek.handlePullRequestOpen(matterId, openedInDrawer);
         }}
-        onActionsMenuOpenChange={hoverPeek.handlePeekMenuOpenChange}
         onPeekCancelClose={() => hoverPeek.handlePeekCancelClose(matterId)}
         onPeekRequestClose={() => hoverPeek.handlePeekRequestClose(matterId)}
-        onPeekDismiss={hoverPeek.dismissPeekAndRowTooltip}
       />
     </HomeTaskRailPeekShell>
   );
@@ -590,7 +698,7 @@ export const HomeMatterContextMenu = memo(function HomeMatterContextMenu({
         {archived ? (
           <ArchiveRestoreLinedIcon aria-hidden size={14} />
         ) : (
-          <CheckAllLinedIcon aria-hidden size={14} />
+          <ArchiveBoxLinedIcon aria-hidden size={14} />
         )}
         <span>{archived ? t("assistant.matters.unarchive") : t("assistant.matters.archive")}</span>
       </button>

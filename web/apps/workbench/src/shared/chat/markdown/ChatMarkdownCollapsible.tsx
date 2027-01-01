@@ -237,7 +237,7 @@ export const CollapsibleMarkdownBody = memo(function CollapsibleMarkdownBody({
 
   const measure = useCallback(() => {
     const node = contentRef.current;
-    if (!node) return;
+    if (!node || node.closest('[data-pane-hidden="true"][inert]')) return;
     const scrollViewport = rootRef.current?.closest<HTMLElement>(".chat-viewport");
     const liveVpHeight =
       scrollViewport && scrollViewport.clientHeight > 0
