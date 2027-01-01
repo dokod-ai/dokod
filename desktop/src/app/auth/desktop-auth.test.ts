@@ -153,7 +153,7 @@ test("a sign-in this Mac could not keep also ends on the page", async t => {
 });
 
 test("a version below the minimum gives this Mac no login, and lowering the minimum gives it back", async t => {
-  t.mock.timers.enable({ apis: ["setInterval"] });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { state, connect, other } = await fixture(t);
   await other.adopt("test-1", t.signal);
   const changes: unknown[] = [];
@@ -175,7 +175,7 @@ test("a version below the minimum gives this Mac no login, and lowering the mini
 });
 
 test("raising the minimum takes the login from a running app; no answer changes nothing", async t => {
-  t.mock.timers.enable({ apis: ["setInterval"] });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const { state, connect, other } = await fixture(t);
   await other.adopt("test-1", t.signal);
   const changes: unknown[] = [];
@@ -183,29 +183,53 @@ test("raising the minimum takes the login from a running app; no answer changes 
   const desktop = await connect(session => changes.push(session?.accountId));
   // An app that starts offline works as before.
   assert.equal((await desktop.currentSession()).accountId, "1");
-  const minute = async (admission: string) => {
+  const after = async (minutes: number, admission: string) => {
     state.admission = admission;
     const { asked } = state;
+    t.mock.timers.tick((minutes - 1) * 60_000);
+    await delay(20);
+    assert.equal(state.asked, asked);
     t.mock.timers.tick(60_000);
     await until(() => state.asked === asked + 1);
     await delay(20);
   };
-  await minute("DESKTOP_UPGRADE_REQUIRED");
+  await after(10, "DESKTOP_UPGRADE_REQUIRED");
   assert.deepEqual(changes, ["1", undefined]);
-  await minute("offline");
+  // A refused app asks every minute, so that a lowered minimum brings it back soon.
+  await after(1, "offline");
   assert.deepEqual(changes, ["1", undefined]);
   await assert.rejects(desktop.currentSession(), { code: "UNAUTHENTICATED" });
-  await minute("UNAUTHENTICATED");
+  await after(1, "UNAUTHENTICATED");
   assert.deepEqual(changes, ["1", undefined, "1"]);
-  await minute("offline");
+  await after(10, "offline");
   assert.equal((await desktop.currentSession()).accountId, "1");
   // Only the page's own requests decide what the page shows.
   assert.equal(state.reloads, 0);
   desktop.close();
   const { asked } = state;
-  t.mock.timers.tick(60_000);
+  t.mock.timers.tick(10 * 60_000);
   await delay(20);
   assert.equal(state.asked, asked);
+});
+
+test("a signed-out app asks only when it starts and when someone signs in", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { state, connect, other } = await fixture(t);
+  const changes: unknown[] = [];
+  await connect(session => changes.push(session?.accountId));
+  await until(() => changes.length === 1);
+  t.mock.timers.tick(60 * 60_000);
+  await delay(20);
+  assert.equal(state.asked, 1);
+  await other.adopt("test-1", t.signal);
+  await until(() => state.asked === 2);
+  assert.deepEqual(changes, [undefined, "1"]);
+  // Signing out stops it again.
+  await other.logout(t.signal);
+  await until(() => changes.length === 3);
+  t.mock.timers.tick(60 * 60_000);
+  await delay(20);
+  assert.equal(state.asked, 2);
 });
 
 test("a sign-in that Server refuses for the version leaves the update dialog, not an error", async t => {

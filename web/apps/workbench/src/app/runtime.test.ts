@@ -735,7 +735,7 @@ it("locks an outdated Mac app out of the whole session and lets it back in only 
     setTimeout, clearTimeout, localStorage: { getItem: () => null }, location, dokodDesktop: {},
   });
   Object.assign(globalThis, { location, document, window: events });
-  t.mock.timers.enable({ apis: ["setInterval"] });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const refused = (reason: string) => Object.assign(new Error(reason), { reason });
   let answer: () => { id: string } = () => ({ id: "a" });
   let reads = 0;
@@ -751,6 +751,14 @@ it("locks an outdated Mac app out of the whole session and lets it back in only 
     await new Promise<void>(resolve => setImmediate(resolve));
     assert.ok(reads > before, "Server was not asked");
   };
+  // An admitted window asks every ten minutes.
+  const recheck = async () => {
+    const before = reads;
+    t.mock.timers.tick(9 * 60_000);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(reads, before);
+    await minute();
+  };
   const settled = async (phase: string) => {
     for (let i = 0; i < 20 && app.store.phase !== phase; i++) await new Promise<void>(resolve => setImmediate(resolve));
     assert.equal(app.store.phase, phase, app.store.error);
@@ -761,14 +769,14 @@ it("locks an outdated Mac app out of the whole session and lets it back in only 
     const working = app.accountScope!;
 
     // An admitted window and a failed read leave the session alone.
-    await minute();
+    await recheck();
     answer = () => { throw refused("UNAVAILABLE"); };
-    await minute();
+    await recheck();
     assert.equal(app.accountScope, working);
 
     // The minimum is raised: the open session ends with everything it owns.
     answer = () => { throw refused("DESKTOP_UPGRADE_REQUIRED"); };
-    await minute();
+    await recheck();
     assert.equal(app.store.phase, "upgrade-required");
     assert.equal(working.lifetime.aborted, true);
     assert.equal(app.accountScope, null);
@@ -791,10 +799,16 @@ it("locks an outdated Mac app out of the whole session and lets it back in only 
 
     // A login that ended meanwhile leads to signing in, not back to the update dialog.
     answer = () => { throw refused("DESKTOP_UPGRADE_REQUIRED"); };
-    await minute();
+    await recheck();
     answer = () => { throw refused("UNAUTHENTICATED"); };
     await minute();
     await settled("signed-out");
+
+    // A signed-out window never asks on its own.
+    const signedOutReads = reads;
+    t.mock.timers.tick(60 * 60_000);
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(reads, signedOutReads);
 
     // Starting outdated never exposes an account.
     answer = () => { throw refused("DESKTOP_UPGRADE_REQUIRED"); };

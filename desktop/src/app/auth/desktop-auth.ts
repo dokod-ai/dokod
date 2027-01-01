@@ -25,6 +25,11 @@ export async function writeSessionCookie(cookies: WorkbenchCookies, origin: stri
 
 const previousOrigin = "https://dokod.ai";
 
+// The minimum version can change while the app stays open for days. A refused app asks more often, to
+// work again soon after the minimum is lowered.
+const recheckMs = 10 * 60_000;
+const refusedRecheckMs = 60_000;
+
 function productionStateDirectory(options: AuthOptions) {
   return options.dokodOrigin === OFFICIAL_APP_ORIGIN && options.accountOrigin === OFFICIAL_APP_ORIGIN &&
     options.appId === "dokod" && options.stateDir;
@@ -85,9 +90,18 @@ export async function connectDesktopAuth(
   /** Unknown until the first answer. */
   let refused: boolean | undefined;
   let told: { session: Session | undefined } | undefined;
+  let recheck: ReturnType<typeof setTimeout> | undefined;
+
+  // Without a login there is nothing to take away, and signing in asks again.
+  function scheduleRecheck() {
+    clearTimeout(recheck);
+    if (closed.signal.aborted || (!refused && !applied)) return;
+    recheck = setTimeout(() => void askAdmission(), refused ? refusedRecheckMs : recheckMs);
+  }
 
   function tell() {
     if (refused === undefined) return;
+    scheduleRecheck();
     const session = refused ? undefined : applied;
     if (told && told.session?.sessionId === session?.sessionId) return;
     told = { session };
@@ -117,10 +131,13 @@ export async function connectDesktopAuth(
         throw error;
       });
       const changed = applied?.sessionId !== current?.sessionId;
+      const signedIn = !applied && current;
       if (!force && !changed) return;
       await writeSessionCookie(cookies, options.dokodOrigin, current?.sessionId);
       applied = current;
       tell();
+      // Nobody asked while this Mac was signed out.
+      if (signedIn && !initializing) void askAdmission();
       if (changed && !initializing && !(signingOut && !current)) reload();
     });
     tail = next.catch(() => {});
@@ -140,13 +157,11 @@ export async function connectDesktopAuth(
   initializing = false;
   // The window does not wait for this: the page asks Server itself.
   const firstAnswer = askAdmission();
-  // The minimum can change while the app stays open for days.
-  const recheck = setInterval(() => void askAdmission(), 60_000);
 
   return {
     close() {
       closed.abort();
-      clearInterval(recheck);
+      clearTimeout(recheck);
       unwatch();
     },
     /** Keep the session the page just signed in with, so this Mac can use it too. */
