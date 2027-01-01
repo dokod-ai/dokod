@@ -363,7 +363,7 @@ const FILE_VIEWER_REACT_STUB_URL =
 const FILE_VIEWER_CORE_STUB_URL =
   "data:text/javascript,export function isWorkspaceHtmlFile(name, mimeType){return /\\.html?$/i.test(name || '') || /^text\\/html/i.test(mimeType || '');} export function isWorkspaceMarkdownFile(name){return /\\.md$/i.test(name || '');}";
 const FILE_VIEWER_CATALOG_RUNTIME_STUB_URL =
-  "data:text/javascript,export const defaultFileViewerCatalog = {};";
+  "data:text/javascript,export const defaultFileViewerCatalog = { supports(name, mimeType) { return ['application/pdf', 'text/plain', 'text/html'].includes(mimeType); } };";
 const FILE_VIEWER_CATALOG_STUB_URL =
   "data:text/javascript,export function warmFileViewerForResource(){}";
 const HTML_PREVIEW_STUB_URL =
@@ -816,6 +816,10 @@ it("stops loading after a failed preview import and retries the same TXT attachm
   const file = { id: "att-txt", name: "qa-first.txt", mimeType: "text/plain", url: "https://cdn.example.com/qa-first.txt" };
   const resolver = createTestResolver(file);
   setupServices({ attachmentResolverFor: () => resolver });
+  const opened: string[] = [];
+  serviceInstances.set(IDriveItemViewer, {
+    openAttachment: ({ attachmentId }: { attachmentId: string }) => opened.push(attachmentId),
+  });
   const viewer = resetViewerLifecycle();
   const { window } = new JSDOM("<main></main>");
   const container = window.document.querySelector("main")!;
@@ -859,6 +863,12 @@ it("stops loading after a failed preview import and retries the same TXT attachm
   await React.act(async () => retry.click());
   assert.equal(container.querySelector('[role="alert"]'), null);
   assert.equal(viewer.lastProps?.fileName, file.name);
+  const preview = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="workspaces.preview.attachment.openGlobalPreview"]',
+  );
+  assert.ok(preview);
+  await React.act(async () => preview.click());
+  assert.deepEqual(opened, [file.id]);
 });
 
 it("prepares a cold Drive HTML tab on first intent and only reuses matching content once", async () => {

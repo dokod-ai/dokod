@@ -1249,8 +1249,23 @@ function PreviewPanelBody({
     />
   );
 
+  const supportsGlobalPreview = imageMode || catalog.supports(name, mimeType);
+  const canOpenLightbox = ready && Boolean(onOpenLightbox) && supportsGlobalPreview;
+
   const tools = (
     <>
+      {canOpenLightbox ? (
+        <PreviewToolButton
+          label={t("workspaces.preview.attachment.openGlobalPreview")}
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            preloadDriveItemViewerDialog({ includeDocumentViewer: !imageMode });
+          }}
+          onClick={onOpenLightbox}
+        >
+          <EyeIcon aria-hidden size={15} />
+        </PreviewToolButton>
+      ) : null}
       {markdownMode && ready ? (
         <PreviewToolButton
           label={t("workspaces.preview.attachment.htmlModeCode")}
@@ -1273,7 +1288,6 @@ function PreviewPanelBody({
     </>
   );
 
-  const canOpenLightbox = ready && Boolean(onOpenLightbox);
   const canOpenPage = htmlMode && Boolean(artifact) && Boolean(url) && (uploaded || !url.startsWith("blob:"));
   const openPage =
     canOpenPage && artifact

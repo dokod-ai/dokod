@@ -43,6 +43,7 @@ const landingMimeTypes = {
   '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
 };
 const args = process.argv.slice(2);
