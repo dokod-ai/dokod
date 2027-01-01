@@ -1,0 +1,367 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    color-scheme: light;
+    --scrim: rgb(0 0 0 / 32%);
+    --card: #ffffff;
+    --row: #f5f5f7;
+    --row-border: rgb(0 0 0 / 6%);
+    --border: rgb(0 0 0 / 9%);
+    --divider: rgb(0 0 0 / 7%);
+    --text: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --text-tertiary: #86868b;
+    --switch-on: #34c759;
+    --switch-off: rgb(0 0 0 / 16%);
+    --primary: #1d1d1f;
+    --primary-text: #ffffff;
+    --hover: rgb(0 0 0 / 5%);
+    --danger: #c0392b;
+  }
+  :root[data-theme="dark"] {
+    --scrim: rgb(0 0 0 / 48%);
+    --card: #202124;
+    --row: #2a2b2f;
+    --row-border: rgb(255 255 255 / 6%);
+    --border: rgb(255 255 255 / 10%);
+    --divider: rgb(255 255 255 / 8%);
+    --text: #f6f6f6;
+    --text-secondary: #a4a5a9;
+    --text-tertiary: #8a8b90;
+    --switch-on: #30d158;
+    --switch-off: rgb(255 255 255 / 22%);
+    --primary: #f6f6f6;
+    --primary-text: #18191b;
+    --hover: rgb(255 255 255 / 7%);
+    --danger: #ff6b5e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --scrim: rgb(0 0 0 / 48%);
+      --card: #202124;
+      --row: #2a2b2f;
+      --row-border: rgb(255 255 255 / 6%);
+      --border: rgb(255 255 255 / 10%);
+      --divider: rgb(255 255 255 / 8%);
+      --text: #f6f6f6;
+      --text-secondary: #a4a5a9;
+      --text-tertiary: #8a8b90;
+      --switch-on: #30d158;
+      --switch-off: rgb(255 255 255 / 22%);
+      --primary: #f6f6f6;
+      --primary-text: #18191b;
+      --hover: rgb(255 255 255 / 7%);
+      --danger: #ff6b5e;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--scrim);
+    font: 13px/1.45 -apple-system, "PingFang SC", sans-serif;
+    color: var(--text);
+  }
+  .card {
+    width: 440px; max-width: calc(100vw - 48px); max-height: calc(100vh - 48px); overflow: auto;
+    padding: 22px 22px 18px; border-radius: 16px;
+    background: var(--card); border: 1px solid var(--border);
+    box-shadow: 0 24px 64px rgb(0 0 0 / 32%);
+  }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 17px; font-weight: 600; }
+  .subtitle { margin: 4px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+  .close {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px;
+    background: none; color: var(--text-secondary); cursor: default;
+  }
+  .close:hover { background: var(--hover); color: var(--text); }
+  .close:disabled { opacity: .45; }
+  .source {
+    display: flex; align-items: center; gap: 10px; margin-top: 16px;
+    height: 40px; padding: 0 12px; border-radius: 10px;
+    background: var(--row); border: 1px solid var(--row-border);
+  }
+  .source .logo {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 22px; height: 22px; border-radius: 6px; background: var(--card); color: var(--text);
+    border: 1px solid var(--row-border);
+  }
+  .source .name { font-weight: 500; }
+  .source .detail { color: var(--text-secondary); }
+  .source .detail::before { content: "· "; }
+  .source select {
+    flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none;
+    font: inherit; font-weight: 500; color: inherit; text-overflow: ellipsis;
+  }
+  .source:has(select:focus-visible) { outline: 2px solid var(--text-secondary); outline-offset: 1px; }
+  .source select:focus { outline: none; }
+  .source select:disabled { opacity: .5; }
+  .hint { margin: 10px 2px 0; font-size: 12px; color: var(--text-secondary); }
+  .options {
+    margin-top: 16px; border-radius: 12px; overflow: hidden;
+    background: var(--row); border: 1px solid var(--row-border);
+  }
+  .option {
+    display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px;
+    border-top: 1px solid var(--divider);
+  }
+  .option:first-child { border-top: 0; }
+  .option .icon { display: inline-flex; flex: none; color: var(--text-secondary); }
+  .option .label { flex: 1; }
+  .switch {
+    position: relative; flex: none; width: 36px; height: 20px; padding: 0; border: 0; border-radius: 999px;
+    background: var(--switch-off); cursor: default; transition: background .15s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 25%); transition: transform .15s ease;
+  }
+  .switch[aria-checked="true"] { background: var(--switch-on); }
+  .switch[aria-checked="true"]::after { transform: translateX(16px); }
+  .switch:disabled { opacity: .5; }
+  .error { margin: 12px 2px 0; font-size: 12px; color: var(--danger); }
+  .done { margin: 16px 0 0; color: var(--text); }
+  .empty { margin: 16px 0 0; color: var(--text-secondary); }
+  .footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .button {
+    height: 34px; padding: 0 16px; border-radius: 9px; border: 1px solid transparent;
+    font: inherit; font-weight: 500; cursor: default;
+  }
+  .button:disabled { opacity: .45; }
+  .button.cancel { background: var(--row); border-color: var(--border); color: var(--text); }
+  .button.cancel:hover:enabled { background: var(--hover); }
+  .button.confirm { background: var(--primary); color: var(--primary-text); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="head">
+      <div>
+        <h1 id="title"></h1>
+        <p class="subtitle" id="subtitle"></p>
+      </div>
+      <button class="close" id="close" type="button">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>
+      </button>
+    </div>
+
+    <div class="source" id="source" hidden>
+      <span class="logo" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="10" cy="10" r="6.5"/><path d="M3.5 10h13M10 3.5c2 2 2 11 0 13M10 3.5c-2 2-2 11 0 13"/></svg>
+      </span>
+      <span class="name" id="source-name"></span>
+      <span class="detail" id="source-detail"></span>
+      <select id="source-choice" aria-labelledby="title" hidden></select>
+    </div>
+    <p class="hint" id="hint"></p>
+
+    <p class="empty" id="empty" hidden></p>
+
+    <div class="options" id="options" hidden>
+      <div class="option">
+        <span class="icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="12.5" r="3.5"/><path d="M10 10l6.5-6.5M14 6l2 2M12 8l1.5 1.5"/></svg>
+        </span>
+        <span class="label" id="passwords-label"></span>
+        <button class="switch" id="passwords" type="button" role="switch" aria-checked="true"></button>
+      </div>
+      <div class="option">
+        <span class="icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13z"/><circle cx="7.5" cy="8.5" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="8" r="1" fill="currentColor" stroke="none"/><circle cx="9" cy="12.5" r="1" fill="currentColor" stroke="none"/></svg>
+        </span>
+        <span class="label" id="cookies-label"></span>
+        <button class="switch" id="cookies" type="button" role="switch" aria-checked="true"></button>
+      </div>
+    </div>
+
+    <p class="done" id="done" hidden></p>
+
+    <p class="error" id="error" role="alert" hidden></p>
+
+    <div class="footer" id="footer">
+      <button class="button cancel" id="cancel" type="button"></button>
+      <button class="button confirm" id="confirm" type="button"></button>
+    </div>
+  </div>
+  <script>
+    const bridge = window.browserImport;
+    const $ = (id) => document.getElementById(id);
+    let S = {};
+    let sources = [];
+    let source = null;
+    let importing = false;
+    let leaving;
+
+    function fill(template, params) {
+      return String(template).replace(/\{\{\s*(\w+)\s*\}\}/g, (_match, key) =>
+        params[key] === undefined ? "" : String(params[key]),
+      );
+    }
+    /** What the person has to know about their passwords; empty when all is well. */
+    function passwordNotice(status) {
+      switch (status) {
+        case "encryption-unavailable": return S.passwordsUnavailable;
+        case "saved-with-backup": return S.passwordsBackedUp;
+        case "store-unreadable": return S.passwordsUnreadable;
+        case "write-failed": return S.passwordsWriteFailed;
+        default: return "";
+      }
+    }
+    function setSwitch(button, on) {
+      button.setAttribute("aria-checked", on ? "true" : "false");
+    }
+    function switchOn(button) {
+      return button.getAttribute("aria-checked") === "true";
+    }
+    function showError(text) {
+      $("error").textContent = text || "";
+      $("error").hidden = !text;
+    }
+    function syncButtons() {
+      const hasSource = Boolean(source);
+      $("confirm").disabled = importing || !hasSource || (!switchOn($("passwords")) && !switchOn($("cookies")));
+      $("source-choice").disabled = importing;
+      $("cancel").disabled = importing;
+      $("close").disabled = importing;
+      $("confirm").textContent = importing ? S.importing : S.confirm;
+    }
+    function applyStrings() {
+      document.documentElement.lang = S.lang;
+      if (S.theme === "dark" || S.theme === "light") {
+        document.documentElement.dataset.theme = S.theme;
+      }
+      $("title").textContent = S.title;
+      $("subtitle").textContent = S.subtitle;
+      $("close").setAttribute("aria-label", S.close);
+      $("empty").textContent = S.empty;
+      $("cancel").textContent = S.cancel;
+      $("passwords-label").textContent = S.passwords;
+      $("passwords").setAttribute("aria-label", S.passwords);
+      $("cookies-label").textContent = S.cookies;
+      $("cookies").setAttribute("aria-label", S.cookies);
+    }
+
+    /** One source is only named; several can be chosen from. */
+    function chooseSource(id) {
+      source = sources.find((candidate) => candidate.id === id) || sources[0] || null;
+      if (!source) return;
+      const several = sources.length > 1;
+      $("source-name").hidden = $("source-detail").hidden = several;
+      $("source-choice").hidden = !several;
+      $("source-name").textContent = source.name;
+      $("source-detail").textContent = source.detail;
+      $("source-choice").value = source.id;
+      $("hint").textContent = fill(S.hint, { browser: source.name });
+    }
+
+    async function load() {
+      clearTimeout(leaving);
+      importing = false;
+      showError("");
+      $("done").hidden = true;
+      $("footer").hidden = false;
+      S = await bridge.strings();
+      applyStrings();
+      const onlyCookies = await bridge.onlyCookies();
+      sources = await bridge.sources().catch(() => []);
+      $("source-choice").replaceChildren(...sources.map(({ id, name, detail }) => new Option(`${name} · ${detail}`, id)));
+      chooseSource();
+      $("source").hidden = !source;
+      $("options").hidden = !source || onlyCookies;
+      $("empty").hidden = Boolean(source);
+      $("hint").hidden = !source;
+      setSwitch($("passwords"), true);
+      setSwitch($("cookies"), true);
+      syncButtons();
+    }
+
+    $("source-choice").addEventListener("change", (event) => {
+      chooseSource(event.target.value);
+      showError("");
+    });
+    $("passwords").addEventListener("click", () => {
+      if (importing) return;
+      setSwitch($("passwords"), !switchOn($("passwords")));
+      syncButtons();
+    });
+    $("cookies").addEventListener("click", () => {
+      if (importing) return;
+      setSwitch($("cookies"), !switchOn($("cookies")));
+      syncButtons();
+    });
+    $("cancel").addEventListener("click", () => bridge?.close());
+    $("close").addEventListener("click", () => bridge?.close());
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !importing) bridge?.close();
+    });
+    // The scrim is the dialog's own: a click beside the card dismisses it.
+    document.addEventListener("mousedown", (event) => {
+      if (importing || !(event.target instanceof Element)) return;
+      if (!event.target.closest(".card")) bridge?.close();
+    });
+    $("confirm").addEventListener("click", async () => {
+      if (!source || importing || !bridge) return;
+      importing = true;
+      showError("");
+      syncButtons();
+      const result = await bridge.run({
+        sourceId: source.id,
+        passwords: switchOn($("passwords")),
+        cookies: switchOn($("cookies")),
+      }).catch(() => ({ ok: false, code: "failed" }));
+      importing = false;
+      if (result.ok) {
+        $("source").hidden = true;
+        $("options").hidden = true;
+        $("hint").hidden = true;
+        $("footer").hidden = true;
+        $("done").textContent = fill(S.done, {
+          browser: result.browser,
+          cookies: result.cookies,
+          passwords: result.logins,
+        });
+        $("done").hidden = false;
+        syncButtons();
+        const notice = passwordNotice(result.passwordStatus);
+        showError(notice);
+        // The page under the dialog already refreshed, so the summary is the
+        // last thing to read before the dialog leaves on its own. A notice
+        // about passwords stays until the person closes it.
+        if (!notice) leaving = setTimeout(() => bridge.close(), 2200);
+        return;
+      }
+      showError(
+        result.code === "keychain-unavailable"
+          ? fill(S.errorKeychain, { browser: source.name })
+          : result.code === "nothing-selected"
+            ? S.errorNothingSelected
+            : result.code === "source-missing"
+              ? S.errorSourceMissing
+              : result.code === "upload-failed"
+                ? S.errorUpload
+              : S.errorFailed,
+      );
+      syncButtons();
+    });
+
+    if (bridge) {
+      bridge.onShown(load);
+      void load();
+    } else {
+      // The preload failed to load: say so instead of leaving an inert dialog.
+      const query = new URLSearchParams(location.search);
+      document.documentElement.lang = query.get("lang");
+      $("title").textContent = query.get("title");
+      showError(query.get("bridgeMissing"));
+      $("footer").hidden = true;
+      $("close").disabled = true;
+    }
+  </script>
+</body>
+</html>

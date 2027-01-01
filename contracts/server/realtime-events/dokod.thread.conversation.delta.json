@@ -1,0 +1,13 @@
+{
+  "scope": "user_device",
+  "payloads": [
+    {
+      "kind": "KIND_ASSISTANT_TEXT",
+      "messageId": "message-1",
+      "offset": 0,
+      "runId": "turn-1",
+      "text": "你😀",
+      "threadId": "session-observed"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+name: Bug Report
+description: Report a bug in dokod Web, Clients, Prompts, or Desktop
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Web Workbench / Landing (`web/`)
+        - Client Packages (`clients/`)
+        - macOS Desktop / Daemon / Local Browser (`desktop/`)
+        - Prompts & Built-in Skills (`prompts/`)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to reproduce the behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen instead.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: "Browser/OS version, or macOS 15.x (Apple Silicon), dokod Desktop 0.x.y"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted)
+      description: Remove any tokens, cookies, or private paths before sharing.

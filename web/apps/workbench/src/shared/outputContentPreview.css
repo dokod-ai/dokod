@@ -1,0 +1,104 @@
+/* Shared read-only inline preview stage for Search Outputs and Home Output Hover Peek. */
+.dokod-search-output-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 180px;
+  min-width: 0;
+  width: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-row);
+  border: 1px solid var(--border-1);
+  background: var(--card);
+}
+
+.dokod-search-output-stage--image {
+  background: var(--surface-inset);
+}
+
+.dokod-search-output-stage--document {
+  background: var(--card);
+}
+
+.dokod-search-output-image-btn {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dokod-search-output-image-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.dokod-search-output-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: var(--radius-control);
+  transition: opacity var(--duration-base, 160ms) var(--ease-out, ease);
+}
+
+.dokod-search-output-image[data-loaded="false"] {
+  opacity: 0;
+}
+
+.dokod-search-output-image[data-loaded="true"] {
+  opacity: 1;
+}
+
+.dokod-search-output-doc-host {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.dokod-search-output-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.dokod-search-output-state {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  text-align: center;
+}
+
+.dokod-search-output-state__text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-search-output-image {
+    transition: none;
+  }
+}

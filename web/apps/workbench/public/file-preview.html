@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>HTML preview</title>
+<script>
+  // The HTTP response applies sandbox CSP before this document can run. Create
+  // the Blob here so it inherits this frame's policy, not the host application's.
+  (() => {
+    const id = location.hash.slice(1);
+    if (parent === window || !/^[a-f0-9-]{36}$/.test(id)) return;
+    const channel = "dokod:file-preview:transport";
+    const receive = (event) => {
+      const data = event.data;
+      if (
+        event.source !== parent ||
+        data?.channel !== channel ||
+        data.version !== 1 ||
+        data.kind !== "render" ||
+        data.transport_id !== id ||
+        typeof data.html !== "string"
+      )
+        return;
+      const document = new Blob([data.html], {
+        type: "text/html;charset=utf-8",
+      });
+      if (document.size > 64 * 1024 * 1024) return;
+      removeEventListener("message", receive);
+      // Navigation consumes the Blob locally; no document bytes go to the server.
+      // The browser releases its URL store when this frame is destroyed.
+      location.replace(URL.createObjectURL(document));
+    };
+    addEventListener("message", receive);
+    parent.postMessage(
+      { channel, version: 1, kind: "ready", transport_id: id },
+      "*",
+    );
+  })();
+</script>

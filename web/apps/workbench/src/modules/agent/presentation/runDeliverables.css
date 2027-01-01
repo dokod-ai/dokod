@@ -1,0 +1,628 @@
+.dokod-run-deliverables-host {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+.dokod-run-deliverables {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+}
+
+@container (max-width: 560px) {
+  .dokod-run-deliverables {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Align run-end deliverable cards with the assistant message column
+   (36px beside the assistant avatar in .chat-pane; 0px in standalone views).
+   When rendered inside .chat-row, the row already provides that indent. */
+[data-chat-attachment]:has(> .dokod-run-deliverables-host) {
+  box-sizing: border-box;
+  padding-inline-start: var(--chat-assistant-indent, 0px);
+}
+.chat-row > [data-chat-attachment]:has(> .dokod-run-deliverables-host) {
+  padding-inline: 0;
+}
+[data-index] > [data-chat-attachment]:has(> .dokod-run-deliverables-host) > .dokod-run-deliverables-host {
+  margin-bottom: 14px;
+}
+
+@media (min-width: 641px) {
+  [data-chat-attachment]:has(> .dokod-run-deliverables-host) {
+    padding-inline-end: var(--chat-assistant-indent, 0px);
+  }
+  .chat-row > [data-chat-attachment]:has(> .dokod-run-deliverables-host) {
+    padding-inline-end: 0;
+  }
+}
+
+.dokod-deliverable-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--chat-card-radius, 12px);
+  background: var(--chat-card-bg, var(--background-fronted));
+  color: var(--text-primary);
+  text-align: left;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.dokod-deliverable-card--inline {
+  width: min(560px, 100%);
+  min-height: 56px;
+  max-width: 100%;
+  margin-block: 6px;
+}
+
+.dokod-deliverable-card[data-active="true"] {
+  box-shadow: var(--focus-halo);
+}
+
+.dokod-deliverable-card:hover {
+  background: var(--chat-card-hover-bg, var(--card-hover-bg));
+}
+
+.dokod-deliverable-card:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 0;
+}
+
+.dokod-deliverable-card[data-unavailable="true"] {
+  opacity: 0.7;
+}
+
+.dokod-deliverable-card__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--chat-surface-inset, var(--surface-well));
+  padding: 0;
+}
+
+.dokod-deliverable-card__icon--folder {
+  color: var(--text-secondary);
+}
+
+.dokod-deliverable-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-deliverable-card__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.dokod-deliverable-card__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-meta);
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.dokod-deliverable-card__meta--loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dokod-deliverable-card__chevron {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  opacity: 0.7;
+  transition:
+    color 140ms ease,
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.dokod-deliverable-card:hover .dokod-deliverable-card__chevron {
+  color: var(--text-primary);
+  opacity: 1;
+  transform: translateX(1px);
+}
+
+/* Compact horizontal thread artifact card (matches Drive item density) */
+.dokod-deliverable-card--artifact {
+  padding: 0;
+  gap: 0;
+  cursor: default;
+}
+
+.dokod-deliverable-card__main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  padding: 10px 8px 10px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dokod-deliverable-card__main:last-child {
+  padding-inline-end: 14px;
+}
+
+.dokod-deliverable-card__main:disabled {
+  cursor: wait;
+}
+
+.dokod-deliverable-card__main:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+  border-radius: var(--chat-card-radius, 12px);
+}
+
+.dokod-deliverable-card__controls {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: end;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-inline-end: 14px;
+}
+
+.dokod-deliverable-card__icon-action {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 120ms ease;
+}
+
+.dokod-deliverable-card__icon-action:hover:not(:disabled) {
+  background: var(--chat-control-fill, var(--transparency-hover));
+  color: var(--text-primary);
+}
+
+.dokod-deliverable-card__icon-action:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.dokod-deliverable-card__icon-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.dokod-deliverable-card__icon-action[data-downloaded="true"],
+.dokod-deliverable-card__icon-action[data-cited="true"] {
+  background: color-mix(in srgb, var(--state-success) 12%, transparent);
+  color: var(--state-success);
+}
+
+.dokod-deliverable-card__icon-action:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 0;
+}
+
+/* Shared bottom bar for inline HTML and media artifact preview cards */
+.dokod-artifact-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  column-gap: 8px;
+  row-gap: 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 10px 14px;
+}
+
+.dokod-artifact-card-footer[data-interactive="true"] {
+  padding: 0;
+  column-gap: 0;
+  row-gap: 0;
+  transition: background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-artifact-card-footer__file {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  flex: 1 1 130px;
+  min-width: 0;
+  margin-inline-end: auto;
+}
+
+.dokod-artifact-card-footer__file--interactive {
+  align-self: stretch;
+  justify-content: center;
+  padding: 10px 8px 10px 14px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dokod-artifact-card-footer__file--interactive:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+  border-radius: var(--radius-card);
+}
+
+.dokod-artifact-card-footer[data-interactive="true"] > .dokod-artifact-card-footer__actions {
+  padding: 10px 14px 10px 0;
+}
+
+.dokod-artifact-card-footer[data-interactive="true"]:has(> .dokod-artifact-card-footer__file--interactive:hover) {
+  background: var(--chat-card-hover-bg, var(--card-hover-bg));
+}
+
+.dokod-artifact-card-footer__meta,
+.dokod-artifact-card-footer__status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.4em;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-artifact-card-footer__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+@container artifact-card (max-width: 360px) {
+  .dokod-artifact-card-footer {
+    column-gap: 6px;
+    padding: 10px;
+  }
+
+  .dokod-artifact-card-footer[data-interactive="true"] {
+    column-gap: 0;
+    padding: 0;
+  }
+
+  .dokod-artifact-card-footer[data-interactive="true"] > .dokod-artifact-card-footer__file--interactive {
+    padding: 10px 6px 10px 10px;
+  }
+
+  .dokod-artifact-card-footer[data-interactive="true"] > .dokod-artifact-card-footer__actions {
+    padding: 10px 10px 10px 0;
+  }
+
+  .dokod-artifact-card-footer__actions {
+    gap: 4px;
+  }
+}
+
+@container artifact-card (max-width: 250px) {
+  .dokod-artifact-card-footer {
+    flex-wrap: wrap;
+  }
+
+  .dokod-artifact-card-footer__file {
+    flex: 1 0 100%;
+    margin-inline-end: 0;
+  }
+
+  .dokod-artifact-card-footer[data-interactive="true"] > .dokod-artifact-card-footer__file--interactive {
+    padding: 10px 10px 6px 10px;
+  }
+
+  .dokod-artifact-card-footer[data-interactive="true"] > .dokod-artifact-card-footer__actions {
+    padding: 0 10px 10px 10px;
+  }
+}
+
+.chat-image-gallery .dokod-artifact-card-footer,
+.chat-tool-image-card .dokod-artifact-card-footer {
+  gap: 4px;
+  padding: 6px 8px;
+}
+
+.chat-image-gallery .dokod-artifact-card-footer__file,
+.chat-tool-image-card .dokod-artifact-card-footer__file {
+  flex-basis: 100%;
+}
+
+.chat-image-gallery .dokod-artifact-card-footer__actions,
+.chat-tool-image-card .dokod-artifact-card-footer__actions {
+  gap: 4px;
+}
+
+.dokod-artifact-card-footer__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.dokod-deliverable-card__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+  width: 88px;
+  min-width: 88px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--chat-control-fill, var(--ink-wash-10));
+  color: var(--chat-message-strong, var(--text-primary));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 100ms ease;
+}
+
+.dokod-deliverable-card__action--icon {
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+}
+
+.dokod-deliverable-card__action:hover:not(:disabled) {
+  background: var(--chat-control-fill-hover, var(--ink-wash-16));
+  color: var(--chat-message-strong, var(--text-primary));
+}
+
+.dokod-deliverable-card__action--icon:hover:not(:disabled) {
+  background: var(--chat-control-fill, var(--transparency-hover));
+  color: var(--text-primary);
+}
+
+.dokod-deliverable-card__action:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.dokod-deliverable-card__action:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 0;
+}
+
+.dokod-deliverable-card__action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dokod-deliverable-card__action:disabled[aria-busy="true"] {
+  cursor: wait;
+}
+
+.dokod-artifact-card-footer__actions .dokod-deliverable-card__action:disabled {
+  pointer-events: auto;
+}
+
+.dokod-deliverable-card__action[data-saved="true"] {
+  background: var(--chat-surface-inset, var(--ink-wash-6));
+  background-image: none;
+  color: var(--text-secondary);
+}
+
+.dokod-deliverable-card__action[data-saved="true"]:hover:not(:disabled) {
+  background: var(--chat-control-fill, var(--ink-wash-10));
+  background-image: none;
+  color: var(--chat-message-strong, var(--text-primary));
+}
+
+.dokod-deliverable-card__action[data-saved="true"] svg {
+  color: var(--chroma-green);
+}
+
+.dokod-deliverable-card__action[data-downloaded="true"],
+.dokod-deliverable-card__action[data-cited="true"] {
+  background: color-mix(in srgb, var(--state-success) 14%, transparent);
+  color: var(--state-success);
+}
+
+.dokod-deliverable-card__action[data-active="true"] {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+}
+
+/* Semantic deliverable cards & artifact controls — unified across light and dark via ui-system tokens. */
+.dokod-run-deliverables .dokod-deliverable-card {
+  background: var(--chat-assistant-bubble-bg, var(--card));
+}
+.dokod-run-deliverables .dokod-deliverable-card:hover {
+  background: var(--card-hover-bg, var(--background-hover));
+}
+.dokod-run-deliverables .dokod-deliverable-card__icon {
+  background: var(--card);
+  border: 1px solid var(--border-1);
+}
+:is(
+  .dokod-deliverable-card__action,
+  .dokod-deliverable-card__action--icon,
+  .dokod-deliverable-card__icon-action
+) {
+  box-sizing: border-box;
+  height: 28px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  background: var(--surface-inset, var(--background-soft));
+  color: var(--text-secondary);
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--duration-press, 100ms) var(--ease-detent, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-deliverable-card__action:not(.dokod-deliverable-card__action--icon) {
+  width: auto;
+  min-width: 74px;
+  padding: 0 11px;
+}
+:is(
+  .dokod-deliverable-card__action,
+  .dokod-deliverable-card__action--icon,
+  .dokod-deliverable-card__icon-action
+):hover:not(:disabled) {
+  background: var(--background-hover);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+.dokod-run-deliverables :is(
+  .dokod-deliverable-card__action,
+  .dokod-deliverable-card__action--icon,
+  .dokod-deliverable-card__icon-action
+) {
+  background: var(--card);
+  border-color: var(--border-1);
+  color: var(--text-primary);
+}
+.dokod-run-deliverables :is(
+  .dokod-deliverable-card__action,
+  .dokod-deliverable-card__action--icon,
+  .dokod-deliverable-card__icon-action
+):hover:not(:disabled) {
+  background: var(--background-hover);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+.dokod-deliverable-card__action[data-saved="true"] {
+  background: var(--surface-inset, var(--background-soft));
+  border-color: var(--border-1);
+  color: var(--text-secondary);
+}
+.dokod-deliverable-card__action[data-saved="true"]:hover:not(:disabled) {
+  background: var(--background-hover);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+:is(
+  .dokod-deliverable-card__action,
+  .dokod-deliverable-card__icon-action
+)[data-downloaded="true"],
+:is(
+  .dokod-deliverable-card__action,
+  .dokod-deliverable-card__icon-action
+)[data-cited="true"] {
+  background: color-mix(in srgb, var(--state-success) 14%, var(--card));
+  border-color: color-mix(in srgb, var(--state-success) 32%, transparent);
+  color: var(--state-success);
+}
+.dokod-inline-artifact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.dokod-inline-artifact-actions > .dokod-deliverable-card__action:not(.dokod-deliverable-card__action--icon) {
+  flex-grow: 1;
+  min-width: 0;
+  padding-inline: 9px;
+  border: 0;
+  color: var(--text-primary);
+}
+.dokod-inline-artifact-actions > button:not(:hover):not([data-downloaded]) {
+  background: transparent;
+}
+
+.dokod-deliverable-card__action[data-active="true"] {
+  background: var(--nav-active-bg);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-deliverable-card,
+  .dokod-artifact-card-footer[data-interactive="true"],
+  .dokod-deliverable-card__action,
+  .dokod-deliverable-card__action--icon,
+  .dokod-deliverable-card__icon-action {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Narrow conversation pane: stack artifact action buttons onto a dedicated footer bar
+   so filenames always retain readable horizontal space and buttons never clip. */
+@container chat-pane (max-width: 520px) {
+  [data-chat-attachment]:has(> .dokod-run-deliverables-host) {
+    padding-inline-end: 0;
+  }
+
+  .dokod-deliverable-card {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .dokod-deliverable-card--artifact {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+  }
+
+  .dokod-deliverable-card--artifact > .dokod-deliverable-card__main {
+    padding: 10px 12px;
+  }
+
+  .dokod-deliverable-card--artifact > .dokod-deliverable-card__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    padding: 7px 12px 9px;
+    border-top: 1px solid var(--chat-hairline, var(--border-1));
+  }
+}

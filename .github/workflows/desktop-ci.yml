@@ -1,0 +1,56 @@
+name: Desktop CI
+on:
+  pull_request:
+    paths:
+      - desktop/**
+      - clients/auth/**
+      - clients/sdk/**
+      - contracts/server/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/actions/verify-desktop/**
+      - .github/workflows/desktop-ci.yml
+      - .github/workflows/desktop-build.yml
+      - .github/workflows/desktop-test-build.yml
+  push:
+    branches: [main]
+    paths:
+      - desktop/**
+      - clients/auth/**
+      - clients/sdk/**
+      - contracts/server/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/actions/verify-desktop/**
+      - .github/workflows/desktop-ci.yml
+      - .github/workflows/desktop-build.yml
+      - .github/workflows/desktop-test-build.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  # One Mac runs everything side by side: a second job would repeat the setup and be billed by whole minutes too.
+  # The native artifacts are public, so pull requests from external forks run all of it.
+  checks:
+    name: Checks & Package
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/verify-desktop
+        with:
+          run-tests: 'false'
+          with-workspace: 'true'
+      - name: Source checks, daemon tests and packaging
+        run: bash scripts/ci-checks.sh
+        working-directory: desktop

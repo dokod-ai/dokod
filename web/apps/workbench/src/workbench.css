@@ -1,0 +1,1651 @@
+@import "./shared/noticeBanner.css";
+/* Keep dynamic layout-track custom properties non-inherited so mutating them
+   on shell containers never broadcasts style recalculation to thousands of
+   transcript/list descendants. */
+@property --assistant-panel-track {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --assistant-panel-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 350px;
+}
+@property --dokod-handle-track {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --chat-dock-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 80px;
+}
+/* Follows the composer height. The viewport sets it and only the column inherits it, so messages do not
+   restyle as the composer grows. */
+@property --chat-transcript-bottom-inset {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --chat-column-offset-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --rail-scroll-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 84px;
+}
+@property --rail-scroll-fade-bottom-clear {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 14px;
+}
+
+/* Let the shell and body-level portals inherit the same UI System theme. */
+.dokod-workbench {
+  --dokod-rail-w: 208px;
+  --dokod-topbar-h: 36px;
+  --dokod-motion-split-ease: var(--ease-drawer, cubic-bezier(0.32, 0.72, 0, 1));
+  --dokod-motion-split-in: var(--duration-split);
+  --dokod-motion-split-out: var(--duration-split-exit);
+  --dokod-motion-rail: var(--duration-split);
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  min-width: 320px;
+  overflow: hidden;
+  color: var(--text-primary);
+  background: var(--background);
+  font-family: var(--font-sans-system);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+@media (max-width: 1366px) {
+  .dokod-workbench {
+    --dokod-rail-w: 192px;
+  }
+}
+@media (min-width: 1920px) {
+  .dokod-workbench {
+    --dokod-rail-w: 220px;
+  }
+}
+.dokod-workbench-column {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+}
+.dokod-right-rail-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--border-1) 80%, transparent);
+  transform-origin: right center;
+  pointer-events: none;
+  z-index: 31;
+  opacity: 0;
+}
+.dokod-right-rail-divider[data-visible="true"] {
+  opacity: 1;
+}
+html:not([data-resizing-pane="true"]):not([data-window-resizing="true"]) .dokod-workbench-column[data-layout-ready="true"] > .dokod-right-rail-divider {
+  transition: opacity var(--duration-overlay, 160ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-detail-split-slot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  z-index: 35;
+  /* The drawer handle's thumb straddles the slot's left edge; the column clips the right. */
+  overflow: visible clip;
+  pointer-events: none;
+}
+.dokod-detail-split-slot:has(> [data-split-mode="true"][data-split-edge="true"][data-state="closed"]) {
+  overflow: visible;
+}
+.dokod-workbench-column[data-companion-overlay="true"] > :is(.dokod-detail-split-slot, .dokod-assistant-home-rail-handle) {
+  visibility: hidden;
+  pointer-events: none;
+}
+.dokod-workbench-column[data-companion-overlay="true"] > .dokod-detail-split-slot * {
+  pointer-events: none;
+}
+:root[data-theme="dark"] .dokod-workbench {
+  --dokod-shell-bg: var(--background-panel);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-workbench {
+    --dokod-shell-bg: var(--background-panel);
+  }
+}
+.dokod-workbench button:not([data-slot]):disabled {
+  opacity: 0.48;
+}
+/* UnderlineTabs keeps its overflow controls disabled and transparent until needed. */
+.dokod-workbench [data-slot^="underline-tabs-scroll"]:disabled {
+  opacity: 0;
+}
+.dokod-workbench :is(input, select):not([data-slot]):focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+}
+.dokod-workbench :is(input[type="checkbox"], input[type="radio"], input[type="range"]):not([data-slot]):not(.dokod-inline-card__option-input):focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 1px;
+}
+/* A desktop window draws the traffic lights in its own title bar and keeps them
+   above whatever the page paints, so the page only has to keep out of their way
+   rather than reserve a row for them. The rail is narrower than they are, so it
+   keeps a strip of its own; the column beside it starts at the top edge. */
+html[data-desktop-window="true"] .dokod-workbench {
+  /* The page starts at the window's top edge, so the header row stays a bit
+     taller than the ordinary 36px to leave the tabs clear of the frame. */
+  --dokod-topbar-h: 40px;
+  /* The strip follows the lights: a fullscreen window moves them off the page
+     and reports no controls, so the rail starts at the top edge too. The window
+     reports a couple of pixels more than the strip needs, so it stays capped. */
+  --dokod-rail-band-h: min(30px, var(--dokod-window-controls-h, 30px));
+}
+.dokod-window-band {
+  display: none;
+}
+html[data-desktop-window="true"] .dokod-window-band {
+  display: block;
+  flex: none;
+  height: var(--dokod-rail-band-h, 0px);
+  overflow: hidden;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.dokod-window-band[data-band="rail"] {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+/* The header row drags the window. Only the things a person can act on keep the
+   pointer to themselves, so the gaps and the empty ends of the row still move it. */
+html[data-desktop-window="true"] .dokod-topbar {
+  -webkit-app-region: drag;
+}
+html[data-desktop-window="true"]
+  .dokod-topbar
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    [role="button"],
+    [role="tab"],
+    [role="menuitem"],
+    [contenteditable="true"]
+  ) {
+  -webkit-app-region: no-drag;
+}
+/* Drag regions ignore overflow clipping: a conversation tab scrolled out of its
+   strip would still take the pointer from the rail's band beside it. So the strip,
+   which never leaves its place, keeps the pointer for the tabs, and they claim no
+   region of their own. The property inherits, so they have to reset it. */
+html[data-desktop-window="true"] .dokod-topbar .dokod-router-conversation-bar__tabs {
+  -webkit-app-region: no-drag;
+}
+html[data-desktop-window="true"] .dokod-topbar .dokod-router-conversation-bar__tabs * {
+  -webkit-app-region: initial;
+}
+/* A native page sits flush under the window's top edge here, so the panel's top
+   bar (tabs when present, toolbar otherwise) is the last chance to drag the
+   window from that side; its controls keep the pointer to themselves like the
+   header row's do. */
+html[data-desktop-window="true"] .dokod-desktop-browser-tabbar {
+  -webkit-app-region: drag;
+}
+html[data-desktop-window="true"]
+  .dokod-desktop-browser-tabbar
+  :is(a, button, input, form, [role="button"], [role="tab"]) {
+  -webkit-app-region: no-drag;
+}
+html[data-desktop-window="true"]
+  .dokod-desktop-browser-tabbar
+  .dokod-desktop-browser-tabs-strip {
+  -webkit-app-region: no-drag;
+}
+html[data-desktop-window="true"]
+  .dokod-desktop-browser-tabbar
+  .dokod-desktop-browser-tabs-strip
+  * {
+  -webkit-app-region: initial;
+}
+html[data-desktop-window="true"] .dokod-desktop-browser-toolbar {
+  -webkit-app-region: drag;
+}
+html[data-desktop-window="true"]
+  .dokod-desktop-browser-toolbar
+  :is(a, button, input, form, [role="button"]) {
+  -webkit-app-region: no-drag;
+}
+.dokod-desktop-browser-tabs-strip {
+  scrollbar-width: none;
+}
+.dokod-desktop-browser-tabs-strip::-webkit-scrollbar {
+  display: none;
+}
+.dokod-browser-loading-bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dokod-browser-loading-bar::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 38%;
+  background: var(--brand-primary);
+  border-radius: var(--radius-pill, 999px);
+  animation: dokod-browser-loading-slide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes dokod-browser-loading-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-browser-loading-bar::before {
+    width: 100%;
+    opacity: 0.65;
+    animation: none;
+    transform: none;
+  }
+}
+/* The right rail reaches the window's top edge too, so its own head drags the
+   window like the left one does; its controls keep the pointer. */
+html[data-desktop-window="true"] .dokod-muse-profile {
+  -webkit-app-region: drag;
+}
+html[data-desktop-window="true"]
+  .dokod-muse-profile
+  :is(a, button, input, select, textarea, [role="button"], [role="tab"], [contenteditable="true"]) {
+  -webkit-app-region: no-drag;
+}
+.dokod-topbar {
+  height: var(--dokod-topbar-h, 36px);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  position: relative;
+  z-index: 30;
+  background: var(--background-topbar, var(--background));
+  container-type: inline-size;
+  container-name: workbench-topbar;
+}
+.dokod-workbench-column > .dokod-topbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  transition:
+    opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0ms linear 0ms;
+}
+.dokod-workbench-column[data-home-surface="true"] > .dokod-topbar {
+  background: var(--chat-canvas-bg);
+}
+.dokod-workbench-column > .dokod-topbar[data-tasks-hidden="true"] {
+  opacity: 0;
+  transform: translateY(-4px);
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 130ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform 130ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    visibility 0ms linear 130ms;
+}
+.dokod-workbench-column[data-has-topbar="true"] .dokod-workbench-base {
+  padding-top: var(--dokod-topbar-h, 36px);
+}
+.dokod-workbench-column[data-has-topbar="true"] .dokod-workbench-surface.is-home .dokod-workbench-base,
+.dokod-workbench-column[data-has-topbar="true"] .dokod-workbench-base[data-surface-stage="true"] {
+  padding-top: 0;
+}
+.dokod-workbench-column[data-has-topbar="true"] .dokod-surface-layer:not([data-surface="home"]) {
+  padding-top: var(--dokod-topbar-h, 36px);
+}
+/* A desktop window keeps the header row on every surface; the row already
+   separates the page from the window's top edge, so the page keeps just a
+   small gap under it instead of stacking its full top inset below the row. */
+html[data-desktop-window="true"]
+  .dokod-workbench-column[data-has-topbar="true"]
+  .dokod-surface-layer:not([data-surface="home"]) {
+  --page-padding-top: 8px;
+}
+.dokod-workbench-column .dokod-surface-layer[data-surface="home"] .dokod-assistant-page,
+.dokod-workbench-column[data-has-topbar="true"] .dokod-workbench-surface.is-home .dokod-assistant-page {
+  --dokod-home-topbar-offset: var(--dokod-topbar-h, 36px);
+}
+/* The header row floats over the full-bleed panel (compact layout, or a
+   maximized panel in a split layout), so the panel keeps the row's height clear
+   to leave its own toolbar visible below it. */
+.dokod-workbench-column > .dokod-topbar:not([data-tasks-hidden="true"])
+  ~ .dokod-workbench-body
+  .dokod-companion-host
+  :is([data-companion-layout="compact"] > :last-child:not([id$="-main"]), [data-companion-overlay="true"]) {
+  padding-top: var(--dokod-topbar-h, 36px);
+}
+.dokod-topbar-actions,
+.dokod-assistant-topbar-actions-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.dokod-topbar-actions .dokod-assistant-topbar-actions-content {
+  display: contents;
+}
+.dokod-topbar-actions {
+  margin-left: auto;
+  margin-right: 0;
+}
+.dokod-topbar-center + .dokod-topbar-actions {
+  margin-left: 0;
+}
+.dokod-topbar-actions:empty {
+  display: none;
+}
+.dokod-topbar-actions > button {
+  width: 28px;
+  height: 28px;
+}
+.dokod-topbar-actions > button[data-active="true"] {
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+  color: var(--text-primary-strong, var(--text-primary));
+}
+.dokod-topbar-tasks-badge-pill {
+  position: relative;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill, 999px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono-system);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: var(--dokod-brand);
+  color: var(--dokod-brand-foreground);
+  box-shadow: 0 0 0 1.5px var(--background-topbar, var(--dokod-shell-bg, var(--background-panel)));
+  transform-origin: center;
+}
+.dokod-topbar-tasks-badge-pill.is-entering {
+  animation: dokod-topbar-tasks-badge-enter 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.dokod-topbar-tasks-badge-pill.is-exiting {
+  animation: dokod-topbar-tasks-badge-exit 130ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.dokod-topbar-tasks-badge-pill[data-bump="up-a"] {
+  animation: dokod-topbar-tasks-badge-bump-up-a 240ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-topbar-tasks-badge-pill[data-bump="up-b"] {
+  animation: dokod-topbar-tasks-badge-bump-up-b 240ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-topbar-tasks-badge-pill[data-bump="down-a"] {
+  animation: dokod-topbar-tasks-badge-bump-down-a 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-topbar-tasks-badge-pill[data-bump="down-b"] {
+  animation: dokod-topbar-tasks-badge-bump-down-b 220ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-topbar-tasks-badge-pill.is-needs-me {
+  background: var(--status-warning-strong);
+  color: var(--white-stationary, #ffffff);
+  animation: dokod-topbar-tasks-badge-pop var(--duration-surface) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 1;
+}
+.dokod-topbar-tasks-badge-pill.is-needs-me::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1.5px solid var(--dokod-brand);
+  opacity: 0;
+  animation: dokod-topbar-tasks-pulse 400ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 1;
+}
+.dokod-topbar-tasks-badge-pill.is-needs-me::after {
+  border-color: var(--status-warning-strong);
+}
+.dokod-topbar-tasks-badge-pill.is-exiting::after {
+  display: none;
+}
+.dokod-topbar-tasks-badge-viewport {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: 13px;
+  line-height: 13px;
+  overflow: hidden;
+}
+.dokod-topbar-tasks-badge-digit {
+  grid-area: 1 / 1;
+  display: inline-block;
+  line-height: 1;
+}
+.dokod-topbar-tasks-badge-digit.is-enter {
+  animation: dokod-topbar-tasks-digit-enter 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.dokod-topbar-tasks-badge-digit.is-in.is-up {
+  animation: dokod-topbar-tasks-digit-in-up 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 30ms both;
+}
+.dokod-topbar-tasks-badge-digit.is-out.is-up {
+  animation: dokod-topbar-tasks-digit-out-up 130ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.dokod-topbar-tasks-badge-digit.is-in.is-down {
+  animation: dokod-topbar-tasks-digit-in-down 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) 30ms both;
+}
+.dokod-topbar-tasks-badge-digit.is-out.is-down {
+  animation: dokod-topbar-tasks-digit-out-down 130ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+@keyframes dokod-topbar-tasks-badge-pop {
+  0% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-badge-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-badge-exit {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+}
+@keyframes dokod-topbar-tasks-badge-bump-up-a {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-badge-bump-up-b {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-badge-bump-down-a {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-badge-bump-down-b {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-digit-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(55%) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-digit-in-up {
+  0% {
+    opacity: 0;
+    transform: translateY(115%) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-digit-out-up {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  70% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-115%) scale(0.84);
+  }
+}
+@keyframes dokod-topbar-tasks-digit-in-down {
+  0% {
+    opacity: 0;
+    transform: translateY(-115%) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes dokod-topbar-tasks-digit-out-down {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  70% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(115%) scale(0.84);
+  }
+}
+@keyframes dokod-topbar-tasks-pulse {
+  0% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  72% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-topbar-tasks-badge-pill.is-needs-me,
+  .dokod-topbar-tasks-badge-pill.is-entering,
+  .dokod-topbar-tasks-badge-pill.is-exiting,
+  .dokod-topbar-tasks-badge-pill[data-bump],
+  .dokod-topbar-tasks-badge-digit {
+    animation: none;
+  }
+  .dokod-topbar-tasks-badge-pill.is-needs-me::after,
+  .dokod-topbar-tasks-badge-digit.is-out {
+    animation: none;
+    display: none;
+  }
+}
+.dokod-workbench-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.dokod-primary-navigation {
+  position: relative;
+  width: var(--dokod-rail-w, 208px);
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: var(--background-rail, var(--background-panel));
+  user-select: none;
+  z-index: 20;
+}
+.dokod-primary-navigation[data-rail-backdrop="true"] {
+  background: transparent;
+}
+.dokod-primary-navigation[data-rail-backdrop="true"]::after {
+  display: none;
+}
+.dokod-primary-navigation__backdrop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: var(--dokod-rail-w, 208px);
+  background: var(--dokod-shell-bg, var(--background-rail, var(--background-panel)));
+  pointer-events: none;
+  z-index: 0;
+}
+.dokod-primary-navigation__backdrop[data-flip-blocking="true"] {
+  pointer-events: auto;
+}
+.dokod-primary-navigation__backdrop::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--border-1) 80%, transparent);
+  transform-origin: right center;
+  pointer-events: none;
+}
+html[data-window-resizing="true"] .dokod-primary-navigation,
+html[data-window-resizing="true"] .dokod-primary-navigation .dokod-navigation-active-indicator,
+html[data-window-resizing="true"] .dokod-primary-navigation .dokod-navigation-item,
+html[data-window-resizing="true"] .dokod-primary-navigation .dokod-navigation-item > .dokod-navigation-item__label,
+html[data-window-resizing="true"] .dokod-primary-navigation .dokod-navigation-items .dokod-navigation-separator,
+.dokod-workbench[data-rail-restored="true"] .dokod-primary-navigation .dokod-navigation-item > .dokod-navigation-item__label,
+.dokod-workbench[data-rail-restored="true"] .dokod-primary-navigation .dokod-navigation-items .dokod-navigation-separator {
+  transition: none;
+}
+.dokod-primary-navigation::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--border-1) 80%, transparent);
+  transform-origin: right center;
+  pointer-events: none;
+}
+@media (min-resolution: 2dppx) {
+  .dokod-right-rail-divider,
+  .dokod-primary-navigation::after,
+  .dokod-primary-navigation__backdrop::after {
+    transform: scaleX(0.5);
+  }
+  .dokod-primary-navigation .dokod-navigation-account::before {
+    transform: scaleY(0.5);
+  }
+}
+.dokod-primary-navigation[data-collapsed="true"] {
+  width: 62px;
+}
+/* A collapsed rail is narrower than the strip the lights take, so the row that
+   starts beside it keeps clear of them as well. */
+html[data-desktop-window="true"]
+  .dokod-primary-navigation[data-collapsed="true"]
+  ~ .dokod-workbench-column
+  > .dokod-topbar {
+  padding-left: max(16px, calc(var(--dokod-window-controls-w, 78px) - 62px + 16px));
+}
+.dokod-workbench .dokod-primary-rail-handle,
+.dokod-workbench .dokod-primary-rail-handle[aria-expanded="true"]:enabled {
+  position: absolute;
+  top: 0;
+  /* -1px centers the 3px thumb on the rail's 1px right divider. */
+  inset-inline-end: -1px;
+  width: 13px;
+  height: 100%;
+  box-sizing: border-box;
+  justify-items: end;
+  z-index: 4;
+  cursor: pointer;
+}
+.dokod-navigation-items {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 20px 12px 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  flex: 1;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.dokod-navigation-items::-webkit-scrollbar {
+  display: none;
+}
+.dokod-navigation-spacer {
+  position: relative;
+  flex: 1 0 8px;
+  pointer-events: none;
+}
+.dokod-navigation-active-indicator {
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow);
+}
+.dokod-workbench .dokod-navigation-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 38px;
+  height: 38px;
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  border: 0;
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: var(--text-body);
+  line-height: 20px;
+  font-weight: 400;
+  transition:
+    color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-workbench .dokod-navigation-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.dokod-workbench .dokod-navigation-item:active:not([aria-pressed="true"]) {
+  background: var(--background-active);
+}
+.dokod-workbench .dokod-navigation-item:hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-navigation-item {
+  gap: 0;
+  padding: 0 9px;
+}
+.dokod-navigation-item__icon {
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.dokod-workbench .dokod-navigation-item[draggable="true"] {
+  cursor: pointer;
+}
+.dokod-workbench .dokod-navigation-item[data-dragging="true"] {
+  cursor: grabbing;
+  opacity: 0.4;
+}
+.dokod-workbench .dokod-navigation-item[data-drop-position="before"]::before,
+.dokod-workbench .dokod-navigation-item[data-drop-position="after"]::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--text-primary);
+  pointer-events: none;
+  z-index: 2;
+}
+.dokod-workbench .dokod-navigation-item[data-drop-position="before"]::before {
+  top: -2px;
+}
+.dokod-workbench .dokod-navigation-item[data-drop-position="after"]::after {
+  bottom: -2px;
+}
+.dokod-workbench .dokod-navigation-item svg {
+  width: 20px;
+  height: 20px;
+  transition: opacity 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-workbench .dokod-navigation-item[data-surface="home"][aria-pressed="false"] img {
+  opacity: 0.86;
+  transition: opacity 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-workbench .dokod-navigation-item[data-surface="home"][aria-pressed="false"]:hover img {
+  opacity: 1;
+}
+.dokod-workbench .dokod-navigation-item > .dokod-navigation-item__label {
+  flex: 1;
+  min-width: 0;
+  max-width: 160px;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  transition:
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1) 30ms;
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-navigation-item > .dokod-navigation-item__label {
+  flex: 0 1 auto;
+  max-width: 0;
+  opacity: 0;
+  transform: translate3d(-4px, 0, 0);
+  pointer-events: none;
+  transition:
+    opacity 80ms ease 0ms,
+    transform 100ms ease 0ms;
+}
+.dokod-workbench .dokod-navigation-item[aria-pressed="true"] {
+  position: relative;
+  color: var(--text-primary-strong, var(--text-primary));
+  font-weight: 500;
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow);
+}
+.dokod-workbench .dokod-navigation-items[data-has-indicator="true"] .dokod-navigation-item[aria-pressed="true"],
+.dokod-workbench .dokod-navigation-items[data-has-indicator="true"] .dokod-navigation-item[aria-pressed="true"]:hover {
+  background: transparent;
+  box-shadow: none;
+}
+.dokod-primary-navigation .dokod-navigation-items .dokod-navigation-separator {
+  display: block;
+  height: 1px;
+  width: 24px;
+  margin: 0 auto;
+  background: var(--border-1);
+  flex-shrink: 0;
+  opacity: 0;
+  max-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-navigation-items .dokod-navigation-separator {
+  opacity: 1;
+  max-height: 1px;
+  margin: 6px auto;
+}
+.dokod-navigation-account {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 12px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.dokod-primary-navigation .dokod-navigation-account::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--border-1) 80%, transparent);
+  transform-origin: center top;
+  pointer-events: none;
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-navigation-account::before {
+  left: 19px;
+  right: 19px;
+}
+.dokod-primary-navigation:not([data-collapsed="true"]) .dokod-navigation-account {
+  flex-wrap: wrap-reverse;
+}
+.dokod-navigation-account-user {
+  display: flex;
+  align-items: center;
+  flex: 1 0 64px;
+  min-width: 0;
+}
+.dokod-navigation-account-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-navigation-account {
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-navigation-account-user {
+  flex: none;
+  justify-content: center;
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-navigation-account-actions {
+  flex-direction: column;
+  gap: 4px;
+}
+.dokod-navigation-tool-btn,
+.dokod-navigation-tool-progress {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.dokod-navigation-tool-btn {
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+.dokod-navigation-tool-btn:hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+.dokod-navigation-tool-btn[aria-pressed="true"] {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong, var(--text-primary));
+}
+.dokod-navigation-tool-btn[aria-pressed="true"]:hover {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong, var(--text-primary));
+}
+.dokod-navigation-tool-btn:active {
+  transform: scale(0.96);
+}
+.dokod-navigation-tool-btn:focus-visible,
+.dokod-navigation-tool-progress:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+.dokod-primary-navigation[data-collapsed="true"] :is(.dokod-navigation-tool-btn, .dokod-navigation-tool-progress) {
+  width: 38px;
+  height: 38px;
+}
+/* No color fade: the button switches between its two shapes while it measures the row. */
+.dokod-navigation-tool-btn[data-update] { background: var(--dokod-brand-soft); color: var(--brand-ink); transition: transform 140ms ease; }
+.dokod-navigation-tool-btn[data-update]:hover { background: var(--dokod-brand-glow); color: var(--brand-ink); }
+.dokod-navigation-tool-btn[data-update="icon"] > span { display: none; }
+.dokod-navigation-tool-btn[data-update="pill"] { display: inline-flex; gap: 3px; width: auto; height: 26px; padding: 0 8px 0 7px; background: var(--dokod-brand); color: var(--dokod-brand-foreground); font-size: var(--text-meta); line-height: 16px; font-weight: 500; }
+.dokod-navigation-tool-btn[data-update="pill"]:hover { background: var(--dokod-brand-hover); color: var(--dokod-brand-foreground); }
+.dokod-navigation-tool-btn[data-update="pill"] > svg { width: 12px; height: 12px; }
+@media (max-width: 1366px) {
+  .dokod-primary-navigation:not([data-collapsed="true"]) .dokod-navigation-account:has(.dokod-rail-account-trigger__tier) {
+    padding-inline: 8px;
+    gap: 2px;
+    --rail-avatar-inset: 8px;
+  }
+  .dokod-navigation-account:has(.dokod-rail-account-trigger__tier) :is(.dokod-topbar-search-trigger, .dokod-navigation-tool-btn:not([data-update])) { width: 28px; }
+}
+/* Beside an update, a signed-in avatar takes only its own width, which leaves the pill its room. */
+.dokod-navigation-account:has([data-update]) .dokod-navigation-account-user:has([data-signed-in]) { flex-basis: 36px; }
+/* Said in the tab a payment page returned to when the browser keeps it open. */
+.dokod-payment-tab { display: grid; place-items: center; min-height: 100dvh; margin: 0; padding: var(--space-6); text-align: center; color: var(--text-primary); background: var(--background); }
+.dokod-workbench .dokod-rail-account-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 8px 0 4px;
+  border-radius: 999px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+}
+.dokod-workbench .dokod-rail-account-trigger:is(:hover, [aria-expanded="true"]) {
+  background: var(--background-hover);
+}
+.dokod-workbench .dokod-rail-account-trigger[data-signed-in="true"] {
+  width: fit-content;
+  max-width: 100%;
+  padding-inline: 4px;
+  gap: 4px;
+}
+.dokod-primary-navigation:not([data-collapsed="true"]) .dokod-navigation-account-user {
+  container: rail-user / inline-size;
+}
+@container rail-user (width > 92px) {
+  .dokod-workbench .dokod-rail-account-trigger:has(> .dokod-rail-account-trigger__tier) {
+    padding-inline: var(--rail-avatar-inset, 4px) 7px;
+    border: 0;
+    gap: 6px;
+  }
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-rail-account-trigger {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  justify-content: center;
+}
+.dokod-rail-account-trigger__avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.dokod-rail-account-trigger__name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary);
+}
+.dokod-rail-account-trigger__tier {
+  min-width: 0;
+  color: var(--text-tertiary);
+}
+.dokod-rail-account-trigger:is(:hover, [aria-expanded="true"]) .dokod-rail-account-trigger__tier {
+  color: var(--text-secondary);
+}
+@container rail-user (max-width: 92px) {
+  .dokod-rail-account-trigger__tier { display: none; }
+}
+.dokod-primary-navigation[data-collapsed="true"] .dokod-rail-account-trigger__name {
+  display: none;
+}
+.dokod-workbench-surface {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 0;
+  border-radius: 0;
+  background: var(--background);
+  position: relative;
+}
+.dokod-workbench-base {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+.dokod-workbench-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--background);
+}
+.dokod-workbench .chat-pane {
+  --chat-top-fade-height: 1.5rem;
+  position: relative;
+  background: var(--chat-canvas-bg, var(--background));
+  color: var(--text-primary);
+  flex: 1;
+  min-height: 0;
+}
+.dokod-workbench .chat-viewport {
+  padding: 24px 24px;
+  scrollbar-width: none;
+}
+/* Soft top scroll-fade overlay rendered as a dedicated leaf element inside
+   .chat-pane so scrolling never mutates inherited custom properties on the
+   pane or drops the composited scroll layer. The 1.5rem (24px)
+   7-stop eased curve has no visible bottom seam and is adapted from T3 Code
+   (MIT, Copyright (c) 2026 T3 Tools Inc.): topbar-scroll-fade in
+   apps/web/src/index.css. See NOTICE. */
+.chat-pane > .chat-top-fade {
+  display: none;
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(var(--chat-top-fade-height, 1.5rem) + 1px);
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    var(--chat-canvas-bg, var(--background)) 0%,
+    color-mix(in srgb, var(--chat-canvas-bg, var(--background)) 90%, transparent) 10%,
+    color-mix(in srgb, var(--chat-canvas-bg, var(--background)) 70%, transparent) 24%,
+    color-mix(in srgb, var(--chat-canvas-bg, var(--background)) 42%, transparent) 42%,
+    color-mix(in srgb, var(--chat-canvas-bg, var(--background)) 18%, transparent) 62%,
+    color-mix(in srgb, var(--chat-canvas-bg, var(--background)) 4%, transparent) 82%,
+    transparent 100%
+  );
+}
+.chat-pane > .chat-top-fade[data-visible="true"] {
+  display: block;
+}
+.dokod-workbench .chat-viewport::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+/* Running-work bars (RunningBars.tsx): a strip of poses, one pose wide on screen. */
+.dokod-running-bars {
+  --running-bars-pose-width: 10px;
+  display: inline-flex;
+  position: relative;
+  flex-shrink: 0;
+  overflow-x: clip;
+}
+.dokod-running-bars__strip {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  display: flex;
+  animation-name: dokod-running-bars-play;
+  animation-iteration-count: infinite;
+}
+@keyframes dokod-running-bars-play {
+  to {
+    transform: translateX(-100%);
+  }
+}
+.dokod-running-bars__pose {
+  display: flex;
+  flex: 0 0 var(--running-bars-pose-width);
+  align-items: flex-end;
+  gap: var(--running-bars-gap, 2px);
+}
+.dokod-running-bars__bar {
+  flex-shrink: 0;
+  width: var(--running-bars-bar-width, 2px);
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleY(var(--bar-scale));
+  transform-origin: bottom;
+  opacity: var(--bar-opacity);
+}
+.dokod-running-bars__bar:nth-child(1) {
+  height: 5px;
+}
+.dokod-running-bars__bar:nth-child(2) {
+  height: 11px;
+}
+.dokod-running-bars__bar:nth-child(3) {
+  height: 7px;
+}
+.dokod-thread-status-eq {
+  width: 10px;
+  height: 12px;
+  color: var(--status-running);
+  contain: strict;
+  content-visibility: auto;
+  contain-intrinsic-size: 10px 12px;
+}
+/* While the user is in another window, running bars rest at full height instead of a faint mid-frame. */
+:root[data-window-blurred] .dokod-running-bars__bar {
+  transform: none;
+  opacity: 1;
+}
+:root[data-window-blurred] .dokod-running-bars__strip {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-running-bars__strip {
+    animation: none;
+  }
+  .dokod-running-bars__bar {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-companion-opening="split"] {
+    animation: dokod-companion-split-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  [data-companion-closing] {
+    animation: dokod-companion-split-out var(--duration-split-exit) var(--ease-out) both;
+  }
+}
+@keyframes dokod-companion-split-out {
+  to {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+@keyframes dokod-companion-split-in {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.dokod-side-thread {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background);
+  container: side-thread / inline-size;
+}
+.dokod-side-thread-body {
+  --side-thread-gutter: 20px;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.dokod-side-thread-body > .dokod-side-thread-header,
+.dokod-side-thread-body > .dokod-side-thread-meta {
+  padding-inline: var(--side-thread-gutter);
+}
+.dokod-side-thread-pane {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.dokod-side-thread-pane > .chat-viewport {
+  padding: 16px var(--side-thread-gutter);
+}
+.chat-pane.dokod-side-thread-pane > .chat-top-fade[data-visible="true"] {
+  display: none;
+}
+.dokod-side-thread-pane > .chat-dock {
+  --chat-dock-pad-bottom: 12px;
+  padding: 0 var(--side-thread-gutter) var(--chat-dock-pad-bottom);
+}
+.dokod-side-thread-pane > .chat-floating-bottom {
+  padding-inline: var(--side-thread-gutter);
+}
+.dokod-side-thread-pane .chat-column,
+.dokod-side-thread-pane > .chat-dock > .chat-editor,
+.dokod-side-thread-pane > .chat-floating-bottom > .chat-floating-bottom__inner {
+  max-width: min(var(--reading-width, var(--layout-reading-medium)), 100%);
+}
+.dokod-side-thread-pane .chat-toolbar {
+  padding-inline: 2px;
+}
+@container side-thread (min-width: 680px) {
+  .dokod-side-thread-body {
+    --side-thread-gutter: var(--grid-margin-x, 24px);
+  }
+}
+@container side-thread (max-width: 520px) {
+  .dokod-side-thread-body {
+    --side-thread-gutter: 16px;
+  }
+  .dokod-side-thread-pane > .chat-viewport {
+    padding-top: 14px;
+  }
+}
+@container side-thread (max-width: 359px) {
+  .dokod-side-thread-body {
+    --side-thread-gutter: 12px;
+  }
+}
+.dokod-side-thread-error {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+.dokod-workbench [data-slot="scroll-area-scrollbar"] {
+  opacity: 0 !important;
+  transition: opacity 160ms;
+}
+.dokod-input-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  color: var(--text-secondary);
+}
+.dokod-input-attachments > * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.dokod-input-attachments > :has(> img) {
+  width: var(--chat-uploaded-image-size, 88px);
+  height: var(--chat-uploaded-image-size, 88px);
+  flex: 0 0 auto;
+}
+.dokod-input-attachments img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-control);
+  object-fit: cover;
+}
+.dokod-workbench
+  [data-slot="scroll-area"][data-scrolling="true"]
+  [data-slot="scroll-area-scrollbar"] {
+  opacity: 1 !important;
+}
+@media (max-width: 760px) {
+  .dokod-topbar {
+    padding: 0 12px;
+    gap: 10px;
+  }
+  .dokod-topbar-actions {
+    gap: 6px;
+  }
+  .dokod-primary-navigation {
+    width: 62px;
+    padding: 0;
+  }
+  html[data-desktop-window="true"]
+    .dokod-primary-navigation
+    ~ .dokod-workbench-column
+    > .dokod-topbar {
+    padding-left: max(12px, calc(var(--dokod-window-controls-w, 78px) - 62px + 16px));
+  }
+  .dokod-primary-navigation__backdrop {
+    width: 62px;
+  }
+  .dokod-primary-navigation .dokod-navigation-account::before {
+    left: 19px;
+    right: 19px;
+  }
+  .dokod-workbench-surface {
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-workbench {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reserve the dock inset as soon as its DOM mounts, before scroll restoration. */
+.dokod-workbench .chat-pane:has(> .chat-dock) > .chat-viewport {
+  /* Keep the transcript tail clear of the dock's 6px fade overhang. The composer grows by a quote being
+     replied to without moving the transcript, so the last message's actions stay clear of that too. */
+  --chat-transcript-tail-room: calc(var(--space-3) + 28px);
+  --chat-transcript-bottom-inset: calc(var(--chat-dock-height, 80px) + var(--chat-transcript-tail-room));
+  padding-bottom: 0;
+  scroll-padding-top: var(--chat-top-fade-height, 1.5rem);
+  scroll-padding-bottom: var(--chat-transcript-bottom-inset);
+}
+/* Pills that stay at the live bottom must clear the last message. */
+.dokod-workbench .chat-pane:has(> .chat-dock) > .chat-viewport:has(+ .chat-floating-bottom .chat-floating-nav[data-stays-at-end="true"]) {
+  --chat-floating-nav-row-height: calc(8px + var(--chat-floating-nav-height, var(--control-sm)));
+  --chat-transcript-bottom-inset: calc(var(--chat-dock-height, 80px) + var(--chat-floating-nav-row-height) + var(--chat-transcript-tail-room));
+}
+.dokod-workbench .chat-pane:has(> .chat-dock) > .chat-viewport > .chat-column {
+  --chat-transcript-bottom-inset: inherit;
+  padding-bottom: var(--chat-transcript-bottom-inset);
+}
+.dokod-workbench .chat-dock {
+  --chat-dock-pad-bottom: 8px;
+  flex-shrink: 0;
+  padding: 0 24px var(--chat-dock-pad-bottom);
+  background: transparent;
+}
+.dokod-workbench .chat-pane > .chat-viewport ~ .chat-dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+.dokod-workbench .chat-pane > .chat-viewport ~ .chat-dock:has(.chat-palette--workflow) {
+  z-index: 25;
+}
+.dokod-workbench .chat-floating-bottom {
+  padding-inline: 24px;
+}
+.dokod-workbench .chat-pane:has(> .chat-dock) > .chat-floating-bottom {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--chat-dock-height, 80px) + 8px);
+  height: auto;
+  padding-block: 0;
+  transition: bottom var(--duration-surface, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-workbench .chat-pane:has(> .chat-dock) > .chat-floating-bottom {
+    transition: none;
+  }
+}
+.dokod-workbench .chat-pane > .chat-viewport ~ .chat-dock > .chat-editor {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.dokod-workbench .chat-pane > .chat-viewport ~ .chat-dock > .chat-editor > * {
+  pointer-events: auto;
+}
+/* Soft scroll-fade backdrop rising gently above the floating composer pill so
+   scrolling messages dissolve smoothly instead of hard-clipping against the edge. */
+.dokod-workbench .chat-pane > .chat-viewport ~ .chat-dock::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: max(calc(var(--chat-dock-pad-bottom, 16px) + 54px), calc(100% + 6px));
+  z-index: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--chat-dock-backdrop, var(--chat-canvas-bg, var(--background))) 88%, transparent) 30px,
+    var(--chat-dock-backdrop, var(--chat-canvas-bg, var(--background))) 42px
+  );
+  pointer-events: none;
+}
+/* Raise the fade behind the status line, so messages scrolled under it do not run through its text. */
+.dokod-workbench .chat-pane:not(:has([data-run-confirming])) > .chat-viewport ~ .chat-dock:has(.chat-run-confirming)::before {
+  height: calc(100% + 40px);
+}
+.dokod-auth-surface {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.dokod-auth {
+  width: 100%;
+  color: var(--text-primary);
+}
+@media (min-width: 761px) {
+  .dokod-workbench .chat-pane > .chat-viewport,
+  .dokod-workbench .chat-pane > .chat-dock,
+  .dokod-workbench .chat-pane > .chat-floating-bottom {
+    padding-inline: clamp(12px, calc(6cqw - 19.2px), 24px);
+  }
+}
+@container chat-pane (max-width: 520px) {
+  .dokod-workbench .chat-pane > .chat-viewport,
+  .dokod-home-task-detail__pane > .chat-viewport,
+  .dokod-workbench .chat-pane > .chat-dock,
+  .dokod-workbench .chat-pane > .chat-floating-bottom {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .dokod-workbench .chat-viewport {
+    padding-inline: 12px;
+  }
+  .dokod-workbench .chat-dock {
+    --chat-dock-pad-bottom: 8px;
+    padding: 0 12px var(--chat-dock-pad-bottom);
+  }
+  .dokod-workbench .chat-floating-bottom {
+    padding-inline: 12px;
+  }
+}
+.dokod-user-message-markers {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: none;
+}
+.dokod-user-message-marker {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--border-2) 72%, var(--border-1));
+  border-radius: var(--radius-pill, 999px);
+  background: var(--background-fronted);
+  color: var(--text-secondary);
+  box-shadow: 0 0 0 2.5px var(--chat-canvas-bg, var(--background));
+  cursor: default;
+  pointer-events: auto;
+  transition:
+    transform var(--duration-tactile, 120ms) var(--ease-detent, cubic-bezier(0.24, 1.2, 0.38, 1)),
+    border-color var(--duration-tactile, 120ms) ease,
+    color var(--duration-tactile, 120ms) ease,
+    box-shadow var(--duration-tactile, 120ms) ease;
+}
+button.dokod-user-message-marker:not(:disabled) {
+  cursor: pointer;
+}
+.dokod-user-message-marker > svg {
+  display: block;
+  flex-shrink: 0;
+}
+.dokod-user-message-marker:hover,
+.dokod-user-message-marker:focus-visible {
+  z-index: 1;
+  transform: scale(1.08);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+  box-shadow:
+    0 0 0 2.5px var(--chat-canvas-bg, var(--background)),
+    0 2px 6px color-mix(in srgb, var(--black-stationary) 14%, transparent);
+}
+.dokod-user-message-marker:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-user-message-marker {
+    transition:
+      border-color var(--duration-tactile, 120ms) ease,
+      color var(--duration-tactile, 120ms) ease;
+  }
+  .dokod-user-message-marker:hover,
+  .dokod-user-message-marker:focus-visible {
+    transform: none;
+  }
+}
+span.dokod-historical-image {
+  cursor: default;
+}
+.dokod-workbench button.dokod-historical-image {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: zoom-in;
+}
+button.dokod-historical-image:hover {
+  box-shadow: 0 0 0 1px var(--border-2);
+}
+.dokod-historical-image:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 0;
+}
+
+/* Reserve left-edge gutter clearance for the conversation timeline minimap in non-wide panes;
+   in explicit wide mode TimelineMinimap auto-collapses to hover-only when sideGutter is tight. */
+@container (min-width: 720px) {
+  :root:not([data-transcript-width="wide"]) .dokod-workbench .dokod-timeline-minimap ~ .chat-viewport {
+    --chat-user-footer-safe-inset: 28px;
+  }
+  :root:not([data-transcript-width="wide"]) .dokod-workbench .dokod-timeline-minimap ~ .chat-viewport > .chat-column,
+  :root:not([data-transcript-width="wide"]) .dokod-workbench .dokod-timeline-minimap ~ .chat-dock > .chat-editor,
+  :root:not([data-transcript-width="wide"]) .dokod-workbench .dokod-timeline-minimap ~ .chat-floating-bottom > .chat-floating-bottom__inner {
+    --reading-min-gutters: clamp(48px, calc(50cqw - 312px), 96px);
+  }
+}
+/* Keep-alive surface layer: never toggles display:contents, avoiding layout box tree rebuilds on tab switch. */
+.dokod-surface-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  contain: layout style;
+}
+.dokod-surface-layer[data-active="false"] {
+  content-visibility: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+:is(
+  .dokod-surface-layer[data-active="false"],
+  .dokod-assistant-panel-tab[data-inactive="true"],
+  .dokod-assistant-router-pane[data-pane-hidden="true"]
+) :is(
+  .dokod-running-bars__strip,
+  .dokod-inbox-refresh-icon[data-spinning="true"],
+  .dokod-inbox-backlink-dot,
+  [data-slot="spinner"],
+  [data-slot="skeleton"],
+  [data-slot="status-dot"][data-pulse="true"],
+  [data-slot="status-badge-dot"],
+  .animate-spin,
+  .animate-pulse
+) {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-workbench .dokod-navigation-item > .dokod-navigation-item__label,
+  .dokod-primary-navigation .dokod-navigation-items .dokod-navigation-separator,
+  .dokod-primary-navigation .dokod-navigation-account::before {
+    transition: none;
+  }
+}

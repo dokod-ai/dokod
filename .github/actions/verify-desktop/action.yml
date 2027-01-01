@@ -1,0 +1,61 @@
+name: Build and test Desktop
+description: Build in-repo @dokod/auth and verify Desktop and its daemon from the same checkout.
+inputs:
+  run-tests:
+    description: Run source checks here unless the release waits for the same commit's main CI.
+    default: 'true'
+  with-workspace:
+    description: Pull public GHCR native artifacts via ORAS and run daemon integration tests.
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v6
+      with:
+        go-version-file: desktop/agent-host/go.mod
+        cache-dependency-path: desktop/agent-host/go.sum
+    - if: inputs.run-tests != 'false'
+      shell: bash
+      run: |
+        (cd desktop/agent-host && go test ./...)
+        (cd desktop/native/dokod-browser && go test ./...)
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      with:
+        package_json_file: package.json
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 24
+        cache: pnpm
+        cache-dependency-path: |
+          pnpm-lock.yaml
+          desktop/pnpm-lock.yaml
+    - name: Build in-repo @dokod/auth
+      shell: bash
+      run: |
+        pnpm install --frozen-lockfile --ignore-scripts --filter @dokod/auth...
+        pnpm --filter @dokod/auth... build
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+      working-directory: desktop
+    - if: inputs.run-tests != 'false'
+      shell: bash
+      working-directory: desktop
+      run: |
+        pnpm run typecheck
+        pnpm exec tsc -p daemon
+        pnpm test
+    - run: pnpm run build
+      shell: bash
+      working-directory: desktop
+    - if: inputs.with-workspace != 'false'
+      uses: oras-project/setup-oras@v1
+      with:
+        version: 1.3.0
+    - if: inputs.with-workspace != 'false'
+      run: pnpm run setup:workspace
+      shell: bash
+      working-directory: desktop
+    - if: inputs.with-workspace != 'false' && inputs.run-tests != 'false'
+      run: pnpm run test:daemon
+      shell: bash
+      working-directory: desktop

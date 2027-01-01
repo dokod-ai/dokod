@@ -1,0 +1,64 @@
+{
+  "name": "@dokod/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "output"
+  ],
+  "exports": {
+    ".": {
+      "types": "./output/index.d.ts",
+      "import": "./output/index.js"
+    },
+    "./account-center": {
+      "types": "./output/account/center.d.ts",
+      "import": "./output/account/center.js"
+    },
+    "./account-login": {
+      "types": "./output/account/login.d.ts",
+      "import": "./output/account/login.js"
+    },
+    "./transfers": {
+      "types": "./output/resources/transfer.d.ts",
+      "import": "./output/resources/transfer.js"
+    },
+    "./boot-prefetch": {
+      "types": "./output/boot-prefetch.d.ts",
+      "import": "./output/boot-prefetch.js"
+    },
+    "./read-paths": {
+      "types": "./output/read-paths.d.ts",
+      "import": "./output/read-paths.js"
+    },
+    "./account-session": {
+      "types": "./output/account/session.d.ts",
+      "import": "./output/account/session.js"
+    },
+    "./assistant-matters": {
+      "types": "./output/assistant/matters.d.ts",
+      "import": "./output/assistant/matters.js"
+    },
+    "./browser-live": {
+      "types": "./output/browser/live.d.ts",
+      "import": "./output/browser/live.js"
+    }
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "test:only": "node --permission --allow-fs-read=. --allow-fs-read=../../node_modules/.pnpm --test --test-isolation=none tests/*.test.mjs",
+    "test:contracts:only": "node --test tests/contracts/*.test.mjs",
+    "test": "pnpm build && pnpm test:only",
+    "test:contracts": "pnpm build && pnpm test:contracts:only",
+    "verify": "pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.1.2",
+    "yaml": "2.9.1"
+  },
+  "dependencies": {
+    "hash-wasm": "4.12.0"
+  }
+}

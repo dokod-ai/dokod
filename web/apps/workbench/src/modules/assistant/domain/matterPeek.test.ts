@@ -1,0 +1,164 @@
+import "../../../../scripts/transformTestTypes.mjs";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { registerHooks } from "node:module";
+import { describe, it } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import type { MatterConversationReply, Thread } from "@dokod/sdk";
+
+const I18N_STUB_URL =
+  "data:text/javascript,export function t(key){return key;} export function formatLocaleDateTime(v){return String(v ?? '');} export function getDokodLocale(){return 'en';}";
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier.endsWith("/i18n") || specifier === "../../../i18n") {
+      return { url: I18N_STUB_URL, shortCircuit: true };
+    }
+    if (
+      (specifier.startsWith("./") || specifier.startsWith("../")) &&
+      !/\.[a-z0-9]+$/i.test(specifier) &&
+      context.parentURL?.startsWith("file:")
+    ) {
+      const base = new URL(specifier, context.parentURL);
+      for (const candidate of [`${base.href}.ts`, `${base.href}/index.ts`]) {
+        if (existsSync(fileURLToPath(candidate))) {
+          return { url: pathToFileURL(fileURLToPath(candidate)).href, shortCircuit: true };
+        }
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const {
+  matterLocationToLocateTarget,
+  resolveMatterLatestMessage,
+  resolveMatterRowStatus,
+  selectMatterPeekTasks,
+} = await import("./matterPeek.ts");
+
+type Segment = MatterConversationReply["segments"][number];
+
+function message(id: string, role: "user" | "assistant", text: string, runId = "run_1") {
+  return {
+    id,
+    runId,
+    role,
+    kind: "text",
+    textBody: { text },
+    semantics: { userVisibleAssistantResponse: role === "assistant", memorySync: false },
+  } as never;
+}
+
+function segment(
+  messages: Segment["messages"],
+  context: { readonly replies?: readonly object[]; readonly suppressedNativeReplyRunIds?: readonly string[] } = {},
+): Segment {
+  return {
+    routerConversationId: "rc_main",
+    isCurrentMain: true,
+    messages,
+    runs: [],
+    interactions: [],
+    context: { replies: [], ...context } as never,
+  };
+}
+
+function task(id: string, state: string, at: string, canMarkDone = false): Thread {
+  return {
+    id,
+    status: "open",
+    createdAt: at,
+    currentRunState: state === "working" ? "running" : "completed",
+    progress: { state, lastActivityAt: at, canMarkDone, runId: `run_${id}` },
+  } as never;
+}
+
+describe("matter rows and hover cards", () => {
+  it("puts what needs the owner before what is running, and that before a new result", () => {
+    const all = { hasWaitingInput: true, hasRunningTask: true, hasUnreadDone: true };
+    assert.equal(resolveMatterRowStatus(all), "waiting");
+    assert.equal(resolveMatterRowStatus({ ...all, hasWaitingInput: false }), "running");
+    assert.equal(
+      resolveMatterRowStatus({ hasWaitingInput: false, hasRunningTask: false, hasUnreadDone: true }),
+      "unread-done",
+    );
+    assert.equal(
+      resolveMatterRowStatus({ hasWaitingInput: false, hasRunningTask: false, hasUnreadDone: false }),
+      null,
+    );
+  });
+
+  it("finds the newest reply, and the owner's message while no reply came yet", () => {
+    assert.deepEqual(
+      resolveMatterLatestMessage({
+        segments: [segment([message("m_1", "user", "写周报"), message("m_2", "assistant", "写好了")])],
+      }),
+      {
+        text: "写好了",
+        fromAssistant: true,
+        target: { routerConversationId: "rc_main", runId: "run_1", messageId: "m_2" },
+      },
+    );
+    assert.equal(
+      resolveMatterLatestMessage({ segments: [segment([message("m_1", "user", "写周报")])] })?.target.messageId,
+      "m_1",
+    );
+    assert.equal(resolveMatterLatestMessage({ segments: [segment([])] }), null);
+  });
+
+  it("takes the reply the assistant sent over the native text it replaces", () => {
+    const latest = resolveMatterLatestMessage({
+      segments: [
+        segment([message("m_1", "user", "写周报"), message("m_2", "assistant", "内部文字")], {
+          replies: [{ id: "r_1", runId: "run_1", text: "发给你的回复" }],
+          suppressedNativeReplyRunIds: ["run_1"],
+        }),
+      ],
+    });
+    assert.equal(latest?.text, "发给你的回复");
+    assert.equal(latest?.target.replyId, "r_1");
+  });
+
+  it("maps backend MatterMessageLocation to conversation jump targets", () => {
+    assert.equal(matterLocationToLocateTarget(null), null);
+    assert.equal(matterLocationToLocateTarget({ routerConversationId: "rc_main" }), null);
+    assert.deepEqual(
+      matterLocationToLocateTarget({
+        routerConversationId: "rc_main",
+        messageId: "msg_1",
+        routerRunId: "run_1",
+      }),
+      { routerConversationId: "rc_main", messageId: "msg_1", runId: "run_1" },
+    );
+    assert.deepEqual(
+      matterLocationToLocateTarget({
+        routerConversationId: "rc_main",
+        replyId: "q_1",
+        replyKind: "question",
+        routerRunId: "run_2",
+      }),
+      {
+        routerConversationId: "rc_main",
+        replyId: "q_1",
+        attachmentId: "question:q_1",
+        runId: "run_2",
+      },
+    );
+  });
+
+  it("names three Tasks, those to act on first, and counts the rest", () => {
+    const { shown, hiddenCount } = selectMatterPeekTasks([
+      task("old", "done", "2026-12-01T00:00:00Z"),
+      task("new", "done", "2026-12-20T00:00:00Z"),
+      task("unread", "finished", "2026-12-02T00:00:00Z", true),
+      task("running", "working", "2026-12-03T00:00:00Z"),
+      task("waiting", "waiting", "2026-12-01T00:00:00Z"),
+    ]);
+    assert.deepEqual(
+      shown.map((item) => item.thread.id),
+      ["waiting", "running", "unread"],
+    );
+    assert.equal(hiddenCount, 2);
+  });
+});

@@ -1,0 +1,83 @@
+/* 「云端本地都好用」：三张并排的卡，上面标题、下面配图。画面在 scenes/tech.mjs，到之前先占好高度。
+   窄一点的窗口改成一行一张、左字右图，再窄就上下叠 */
+#tech {
+  --ink: color-mix(in srgb, var(--fg) 50%, var(--sub));
+  & .lede { margin-bottom: 40px; text-align: center; }
+  & .lede h2 { line-height: 1.2; }
+  &:is(:lang(zh-CN), :lang(en)) .lede h2 { font-weight: 600; letter-spacing: -0.02em; }
+  & .lede p { margin-top: 15px; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.55; color: var(--sub); text-wrap: balance; word-break: normal; }
+
+  & .trio { --ph: clamp(216px, 17.5vw, 236px); --pad: clamp(19px, 1.69vw, 23px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  & .trio > li { display: grid; grid-template-rows: 1fr var(--ph); row-gap: 23px; min-width: 0; padding: 25px var(--pad) calc(var(--pad) - 6px); border: 1px solid var(--line); border-radius: 20px; }
+  & .cloud { --accent: #3764bf; --tint: #eef4ff; }
+  & .local { --accent: #a46114; --tint: #fff5df; }
+  & .both { --accent: #207961; --tint: #e6f8f1; }
+  & .cap { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; line-height: 24px; color: var(--accent); }
+  & .cap .i { width: 22px; height: 22px; stroke-width: 1.7; }
+  & h3 { margin: 13px 0 0; font-size: clamp(22px, 2vw, 27px); font-weight: 600; line-height: 1.34; letter-spacing: -0.023em; }
+  & h3 .ph { display: block; }
+
+  /* 配图 */
+  & figure { display: flex; align-items: center; justify-content: center; min-width: 0; height: var(--ph); margin-inline: -6px; border-radius: 13px; background: var(--tint); }
+  & figure > svg { width: 100%; height: 100%; }
+  & figure > svg text { text-rendering: geometricPrecision; }
+  & .pen { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  & .total { font-size: 71px; font-weight: 700; letter-spacing: -0.065em; fill: var(--accent); }
+  & .num { font-size: 43px; font-weight: 700; letter-spacing: -0.048em; fill: var(--accent); }
+  & :is(.tuned, .unit, .tag) { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  & .tuned { font-size: 16.8px; }
+  & :is(.tag, .how) { text-anchor: middle; }
+  & .how { font-size: 12.8px; fill: var(--sub); }
+
+  /* 本地那张：一个小窗口 */
+  & .desk { width: calc(100% - 38px); overflow: hidden; border: 1.4px solid var(--ink); border-radius: 13px; background: var(--bg); }
+  & .top { position: relative; display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--tint) 35%, var(--bg)); color: var(--ink); }
+  & .top i { width: 8px; height: 8px; border-radius: 50%; background: var(--c-red-dot); opacity: 0.75; }
+  & .top i:nth-child(2) { background: var(--c-yellow); }
+  & .top i:nth-child(3) { background: var(--c-green-dot); }
+  & .top b { position: absolute; inset: 0 40px; text-align: center; font-size: 13px; font-weight: 600; line-height: 36px; }
+  & .top svg { width: 18px; height: 18px; margin-left: auto; color: var(--sub); }
+  & .desk svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  & .job { --job: var(--accent); display: flex; align-items: center; gap: 10px; margin: 0 13px; padding: 9px 0; }
+  & .job + .job { border-top: 1px solid var(--hair); }
+  & .job:nth-child(3) { --job: #3967c2; }
+  & .job:nth-child(4) { --job: #17775a; }
+  & .job > svg { width: 27px; height: 27px; stroke: none; }
+  & .job p { flex: 1; min-width: 0; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.36; text-overflow: ellipsis; white-space: nowrap; }
+  & .job small { display: block; margin-top: 1px; font-size: 11px; font-weight: 500; color: var(--sub); }
+  & .job span { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; color: var(--job); white-space: nowrap; }
+  & .job span svg { width: 15px; height: 15px; }
+}
+@media (min-width: 1051px) and (max-width: 1200px) {
+  #tech {
+    & .trio { --ph: 208px; --pad: 19px; gap: 12px; }
+    & .trio > li { row-gap: 18px; padding-top: 21px; }
+    & .desk { width: calc(100% - 26px); }
+    & .job { gap: 8px; margin-inline: 10px; padding-block: 8px; }
+  }
+}
+@media (max-width: 1050px) {
+  #tech {
+    & .lede { margin-bottom: 28px; }
+    & .trio { --ph: clamp(204px, 25vw, 218px); grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    & .trio > li { grid-template: auto / minmax(0, 1fr) 47%; align-items: center; gap: 20px; padding: 12px 12px 12px 26px; }
+    & h3 { margin-top: 10px; font-size: clamp(21px, 2.76vw, 26px); }
+    & figure { margin: 0; }
+    & .desk { width: calc(100% - 28px); max-width: 354px; }
+    & .job { padding-block: 7px; }
+  }
+}
+@media (max-width: 785px) {
+  #tech {
+    & .trio > li { gap: 15px; padding-left: 18px; }
+    & .desk { width: calc(100% - 20px); }
+    & .job { gap: 6px; margin-inline: 8px; }
+  }
+}
+@media (max-width: 704px) {
+  #tech {
+    & .trio { --ph: 220px; max-width: 486px; margin-inline: auto; }
+    & .trio > li { grid-template: auto var(--ph) / minmax(0, 1fr); gap: 16px; padding: 20px 13px 13px; }
+    & .words { padding-inline: 7px; }
+  }
+}

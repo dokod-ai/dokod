@@ -1,0 +1,245 @@
+/* ── Canonical Sidebar & Drawer Resize / Collapse Handle ── */
+.dokod-assistant-rail-handle {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  touch-action: none;
+  user-select: none;
+}
+.dokod-assistant-rail-handle[aria-expanded="true"]:enabled {
+  cursor: col-resize;
+}
+.dokod-assistant-rail-handle[data-resizable="false"]:enabled {
+  cursor: pointer;
+}
+.dokod-drawer-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  /* The 1px divider sits just outside the pane's padding box: -2px centers the 3px thumb on it and leaves content at +12px clickable. */
+  inset-inline-start: -2px;
+  z-index: 10;
+  width: 14px;
+  box-sizing: border-box;
+  justify-items: start;
+}
+.dokod-assistant-rail-handle::after {
+  content: "";
+  width: 3px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--border-2, var(--border-1));
+  opacity: 0;
+  transition:
+    height 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 140ms ease,
+    opacity 140ms ease;
+}
+.dokod-drawer-resize-handle[aria-expanded="true"]:enabled::after {
+  opacity: 1;
+  background: var(--text-tertiary);
+}
+.dokod-assistant-rail-handle:is(:focus-visible, :active, [data-resizing="true"]):enabled::after {
+  opacity: 1;
+  height: 44px;
+  background: var(--text-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dokod-assistant-rail-handle:hover:enabled::after {
+    opacity: 1;
+    height: 44px;
+    background: var(--text-secondary);
+  }
+}
+.dokod-assistant-rail-handle[data-collapse-approaching="true"]:enabled::after {
+  opacity: 1;
+  height: 48px;
+  background: var(--status-warning-strong);
+}
+.dokod-assistant-rail-handle:focus-visible {
+  outline: none;
+}
+.dokod-assistant-rail-handle:focus-visible::after {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 2px;
+}
+html[data-resizing-pane="true"] iframe {
+  pointer-events: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-assistant-rail-handle::after {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ── Unified Resizable Detail Drawers (Workspace, Skills) ── */
+.dokod-detail-drawer[data-vaul-drawer-direction="right"] {
+  width: min(92vw, var(--drawer-width, 960px));
+  max-width: none;
+  height: 100dvh;
+  border: 0;
+  border-left: 1px solid var(--border-1);
+  border-radius: 0;
+  background: var(--background);
+  box-shadow: var(--shadow-side-panel);
+  --tw-ring-shadow: 0 0 #0000;
+  display: flex;
+  flex-direction: column;
+  /* Horizontal overflow stays visible so the thumb can straddle the divider. */
+  overflow: visible clip;
+}
+.dokod-detail-drawer__header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border-1);
+  background: var(--background);
+  text-align: left;
+  flex-shrink: 0;
+}
+.dokod-detail-drawer__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 18px 20px 24px;
+}
+
+.dokod-drawer-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dokod-drawer-sec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary);
+}
+
+.dokod-drawer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-badge);
+  border: 0;
+  background: var(--surface-inset, var(--ink-wash-6));
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dokod-drawer-pill[data-tone="success"] {
+  background: var(--status-ok-bg);
+  color: var(--status-ok-fg);
+}
+.dokod-drawer-pill[data-tone="brand"] {
+  background: var(--dokod-brand-soft, var(--surface-info-subtle));
+  color: var(--status-info-strong);
+}
+.dokod-drawer-pill[data-tone="warning"] {
+  background: var(--surface-warning-subtle);
+  color: var(--status-warning-strong);
+}
+.dokod-drawer-pill[data-tone="danger"] {
+  background: var(--surface-danger-subtle);
+  color: var(--status-danger-strong);
+}
+.dokod-drawer-pill[data-tone="disabled"] {
+  border: 1px dashed color-mix(in srgb, var(--text-primary) 16%, transparent);
+  background: transparent;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+/* ── Shared Task / Inbox Right-Side & Split-Pane Detail Drawers ── */
+.dokod-home-task-detail-drawer[data-vaul-drawer-direction="right"] {
+  width: min(92vw, var(--drawer-width, 960px));
+  max-width: none;
+  height: 100dvh;
+  border-radius: 0;
+  background: var(--chat-canvas-bg, var(--background));
+  display: flex;
+  flex-direction: column;
+  /* Horizontal overflow stays visible so the thumb can straddle the divider. */
+  overflow: visible clip;
+  container: task-detail-drawer / inline-size;
+}
+@media (max-width: 640px) {
+  :is(.dokod-home-task-detail-drawer, .dokod-inbox-detail-drawer, .dokod-inbox-preview-drawer)[data-vaul-drawer-direction="right"] {
+    width: 100vw;
+  }
+  :is(.dokod-detail-drawer, .dokod-home-task-detail-drawer, .dokod-inbox-detail-drawer, .dokod-inbox-preview-drawer) > .dokod-drawer-resize-handle {
+    display: none;
+  }
+}
+@keyframes dokod-split-drawer-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes dokod-split-drawer-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+}
+.dokod-detail-split-slot > :is(.dokod-home-task-detail-drawer, .dokod-inbox-detail-drawer, .dokod-inbox-preview-drawer)[data-vaul-drawer-direction="right"][data-split-mode="true"] {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100%;
+  min-width: 100%;
+  max-width: none;
+  height: 100%;
+  border-left: 1px solid color-mix(in srgb, var(--border-1) 85%, transparent);
+  box-shadow: none;
+  pointer-events: auto;
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-resizing-pane="true"]):not([data-window-resizing="true"])
+    .dokod-detail-split-slot > :is(.dokod-home-task-detail-drawer, .dokod-inbox-detail-drawer, .dokod-inbox-preview-drawer)[data-vaul-drawer-direction="right"][data-split-mode="true"][data-split-edge="true"][data-state="open"] {
+    will-change: transform, opacity;
+    animation: dokod-split-drawer-enter var(--duration-surface, 200ms) var(--dokod-motion-split-ease, cubic-bezier(0.32, 0.72, 0, 1)) both;
+  }
+  html:not([data-resizing-pane="true"]):not([data-window-resizing="true"])
+    .dokod-detail-split-slot > :is(.dokod-home-task-detail-drawer, .dokod-inbox-detail-drawer, .dokod-inbox-preview-drawer)[data-vaul-drawer-direction="right"][data-split-mode="true"][data-split-edge="true"][data-state="closed"] {
+    width: var(--drawer-width, 960px);
+    min-width: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: dokod-split-drawer-exit var(--duration-overlay, 160ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+  }
+}
+html:not([data-resizing-pane="true"]):not([data-window-resizing="true"]) :is(.dokod-home-task-detail-drawer, .dokod-inbox-detail-drawer, .dokod-inbox-preview-drawer)[data-vaul-drawer-direction="right"]:not([data-split-mode="true"]) {
+  transition:
+    width var(--dokod-motion-rail, 280ms) var(--dokod-motion-split-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+    box-shadow 180ms ease;
+}

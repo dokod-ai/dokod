@@ -1,0 +1,265 @@
+.dokod-surface-extensions .dokod-connector-row .type-small-strong:not(button):not(a):not([data-slot="button"]) {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--surface-ink);
+}
+
+/* Borderless Capsule Category Filter Strip aligned with primary navigation active pill */
+.dokod-surface-extensions .dokod-cat-indicator {
+  border-radius: var(--radius-pill, 999px);
+  border: 0;
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+}
+
+.dokod-surface-extensions .dokod-cat-pill {
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill, 999px);
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--surface-ink-2);
+}
+
+.dokod-surface-extensions .dokod-cat-pill:not([data-active="true"]):hover {
+  border-color: transparent;
+  background: var(--background-hover);
+  color: var(--surface-ink);
+}
+
+.dokod-surface-extensions .dokod-cat-pill[data-active="true"] {
+  color: var(--text-primary-strong, var(--text-primary));
+  font-weight: 500;
+}
+
+.dokod-surface-extensions .dokod-cat-pill[data-active="true"][data-has-indicator="false"] {
+  border: 0;
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+}
+
+.dokod-surface-extensions .dokod-cat-pill[data-active="true"][data-has-indicator="true"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dokod-surface-extensions .dokod-cat-more {
+  height: 26px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--surface-line);
+  background: transparent;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--surface-ink-2);
+}
+
+.dokod-surface-extensions .dokod-cat-more:hover {
+  border-color: var(--surface-line-strong);
+  background: var(--surface-btn-bg-hover);
+  color: var(--surface-ink);
+}
+
+/* Connector Cards (12-col grid, 6-span cards, 16px gutter, Proposal A flat 1px hairline) */
+.dokod-surface-extensions .dokod-connector-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.dokod-surface-extensions .dokod-connector-grid {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--grid-gutter, 16px);
+  align-items: stretch;
+}
+
+.dokod-surface-extensions .dokod-connector-grid > li {
+  grid-column: span 6 / span 6;
+}
+
+.dokod-surface-extensions .dokod-connected-grid {
+  row-gap: var(--space-3);
+}
+
+.dokod-surface-extensions .dokod-connected-grid > li {
+  container: connected-card / inline-size;
+  min-height: 76px;
+  padding-block: var(--space-3);
+}
+
+.dokod-connected-grid .dokod-connector-subtitle {
+  line-height: 20px;
+}
+
+.dokod-connected-grid .dokod-connector-heading {
+  flex-wrap: wrap;
+}
+
+.dokod-connected-grid .dokod-connector-heading > :first-child {
+  min-width: min(100%, 184px);
+}
+
+.dokod-connected-grid .dokod-connector-controls {
+  margin-inline-start: auto;
+}
+
+@container connected-card (max-width: 424px) {
+  .dokod-connected-grid .dokod-connector-controls {
+    flex-direction: column;
+    gap: var(--space-1);
+    align-items: flex-end;
+  }
+}
+
+@container connected-card (max-width: 320px) {
+  .dokod-connected-grid .dokod-connector-heading,
+  .dokod-connected-grid .dokod-connector-heading > :first-child {
+    gap: var(--space-2);
+  }
+
+  .dokod-connected-grid .dokod-connector-heading > :first-child {
+    min-width: min(100%, 120px);
+  }
+
+  .dokod-connected-grid .dokod-connector-heading > :first-child:has(.dokod-account-summary) {
+    min-width: min(100%, 168px);
+  }
+
+  .dokod-connected-grid .dokod-account-summary {
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+  }
+
+  .dokod-connected-grid .dokod-account-count {
+    margin-inline-start: 0;
+    padding-inline-start: var(--space-1);
+  }
+
+  .dokod-surface-extensions .dokod-connected-grid .dokod-connector-glyph {
+    width: var(--control-xs);
+  }
+}
+
+@container page-stage (max-width: 679px) {
+  .dokod-surface-extensions .dokod-connected-grid > li {
+    padding-inline: var(--space-3);
+  }
+  .dokod-surface-extensions .dokod-connector-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dokod-surface-extensions .dokod-connector-grid > li {
+    grid-column: span 1 / span 1;
+  }
+}
+
+.dokod-surface-extensions .dokod-connector-row {
+  margin-inline: 0;
+  padding: 16px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--surface-row-border);
+  background: var(--surface-row-bg);
+  box-shadow: var(--surface-card-shadow);
+  transition: background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)), border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-surface-extensions .dokod-connector-row:hover {
+  background: var(--surface-row-bg-hover);
+  border-color: var(--surface-line-strong);
+  box-shadow: var(--surface-card-shadow-hover);
+}
+
+.dokod-surface-extensions .dokod-connector-glyph {
+  width: 36px;
+  height: 36px;
+}
+
+.dokod-surface-extensions .dokod-connector-glyph--fallback {
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-input);
+  background: var(--surface-inset, var(--surface-quiet));
+  font-family: var(--surface-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--surface-ink);
+}
+
+:root[data-theme="dark"] .dokod-surface-extensions .dokod-connector-glyph-img--invert-dark {
+  filter: invert(1) brightness(1.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-extensions .dokod-connector-glyph-img--invert-dark {
+    filter: invert(1) brightness(1.08);
+  }
+}
+
+.dokod-surface-extensions .dokod-connector-glyph--light-tile {
+  border-radius: var(--radius-input);
+}
+
+:root[data-theme="dark"] .dokod-surface-extensions .dokod-connector-glyph--light-tile {
+  background: var(--white-stationary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-extensions .dokod-connector-glyph--light-tile {
+    background: var(--white-stationary);
+  }
+}
+
+/* Connector cards */
+:root .dokod-surface-extensions .dokod-connector-row {
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: none;
+  transition: background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+:root .dokod-surface-extensions .dokod-connector-row:hover {
+  border-color: var(--border-2);
+  background: var(--card-hover-bg);
+  box-shadow: none;
+}
+
+:root .dokod-surface-extensions .dokod-cat-indicator {
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+}
+
+:root .dokod-surface-extensions .dokod-cat-pill {
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+}
+
+:root .dokod-surface-extensions .dokod-cat-pill:not([data-active="true"]):hover {
+  background: var(--background-hover);
+}
+
+:root .dokod-surface-extensions .dokod-cat-pill[data-active="true"] {
+  color: var(--text-primary-strong, var(--text-primary));
+  font-weight: 500;
+}
+
+:root .dokod-surface-extensions .dokod-cat-pill[data-active="true"][data-has-indicator="false"] {
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+}
+
+:root .dokod-surface-extensions .dokod-cat-more {
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface-inset, var(--ink-wash-4));
+}
+
+:root .dokod-surface-extensions .dokod-cat-more:hover {
+  border-color: var(--border-2);
+  background: var(--ink-wash-10);
+}

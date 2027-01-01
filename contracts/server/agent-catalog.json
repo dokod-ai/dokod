@@ -1,0 +1,6 @@
+[
+  { "id": "claude-code", "displayName": "Claude Code", "modelAPIs": ["anthropic.messages"] },
+  { "id": "codex", "displayName": "Codex", "modelAPIs": ["openai.responses"] },
+  { "id": "antigravity", "displayName": "Antigravity", "modelAPIs": ["openai.chat_completions"] },
+  { "id": "grok", "displayName": "Grok Build", "modelAPIs": ["openai.responses", "openai.chat_completions"] }
+]

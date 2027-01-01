@@ -1,0 +1,298 @@
+.dokod-voice-call {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+}
+.dokod-voice-call--rail {
+  height: 32px;
+  gap: 12px;
+  padding-inline: var(--assistant-rail-gutter, 16px);
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.dokod-voice-call__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.dokod-voice-call--topbar {
+  height: 32px;
+  padding-inline: 10px 3px;
+  gap: 6px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--background-soft);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dokod-voice-call__divider {
+  width: 1px;
+  height: 14px;
+  margin-inline-start: 4px;
+  background: var(--border-1);
+}
+.dokod-voice-call__waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding-inline: 8px 6px;
+  border-radius: 12px;
+  background: var(--dokod-brand-soft);
+  color: var(--text-link);
+  outline: none;
+}
+.dokod-voice-call__waiting:focus-visible {
+  box-shadow: var(--focus-halo);
+}
+.dokod-voice-call__waiting[aria-expanded="true"] > svg {
+  rotate: 180deg;
+}
+.dokod-voice-call__mute {
+  color: var(--text-primary);
+}
+.dokod-voice-call--rail .dokod-voice-call__mute:not([data-muted], :hover) {
+  background: var(--transparency-block);
+}
+.dokod-voice-call__mute[data-muted] {
+  background: var(--text-primary);
+  color: var(--background);
+}
+.dokod-voice-call__hang-up {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+.dokod-voice-call__mute[data-muted]:hover,
+.dokod-voice-call__hang-up:hover {
+  opacity: 0.88;
+}
+
+/* Five bars that move with whoever's turn it is. They rest while ringing and while muted. Three dots stand for work. */
+.dokod-voice-call__voice {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5px;
+  flex-shrink: 0;
+  color: var(--text-link);
+}
+.dokod-voice-call__voice > i {
+  width: 2px;
+  height: 18px;
+  --level: 0.5;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleY(var(--level));
+}
+.dokod-voice-call__voice > :is(:first-child, :last-child) {
+  --level: 0.3;
+}
+.dokod-voice-call__voice > :nth-child(3) {
+  --level: 0.75;
+}
+.dokod-voice-call__voice[data-voice="speaking"] > :nth-child(3) {
+  --level: 1;
+}
+.dokod-voice-call__voice[data-voice="quiet"] {
+  color: var(--text-tertiary);
+}
+.dokod-voice-call__voice[data-voice="quiet"] > :nth-child(n) {
+  --level: 0.2;
+}
+.dokod-voice-call__voice[data-voice="working"] {
+  gap: 3px;
+}
+.dokod-voice-call__voice[data-voice="working"] > i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  transform: none;
+}
+.dokod-voice-call__voice[data-voice="working"] > :nth-child(n + 4) {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dokod-voice-call__voice:not([data-voice="quiet"]) > i {
+    animation: dokod-voice-call-level 900ms ease-in-out infinite alternate;
+  }
+  .dokod-voice-call__voice[data-voice="speaking"] > i {
+    animation-duration: 420ms;
+  }
+  .dokod-voice-call__voice > :nth-child(2) {
+    animation-delay: -260ms;
+  }
+  .dokod-voice-call__voice > :nth-child(3) {
+    animation-delay: -610ms;
+  }
+  .dokod-voice-call__voice > :nth-child(4) {
+    animation-delay: -130ms;
+  }
+  .dokod-voice-call__voice > :nth-child(5) {
+    animation-delay: -480ms;
+  }
+  .dokod-voice-call__voice[data-voice="working"] > i {
+    animation: dokod-voice-call-work 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+  .dokod-voice-call__voice[data-voice="working"] > :nth-child(1) {
+    animation-delay: 0s;
+  }
+  .dokod-voice-call__voice[data-voice="working"] > :nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .dokod-voice-call__voice[data-voice="working"] > :nth-child(3) {
+    animation-delay: 320ms;
+  }
+  .dokod-muse-profile {
+    --voice-call-move: 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    transition: grid-template-rows var(--voice-call-move);
+  }
+  .dokod-muse-avatar-wrap {
+    transition: translate var(--voice-call-move);
+  }
+  .dokod-voice-call__panel {
+    interpolate-size: allow-keywords;
+    transition:
+      height var(--voice-call-move),
+      opacity var(--duration-surface) var(--ease-out);
+    @starting-style {
+      height: 0;
+      opacity: 0;
+    }
+  }
+  .dokod-voice-call__captions > *,
+  .dokod-voice-call__approval {
+    animation: dokod-voice-call-caption var(--duration-surface) var(--ease-out);
+  }
+}
+@keyframes dokod-voice-call-work {
+  0%, 58%, 100% {
+    translate: 0 0;
+    opacity: 0.38;
+  }
+  26% {
+    translate: 0 -3px;
+    opacity: 1;
+  }
+}
+@keyframes dokod-voice-call-caption {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dokod-voice-call-level {
+  to {
+    transform: scaleY(calc(var(--level) * 0.45));
+  }
+}
+
+/* doko makes room for the controls, and the panel under them opens. As an overlay the rail has neither. */
+.dokod-assistant-rail:not([data-overlay])
+  .dokod-muse-profile:has([data-slot="voice-call"][data-active]) {
+  grid-template-rows: 148px;
+  .dokod-muse-avatar-wrap {
+    translate: 0 10px;
+  }
+}
+.dokod-voice-call__panel {
+  justify-self: stretch;
+  min-width: 0;
+  height: auto;
+  overflow: hidden;
+  /* The rail's head drags the desktop window. This reaches up behind the controls, and would take their clicks. */
+  -webkit-app-region: no-drag;
+}
+.dokod-voice-call__panel[aria-hidden="true"] {
+  height: 0;
+  opacity: 0;
+}
+.dokod-assistant-rail[data-overlay] .dokod-voice-call__panel {
+  display: none;
+}
+.dokod-voice-call__captions {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 186px;
+  /* The controls stand above the captions. */
+  margin-top: 36px;
+  /* Lines pushed out at the top fade here. */
+  padding-top: 10px;
+  mask-image: linear-gradient(transparent, black 10px);
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A short window keeps its room for the list. */
+@media (height < 700px) {
+  .dokod-voice-call__captions {
+    height: 98px;
+  }
+}
+.dokod-voice-call__captions[data-stale] {
+  opacity: 0.5;
+}
+.dokod-voice-call__panel .dokod-voice-call__approval {
+  padding-top: 12px;
+}
+.dokod-voice-call__approval .dokod-inline-card {
+  font-size: 14px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+.dokod-voice-call__approval .dokod-inline-card-host {
+  margin: 0;
+}
+.dokod-voice-call__approval code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--transparency-block);
+  font-family: var(--font-mono-system);
+  font-size: 12px;
+}
+.dokod-voice-call__approval > p {
+  margin: 6px 0 0;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+.dokod-voice-call__captions p {
+  margin: 0;
+}
+.dokod-voice-call__captions > p {
+  margin: auto;
+  text-align: center;
+}
+/* A few lines start at the top; once there are more, they line up with the bottom and the oldest are cut off. */
+.dokod-voice-call__captions > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 100%;
+}
+/* As in the conversation: doko on the left, the user's own words in a bubble on the right. */
+.dokod-voice-call__captions [data-speaker] {
+  flex-shrink: 0;
+  max-width: 85%;
+}
+.dokod-voice-call__captions [data-speaker="doko"] {
+  align-self: flex-start;
+  color: var(--text-primary);
+}
+.dokod-voice-call__captions [data-speaker="user"] {
+  align-self: flex-end;
+  padding: 4px 10px;
+  border-radius: 12px 4px 12px 12px;
+  background: var(--transcript-prompt-bg);
+  color: var(--transcript-prompt-fg);
+}

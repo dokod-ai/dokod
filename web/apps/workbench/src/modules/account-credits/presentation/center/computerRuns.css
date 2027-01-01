@@ -1,0 +1,59 @@
+/* Right-side drawer: what one computer used and when it ran */
+.ac-timeline-drawer,
+.ac-timeline-drawer[data-vaul-drawer-direction="right"] {
+  width: min(92vw, 960px);
+  max-width: none;
+  padding: 0;
+  overflow: visible;
+}
+.ac-runs-head {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-1);
+}
+.ac-runs-head > div,
+.ac-runs-head > [data-slot="drawer-description"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.ac-runs-head > div { gap: var(--space-2); }
+.ac-runs {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 24px 32px;
+  font-size: var(--text-small);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.ac-runs-totals {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0 0 var(--space-6);
+}
+.ac-runs-totals > div { padding-inline: 24px; }
+.ac-runs-totals > div:first-child { padding-left: 0; }
+.ac-runs-totals > div + div { border-left: 1px solid var(--border-1); }
+.ac-runs-totals dt { font-size: var(--text-meta); line-height: 18px; color: var(--text-secondary); }
+.ac-runs-totals dd {
+  margin: 6px 0 0;
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary-strong);
+}
+.ac-runs-empty { margin: 0; padding-block: var(--space-6); border-top: 1px solid var(--border-1); color: var(--text-secondary); }
+.ac-runs-table :is(th, td):nth-child(2) { text-align: right; }
+.ac-runs-table :is(th, td):first-child { width: 44%; }
+.ac-runs-table tbody tr:not(.ac-runs-day) { color: var(--text-primary); }
+.ac-runs-table tbody tr:not(.ac-runs-day) > td { height: 44px; }
+.ac-table.ac-runs-table td > span { flex-wrap: wrap; gap: var(--space-2); }
+.ac-runs-table tbody:last-child tr:last-child > td { border-bottom: 0; }
+/* A day heads its runs. */
+.ac-table tbody tr.ac-runs-day { --ac-row-fill: transparent; }
+.ac-table .ac-runs-day > :is(th, td) { height: 48px; font-weight: 600; color: var(--text-primary-strong); }
+.ac-table tbody + tbody .ac-runs-day > :is(th, td) { height: 64px; padding-top: 22px; }
+.ac-runs-day small { margin-right: var(--space-2); font-size: var(--text-meta); font-weight: 400; color: var(--text-tertiary); }

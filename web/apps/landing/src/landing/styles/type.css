@@ -1,0 +1,26 @@
+/* 首页和博客共用的字体与断行。中日韩各用自己的字形；韩文、俄文标题整句只用一种字体 */
+:root:lang(zh) { --sys: 'PingFang SC', 'Microsoft YaHei'; --cjk: var(--sys); --head: Head, HeadSC, HeadWait, var(--cjk), sans-serif; }
+:root:lang(zh-TW) { --sys: 'PingFang TC', 'Microsoft JhengHei'; --cjk: var(--sys); --head: Head, HeadTC, HeadWait, var(--cjk), sans-serif; }
+:root:lang(ja) { --sys: 'Hiragino Sans', 'Yu Gothic'; --cjk: var(--sys); --head: Head, HeadJP, HeadWait, var(--cjk), sans-serif; }
+:root:lang(ko) { --sys: 'Apple SD Gothic Neo', 'Malgun Gothic'; --cjk: var(--sys); --head: Head, HeadKR, HeadWait, var(--cjk), sans-serif; }
+:root:lang(ru) { --head: HeadRU, HeadWait, sans-serif; }
+/* 日文没有空格：按词组断行，不支持的浏览器按字断 */
+:is(h1, h2, p, strong, .lede, .says span, blockquote, summary):lang(ja) { word-break: normal; word-break: auto-phrase; }
+:is(h1, h2, p, strong, .says span, blockquote, summary):lang(ko) { word-break: keep-all; }
+h1:not(:lang(zh)) { margin-right: 0; word-spacing: 0.04em; }
+/* 中日韩的字面更满，字距稍微放开；句子之间已经有标点，不另加空格 */
+:is(h1, h2):is(:lang(zh), :lang(ja), :lang(ko)) { letter-spacing: 0.015em; }
+
+body:is(:lang(zh-CN), :lang(en)) {
+  --sans: 'Plus Jakarta Sans', sans-serif;
+  &:lang(zh-CN) { --sans: 'Plus Jakarta Sans', 'Glow Sans SC', var(--sys), sans-serif; }
+  --head: var(--sans);
+  --draw: var(--sans);
+  font-family: var(--sans);
+  & :is(h1, #faq h2, .end h2) { font-weight: 600; letter-spacing: -0.035em; }
+  &:lang(zh-CN) :is(h1, #faq h2, .end h2) { letter-spacing: -0.02em; }
+  & :is(.answer, .b-text) code { font-family: var(--sans); }
+  & :is(#langs, .pick, .ml) { font-family: 'Plus Jakarta Sans', Names, system-ui, sans-serif; }
+  & .tongues :is(a, .pick) { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  &:lang(zh-CN) :is(#langs, .ml, .tongues) [lang='zh-CN'] { font-family: 'Glow Sans SC', sans-serif; }
+}

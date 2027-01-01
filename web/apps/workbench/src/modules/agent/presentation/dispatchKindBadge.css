@@ -1,0 +1,12 @@
+.dokod-dispatch-kind {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-inline-start: -1px;
+  border-radius: 5px;
+  color: var(--text-primary);
+  background: var(--transparency-block);
+}

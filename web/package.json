@@ -1,0 +1,25 @@
+{
+  "name": "@dokod/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "python3 scripts/check-web-ui-system.py && python3 scripts/check-tool-presentation.py && python3 scripts/generate-inline-html-theme.py --check && node scripts/export-im-copy.mjs --check && node scripts/prepare-viewer-styles.mjs --check && node --test scripts/prune-turbo-cache.test.mjs && turbo run check --filter=\"@dokod/web-*\" --filter=@dokod/ui-system --filter=@dokod/file-viewer --filter=@dokod/html-preview --filter=@dokod/office-preview --filter=@dokod/office-render --filter=@dokod/office-formula-calc --filter=@dokod/ooxml-convert --filter=@dokod/webview-annotations --filter=@dokod/remote-tab",
+    "build": "node scripts/prepare-viewer-styles.mjs --check && pnpm build:split",
+    "build:split": "node scripts/build-split.mjs",
+    "verify": "python3 scripts/check-web-ui-system.py && python3 scripts/check-tool-presentation.py && python3 scripts/generate-inline-html-theme.py --check && node scripts/export-im-copy.mjs --check && node scripts/prepare-viewer-styles.mjs --check && node --test scripts/prune-turbo-cache.test.mjs && turbo run check --filter=\"@dokod/web-*\" --filter=@dokod/ui-system --filter=@dokod/file-viewer --filter=@dokod/html-preview --filter=@dokod/office-preview --filter=@dokod/office-render --filter=@dokod/office-formula-calc --filter=@dokod/ooxml-convert --filter=@dokod/webview-annotations --filter=@dokod/remote-tab && pnpm build:split",
+    "test": "pnpm test:shared && pnpm test:workbench",
+    "test:workbench": "turbo run test --filter=@dokod/web-workbench",
+    "test:shared": "node --test scripts/*.test.mjs && turbo run test --filter=@dokod/ui-system --filter=@dokod/ui-react-hooks --filter=@dokod/file-viewer --filter=@dokod/html-preview --filter=@dokod/office-preview",
+    "verify:ui-release": "python3 scripts/check-web-ui-system.py --release --strict-ratchet && python3 -B -m unittest discover -s scripts/tests -p 'test_check_web_ui_system.py'",
+    "verify:perf": "DOKOD_VERIFY_WORKBENCH_PERFORMANCE=1 pnpm verify && pnpm --filter @dokod/web-workbench test:perf && node --test ../deployment/web-worker/worker.test.mjs ../deployment/web-worker/retain-assets.test.mjs ../deployment/web-worker/workbench-performance.test.mjs",
+    "dev": "pnpm --filter @dokod/sdk --filter @dokod/telemetry build && node scripts/dev.mjs"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "esbuild": "0.28.2"
+  }
+}

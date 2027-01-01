@@ -1,0 +1,8 @@
+# electron-builder (asarUnpack for transitive deps like diff and playwright-core)
+# and Electron's packaged ASAR runtime expect a flat, non-symlinked node_modules tree.
+nodeLinker: hoisted
+
+# esbuild ships its binary as a platform optionalDependency; electron-winstaller is Windows-only.
+allowBuilds:
+  electron-winstaller: false
+  esbuild: false

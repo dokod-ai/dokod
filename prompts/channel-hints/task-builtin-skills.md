@@ -1,0 +1,1 @@
+The built-in Skills below are installed only in Task Threads. Router does not load or execute them itself. In ordinary delegation, the Task chooses among them itself. When the user explicitly names one with `/<name>` or `$<name>`, pass it to the Task exactly as written.

@@ -1,0 +1,36 @@
+.markdown-viewer,
+.flyfish-rtf-viewer,
+.odf-viewer {
+  padding: 0 !important;
+  background: var(--file-viewer-render-surface-background, transparent) !important;
+}
+.markdown-body,
+.flyfish-rtf-paper,
+.odf-shell,
+.odf-page {
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 100% !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+
+[data-viewer-theme='dark'] .markdown-body {
+  --bgColor-default: var(--file-viewer-render-surface-background, var(--background-fronted)) !important;
+  --bgColor-muted: var(--ink-wash-4) !important;
+  --bgColor-neutral-muted: var(--ink-wash-10) !important;
+  --borderColor-default: var(--ink-wash-16) !important;
+  --borderColor-muted: var(--border-1) !important;
+  --borderColor-neutral-muted: var(--border-1) !important;
+  --fgColor-default: var(--text-primary) !important;
+  --fgColor-muted: var(--text-secondary) !important;
+  --fgColor-accent: var(--text-link) !important;
+}
+
+
+.fv-audio-meter {
+  display: none !important;
+}

@@ -1,0 +1,29 @@
+/* Canonical syntax and diff palette (Apple HIG calibrated Light vs Dark pairs). */
+:root {
+  --code-foreground-light: #1d1d1f;
+  --code-comment-light: #6e6e73;
+  --code-keyword-light: #8944ab;
+  --code-string-light: #1f8a3e;
+  --code-number-light: #c25e00;
+  --code-function-light: #0066cc;
+  --code-type-light: #007a87;
+  --code-punctuation-light: #515155;
+  --code-diffAddedBackground-light: #edf5ef;
+  --code-diffAddedSign-light: #2f7249;
+  --code-diffRemovedBackground-light: #f8eded;
+  --code-diffRemovedSign-light: #b5383c;
+  --code-surface-light: #f5f5f7;
+  --code-foreground-dark: #f2f2f7;
+  --code-comment-dark: #8e8e93;
+  --code-keyword-dark: #c79bff;
+  --code-string-dark: #4cd964;
+  --code-number-dark: #ffb340;
+  --code-function-dark: #64b5ff;
+  --code-type-dark: #5ee0eb;
+  --code-punctuation-dark: #aeaeb2;
+  --code-diffAddedBackground-dark: #19291e;
+  --code-diffAddedSign-dark: #82b890;
+  --code-diffRemovedBackground-dark: #331e1f;
+  --code-diffRemovedSign-dark: #df8884;
+  --code-surface-dark: #141418;
+}

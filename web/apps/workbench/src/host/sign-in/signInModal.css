@@ -1,0 +1,503 @@
+.dokod-signin-dialog {
+  width: min(748px, calc(100vw - 2rem));
+  min-height: min(552px, 100dvh - 48px);
+  padding: 0;
+  gap: 0;
+  border-radius: 20px;
+  background: var(--signin-surface-bg);
+  color: var(--signin-ink);
+  font-family: var(--font-sans-system);
+  grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+
+.dokod-signin-dialog-close {
+  top: 14px;
+  right: 16px;
+  color: var(--signin-art-headline);
+}
+
+.dokod-signin-panel {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 32px;
+  gap: 20px;
+  min-width: 0;
+}
+
+.dokod-signin-wordmark {
+  display: block;
+  width: 78px;
+  color: var(--signin-ink);
+  border-radius: var(--radius-badge);
+}
+
+.dokod-signin-wordmark-dot {
+  fill: var(--brand-ink);
+}
+
+.dokod-signin-art {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 24px 16px 30px;
+  gap: 16px;
+  color: var(--signin-art-headline);
+  background: var(--signin-art-paper) url("./door-light.webp") center / cover no-repeat;
+  user-select: none;
+}
+
+.dokod-signin-art[data-dark="true"] {
+  background-image: url("./door-dark.webp");
+}
+
+.dokod-signin-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.dokod-signin-caption strong {
+  font-weight: inherit;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.dokod-signin-shelf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  font-size: 10.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0.79;
+}
+
+.dokod-signin-eco-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dokod-signin-eco-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.dokod-signin-eco-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.dokod-signin-step {
+  display: flex;
+  flex-direction: column;
+  margin-block: auto;
+}
+
+.dokod-signin-head {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.dokod-signin-title {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.22;
+  font-weight: 450;
+  letter-spacing: -0.04em;
+  color: var(--signin-ink);
+}
+
+.dokod-signin-subtitle {
+  margin: 7px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--signin-secondary);
+  text-wrap: balance;
+}
+
+.dokod-signin-oauth-stack {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dokod-signin-oauth-btn,
+.dokod-signin-email-input {
+  height: 44px;
+  border-radius: var(--radius-row);
+  background: var(--signin-control);
+  color: var(--signin-ink);
+  font-size: 14px;
+  font-weight: 400;
+  padding-inline: 12px;
+}
+
+.dokod-signin-oauth-btn,
+.dokod-signin-email-input:not(:hover, :focus-visible, [aria-invalid="true"]) {
+  border-color: var(--signin-outline);
+}
+
+.dokod-signin-oauth-btn {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 4px;
+  padding-inline: 9px;
+}
+
+.dokod-signin-oauth-btn:hover:not(:disabled) {
+  background: var(--signin-hover);
+  border-color: var(--control-border-hover);
+}
+
+.dokod-signin-oauth-inner {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.dokod-signin-oauth-icon {
+  display: grid;
+  place-items: center;
+}
+
+.dokod-signin-last-used {
+  justify-self: end;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--brand-ink);
+  background: var(--dokod-brand-soft);
+  white-space: normal;
+}
+
+.dokod-signin-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  font-size: 12px;
+  color: var(--signin-quiet);
+}
+
+.dokod-signin-divider::before,
+.dokod-signin-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--signin-hairline);
+}
+
+.dokod-signin-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.dokod-signin-email-input::placeholder {
+  color: var(--signin-placeholder);
+}
+
+.dokod-signin-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  transition:
+    grid-template-rows var(--duration-surface) var(--ease-out),
+    opacity var(--duration-overlay) var(--ease-out),
+    margin-top var(--duration-surface) var(--ease-out);
+}
+
+.dokod-signin-reveal[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 8px;
+}
+
+.dokod-signin-reveal-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.dokod-signin-turnstile-wrap {
+  min-height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-1);
+  background: var(--surface-inset);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dokod-signin-turnstile-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.dokod-signin-turnstile-wrap[data-verified="true"] {
+  border-color: var(--status-ok-border);
+  background: var(--status-ok-bg);
+}
+
+.dokod-signin-turnstile-wrap[data-verified="true"] .dokod-signin-turnstile-status {
+  color: var(--status-ok-fg);
+}
+
+.dokod-signin-turnstile-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.dokod-signin-turnstile-brand {
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
+
+.dokod-signin-turnstile-mount {
+  min-height: 0;
+}
+
+.dokod-signin-primary-btn {
+  width: 100%;
+  height: 44px;
+  margin-top: 8px;
+  border-radius: var(--radius-row);
+  background: var(--brand-primary);
+  color: var(--brand-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  gap: 8px;
+}
+
+.dokod-signin-primary-btn:hover:not(:disabled) {
+  background: var(--brand-primary-hover);
+  color: var(--brand-foreground);
+}
+
+.dokod-signin-primary-btn:disabled {
+  background: var(--signin-cta-disabled-bg);
+  color: var(--signin-cta-disabled-fg);
+  opacity: 1;
+}
+
+.dokod-signin-error {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--state-danger);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.dokod-signin-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.dokod-signin-popup-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dokod-signin-popup-fallback {
+  height: auto;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.dokod-signin-fallback-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* OTP Verification Step */
+.dokod-signin-otp-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.dokod-signin-back-btn {
+  height: 28px;
+  padding: 0 8px 0 6px;
+  margin-left: -6px;
+  border-radius: 7px;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.dokod-signin-otp-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 10px;
+  padding: 5px 10px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-1);
+  background: var(--surface-inset);
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+.dokod-signin-otp-cells {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.dokod-signin-otp-cell {
+  width: 100%;
+  height: 46px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  caret-color: var(--dokod-brand);
+  padding: 0;
+}
+
+.dokod-signin-otp-meta {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.dokod-signin-otp-resent {
+  color: var(--status-ok-fg);
+  font-weight: 500;
+}
+
+.dokod-signin-resend-btn {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-ink);
+}
+
+.dokod-signin-resend-btn:hover:not(:disabled) {
+  background: var(--dokod-brand-soft);
+  color: var(--brand-ink);
+}
+
+.dokod-signin-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--signin-hairline);
+}
+
+.dokod-signin-legal {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--signin-quiet);
+}
+
+.dokod-signin-legal a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dokod-signin-legal a:hover {
+  color: var(--brand-ink);
+}
+
+@media (max-width: 760px) {
+  .dokod-signin-dialog {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    min-height: auto;
+    max-width: 440px;
+  }
+
+  .dokod-signin-panel {
+    width: min(100%, 448px);
+    margin-inline: auto;
+    padding: 22px 20px max(22px, env(safe-area-inset-bottom));
+  }
+
+  .dokod-signin-head {
+    text-align: start;
+  }
+
+  .dokod-signin-title {
+    font-weight: 550;
+  }
+
+  .dokod-signin-email-input {
+    font-size: 16px;
+  }
+
+  .dokod-signin-dialog-close {
+    top: 8px;
+    right: 10px;
+  }
+
+  .dokod-signin-art {
+    grid-row: 1;
+    height: clamp(188px, 25svh, 230px);
+    background-position: center calc(65% - 60px);
+    padding: 0 20px 16px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 641px) {
+  .dokod-signin-dialog {
+    width: 100%;
+    max-width: none;
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-signin-oauth-btn,
+  .dokod-signin-reveal {
+    transition-duration: 0.01ms;
+  }
+}

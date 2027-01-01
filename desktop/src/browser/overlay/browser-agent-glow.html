@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta
+  http-equiv="Content-Security-Policy"
+  content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline';"
+/>
+<style>
+  :root {
+    --br-radius: 0px;
+    --edge-active: rgba(37, 99, 235, 0.92);
+    --mid-active: rgba(59, 130, 246, 0.50);
+    --outer-active: rgba(56, 189, 248, 0.26);
+    --bloom-active: rgba(59, 130, 246, 0.36);
+    --bloom-active-side: rgba(59, 130, 246, 0.34);
+    --edge-idle: rgba(59, 130, 246, 0.82);
+    --mid-idle: rgba(59, 130, 246, 0.36);
+    --outer-idle: rgba(56, 189, 248, 0.18);
+    --bloom-idle: rgba(59, 130, 246, 0.26);
+  }
+  :root[data-theme="dark"] {
+    --edge-active: rgba(96, 165, 250, 0.96);
+    --mid-active: rgba(59, 130, 246, 0.56);
+    --outer-active: rgba(56, 189, 248, 0.30);
+    --bloom-active: rgba(59, 130, 246, 0.42);
+    --bloom-active-side: rgba(59, 130, 246, 0.38);
+    --edge-idle: rgba(96, 165, 250, 0.85);
+    --mid-idle: rgba(59, 130, 246, 0.42);
+    --outer-idle: rgba(56, 189, 248, 0.22);
+    --bloom-idle: rgba(59, 130, 246, 0.30);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --edge-active: rgba(96, 165, 250, 0.96);
+      --mid-active: rgba(59, 130, 246, 0.56);
+      --outer-active: rgba(56, 189, 248, 0.30);
+      --bloom-active: rgba(59, 130, 246, 0.42);
+      --bloom-active-side: rgba(59, 130, 246, 0.38);
+      --edge-idle: rgba(96, 165, 250, 0.85);
+      --mid-idle: rgba(59, 130, 246, 0.42);
+      --outer-idle: rgba(56, 189, 248, 0.22);
+      --bloom-idle: rgba(59, 130, 246, 0.30);
+    }
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    overflow: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+  .glow-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    border-bottom-right-radius: var(--br-radius);
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 220ms ease;
+  }
+  .glow-frame {
+    position: absolute;
+    inset: 0;
+    border-bottom-right-radius: var(--br-radius);
+    box-shadow:
+      inset 0 0 0 2.5px var(--edge-active),
+      inset 0 0 24px 4px var(--mid-active),
+      inset 0 0 56px 8px var(--outer-active);
+    transition: box-shadow 220ms ease;
+  }
+  .edge {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0.92;
+    transition: opacity 220ms ease;
+  }
+  .edge-top {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 34px;
+    background: linear-gradient(to bottom, var(--bloom-active), transparent);
+  }
+  .edge-bottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 30px;
+    border-bottom-right-radius: var(--br-radius);
+    background: linear-gradient(to top, var(--bloom-active), transparent);
+  }
+  .edge-left {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 36px;
+    background: linear-gradient(to right, var(--bloom-active-side), transparent);
+  }
+  .edge-right {
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 36px;
+    border-bottom-right-radius: var(--br-radius);
+    background: linear-gradient(to left, var(--bloom-active-side), transparent);
+  }
+  :root[data-mode="agent-active"] .glow-layer {
+    opacity: 1;
+    animation: glow-breathe 2.4s ease-in-out infinite;
+  }
+  :root[data-mode="agent-idle"] .glow-layer {
+    opacity: 0.86;
+    animation: none;
+  }
+  :root[data-mode="agent-idle"] .glow-frame {
+    box-shadow:
+      inset 0 0 0 2px var(--edge-idle),
+      inset 0 0 20px 3px var(--mid-idle),
+      inset 0 0 44px 5px var(--outer-idle);
+  }
+  :root[data-mode="agent-idle"] .edge {
+    opacity: 0.72;
+  }
+  :root[data-mode="agent-idle"] .edge-top {
+    background: linear-gradient(to bottom, var(--bloom-idle), transparent);
+  }
+  :root[data-mode="agent-idle"] .edge-bottom {
+    background: linear-gradient(to top, var(--bloom-idle), transparent);
+  }
+  :root[data-mode="agent-idle"] .edge-left {
+    background: linear-gradient(to right, var(--bloom-idle), transparent);
+  }
+  :root[data-mode="agent-idle"] .edge-right {
+    background: linear-gradient(to left, var(--bloom-idle), transparent);
+  }
+  @keyframes glow-breathe {
+    0%, 100% { opacity: 0.86; }
+    50% { opacity: 1; }
+  }
+
+  /* Virtual Agent cursor layer (zero DOM injection, zero screenshot pollution) */
+  #cursor-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-bottom-right-radius: var(--br-radius);
+  }
+  #target-box {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    border: 1.5px solid rgba(59, 130, 246, 0.78);
+    border-radius: 6px;
+    background: rgba(59, 130, 246, 0.08);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    will-change: transform, opacity;
+  }
+  #target-box.is-visible {
+    opacity: 1;
+  }
+  #target-box.is-clicked {
+    opacity: 1;
+    border-color: rgba(37, 99, 235, 0.95);
+    background: rgba(59, 130, 246, 0.18);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.24);
+  }
+  #effects-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .click-impact {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    margin-top: -5px;
+    border-radius: 9999px;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(96, 165, 250, 0.92) 55%, rgba(37, 99, 235, 0) 100%);
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: impact-flash 260ms ease-out forwards;
+  }
+  .click-impact.is-right {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(56, 189, 248, 0.95) 55%, rgba(14, 165, 233, 0) 100%);
+  }
+  @keyframes impact-flash {
+    0% {
+      transform: translate3d(var(--rx), var(--ry), 0) scale(0.6);
+      opacity: 1;
+    }
+    100% {
+      transform: translate3d(var(--rx), var(--ry), 0) scale(1.6);
+      opacity: 0;
+    }
+  }
+  .click-ripple {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 34px;
+    height: 34px;
+    margin-left: -17px;
+    margin-top: -17px;
+    border-radius: 9999px;
+    border: 2.5px solid rgba(37, 99, 235, 0.92);
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, rgba(59, 130, 246, 0) 70%);
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: ripple-expand 480ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  .click-ripple.is-echo {
+    border-width: 1.5px;
+    border-color: rgba(56, 189, 248, 0.78);
+    background: none;
+    animation: ripple-echo 560ms cubic-bezier(0.18, 0.82, 0.2, 1) forwards;
+  }
+  .click-ripple.is-right {
+    border-color: rgba(56, 189, 248, 0.92);
+    background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 70%);
+  }
+  .click-ripple.is-echo.is-right {
+    background: none;
+  }
+  @keyframes ripple-expand {
+    0% {
+      transform: translate3d(var(--rx), var(--ry), 0) scale(0.2);
+      opacity: 0.96;
+    }
+    100% {
+      transform: translate3d(var(--rx), var(--ry), 0) scale(2.4);
+      opacity: 0;
+    }
+  }
+  @keyframes ripple-echo {
+    0% {
+      transform: translate3d(var(--rx), var(--ry), 0) scale(0.35);
+      opacity: 0.78;
+    }
+    100% {
+      transform: translate3d(var(--rx), var(--ry), 0) scale(3.0);
+      opacity: 0;
+    }
+  }
+  .scroll-indicator {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    margin-top: -12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: rgba(18, 21, 28, 0.84);
+    border: 1px solid rgba(96, 165, 250, 0.55);
+    color: #93c5fd;
+    font: 600 13px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: scroll-drift 360ms ease-out forwards;
+  }
+  @keyframes scroll-drift {
+    0% {
+      transform: translate3d(var(--sx), var(--sy), 0) scale(0.92);
+      opacity: 0.95;
+    }
+    100% {
+      transform: translate3d(calc(var(--sx) + var(--sdx)), calc(var(--sy) + var(--sdy)), 0) scale(1);
+      opacity: 0;
+    }
+  }
+  #agent-cursor {
+    position: fixed;
+    left: 0;
+    top: 0;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 2px;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(28px, 28px, 0);
+    transition: opacity 220ms ease;
+    will-change: transform, opacity;
+  }
+  #agent-cursor.is-visible {
+    opacity: 1;
+  }
+  #agent-cursor.is-visible.is-resting {
+    opacity: 0.72;
+  }
+  .cursor-arrow-wrap {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    margin-left: -2px;
+    margin-top: -2px;
+    transform-origin: 2px 2px;
+    transition: transform 130ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  #agent-cursor.is-clicking .cursor-arrow-wrap {
+    transform: scale(0.80) translate(1px, 1px);
+  }
+  #agent-cursor.is-dragging .cursor-arrow-wrap::before {
+    content: "";
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 16px;
+    height: 16px;
+    border-radius: 9999px;
+    background: rgba(59, 130, 246, 0.28);
+    border: 1.5px solid rgba(96, 165, 250, 0.78);
+  }
+  .cursor-svg {
+    display: block;
+    width: 22px;
+    height: 22px;
+    filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.38));
+  }
+  .cursor-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 14px;
+    margin-left: -5px;
+  }
+  .cursor-provider-icon {
+    display: block;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 3px rgba(15, 23, 42, 0.24));
+  }
+  .cursor-provider-icon[hidden] {
+    display: none;
+  }
+  .typing-dots {
+    display: none;
+    align-items: center;
+    gap: 2.5px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.72);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  }
+  #agent-cursor.is-typing .typing-dots {
+    display: inline-flex;
+  }
+  .typing-dots span {
+    width: 3px;
+    height: 3px;
+    border-radius: 9999px;
+    background: #ffffff;
+    animation: dot-bounce 900ms ease-in-out infinite;
+  }
+  .typing-dots span:nth-child(2) { animation-delay: 140ms; }
+  .typing-dots span:nth-child(3) { animation-delay: 280ms; }
+  @keyframes dot-bounce {
+    0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-2px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root[data-mode="agent-active"] .glow-layer {
+      animation: none;
+      opacity: 0.92;
+    }
+    .glow-layer,
+    .glow-frame,
+    .edge,
+    #target-box,
+    #agent-cursor,
+    .cursor-arrow-wrap {
+      transition: none !important;
+    }
+    .click-impact,
+    .click-ripple,
+    .scroll-indicator,
+    .typing-dots span {
+      animation: none !important;
+    }
+    .click-ripple {
+      transform: translate3d(var(--rx), var(--ry), 0) scale(1.1);
+      opacity: 0.55;
+    }
+    .click-impact,
+    .click-ripple.is-echo {
+      display: none;
+    }
+    .scroll-indicator {
+      transform: translate3d(var(--sx), var(--sy), 0);
+      opacity: 0.8;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="glow-layer" aria-hidden="true">
+    <div class="edge edge-top"></div>
+    <div class="edge edge-bottom"></div>
+    <div class="edge edge-left"></div>
+    <div class="edge edge-right"></div>
+    <div class="glow-frame"></div>
+  </div>
+  <div id="cursor-layer" aria-hidden="true">
+    <div id="target-box"></div>
+    <div id="effects-layer"></div>
+    <div id="agent-cursor">
+      <div class="cursor-arrow-wrap">
+        <svg class="cursor-svg" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M3.2 2.6L19.6 10.6L12.1 12.6L9.4 20.1L3.2 2.6Z"
+            fill="#2563eb"
+            stroke="#ffffff"
+            stroke-width="1.75"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+      <div class="cursor-tag">
+        <img id="cursor-provider-icon" class="cursor-provider-icon" alt="" hidden />
+        <span class="typing-dots"><span></span><span></span><span></span></span>
+      </div>
+    </div>
+  </div>
+<script>
+  const root = document.documentElement;
+  const cursorEl = document.getElementById("agent-cursor");
+  const providerIconEl = document.getElementById("cursor-provider-icon");
+  providerIconEl.onerror = () => {
+    providerIconEl.hidden = true;
+    providerIconEl.removeAttribute("src");
+  };
+  const targetBoxEl = document.getElementById("target-box");
+  const effectsEl = document.getElementById("effects-layer");
+  const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const PROVIDER_ICONS = {
+    "claude-code": "./artwork/claude-code-solid-badge.svg",
+    codex: "./artwork/codex-solid-badge.svg",
+    antigravity: "./artwork/antigravity-solid-badge.png",
+    grok: "./artwork/grok-solid-badge.svg",
+  };
+
+  const START_X = 28;
+  const START_Y = 28;
+  const MAX_SAVED_TABS = 32;
+  const MAX_EFFECT_NODES = 12;
+  const REST_DIM_MS = 4500;
+  const BOX_HIDE_MS = 480;
+  const BOX_CLICK_FLASH_MS = 180;
+  const TYPING_HIDE_MS = 1200;
+  const CLICK_BOUNCE_MS = 130;
+
+  let currentMode = "hidden";
+  let currentTabId = null;
+  let curX = START_X;
+  let curY = START_Y;
+  let hasRestored = false;
+  let lastCurveSide = -1;
+  let activeMove = null;
+  let rafId = 0;
+  const savedPosByTab = new Map();
+
+  let restTimer = null;
+  let boxTimer = null;
+  let boxClickTimer = null;
+  let typingTimer = null;
+  let clickTimer = null;
+  const pendingTimers = new Set();
+
+  function clampToViewport(x, y) {
+    const maxX = Math.max(0, window.innerWidth - 16);
+    const maxY = Math.max(0, window.innerHeight - 16);
+    return {
+      x: Math.max(0, Math.min(maxX, x)),
+      y: Math.max(0, Math.min(maxY, y)),
+    };
+  }
+
+  function saveTabPos(tabId, x, y) {
+    if (!tabId || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (savedPosByTab.has(tabId)) {
+      savedPosByTab.delete(tabId);
+    } else if (savedPosByTab.size >= MAX_SAVED_TABS) {
+      const oldestKey = savedPosByTab.keys().next().value;
+      if (oldestKey !== undefined) savedPosByTab.delete(oldestKey);
+    }
+    savedPosByTab.set(tabId, { x, y });
+  }
+
+  function getTabPos(tabId) {
+    const saved = tabId ? savedPosByTab.get(tabId) : undefined;
+    if (!saved) return { x: START_X, y: START_Y };
+    return clampToViewport(saved.x, saved.y);
+  }
+
+  function clearManagedTimer(timer) {
+    if (timer) clearTimeout(timer);
+    return null;
+  }
+
+  function scheduleTransient(fn, ms) {
+    const id = setTimeout(() => {
+      pendingTimers.delete(id);
+      fn();
+    }, ms);
+    pendingTimers.add(id);
+    return id;
+  }
+
+  function setCursorTransform(x, y, persist = true) {
+    curX = x;
+    curY = y;
+    cursorEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    if (persist && currentTabId) {
+      saveTabPos(currentTabId, x, y);
+    }
+  }
+
+  function restoreForTab(tabId) {
+    hasRestored = true;
+    activeMove = null;
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    const pos = getTabPos(tabId);
+    setCursorTransform(pos.x, pos.y, false);
+    cursorEl.classList.add("is-visible", "is-resting");
+  }
+
+  function hideTransient(saveTabId = currentTabId) {
+    if (activeMove && saveTabId) {
+      saveTabPos(saveTabId, activeMove.p1.x, activeMove.p1.y);
+    }
+    restTimer = clearManagedTimer(restTimer);
+    boxTimer = clearManagedTimer(boxTimer);
+    boxClickTimer = clearManagedTimer(boxClickTimer);
+    typingTimer = clearManagedTimer(typingTimer);
+    clickTimer = clearManagedTimer(clickTimer);
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    for (const id of pendingTimers) clearTimeout(id);
+    pendingTimers.clear();
+    activeMove = null;
+    hasRestored = false;
+    cursorEl.classList.remove("is-visible", "is-resting", "is-clicking", "is-dragging", "is-typing");
+    targetBoxEl.classList.remove("is-visible", "is-clicked");
+    effectsEl.textContent = "";
+  }
+
+  function scheduleRestDim() {
+    restTimer = clearManagedTimer(restTimer);
+    restTimer = setTimeout(() => {
+      restTimer = null;
+      if (currentMode !== "hidden") {
+        cursorEl.classList.add("is-resting");
+      }
+    }, REST_DIM_MS);
+  }
+
+  function apply(state) {
+    if (!state) return;
+    if (state.theme === "light" || state.theme === "dark") {
+      root.dataset.theme = state.theme;
+    } else {
+      delete root.dataset.theme;
+    }
+    const prevMode = currentMode;
+    const prevTabId = currentTabId;
+    const mode = state.mode === "agent-active" || state.mode === "agent-idle" ? state.mode : "hidden";
+    const nextTabId = state.tabId ?? null;
+    const tabChanged = prevTabId !== null && nextTabId !== prevTabId;
+    root.dataset.mode = mode;
+    const radius = Number.isFinite(state.bottomRightRadius) && state.bottomRightRadius > 0
+      ? Math.round(state.bottomRightRadius)
+      : 0;
+    root.style.setProperty("--br-radius", radius + "px");
+    const iconPath = typeof state.agentKey === "string" ? PROVIDER_ICONS[state.agentKey] : undefined;
+    if (iconPath) {
+      if (providerIconEl.getAttribute("src") !== iconPath) {
+        providerIconEl.setAttribute("src", iconPath);
+      }
+      providerIconEl.hidden = false;
+    } else {
+      providerIconEl.removeAttribute("src");
+      providerIconEl.hidden = true;
+    }
+    if (mode === "hidden") {
+      hideTransient(prevTabId);
+      currentMode = mode;
+      currentTabId = nextTabId;
+      return;
+    }
+    if (tabChanged) {
+      hideTransient(prevTabId);
+      currentMode = mode;
+      currentTabId = nextTabId;
+      restoreForTab(nextTabId);
+      return;
+    }
+    currentMode = mode;
+    currentTabId = nextTabId;
+    if (prevMode === "hidden" || !hasRestored) {
+      restoreForTab(nextTabId);
+    }
+  }
+
+  function easeInOutCubic(u) {
+    return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  }
+
+  function stepAnimation(now) {
+    rafId = 0;
+    if (activeMove) {
+      const elapsed = now - activeMove.startTime;
+      const u = Math.min(1, Math.max(0, elapsed / activeMove.durationMs));
+      const t = easeInOutCubic(u);
+      const mt = 1 - t;
+      const x = mt * mt * activeMove.p0.x + 2 * mt * t * activeMove.cp.x + t * t * activeMove.p1.x;
+      const y = mt * mt * activeMove.p0.y + 2 * mt * t * activeMove.cp.y + t * t * activeMove.p1.y;
+      setCursorTransform(x, y);
+      if (u >= 1) {
+        activeMove = null;
+      } else {
+        rafId = requestAnimationFrame(stepAnimation);
+      }
+    }
+  }
+
+  function ensureAnimationLoop() {
+    if (!rafId) {
+      rafId = requestAnimationFrame(stepAnimation);
+    }
+  }
+
+  function moveCursor(targetX, targetY, durationOverride) {
+    if (!hasRestored) {
+      restoreForTab(currentTabId);
+    }
+    cursorEl.classList.add("is-visible");
+    cursorEl.classList.remove("is-resting");
+    scheduleRestDim();
+
+    const p0 = { x: curX, y: curY };
+    const p1 = { x: targetX, y: targetY };
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 3 || reducedMotionQuery.matches) {
+      activeMove = null;
+      setCursorTransform(p1.x, p1.y);
+      return;
+    }
+
+    const durationMs =
+      typeof durationOverride === "number" && Number.isFinite(durationOverride) && durationOverride > 0
+        ? durationOverride
+        : Math.max(200, Math.min(440, Math.round(170 + dist * 0.42)));
+
+    const ax = p0.x + dx * 0.42;
+    const ay = p0.y + dy * 0.42;
+    const nx = -dy / dist;
+    const ny = dx / dist;
+    const arcMag = Math.min(96, Math.max(22, dist * 0.24));
+    let side = -lastCurveSide;
+    const minPad = 16;
+    const maxX = Math.max(minPad, window.innerWidth - minPad);
+    const maxY = Math.max(minPad, window.innerHeight - minPad);
+    let cpx = ax + nx * arcMag * side;
+    let cpy = ay + ny * arcMag * side;
+    if (cpx < minPad || cpx > maxX || cpy < minPad || cpy > maxY) {
+      side = -side;
+      cpx = ax + nx * arcMag * side;
+      cpy = ay + ny * arcMag * side;
+    }
+    lastCurveSide = side;
+    cpx = Math.max(minPad, Math.min(maxX, cpx));
+    cpy = Math.max(minPad, Math.min(maxY, cpy));
+
+    const now = performance.now();
+    activeMove = {
+      p0,
+      cp: { x: cpx, y: cpy },
+      p1,
+      startTime: now,
+      durationMs,
+    };
+    ensureAnimationLoop();
+  }
+
+  function appendEffect(el, ttlMs) {
+    while (effectsEl.childElementCount >= MAX_EFFECT_NODES) {
+      effectsEl.firstElementChild.remove();
+    }
+    effectsEl.appendChild(el);
+    let removed = false;
+    const cleanup = () => {
+      if (removed) return;
+      removed = true;
+      el.remove();
+    };
+    el.addEventListener("animationend", cleanup, { once: true });
+    scheduleTransient(cleanup, ttlMs);
+  }
+
+  function showTargetBox(box, isClicked) {
+    if (!box) return;
+    targetBoxEl.style.width = `${box.width}px`;
+    targetBoxEl.style.height = `${box.height}px`;
+    targetBoxEl.style.transform = `translate3d(${box.x}px, ${box.y}px, 0)`;
+    targetBoxEl.classList.add("is-visible");
+    if (isClicked) {
+      targetBoxEl.classList.add("is-clicked");
+      boxClickTimer = clearManagedTimer(boxClickTimer);
+      boxClickTimer = setTimeout(() => {
+        boxClickTimer = null;
+        targetBoxEl.classList.remove("is-clicked");
+      }, BOX_CLICK_FLASH_MS);
+    }
+    boxTimer = clearManagedTimer(boxTimer);
+    boxTimer = setTimeout(() => {
+      boxTimer = null;
+      targetBoxEl.classList.remove("is-visible", "is-clicked");
+    }, BOX_HIDE_MS);
+  }
+
+  function spawnClickBurst(x, y, isRight) {
+    const reduced = reducedMotionQuery.matches;
+    const impact = document.createElement("div");
+    impact.className = isRight ? "click-impact is-right" : "click-impact";
+    impact.style.setProperty("--rx", `${x}px`);
+    impact.style.setProperty("--ry", `${y}px`);
+    appendEffect(impact, reduced ? 220 : 340);
+
+    const ring = document.createElement("div");
+    ring.className = isRight ? "click-ripple is-right" : "click-ripple";
+    ring.style.setProperty("--rx", `${x}px`);
+    ring.style.setProperty("--ry", `${y}px`);
+    appendEffect(ring, reduced ? 260 : 620);
+
+    if (!reduced) {
+      scheduleTransient(() => {
+        const echo = document.createElement("div");
+        echo.className = isRight ? "click-ripple is-echo is-right" : "click-ripple is-echo";
+        echo.style.setProperty("--rx", `${x}px`);
+        echo.style.setProperty("--ry", `${y}px`);
+        appendEffect(echo, 680);
+      }, 60);
+    }
+  }
+
+  function spawnScrollIndicator(x, y, deltaX, deltaY) {
+    const dx = Number.isFinite(deltaX) ? deltaX : 0;
+    const dy = Number.isFinite(deltaY) ? deltaY : 0;
+    let glyph = "↓";
+    let driftX = 0;
+    let driftY = 10;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      glyph = dx < 0 ? "←" : "→";
+      driftX = dx < 0 ? -10 : 10;
+      driftY = 0;
+    } else if (dy < 0) {
+      glyph = "↑";
+      driftY = -10;
+    }
+    const badge = document.createElement("div");
+    badge.className = "scroll-indicator";
+    badge.textContent = glyph;
+    badge.style.setProperty("--sx", `${x}px`);
+    badge.style.setProperty("--sy", `${y}px`);
+    badge.style.setProperty("--sdx", `${driftX}px`);
+    badge.style.setProperty("--sdy", `${driftY}px`);
+    appendEffect(badge, reducedMotionQuery.matches ? 260 : 600);
+  }
+
+  function handlePointer(event) {
+    if (!event) return;
+    if (event.kind === "clear") {
+      hideTransient(currentTabId);
+      return;
+    }
+    if (currentMode === "hidden") return;
+    if (!Number.isFinite(event.x) || !Number.isFinite(event.y)) return;
+
+    const isClickAction = event.kind === "click";
+    moveCursor(event.x, event.y, event.durationMs);
+    if (event.box) showTargetBox(event.box, isClickAction);
+
+    if (isClickAction) {
+      const isRight = event.button === "right";
+      cursorEl.classList.add("is-clicking");
+      clickTimer = clearManagedTimer(clickTimer);
+      clickTimer = setTimeout(() => {
+        clickTimer = null;
+        cursorEl.classList.remove("is-clicking");
+      }, CLICK_BOUNCE_MS);
+      spawnClickBurst(event.x, event.y, isRight);
+      if ((event.clickCount ?? 1) >= 2) {
+        scheduleTransient(() => spawnClickBurst(event.x, event.y, isRight), 100);
+      }
+    } else if (event.kind === "drag-start") {
+      cursorEl.classList.add("is-dragging");
+    } else if (event.kind === "drag-end") {
+      cursorEl.classList.remove("is-dragging");
+    } else if (event.kind === "type") {
+      cursorEl.classList.add("is-typing");
+      typingTimer = clearManagedTimer(typingTimer);
+      typingTimer = setTimeout(() => {
+        typingTimer = null;
+        cursorEl.classList.remove("is-typing");
+      }, TYPING_HIDE_MS);
+    } else if (event.kind === "scroll") {
+      spawnScrollIndicator(event.x, event.y, event.deltaX, event.deltaY);
+    }
+  }
+
+  const bridge = window.browserAgentOverlay;
+  if (bridge) {
+    bridge.onState(apply);
+    bridge.onPointer(handlePointer);
+    bridge.init().then(apply).catch(() => {});
+  }
+</script>
+</body>
+</html>

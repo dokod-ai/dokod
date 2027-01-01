@@ -1,0 +1,14 @@
+{
+  "en": ["I'm here. Take your time.", "Hi, I'm here. No rush.", "Hi, it's good to hear you."],
+  "zh-CN": ["我在呢，慢慢说。", "嗯，我在，不着急。", "我在呢，今天还好吗？"],
+  "zh-TW": ["我在呢，慢慢說。", "嗯，我在，不著急。", "我在呢，今天還好嗎？"],
+  "ja": ["いますよ、ゆっくりで大丈夫です。", "はい、焦らなくていいですよ。", "いますよ。今日はどうでした？"],
+  "ko": ["저 여기 있어요, 천천히 말해요.", "네, 서두르지 않아도 돼요.", "네, 오늘은 괜찮았어요?"],
+  "de": ["Ich bin da. Lass dir Zeit.", "Hallo, ganz in Ruhe.", "Schön, dich zu hören."],
+  "es": ["Aquí estoy, con calma.", "Hola, sin prisa.", "Hola, me alegra oírte."],
+  "fr": ["Je suis là, prends ton temps.", "Allô, rien ne presse.", "Ça fait plaisir de t'entendre."],
+  "it": ["Sono qui, con calma.", "Ciao, nessuna fretta.", "Ciao, che bello sentirti."],
+  "pt-BR": ["Estou aqui, com calma.", "Oi, sem pressa.", "Oi, que bom te ouvir."],
+  "ru": ["Я здесь, не торопись.", "Привет, спешить некуда.", "Привет, как хорошо тебя слышать."],
+  "tr": ["Buradayım, acele etme.", "Merhaba, hiç acelemiz yok.", "Sesini duymak güzel."]
+}

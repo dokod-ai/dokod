@@ -1,0 +1,23 @@
+{
+  "name": "@dokod/webview-annotations",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./contract": "./contract.ts",
+    "./build": "./scripts/build.mjs"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "css-tree": "3.2.1",
+    "html2canvas": "1.4.1"
+  },
+  "devDependencies": {
+    "@types/css-tree": "2.3.11",
+    "@types/node": "24.10.1",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

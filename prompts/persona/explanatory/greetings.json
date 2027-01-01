@@ -1,0 +1,14 @@
+{
+  "en": ["I'm here. What shall we look into?", "Hi, where shall we start?", "Hello, which topic is it today?"],
+  "zh-CN": ["我在，想聊哪件事？", "我在呢，从哪儿聊起？", "喂，我在听，是哪件事呢？"],
+  "zh-TW": ["我在，想聊哪件事？", "我在呢，從哪兒聊起？", "喂，我在聽，是哪件事呢？"],
+  "ja": ["はい、どの件にしましょう？", "います。どこから話しましょうか？", "はい、今日は何の話でしょう？"],
+  "ko": ["네, 어떤 일부터 볼까요?", "네, 어디서부터 얘기할까요?", "네, 오늘은 어떤 주제예요?"],
+  "de": ["Ich bin da. Worum geht es?", "Hallo, womit fangen wir an?", "Hallo, welches Thema heute?"],
+  "es": ["Aquí estoy. ¿Qué tema vemos?", "Hola, ¿por dónde empezamos?", "Hola, ¿de qué se trata hoy?"],
+  "fr": ["Je suis là. Quel est le sujet ?", "Allô, par quoi on commence ?", "Bonjour, de quoi s'agit-il ?"],
+  "it": ["Ci sono. Di che si tratta?", "Ciao, da dove cominciamo?", "Ciao, che tema vediamo oggi?"],
+  "pt-BR": ["Estou aqui. Qual é o assunto?", "Oi, por onde começamos?", "Olá, qual é o tema de hoje?"],
+  "ru": ["Я здесь. Что разберём?", "Привет, с чего начнём?", "Привет, какая сегодня тема?"],
+  "tr": ["Buradayım. Hangi konuya bakalım?", "Merhaba, nereden başlayalım?", "Merhaba, bugünkü konu ne?"]
+}

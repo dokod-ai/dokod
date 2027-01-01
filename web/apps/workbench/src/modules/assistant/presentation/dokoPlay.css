@@ -1,0 +1,3 @@
+.dokod-muse-avatar-btn:has(canvas[data-flow-scene="play"]):hover:not(:disabled) {
+  transform: none;
+}

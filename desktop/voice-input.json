@@ -1,0 +1,532 @@
+{
+  "version": "2.0.0",
+  "origin": "https://dokod.ai/desktop/voice-input/2.0.0/",
+  "runtime": {
+    "files": [
+      {
+        "name": "ONNXRuntime-LICENSE.txt",
+        "sizeBytes": 1073,
+        "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+      },
+      {
+        "name": "ONNXRuntime-ThirdPartyNotices.txt",
+        "sizeBytes": 299762,
+        "sha256": "cc63920441c5681cfb1663caf1de1858349b517fc1bed9ca669a85bc526cd13e"
+      },
+      {
+        "name": "SherpaOnnx-LICENSE.txt",
+        "sizeBytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      {
+        "name": "sherpa-onnx-asr.js",
+        "sizeBytes": 55576,
+        "sha256": "ce92ee9f1548dbb1f0d41044f8ae91566610cbde1c01e954e975502068df54b7"
+      },
+      {
+        "name": "sherpa-onnx-wasm-web.js",
+        "sizeBytes": 94185,
+        "sha256": "aa267dbd0482fd92739ae5a3669faf2d96c3379169548ce92c2512d64e25cd09"
+      },
+      {
+        "name": "sherpa-onnx-wasm-web.wasm",
+        "sizeBytes": 15660910,
+        "sha256": "324a7da57770f9cbbcfb6135fb78e205f149f74afe7c774f6142f9094dee90ee"
+      }
+    ]
+  },
+  "packages": [
+    {
+      "id": "de-streaming",
+      "kind": "streaming",
+      "modelType": "transducer",
+      "languages": [
+        "de"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 70091557,
+          "sha256": "6e83993d6967ec7a3498b055b7e85ace85b5d64d1b1e8773cb29a43a11f5edb5"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 617489,
+          "sha256": "94a29592b403c53fa2231b478637da1ab4abcef7f5e46e432098416a4a3ed562"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 336817,
+          "sha256": "28356bff070aea51ab1d725a3278e81d19f9300f860d3248a7014292264df15a"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 5606,
+          "sha256": "86e8370994ff2c01149ba8c4f8709aa93cdc18914b27a717e291e96faf39a6eb"
+        }
+      ]
+    },
+    {
+      "id": "en-streaming",
+      "kind": "streaming",
+      "modelType": "transducer",
+      "languages": [
+        "en"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 70092599,
+          "sha256": "d4881c57449d581e0770fd53fa66c2fdc6cd167d92ece7c715e603defc96d9d4"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 617488,
+          "sha256": "455ba38466fce8d5a57e7db68a323b684079ca4d9e1dd93a740d9b2429aae3b1"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 336817,
+          "sha256": "d406f616736350e2a7df3e39398b78eb2fc1a2ca6973a19d3853fa3227e25b52"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 6310,
+          "sha256": "396dbeb5f4858875690716084f54e90d339679d0ba3e6b5b584f3d7589254d2d"
+        }
+      ]
+    },
+    {
+      "id": "es-streaming",
+      "kind": "streaming",
+      "modelType": "transducer",
+      "languages": [
+        "es"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 154878102,
+          "sha256": "2d9f5ef87d1a5257f8a6687e21501c56f3aa2fcbfcfab9364dcc4ce4e06ae81b"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 617488,
+          "sha256": "d4ce176b94b25f7acc88717bc3f704fcf5d6e131aaac2e0cabab3885541181ee"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 336817,
+          "sha256": "dae35df88d676e320fcdb99217328e66dcf722bf11b0f2459e14ddb5b982ded5"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 6385,
+          "sha256": "1be5e0a58e05d06d327df4c6b7b5e4f8aba01da6981eb016fcaceafc6a56680f"
+        }
+      ]
+    },
+    {
+      "id": "europe-offline",
+      "kind": "offline",
+      "modelType": "nemoCtc",
+      "languages": [
+        "be",
+        "de",
+        "en",
+        "es",
+        "fr",
+        "hr",
+        "it",
+        "pl",
+        "ru",
+        "uk"
+      ],
+      "files": [
+        {
+          "role": "model",
+          "name": "model.onnx",
+          "sizeBytes": 132445134,
+          "sha256": "e3ea888bcc90cafdeeedeea26f6e8ca2186d8af7939236e0eb246206f5098c00"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 24057,
+          "sha256": "bc7068b51c00a995dd9562385768b45a9f8ca41fffa5cb11137bdbcc04e7f6f0"
+        }
+      ]
+    },
+    {
+      "id": "fr-streaming",
+      "kind": "streaming",
+      "modelType": "transducer",
+      "languages": [
+        "fr"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 70092599,
+          "sha256": "e02facae1daf6f1f13da67ea3ace7c722516d0868d1768d78c0580bc22cc0c5b"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 617488,
+          "sha256": "6aed547570e3ab5afc05429a017cedd3a056c16df3baa5703f02461cefa25bac"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 336817,
+          "sha256": "a51eec759bcdcaae2614686fa2a8b57417b2d420dd55a5a5558b388d35a9b2b6"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 5415,
+          "sha256": "fedfb9c844bfb2bf14171f8184863e3d617b815a8667bdd9fc9a3149fde73298"
+        }
+      ]
+    },
+    {
+      "id": "ja-offline",
+      "kind": "offline",
+      "modelType": "transducer",
+      "languages": [
+        "ja"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 154670139,
+          "sha256": "2c7bd08a8a99f9ddd0d9e458456577b1f6279214e51426f114f9eced44c54e1d"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 2959337,
+          "sha256": "8f0bff94d38797b03b762634ed03211a8e303d06cc4603cdd0cf4199d6eb1485"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 2696970,
+          "sha256": "49cc7ea1d3d35a40a27442db5e89996da64bf0e683a903dce76e99e57a12e4de"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 45754,
+          "sha256": "2c3ac659818a48a0c04010e0593bbc4d7c8a24a054340b01131499c05fd52def"
+        }
+      ]
+    },
+    {
+      "id": "ko-offline",
+      "kind": "offline",
+      "modelType": "transducer",
+      "languages": [
+        "ko"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 70784728,
+          "sha256": "8b196d723421a0513c98ec25da2c43420c029e817f5e4a90b29ff80291c0af2b"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 2844692,
+          "sha256": "2cc8c04ea080a657c18ebc59702e6b049cef08163eba5d68ac5bf707925cb0fb"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 2581421,
+          "sha256": "eb654db1ea2cc9d63474855f65958b6059084692a9f2eb4f3812aceb1e416a20"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 60246,
+          "sha256": "016bdf0965029263b7ad01b742366ee542ef0bef38261510e8176ff6f2e9e668"
+        }
+      ]
+    },
+    {
+      "id": "ko-streaming",
+      "kind": "streaming",
+      "modelType": "transducer",
+      "languages": [
+        "ko"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 126968852,
+          "sha256": "8d0b1aa24fbedd4e3948564ab7facd151b8ce9b0c48fc987c541de2de3af5697"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 2844692,
+          "sha256": "68ea197936aabd249f38b53a87c775422bca64428ad4427d0e6e8092593e71fb"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 2581421,
+          "sha256": "128b80a66a1f718488af8560f9d15895109b99ff3e573f0a0130e03774ef1ced"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 60246,
+          "sha256": "016bdf0965029263b7ad01b742366ee542ef0bef38261510e8176ff6f2e9e668"
+        }
+      ]
+    },
+    {
+      "id": "multi-offline",
+      "kind": "offline",
+      "modelType": "whisper",
+      "languages": [
+        "multi"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 29120534,
+          "sha256": "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 130672026,
+          "sha256": "9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 816730,
+          "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+        }
+      ]
+    },
+    {
+      "id": "ru-offline",
+      "kind": "offline",
+      "modelType": "transducer",
+      "languages": [
+        "ru"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 70876638,
+          "sha256": "eb6c12fbad810d5bc3e427802e604604c69b5943a91feebc43424dd09d9ec407"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 2093080,
+          "sha256": "dcbe1ffa0211e77ca6d3a80164df13fbda3ec00e47d12b9f449f89572df12136"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 259417,
+          "sha256": "93f2e1d12b78d53e7802f1606488c14bb3d764b15fadf5ef6c022f6ba1fa40f7"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 6388,
+          "sha256": "93bbbc0bae6b78c0bbb743d4aa9fded3bb5ff3aac5f0200e3a769a5a05e0fdf6"
+        }
+      ]
+    },
+    {
+      "id": "ru-streaming",
+      "kind": "streaming",
+      "modelType": "transducer",
+      "languages": [
+        "ru"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 26214060,
+          "sha256": "e0db705e94ec35d803b1df4f40cda23d064e1142977c80ab288430b109777a9d"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 2093080,
+          "sha256": "89b3088a9e20e1ef7f2e85ce1a3478afe6a9c4ac57369cabcc4beb8e95328ea0"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 259417,
+          "sha256": "b55784b071ab7512eab4c7c44e4f5478284ef33c83562cc6a249b972515a31e5"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 6388,
+          "sha256": "93bbbc0bae6b78c0bbb743d4aa9fded3bb5ff3aac5f0200e3a769a5a05e0fdf6"
+        }
+      ]
+    },
+    {
+      "id": "th-offline",
+      "kind": "offline",
+      "modelType": "transducer",
+      "languages": [
+        "th"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 154671320,
+          "sha256": "9ceb14519103b854bafb41b952ac0aaedc037825c9d5aa991a8849f93d8cfc7d"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 1308690,
+          "sha256": "08c81d3be3d55c5b54094267785ca90ceb397d76c79c68250c63f136a088a187"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 1033417,
+          "sha256": "6ee983924b39ed7d5a57a57963daeaaeafcfc2095f0eae5bb0446fbba34842cf"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 39142,
+          "sha256": "dd5fc99e7251a7dff28d459d812607c6dd4a3acfd248bdd8d869a5c251fc44f5"
+        }
+      ]
+    },
+    {
+      "id": "vi-zipformer-offline",
+      "kind": "offline",
+      "modelType": "transducer",
+      "languages": [
+        "vi"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 70876129,
+          "sha256": "b3abdef7a660fea7faf5e076b3c7613b0fc98406707103784d018189bb522124"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 5165084,
+          "sha256": "d1d27cca84c824a8acf5ce6edf0f2c0880cfe295d2e69b95134de1707e1d9998"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 1033417,
+          "sha256": "38ec49e1c18e4feb0cad4de13e25c83a866cf56f4a66f22e8ff579d591a69a46"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 25847,
+          "sha256": "f536d03c2e95ebd2930cf0abec88e823bd17d3c1933da7ae6a82db3b80605e15"
+        }
+      ]
+    },
+    {
+      "id": "zh-en-streaming",
+      "kind": "streaming",
+      "modelType": "transducer",
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "files": [
+        {
+          "role": "encoder",
+          "name": "encoder.onnx",
+          "sizeBytes": 42980793,
+          "sha256": "db6f51551762e40e549166fe041ea3e45464370b595e9ad23f06478ec3794fbb"
+        },
+        {
+          "role": "decoder",
+          "name": "decoder.onnx",
+          "sizeBytes": 13877276,
+          "sha256": "89be509a83175261695bdef5fd1c7b9ab1129a663d1284e7ba9f8507b21e0906"
+        },
+        {
+          "role": "joiner",
+          "name": "joiner.onnx",
+          "sizeBytes": 3228485,
+          "sha256": "bdda356d6f9b8c2d7cee9ee0e26075fa537490f7fd06520be408d287073667b9"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 56317,
+          "sha256": "a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3"
+        }
+      ]
+    },
+    {
+      "id": "zh-offline",
+      "kind": "offline",
+      "modelType": "wenetCtc",
+      "languages": [
+        "zh",
+        "yue",
+        "en"
+      ],
+      "files": [
+        {
+          "role": "model",
+          "name": "model.onnx",
+          "sizeBytes": 134698500,
+          "sha256": "201bfd9e12ec4ac9ee3b23c5e071d9fa2381a8b21df317e2e08a170d6f1f55d3"
+        },
+        {
+          "role": "tokens",
+          "name": "tokens.txt",
+          "sizeBytes": 85361,
+          "sha256": "c7750677a1183606d2fd6f16d792e06e70d9843dba8a0c6e23a9dec78e06977a"
+        }
+      ]
+    }
+  ]
+}

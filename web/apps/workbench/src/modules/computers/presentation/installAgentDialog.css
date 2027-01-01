@@ -1,0 +1,131 @@
+/* ============================================================================
+   Install Agent global dialog
+   ============================================================================ */
+.dokod-dialog.dokod-install-agent-dialog {
+  overflow: hidden;
+}
+
+.dokod-install-target-pill {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 240px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid color-mix(in srgb, var(--border-1) 45%, transparent);
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-install-cross-machine-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--status-info-strong) 28%, var(--border-1));
+  border-radius: var(--radius-row, 12px);
+  background: color-mix(in srgb, var(--status-info-strong) 8%, var(--surface-inset));
+}
+
+.dokod-install-cross-machine-tip__icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--status-info-strong) 24%, var(--border-1));
+  border-radius: var(--radius-control, 6px);
+  background: var(--card);
+  color: var(--status-info-strong);
+}
+
+.dokod-install-cross-machine-tip__skip {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-link);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dokod-install-cross-machine-tip__skip:hover,
+.dokod-install-cross-machine-tip__skip:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  outline: none;
+}
+
+@media (max-width: 641px) {
+  .dokod-dialog.dokod-install-agent-dialog {
+    width: 100%;
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - 12px);
+  }
+}
+
+.dokod-install-agent-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-row, 12px);
+  background: var(--card);
+}
+
+.dokod-install-agent-row:hover {
+  background: var(--surface-inset);
+}
+
+.dokod-install-agent-row--installed:hover {
+  background: var(--card);
+}
+
+.dokod-agent-install-action:enabled {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-foreground);
+}
+
+.dokod-install-agent-row:hover > .dokod-agent-install-action:enabled,
+.dokod-agent-install-action:enabled:hover,
+.dokod-agent-install-action:enabled[aria-expanded="true"] {
+  background-color: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
+  color: var(--brand-foreground);
+}
+
+.dokod-install-agent-row .dokod-agent-install-action:enabled:active,
+.dokod-agent-install-action:enabled:active {
+  background-color: color-mix(in srgb, var(--brand-primary-hover) 90%, var(--text-primary));
+  border-color: color-mix(in srgb, var(--brand-primary-hover) 90%, var(--text-primary));
+  color: var(--brand-foreground);
+}
+
+:root[data-theme="dark"] .dokod-install-agent-row .dokod-agent-install-action:enabled:active,
+:root[data-theme="dark"] .dokod-agent-install-action:enabled:active {
+  background-color: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--brand-foreground);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-install-agent-row .dokod-agent-install-action:enabled:active,
+  :root:not([data-theme="light"]) .dokod-agent-install-action:enabled:active {
+    background-color: var(--brand-primary);
+    border-color: var(--brand-primary);
+    color: var(--brand-foreground);
+  }
+}

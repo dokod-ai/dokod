@@ -1,0 +1,285 @@
+/* Shared tactile micro-interactions across workbench modules. */
+
+:where(
+  .dokod-agent-card[data-spotlight="true"]:not([data-uninstalling="true"]),
+  .dokod-ws-card[data-spotlight="true"],
+  .dokod-home-task-card[data-locate-highlight="true"],
+  .dokod-inbox-item-card[data-selected="true"],
+  .chat-reference-row[data-chat-reveal-highlight="true"]
+    > .chat-message-anchor
+    > .dokod-inline-card-host[data-chat-message^="question:"]
+    > .dokod-inline-card,
+  [data-chat-attachment][data-chat-reveal-highlight="true"]:is(
+    [data-chat-attachment^="request-card:environment_variable:"],
+    [data-chat-attachment^="request-card:connector:"],
+    [data-chat-attachment^="request-card:custom_mcp:"],
+    [data-chat-attachment^="interaction:"]:not([data-agent-interaction-id])
+  ) > .dokod-inline-card-host > .dokod-inline-card
+) {
+  position: relative;
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(
+        105deg,
+        transparent 34%,
+        color-mix(in srgb, var(--dokod-brand) 18%, transparent) 46%,
+        color-mix(in srgb, var(--white-stationary) 28%, transparent) 50%,
+        color-mix(in srgb, var(--dokod-brand) 14%, transparent) 54%,
+        transparent 66%
+      ) 100% 0 / 280% 100% no-repeat;
+      animation: dokod-locate-sweep 1150ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:where(.dokod-inline-card, .dokod-ws-card) {
+      outline: 1px solid var(--dokod-brand-border);
+      outline-offset: -1px;
+    }
+  }
+}
+
+@keyframes dokod-locate-sweep {
+  0% {
+    opacity: 0;
+    background-position: 100% 0;
+  }
+  14%, 84% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: 0% 0;
+  }
+}
+
+/* 01. Sandbox / workspace cold-start sweep */
+.dokod-wake-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.dokod-wake-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--dokod-brand) 24%, transparent),
+    transparent
+  );
+  animation: dokod-wake-sweep 1.25s linear infinite;
+}
+
+@keyframes dokod-wake-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 04. Circuit connection test track */
+.dokod-circuit-line {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--text-tertiary) 55%, transparent) 0 5px,
+    transparent 5px 10px
+  );
+}
+
+.dokod-circuit-line[data-state="testing"] {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--dokod-brand) 0 6px,
+    transparent 6px 12px
+  );
+  background-size: 24px 2px;
+  animation: dokod-circuit-flow 0.65s linear infinite;
+}
+
+.dokod-circuit-line[data-state="ok"] {
+  background: var(--state-success);
+}
+
+.dokod-circuit-line[data-state="auth"] {
+  background: linear-gradient(
+    90deg,
+    var(--state-warning) 0 50%,
+    color-mix(in srgb, var(--text-tertiary) 32%, transparent) 50% 100%
+  );
+}
+
+.dokod-circuit-line[data-state="error"] {
+  background: linear-gradient(
+    90deg,
+    var(--state-danger) 0 50%,
+    color-mix(in srgb, var(--text-tertiary) 32%, transparent) 50% 100%
+  );
+}
+
+@keyframes dokod-circuit-flow {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 24px 0;
+  }
+}
+
+/* 05. Inbound ping flash */
+.dokod-channel-ping {
+  border-color: color-mix(in srgb, var(--state-success) 68%, var(--border-1)) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--state-success) 24%, transparent);
+}
+
+/* 08. Drive save checkmark reveal */
+.dokod-pop-check {
+  animation: dokod-pop-in var(--duration-surface, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+@keyframes dokod-pop-in {
+  0% {
+    transform: scale(0.84);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 09. QR registration scan laser */
+.dokod-qr-laser {
+  position: absolute;
+  inset: 10px 8px;
+  pointer-events: none;
+  container-type: size;
+}
+
+.dokod-qr-laser::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--dokod-brand);
+  animation: dokod-qr-scan 2.4s ease-in-out infinite;
+}
+
+@keyframes dokod-qr-scan {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(calc(100cqh - 2px));
+    opacity: 0.95;
+  }
+}
+
+/* 11. Step & dialog view transition */
+.dokod-step-enter {
+  animation: dokod-step-panel-in var(--duration-expand, 240ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+@keyframes dokod-step-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 12. Tactile selectable option card */
+.dokod-selectable-card {
+  transition:
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    box-shadow var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-selectable-card:disabled {
+  cursor: not-allowed;
+}
+
+/* 14. Tactile template chip & soft note fade */
+.dokod-chip-press {
+  transition:
+    transform var(--duration-press, 100ms) var(--ease-detent, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-chip-press:active {
+  transform: scale(0.98);
+}
+
+.dokod-note-fade {
+  animation: dokod-note-in 200ms ease-out;
+}
+
+@keyframes dokod-note-in {
+  from {
+    opacity: 0.35;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 17. Sliding tab / option selection indicator */
+.dokod-sliding-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.dokod-sliding-indicator[data-animated="true"] {
+  will-change: transform;
+  transition:
+    transform 150ms var(--ease-detent),
+    width 150ms var(--ease-detent),
+    height 150ms var(--ease-detent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-pop-check,
+  .dokod-step-enter,
+  .dokod-selectable-card,
+  .dokod-chip-press,
+  .dokod-note-fade,
+  .dokod-sliding-indicator[data-animated="true"] {
+    transition: none;
+    animation: none;
+  }
+  .dokod-wake-sweep::after,
+  .dokod-circuit-line[data-state="testing"],
+  .dokod-qr-laser,
+  .dokod-qr-laser::after {
+    animation: none;
+    display: none;
+  }
+}

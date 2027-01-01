@@ -1,0 +1,54 @@
+.dokod-content-loading-skeleton {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.dokod-content-loading-skeleton__leading,
+.dokod-content-loading-skeleton__trailing {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: min(72%, 560px);
+  min-width: 0;
+  justify-self: start;
+  align-items: flex-start;
+}
+
+.dokod-content-loading-skeleton__trailing {
+  justify-self: end;
+  align-items: flex-end;
+  width: min(48%, 360px);
+}
+
+.dokod-content-loading-skeleton__line {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 16px;
+  border-radius: var(--radius-badge);
+  background: var(--transparency-block);
+}
+
+.dokod-content-loading-skeleton__line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: var(--skeleton-shimmer-background);
+  animation: dokod-content-loading-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes dokod-content-loading-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-content-loading-skeleton__line::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "automationId": "automation-1",
+      "changedAt": "2026-12-02T08:00:00Z",
+      "reason": "turn_failed",
+      "runId": "run-1",
+      "state": "failed",
+      "threadId": "session-1"
+    }
+  ]
+}

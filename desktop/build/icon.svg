@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- The dokod mark from the workbench favicon (web/apps/workbench/index.html),
+       inset to the macOS icon grid: artwork 824pt inside a 1024pt canvas. -->
+  <g transform="translate(100 100) scale(12.875)">
+    <rect width="64" height="64" rx="14" fill="#0c0c0f"/>
+    <path fill="#f4f5f7" d="M29 22H21c-7.5 0-11 5.2-11 13.5S13.5 49 21 49h17V14h-3l-3.2 3.2V43h-9.8c-4.2 0-6.2-3-6.2-7.5S17.8 28 22 28h7z"/>
+    <rect x="43" y="39" width="10" height="10" rx="2.8" fill="#ff4500"/>
+  </g>
+</svg>

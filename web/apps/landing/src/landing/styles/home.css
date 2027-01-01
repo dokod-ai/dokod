@@ -1,0 +1,42 @@
+/* 只有首页有的零件：收尾、一排按钮、字标上坐着的图标。写法见 base.css */
+.actions { display: flex; justify-content: center; gap: 12px; }
+.end { overflow-x: clip; padding: 200px 0 176px; text-align: center; }
+.end h2 { font-size: var(--t1); line-height: 1.12; text-wrap: balance; }
+.end .sub { margin-top: 22px; font-size: var(--t3); color: var(--fg); }
+.end .sub:lang(zh-CN) { font-weight: 500; margin-right: -0.5em; }
+.end-intro { color: var(--sub); }
+.end-more { color: var(--blue); }
+.end-em { position: relative; isolation: isolate; white-space: nowrap; }
+.end-em::after {
+  content: "";
+  position: absolute;
+  width: 105%;
+  height: 0.24em;
+  left: -2%;
+  bottom: -0.07em;
+  z-index: -1;
+  background: var(--c-yellow);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 24' preserveAspectRatio='none'%3E%3Cpath d='M3 14Q130 -4 348 5Q398 7 398 13Q399 18 368 16Q205 10 28 23Q-3 25 3 14Z'/%3E%3C/svg%3E") center / 100% 100%;
+}
+.end .actions { margin-top: 44px; }
+.sign:empty::before { content: ''; display: block; aspect-ratio: 1280 / 494; }
+.sign .actor { cursor: pointer; }
+.sign .tile { cursor: grab; touch-action: none; }
+.sign .tile:active { cursor: grabbing; }
+/* 顺滑圆角的半径见 base.css */
+@supports (corner-shape: squircle) {
+  .film-box { corner-shape: squircle; border-radius: 56px; }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .actions { gap: 8px; }
+  .actions .btn { flex: none; gap: 10px; padding-left: 16px; font-size: 15px; }
+  /* 上下滑照常滚页面，横着拖才是抓图标 */
+  .sign .tile { touch-action: pan-y; }
+  .sign:empty::before { aspect-ratio: 1280 / 610; }
+  .end .actions { flex-wrap: wrap; max-width: 420px; margin-inline: auto; }
+  .end .actions .btn { flex: 1 0 auto; }
+}
+@media (max-width: 760px) {
+  .end { padding: 130px 0 120px; }
+  .end h2 { font-size: 40px; }
+}

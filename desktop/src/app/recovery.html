@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>dokod</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: grid;
+        place-content: center;
+        gap: 16px;
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+        text-align: center;
+      }
+      p { margin: 0; opacity: 0.7; }
+      button { justify-self: center; font: inherit; padding: 8px 20px; border-radius: 8px; }
+    </style>
+  </head>
+  <body>
+    <h1 id="title"></h1>
+    <p id="detail"></p>
+    <button id="retry" type="button"></button>
+    <script>
+      const query = new URLSearchParams(location.search);
+      const target = query.get("app");
+      document.documentElement.lang = query.get("lang");
+      for (const id of ["title", "detail", "retry"]) document.getElementById(id).textContent = query.get(id);
+      document.querySelector("#retry").addEventListener("click", () => {
+        if (target) location.replace(target);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1 @@
+shared_conversations and quoted_conversations identify the shared conversations and the quoted conversations. The thread_id in them points to a conversation that dokod stores. Sharing and quoting only provide leads for reading. The reply still goes to the source conversation.

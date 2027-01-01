@@ -1,0 +1,94 @@
+/* 首屏：标题、按钮在上，舞台在下，横屏正好一屏 */
+.hero { position: relative; isolation: isolate; overflow: clip; padding-top: var(--nav); text-align: center; }
+.lead { position: relative; z-index: 2; }
+.lead .eyebrow { margin-bottom: 12px; color: var(--fg); font-size: var(--t5); font-weight: 700; text-wrap: balance; }
+.lead .eyebrow .ic { display: inline-block; margin-right: 7px; vertical-align: -0.24em; }
+h1 { font-size: var(--h1); line-height: 1.12; white-space: nowrap; margin-right: -0.42em; }
+.sub { line-height: 1.65; color: var(--sub); text-wrap: balance; }
+
+/* 首屏按平台排好顺序，第二个入口始终是文字链 */
+.hero .actions { --cell: 32px; --gap: 5px; --br: 12px; gap: 24px; align-items: center; }
+.hero .actions .btn { flex: none; gap: 14px; padding-left: 17px; font-size: 15px; }
+.hero .actions .btn + .btn { gap: 2px; padding: 0; background: none; border-radius: 6px; }
+.hero .actions .btn + .btn::before { content: none; }
+.hero .actions .btn + .btn .tick { width: 24px; height: 24px; }
+.hero .actions .btn + .btn:hover { --on: var(--blue); --tick: var(--blue); }
+
+/* 比例同 hero/sim.mjs 的两套布局。画布横向铺满屏幕，输入框按舞台宽度定位 */
+.show { position: relative; width: var(--sw); aspect-ratio: 1640/578; container-type: inline-size; text-align: left; flex: none; }
+#scene { filter: saturate(0.79); position: absolute; pointer-events: none; max-width: none; }
+/* 位置由 main.mjs 量好写进 style，量好之前不露面，页面不跳 */
+:is(#scene, #ask, #scope):not([style]) { display: none; }
+#ask { position: absolute; display: flex; align-items: stretch; z-index: 3; }
+#ask input { flex: 1; min-width: 0; margin-right: 0.5cqw; outline: none; padding: 0 1cqw 0 1.05cqw; font: 600 max(16px, var(--fs1))/1 var(--draw); color: var(--fg); caret-color: var(--blue); opacity: 0; }
+#ask input::placeholder { color: #6b7590; opacity: 1; font-size: 0.84em; }
+#ask input:focus-visible { box-shadow: 0 0 0 max(2px, 0.22cqw) #8fbcff; border-radius: 1.1cqw; }
+#ask button { width: var(--bw); border-radius: 0.8cqw; }
+.writing #ask input { opacity: 1; }
+#scope { position: absolute; transform: translateY(-10px); z-index: 4; font-size: var(--t5); line-height: 1; padding: 7px 11px; border-radius: 99px; background: #17181c; color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.16s, transform 0.25s var(--ease); }
+.writing #scope { opacity: 1; transform: none; }
+
+/* 暂停：桌面悬停才出现，触屏一直淡淡地在 */
+.pz { position: absolute; right: 18px; bottom: 18px; z-index: 9; width: 40px; height: 40px; border-radius: 12px; background: #fff; color: var(--fg); display: grid; place-items: center; opacity: 0; transition: opacity 0.2s, transform 0.22s var(--ease); }
+.hero > .pz { bottom: 3px; }
+.pz svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pz path { transform-origin: 12px 12px; transition: opacity 0.18s, transform 0.18s var(--ease); }
+.pz .q, .held .pz .p { opacity: 0; transform: scale(0.6); }
+.held .pz .q { opacity: 1; transform: none; }
+.hero:hover .pz, .pz:focus-visible, .held .pz { opacity: 1; }
+
+/* 宣传片：普通的一屏 */
+.film { position: relative; padding: 80px 0 0; }
+/* 收起时一开始就不占位，不等脚本来删 */
+.film[data-film='off'] { display: none; }
+.film-box { position: relative; isolation: isolate; width: min(var(--w), 100vw - 2 * var(--m), (100svh - 80px) * 16 / 9); margin: auto; aspect-ratio: 16/9; border-radius: 34px; overflow: hidden; background: #0c1124; }
+.film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+/* 播放键：按钮里那一格的放大版。悬停时蓝色从正中铺开 */
+.play { position: absolute; z-index: 3; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 22px; overflow: hidden; background: #fff; color: var(--fg); display: grid; place-items: center; transition: transform 0.22s var(--ease), color 0.2s; }
+.play::before { content: ''; position: absolute; inset: 0; background: var(--blue); clip-path: inset(50% round 6px); transition: clip-path 0.4s var(--ease); }
+.play svg { position: relative; width: 32px; height: 32px; fill: currentColor; margin-left: 4px; }
+.ctl { position: absolute; right: 18px; bottom: 18px; display: none; gap: 8px; }
+.ctl button { width: 42px; height: 42px; border-radius: 12px; background: #101217b3; color: #fff; display: grid; place-items: center; }
+.ctl .on, .loud .off, .has .play { display: none; }
+.loud .on, .has video { display: block; }
+.has .ctl { display: flex; }
+.note { position: absolute; left: 50%; bottom: 26px; transform: translate(-50%, 12px); padding: 9px 18px; border-radius: 99px; background: var(--fg); color: #fff; font-size: var(--t5); line-height: 1.4; opacity: 0; transition: 0.25s var(--ease); }
+.note.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (hover: hover) and (pointer: fine) { .play:hover { color: #fff; } .play:hover::before { clip-path: inset(0 round 22px); } }
+@media (hover: none) { .pz { opacity: 0.75; } }
+
+/* 横屏：舞台宽度同时受宽和高约束，矮屏也放得下 */
+@media (min-width: 760.02px) and (min-aspect-ratio: 1001/1000) {
+  .hero {
+    --h1: min(var(--t1), 6.6vw);
+    --foot: clamp(16px, 2.2svh, 24px);
+    --sw: min(1440px, 91.5vw, calc((max(100svh, 640px) - var(--nav) - 232px - 46px - 60px) * 1640 / 578));
+    display: flex; flex-direction: column; justify-content: space-between; height: 100svh; min-height: 640px;
+  }
+  /* 标题上方少留一点、按钮和舞台之间多松开，上下半部分各自往外挪 */
+  .hero::before { content: ''; flex: 0.55 0 0; min-height: 18px; }
+  .lead { margin-block: 0; flex: 1.45 0 auto; max-height: 380px; }
+  .hero .actions { margin-top: 28px; }
+  .show { margin: 0 auto var(--foot); }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .hero { --h1: min(10.7vw, 76px); --sw: min(100vw, 680px); padding-bottom: 44px; }
+  .lead { padding-top: 34px; }
+  h1 { line-height: 1.14; }
+  .sub { padding: 0 4px; }
+  /* 字长的语言放不下就各占一行 */
+  .hero .actions { flex-wrap: wrap; max-width: 420px; margin: 26px auto 0; }
+  .show { margin: 36px auto 0; aspect-ratio: 760/920; }
+  #ask input { padding-left: 2.6cqw; }
+  .hero > .pz { right: 12px; }
+  .film { padding: 0; }
+  .film-box { width: calc(100vw - 40px); border-radius: 22px; }
+  .play { width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 16px; }
+  .play svg { width: 23px; height: 23px; margin-left: 3px; }
+}
+/* 手机横过来：屏幕太矮，舞台塞不进第一屏。改成往下排，舞台照宽度铺开 */
+@media (min-aspect-ratio: 1001/1000) and (max-height: 500px) and (pointer: coarse) {
+  .hero { --sw: calc(100vw - 48px); height: auto; min-height: 0; }
+  .hero .lead { margin-block: 22px 34px; }
+}

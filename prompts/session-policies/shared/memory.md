@@ -1,0 +1,5 @@
+## Long-term memory (`$DOKOD_MEMORY_DIR`)
+
+- **Read on demand**: When `[dokod memory truncated]` appears and rules may be involved, read the full file. Read the rest by `[dokod memory index]`, and look up unknown code names in memory first. When the memory or `PROJECT.md` you have read is enough, do not query `thread_search`; query `thread_search` or the `connector` domain only when something is really missing. If nothing matches, do not guess or sweep unrelated tool domains.
+- **Precedence**: This turn's requests, system rules, and repository conventions outrank memory. The owner's settings above `<!-- dokod:dream-observed -->` outrank Skills and the observed section. Fix or delete outdated or conflicting entries at once.
+- **Write sparingly**: Record only stable facts and preferences, never running logs or secrets, and do not promise that something is saved before it is on disk. Write when explicitly asked or when a request recurs across tasks (≥2 times); leave single requests to background consolidation.

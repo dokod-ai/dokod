@@ -1,0 +1,519 @@
+/* Type-aware shimmer wireframe card loader for preview sidebar and Drive previews. */
+.dokod-preview-loader {
+  --loader-accent: var(--status-warning-strong);
+  --loader-surface: color-mix(in srgb, var(--background-fronted) 88%, var(--background));
+  --loader-border: color-mix(in srgb, var(--text-primary) 13%, var(--border-1));
+  --loader-line: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  --loader-line-soft: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  --loader-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  padding: 24px;
+  overflow: hidden;
+  user-select: none;
+  background: transparent;
+}
+
+.dokod-preview-loader[data-preview-loader-kind="website"] {
+  --loader-accent: var(--status-info-strong);
+}
+
+.dokod-preview-loader[data-preview-loader-kind="pdf"] {
+  --loader-accent: var(--status-danger-strong);
+}
+
+.dokod-preview-loader[data-preview-loader-kind="spreadsheet"] {
+  --loader-accent: var(--status-success-strong);
+}
+
+.dokod-preview-loader[data-preview-loader-kind="presentation"] {
+  --loader-accent: var(--dokod-brand);
+}
+
+.dokod-preview-loader[data-preview-loader-kind="code"] {
+  --loader-accent: var(--status-info-strong);
+}
+
+:root[data-theme="light"] .dokod-preview-loader {
+  --loader-surface: color-mix(in srgb, var(--background-fronted) 96%, #ffffff);
+  --loader-border: color-mix(in srgb, var(--text-primary) 12%, var(--border-1));
+  --loader-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .dokod-preview-loader {
+    --loader-surface: color-mix(in srgb, var(--background-fronted) 96%, #ffffff);
+    --loader-border: color-mix(in srgb, var(--text-primary) 12%, var(--border-1));
+    --loader-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+  }
+}
+
+/* Base miniature frosted card with diagonal shimmer sweep */
+.dokod-preview-card {
+  position: relative;
+  flex-shrink: 0;
+  border-radius: 11px;
+  border: 1px solid var(--loader-border);
+  background: var(--loader-surface);
+  box-shadow: var(--loader-shadow);
+  overflow: hidden;
+}
+
+.dokod-preview-card::after {
+  content: "";
+  position: absolute;
+  inset: -24%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    color-mix(in srgb, var(--loader-accent) 22%, transparent) 48%,
+    color-mix(in srgb, var(--text-primary) 14%, transparent) 52%,
+    transparent 66%
+  );
+  transform: translateX(-115%);
+  animation: dokodPreviewSweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) calc(-0.55s - var(--loader-elapsed, 0ms)) infinite;
+}
+
+/* 1. Document & PDF (vertical page) */
+.dokod-preview-card--document,
+.dokod-preview-card--pdf {
+  width: 72px;
+  height: 88px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dokod-preview-card__pdf-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 1px;
+}
+
+.dokod-preview-card__accent-bar {
+  display: block;
+  width: 24px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--loader-accent) 72%, var(--text-primary));
+  opacity: 0.88;
+}
+
+.dokod-preview-card--document .dokod-preview-card__accent-bar {
+  margin-bottom: 2px;
+}
+
+.dokod-preview-card__badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  padding: 2px 3.5px;
+  border-radius: 3.5px;
+  color: var(--loader-accent);
+  background: color-mix(in srgb, var(--loader-accent) 14%, transparent);
+}
+
+.dokod-preview-card__line {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--loader-line);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(-1 * var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__line--1 { width: 100%; }
+.dokod-preview-card__line--2 { width: 82%; animation-delay: calc(0.14s - var(--loader-elapsed, 0ms)); }
+.dokod-preview-card__line--3 { width: 92%; animation-delay: calc(0.28s - var(--loader-elapsed, 0ms)); }
+.dokod-preview-card__line--4 { width: 58%; animation-delay: calc(0.42s - var(--loader-elapsed, 0ms)); }
+
+/* 2. Website / HTML (miniature browser window) */
+.dokod-preview-card--website {
+  width: 98px;
+  height: 76px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dokod-preview-card__chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 17px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--loader-border);
+  background: var(--loader-line-soft);
+}
+
+.dokod-preview-card__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dokod-preview-card__dots i {
+  display: block;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: var(--loader-line);
+}
+
+.dokod-preview-card__dots i:first-child {
+  background: color-mix(in srgb, var(--loader-accent) 75%, var(--text-primary));
+}
+
+.dokod-preview-card__url {
+  flex: 1;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--loader-line);
+}
+
+.dokod-preview-card__web-body {
+  flex: 1;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dokod-preview-card__web-hero {
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--loader-accent) 26%, transparent),
+    var(--loader-line-soft)
+  );
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(-1 * var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__web-cols {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.dokod-preview-card__web-cols span {
+  display: block;
+  border-radius: 4px;
+  background: var(--loader-line);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(0.22s - var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__web-cols span:last-child {
+  animation-delay: calc(0.4s - var(--loader-elapsed, 0ms));
+}
+
+/* 3. Image (framed photo silhouette) */
+.dokod-preview-card--image {
+  width: 94px;
+  height: 74px;
+  padding: 7px;
+  display: flex;
+}
+
+.dokod-preview-card__photo-frame {
+  flex: 1;
+  border-radius: 6px;
+  background: var(--loader-line-soft);
+  border: 1px solid color-mix(in srgb, var(--loader-border) 70%, transparent);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dokod-preview-card__photo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.dokod-preview-card__photo-sun {
+  fill: color-mix(in srgb, var(--loader-accent) 76%, var(--text-primary));
+  opacity: 0.88;
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(-1 * var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__photo-ridge-back {
+  fill: color-mix(in srgb, var(--text-primary) 15%, transparent);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(0.18s - var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__photo-ridge-front {
+  fill: color-mix(in srgb, var(--text-primary) 24%, transparent);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(0.34s - var(--loader-elapsed, 0ms)) infinite;
+}
+
+/* 4. Spreadsheet (tabular grid) */
+.dokod-preview-card--spreadsheet {
+  width: 92px;
+  height: 76px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dokod-preview-card__sheet-head {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.dokod-preview-card__sheet-head span {
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--loader-accent) 44%, var(--loader-line));
+}
+
+.dokod-preview-card__sheet-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.dokod-preview-card__sheet-grid span {
+  border-radius: 3px;
+  background: var(--loader-line);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(-1 * var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__sheet-grid span:nth-child(3n + 2) {
+  animation-delay: calc(0.15s - var(--loader-elapsed, 0ms));
+}
+
+.dokod-preview-card__sheet-grid span:nth-child(3n) {
+  animation-delay: calc(0.3s - var(--loader-elapsed, 0ms));
+}
+
+/* 5. Presentation (16:10 slide deck) */
+.dokod-preview-card--presentation {
+  width: 98px;
+  height: 70px;
+  padding: 10px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dokod-preview-card__slide-title {
+  display: block;
+  width: 44%;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--loader-accent) 75%, var(--text-primary));
+}
+
+.dokod-preview-card__slide-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 7px;
+  align-items: center;
+}
+
+.dokod-preview-card__slide-media {
+  height: 100%;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--loader-accent) 18%, var(--loader-line-soft));
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(-1 * var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__slide-bullets {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dokod-preview-card__slide-bullets span {
+  display: block;
+  height: 3.5px;
+  border-radius: 99px;
+  background: var(--loader-line);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(0.16s - var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__slide-bullets span:nth-child(2) {
+  width: 82%;
+  animation-delay: calc(0.3s - var(--loader-elapsed, 0ms));
+}
+
+.dokod-preview-card__slide-bullets span:nth-child(3) {
+  width: 66%;
+  animation-delay: calc(0.44s - var(--loader-elapsed, 0ms));
+}
+
+.dokod-preview-card__slide-dots {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.dokod-preview-card__slide-dots i {
+  display: block;
+  width: 4px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--loader-line);
+}
+
+.dokod-preview-card__slide-dots i:first-child {
+  width: 10px;
+  background: color-mix(in srgb, var(--loader-accent) 72%, var(--text-primary));
+}
+
+/* 6. Code (indented syntax lines) */
+.dokod-preview-card--code {
+  width: 90px;
+  height: 78px;
+  padding: 13px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.dokod-preview-card__code-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dokod-preview-card__code-row--i1 { padding-left: 8px; }
+.dokod-preview-card__code-row--i2 { padding-left: 16px; }
+
+.dokod-preview-card__code-tok {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--loader-line);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(-1 * var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__code-tok--accent {
+  background: color-mix(in srgb, var(--loader-accent) 76%, var(--text-primary));
+}
+
+/* 7. Archive (folder/package entries) */
+.dokod-preview-card--archive {
+  width: 84px;
+  height: 76px;
+  padding: 11px 11px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.dokod-preview-card__archive-tab {
+  width: 26px;
+  height: 5px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--loader-accent) 72%, var(--text-primary));
+  margin-bottom: 4px;
+}
+
+.dokod-preview-card__archive-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dokod-preview-card__archive-row i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--loader-accent) 62%, var(--loader-line));
+  flex-shrink: 0;
+}
+
+.dokod-preview-card__archive-row span {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--loader-line);
+  animation: dokodPreviewPulse 2.1s ease-in-out calc(-1 * var(--loader-elapsed, 0ms)) infinite;
+}
+
+.dokod-preview-card__archive-row:nth-child(3) span {
+  animation-delay: calc(0.18s - var(--loader-elapsed, 0ms));
+}
+
+.dokod-preview-card__archive-row:nth-child(4) span {
+  animation-delay: calc(0.36s - var(--loader-elapsed, 0ms));
+}
+
+/* Status caption & filename */
+.dokod-preview-loader__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  max-width: 260px;
+}
+
+.dokod-preview-loader__status {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+.dokod-preview-loader__file {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+@keyframes dokodPreviewSweep {
+  0% { transform: translateX(-115%); }
+  65%, 100% { transform: translateX(115%); }
+}
+
+@keyframes dokodPreviewPulse {
+  0%, 100% { opacity: 0.52; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-preview-card::after,
+  .dokod-preview-card__line,
+  .dokod-preview-card__web-hero,
+  .dokod-preview-card__web-cols span,
+  .dokod-preview-card__photo-sun,
+  .dokod-preview-card__photo-ridge-back,
+  .dokod-preview-card__photo-ridge-front,
+  .dokod-preview-card__sheet-grid span,
+  .dokod-preview-card__slide-media,
+  .dokod-preview-card__slide-bullets span,
+  .dokod-preview-card__code-tok,
+  .dokod-preview-card__archive-row span {
+    animation: none !important;
+  }
+  .dokod-preview-card::after {
+    display: none;
+  }
+}

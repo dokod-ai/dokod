@@ -1,0 +1,26 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "computerId": "workspace-1",
+      "dir": ".dokod/worktrees/wt-1/web",
+      "summary": {
+        "baseRef": "origin/main",
+        "branch": "feat/diff",
+        "branchAdditions": 42,
+        "branchDeletions": 7,
+        "branchFiles": 3,
+        "headOid": "0123456789abcdef",
+        "observedAt": "2026-12-02T08:00:00Z",
+        "repoRoot": ".dokod/worktrees/wt-1",
+        "workingTreeAdditions": 5,
+        "workingTreeDeletions": 2,
+        "workingTreeFiles": 1
+      }
+    },
+    {
+      "computerId": "workspace-1",
+      "dir": ".dokod/worktrees/wt-1/web"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+/* Only use the space above the fitted picture. Without an anchor the space is zero. */
+.browser-agent-heading {
+  container: browser-heading / size;
+  bottom: 100%;
+  bottom: anchor(--remote-tab-screen top, 100%);
+  display: flex;
+  justify-content: center;
+  align-items: end;
+}
+
+.browser-agent-heading > div {
+  display: none;
+}
+
+@container browser-heading (min-height: 72px) {
+  .browser-agent-heading > div {
+    display: flex;
+    margin-bottom: min(24px, 25cqh);
+  }
+}

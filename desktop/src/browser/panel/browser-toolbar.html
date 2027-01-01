@@ -1,0 +1,235 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  :root {
+    color-scheme: light;
+    --background: #ffffff;
+    --background-soft: #f5f5f7;
+    --background-panel: #ffffff;
+    --border: rgb(0 0 0 / 8%);
+    --text: #1d1d1f;
+    --text-tertiary: #6e6e73;
+    --hover: rgb(0 0 0 / 4.2%);
+    --focus: #2f6bff;
+    --success: #2f7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --background: #18191b;
+      --background-soft: #27282b;
+      --background-panel: #202124;
+      --border: rgb(255 255 255 / 9%);
+      --text: #f6f6f6;
+      --text-tertiary: #a4a5a9;
+      --hover: rgb(255 255 255 / 9%);
+      --focus: #5b8cff;
+      --success: #5fbf8a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; display: flex; align-items: center; gap: 2px; padding: 0 12px;
+    background: var(--background); border-bottom: 1px solid var(--border);
+    font: 12px/1.4 -apple-system, "PingFang SC", sans-serif;
+    color: var(--text); overflow: hidden;
+  }
+  button {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px;
+    background: none; color: var(--text-tertiary); cursor: default;
+  }
+  button:enabled:hover { background: var(--hover); color: var(--text); }
+  button:disabled { opacity: .3; }
+  button svg { display: block; }
+  [hidden] { display: none !important; }
+
+  form {
+    flex: 1; min-width: 0; height: 32px; display: flex; align-items: center; gap: 6px;
+    padding: 0 4px 0 10px; border: 1px solid transparent; border-radius: 999px;
+    transition: background .12s ease, border-color .12s ease;
+  }
+  form:hover { border-color: var(--border); }
+  form.editing, form:focus-within { border-color: var(--border); background: var(--background-soft); }
+  #site {
+    flex: none; display: inline-flex; align-items: center; color: var(--text-tertiary);
+  }
+  #site.secure { color: var(--success); }
+  #display {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--text); cursor: text;
+  }
+  #display.empty { color: var(--text-tertiary); }
+  #url {
+    flex: 1; min-width: 0; display: none; border: 0; background: none; outline: 0;
+    font: inherit; color: var(--text); caret-color: var(--text);
+  }
+  form.editing #display { display: none; }
+  form.editing #url { display: block; }
+  #url::placeholder { color: var(--text-tertiary); }
+  #url::selection { background: #b9d2ff; color: #101014; }
+  form button { width: 24px; height: 24px; border-radius: 999px; }
+
+  #actions { display: flex; align-items: center; gap: 2px; margin-left: 2px; }
+  #separator { width: 1px; height: 16px; margin: 0 4px; background: var(--border); }
+
+  #message {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; white-space: nowrap;
+    padding: 4px 10px; border-radius: 7px; background: var(--text); color: var(--background); display: none;
+  }
+  #message.error { background: #c0392b; color: #fff; }
+</style>
+</head>
+<body>
+  <button id="back" type="button" data-label="back" hidden>
+    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"/></svg>
+  </button>
+  <button id="forward" type="button" data-label="forward" hidden>
+    <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"/></svg>
+  </button>
+
+  <form id="address" autocomplete="off">
+    <span id="site" aria-hidden="true">
+      <svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8.5" width="12" height="8" rx="2"/><path d="M7 8.5V6.5a3 3 0 016 0v2"/></svg>
+    </span>
+    <span id="display" role="button" tabindex="0" title=""></span>
+    <input id="url" spellcheck="false" autocomplete="off" />
+    <button id="reload" type="button" data-label="reload">
+      <svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 10a6 6 0 11-1.8-4.3"/><path d="M16 3.5V7h-3.5"/></svg>
+    </button>
+  </form>
+
+  <div id="actions">
+    <button id="more" type="button" data-label="more" aria-haspopup="menu" aria-expanded="false">
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="5" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r=".9" fill="currentColor" stroke="none"/><circle cx="15" cy="10" r=".9" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <span id="separator" aria-hidden="true"></span>
+    <button id="external" type="button" data-label="openExternal">
+      <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4h5v5"/><path d="M16 4l-6.5 6.5"/><path d="M15 12v3a1.5 1.5 0 01-1.5 1.5H5A1.5 1.5 0 013.5 15V6.5A1.5 1.5 0 015 5h3"/></svg>
+    </button>
+  </div>
+
+  <span id="message"></span>
+
+  <script>
+    const form = document.getElementById("address");
+    const display = document.getElementById("display");
+    const input = document.getElementById("url");
+    const back = document.getElementById("back");
+    const forward = document.getElementById("forward");
+    const site = document.getElementById("site");
+    const more = document.getElementById("more");
+    const message = document.getElementById("message");
+
+    const bridge = window.browserToolbar;
+    let current = { url: "", title: "", canGoBack: false, canGoForward: false, secure: true };
+    let editing = false;
+    let words = { newTab: "" };
+
+    function showMessage(text, isError = false) {
+      message.textContent = text;
+      message.classList.toggle("error", isError);
+      message.style.display = "block";
+      clearTimeout(showMessage.timer);
+      showMessage.timer = setTimeout(() => { message.style.display = "none"; }, 2400);
+    }
+
+    function label() {
+      if (current.title) return current.title;
+      try { return new URL(current.url).host || current.url; } catch { return current.url || words.newTab; }
+    }
+
+    function render() {
+      back.hidden = !current.canGoBack;
+      forward.hidden = !current.canGoForward;
+      site.classList.toggle("secure", current.secure);
+      if (!editing) {
+        display.textContent = label();
+        display.classList.toggle("empty", !current.url);
+        display.title = current.url;
+      }
+      window.document.title = label();
+    }
+
+    function startEditing() {
+      editing = true;
+      form.classList.add("editing");
+      input.value = current.url;
+      input.focus();
+      input.select();
+    }
+
+    function stopEditing() {
+      editing = false;
+      form.classList.remove("editing");
+      input.blur();
+      render();
+    }
+
+    function state(next) {
+      current = {
+        url: next.url || "",
+        title: next.title || "",
+        canGoBack: Boolean(next.canGoBack),
+        canGoForward: Boolean(next.canGoForward),
+        secure: next.secure !== false,
+      };
+      if (!editing) render();
+    }
+
+    bridge.onText((lang, next) => {
+      words = next;
+      document.documentElement.lang = lang;
+      for (const element of document.querySelectorAll("[data-text]")) element.textContent = words[element.dataset.text];
+      for (const element of document.querySelectorAll("[data-label]")) {
+        element.title = words[element.dataset.label];
+        element.setAttribute("aria-label", element.title);
+      }
+      input.setAttribute("aria-label", words.address);
+      input.placeholder = words.addressHint;
+      render();
+    });
+    bridge.onState(state);
+    bridge.initialState().then(state);
+
+    display.addEventListener("click", startEditing);
+    display.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); startEditing(); }
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const target = input.value.trim();
+      if (!target) { stopEditing(); return; }
+      const ok = await bridge.navigate(target);
+      if (!ok) showMessage(words.unsupportedAddress, true);
+      stopEditing();
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") { event.preventDefault(); stopEditing(); }
+    });
+    input.addEventListener("blur", () => { if (editing) stopEditing(); });
+
+    back.addEventListener("click", () => bridge.back());
+    forward.addEventListener("click", () => bridge.forward());
+    document.getElementById("reload").addEventListener("click", () => bridge.reload());
+    document.getElementById("external").addEventListener("click", () => bridge.openExternal());
+    // The view is only as tall as the toolbar, so the menu has to be a native one.
+    more.addEventListener("click", async () => {
+      const { x, y, width, height } = more.getBoundingClientRect();
+      more.setAttribute("aria-expanded", "true");
+      const chosen = await bridge.openMenu({
+        anchor: { x, y, width, height },
+        items: ["copyLink", "openExternal", "importData"].map((id) => ({ id, label: words[id] })),
+      });
+      more.setAttribute("aria-expanded", "false");
+      if (chosen === "copyLink") {
+        await bridge.copyUrl();
+        showMessage(words.linkCopied);
+      } else if (chosen === "openExternal") bridge.openExternal();
+      else if (chosen === "importData") bridge.openImportDialog();
+    });
+  </script>
+</body>
+</html>

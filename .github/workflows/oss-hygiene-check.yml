@@ -1,0 +1,30 @@
+name: Repo / OSS Hygiene Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oss-hygiene-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  oss-hygiene:
+    name: OSS hygiene and docs links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run OSS hygiene guardrail
+        run: |
+          python3 scripts/check-oss-hygiene.py
+          python3 -B -m unittest scripts/tests/test_check_oss_hygiene.py scripts/tests/test_release_notify.py
+      - name: Run Markdown link check
+        run: python3 scripts/check-docs.py

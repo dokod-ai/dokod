@@ -1,0 +1,459 @@
+.dokod-environment { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; background: var(--background); }
+.dokod-environment-content { position: relative; min-height: 0; min-width: 0; flex: 1; padding: var(--space-6) calc(var(--space-4) * 2); overflow-y: auto; overscroll-behavior: none; }
+.dokod-workspace-execution ul { overscroll-behavior: none; }
+.dokod-environment-content > [role="tabpanel"] { width: 100%; max-width: 1280px; margin-inline: auto; }
+.dokod-workspace-execution { display: flex; flex-direction: column; overflow: hidden; }
+.dokod-terminal-overlay { position: absolute; inset: 0; display: flex; min-height: 0; flex-direction: column; padding: var(--space-6) calc(var(--space-4) * 2); }
+.dokod-terminal-overlay[hidden] { display: none; }
+.dokod-environment-empty { display: flex; flex: 1; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-4); padding: calc(var(--space-4) * 2); text-align: center; }
+
+/* Flat Editorial Agent Card (zero glow, zero drop shadow) */
+.dokod-agent-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: none;
+  transition: background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+.dokod-agent-card:hover {
+  background: var(--card-hover-bg);
+  border-color: var(--border-2);
+}
+.dokod-agent-card[data-sleeping="true"] {
+  background: color-mix(in srgb, var(--surface-inset, var(--surface-well)) 58%, var(--card));
+}
+.dokod-agent-card[data-sleeping="true"]:hover {
+  background: var(--card-hover-bg);
+  border-color: var(--border-2);
+}
+.dokod-agent-card[data-sleeping="true"] .dokod-agent-avatar-ring {
+  opacity: 0.78;
+}
+.dokod-agent-card:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+.dokod-agent-avatar-ring {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  flex-shrink: 0;
+  transition: opacity var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+.dokod-agent-avatar-ring > * {
+  border-radius: 9999px !important;
+}
+.dokod-agent-avatar-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.dokod-agent-card[data-installing="true"] .dokod-agent-avatar-ring {
+  opacity: 0.86;
+}
+.dokod-agent-brain-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.dokod-agent-card[data-spotlight="true"]:not([data-uninstalling="true"]) {
+  animation: dokod-agent-spotlight-border 1200ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+@keyframes dokod-agent-spotlight-border {
+  0% {
+    border-color: var(--border-1);
+  }
+  20% {
+    border-color: color-mix(in srgb, var(--dokod-brand) 65%, var(--border-1));
+  }
+  78% {
+    border-color: color-mix(in srgb, var(--dokod-brand) 42%, var(--border-1));
+  }
+  100% {
+    border-color: var(--border-1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-agent-card[data-spotlight="true"]:not([data-uninstalling="true"]) {
+    animation: none;
+    border-color: color-mix(in srgb, var(--dokod-brand) 60%, var(--border-1));
+  }
+}
+
+/* Uninstalling Agent card: powering down & dismantling visual state */
+.dokod-agent-card[data-uninstalling="true"] {
+  background:
+    radial-gradient(220px 90px at 0% 0%, color-mix(in srgb, var(--text-tertiary) 10%, transparent), transparent 76%),
+    color-mix(in srgb, var(--background-fronted) 52%, var(--background));
+  animation: dokod-agent-uninstall-card-breathe 2.2s ease-in-out infinite;
+}
+.dokod-agent-card[data-uninstalling="true"]::before {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--text-tertiary) 88%, transparent),
+    color-mix(in srgb, var(--text-tertiary) 22%, transparent)
+  );
+  opacity: 0.9;
+  animation: dokod-agent-uninstall-rail-pulse 1.65s ease-in-out infinite;
+}
+.dokod-agent-card[data-uninstalling="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    color-mix(in srgb, var(--text-tertiary) 9%, transparent) 46%,
+    color-mix(in srgb, var(--text-tertiary) 16%, transparent) 52%,
+    transparent 74%
+  );
+  background-size: 240% 100%;
+  animation: dokod-agent-uninstall-sweep 2s linear infinite;
+}
+.dokod-agent-card[data-uninstalling="true"] .dokod-agent-avatar-ring {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+.dokod-agent-card[data-uninstalling="true"] .dokod-agent-avatar-ring > :first-child {
+  filter: grayscale(0.65) saturate(0.5);
+  opacity: 0.68;
+  transform: scale(0.94);
+  transition: filter 220ms ease, opacity 220ms ease, transform 220ms ease;
+}
+.dokod-agent-card[data-uninstalling="true"] h3 {
+  opacity: 0.72;
+}
+.dokod-agent-card[data-uninstalling="true"] .dokod-agent-brain-bar {
+  border-top-color: color-mix(in srgb, var(--text-tertiary) 28%, var(--border-1));
+}
+@keyframes dokod-agent-uninstall-sweep {
+  0% {
+    background-position: -120% 0;
+  }
+  100% {
+    background-position: 140% 0;
+  }
+}
+@keyframes dokod-agent-uninstall-rail-pulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+@keyframes dokod-agent-uninstall-card-breathe {
+  0%, 100% {
+    border-color: color-mix(in srgb, var(--text-tertiary) 34%, var(--border-1));
+  }
+  50% {
+    border-color: color-mix(in srgb, var(--text-tertiary) 66%, var(--border-1));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-agent-card[data-uninstalling="true"],
+  .dokod-agent-card[data-uninstalling="true"]::before,
+  .dokod-agent-card[data-uninstalling="true"]::after {
+    animation: none;
+  }
+}
+
+@keyframes dokod-ws-spotlight-glow {
+  0% {
+    border-color: var(--dokod-brand);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--dokod-brand) 48%, transparent);
+  }
+  20% {
+    border-color: var(--dokod-brand);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dokod-brand) 24%, transparent);
+  }
+  55% {
+    border-color: color-mix(in srgb, var(--dokod-brand) 55%, var(--border-1));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--dokod-brand) 14%, transparent);
+  }
+  100% {
+    border-color: var(--ws-ch-border);
+    box-shadow: none;
+  }
+}
+
+[data-slot="sortable-item"][data-dragging] {
+  position: relative;
+  z-index: 10;
+}
+
+.dokod-agent-grid [data-slot="sortable-item"][data-dragging] {
+  position: relative;
+  z-index: 20;
+  opacity: 0.94;
+  cursor: grabbing;
+}
+
+.dokod-agent-grid [data-slot="sortable-item"][data-dragging] .dokod-agent-card {
+  cursor: grabbing;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-panel);
+  transform: none;
+}
+
+.dokod-agent-card .dokod-card-drag-btn {
+  position: absolute;
+  left: -13px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.dokod-agent-head-tail {
+  display: grid;
+  align-items: center;
+  justify-items: end;
+}
+@media (hover: hover) {
+  /* The menu shows beside the status, which keeps its own explanation reachable. */
+  .dokod-agent-head-tail {
+    display: flex;
+    gap: 2px;
+  }
+}
+.dokod-agent-head-status,
+.dokod-agent-card-actions {
+  grid-area: 1 / 1;
+  transition: opacity 120ms ease;
+}
+.dokod-agent-card-actions,
+.dokod-card-drag-btn {
+  opacity: 0;
+  pointer-events: none;
+}
+.dokod-agent-card:is(:hover, :focus-within, [data-menu-open="true"]) .dokod-agent-card-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .dokod-agent-card:is(:hover, :focus-within, [data-menu-open="true"]) .dokod-agent-head-tail[data-has-actions] .dokod-agent-head-status {
+    opacity: 0;
+    pointer-events: none;
+  }
+  /* The visible status is also the tap target for its menu; keep trigger visible when status is silent. */
+  .dokod-agent-card-actions,
+  .dokod-agent-card-actions .dokod-card-more-btn {
+    width: 100%;
+    min-height: 28px;
+    pointer-events: auto;
+  }
+  .dokod-agent-head-tail:not(:has(.dokod-agent-head-status)) .dokod-agent-card-actions {
+    opacity: 0.72;
+  }
+  .dokod-agent-card-actions .dokod-card-more-btn {
+    justify-content: flex-end;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .dokod-agent-card:is(:hover, :focus-within) .dokod-card-drag-btn {
+    opacity: 0.72;
+  }
+  [data-slot="sortable-item"][data-dragging] .dokod-card-drag-btn {
+    opacity: 1;
+    color: var(--text-primary);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-agent-head-status,
+  .dokod-agent-card-actions {
+    transition: none;
+  }
+}
+
+.dokod-settings-kv-list {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--card);
+  overflow: hidden;
+}
+.dokod-settings-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 16px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.dokod-settings-kv-row + .dokod-settings-kv-row {
+  border-top: 1px solid var(--border-1);
+}
+
+.dokod-agent-upgrade-icon {
+  width: 11px;
+  height: 11px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-agent-card {
+    transition: none;
+  }
+  .dokod-topo-flow,
+  .dokod-topo-flow.dokod-topo-flow--animated {
+    animation: none;
+  }
+}
+
+@media (max-width: 1050px) {
+  .dokod-environment-content, .dokod-terminal-overlay { padding: calc(var(--space-4) + var(--space-1)); }
+}
+
+/* ── Workspace Detail Drawer Tabs & Task Cards ── */
+.dokod-ws-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 20px 8px 24px;
+  border-bottom: 1px solid var(--border-1);
+  background: transparent;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.dokod-ws-tabs::-webkit-scrollbar {
+  display: none;
+}
+.dokod-ws-tabs-indicator {
+  z-index: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+}
+.dokod-ws-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill, 999px);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.dokod-ws-tab:not([data-active="true"]):hover {
+  color: var(--text-primary);
+  background: var(--background-hover);
+}
+.dokod-ws-tab[data-active="true"] {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong, var(--text-primary));
+  font-weight: 500;
+  box-shadow: var(--nav-active-shadow, none);
+}
+.dokod-ws-tabs[data-has-indicator="true"] .dokod-ws-tab[data-active="true"],
+.dokod-ws-tabs[data-has-indicator="true"] .dokod-ws-tab[data-active="true"]:hover {
+  background: transparent;
+  box-shadow: none;
+}
+.dokod-ws-tab:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+.dokod-ws-tab__count {
+  font-family: var(--font-mono-system);
+  font-size: 10.5px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--transparency-block);
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-workspace-task-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1px solid var(--border-1);
+  background: var(--background-fronted);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.dokod-workspace-task-card:hover {
+  border-color: color-mix(in srgb, var(--text-primary) 20%, var(--border-1));
+  background: color-mix(in srgb, var(--transparency-block) 55%, var(--background-fronted));
+}
+.dokod-workspace-task-card:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.dokod-workspace-task-card__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+  background: var(--transparency-block);
+  flex-shrink: 0;
+}
+.dokod-workspace-task-card__arrow {
+  color: var(--text-tertiary);
+  transition: transform 140ms ease, color 140ms ease;
+}
+.dokod-workspace-task-card:hover .dokod-workspace-task-card__arrow {
+  color: var(--text-primary);
+  transform: translateX(2px);
+}
+
+.dokod-ws-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 36px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-1);
+  background: var(--transparency-block);
+  text-align: center;
+}
+.dokod-ws-empty-card__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--border-1);
+  background: var(--background-fronted);
+  color: var(--text-tertiary);
+}

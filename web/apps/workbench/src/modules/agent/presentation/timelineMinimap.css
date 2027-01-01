@@ -1,0 +1,566 @@
+/* =========================================================
+   Left-edge conversation timeline minimap (T3 Code tick rail)
+   ========================================================= */
+.dokod-timeline-minimap {
+  position: absolute;
+  top: 0;
+  bottom: var(--chat-dock-height, 0px);
+  left: 0;
+  width: 88px;
+  z-index: 30;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity var(--duration-surface, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-timeline-minimap:hover,
+.dokod-timeline-minimap:focus-within,
+.dokod-timeline-minimap[data-dragging="true"],
+.dokod-timeline-minimap[data-preview-open="true"] {
+  opacity: 1;
+}
+
+/* On hover-less coarse touch devices, suppress sticky hover and blind taps while keeping keyboard focus accessible. */
+@media (hover: none) and (pointer: coarse) {
+  .dokod-timeline-minimap[data-persistent-gutter="false"] {
+    display: none;
+  }
+  .dokod-timeline-minimap:hover:not(:focus-within):not([data-dragging="true"]):not([data-preview-open="true"]) {
+    opacity: 0;
+  }
+  .dokod-timeline-minimap:not(:focus-within):not([data-dragging="true"]):not([data-preview-open="true"]) .dokod-timeline-minimap-hotzone,
+  .dokod-timeline-minimap:not(:focus-within):not([data-dragging="true"]):not([data-preview-open="true"]) .dokod-timeline-minimap-rail {
+    pointer-events: none;
+  }
+}
+
+.dokod-timeline-minimap-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.dokod-timeline-minimap-hotzone {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background: transparent;
+}
+
+.dokod-timeline-minimap-hotzone[data-interactive="true"] {
+  pointer-events: auto;
+}
+
+.dokod-timeline-minimap-rail {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.dokod-timeline-minimap-rail[data-interactive="true"] {
+  pointer-events: auto;
+}
+
+.dokod-timeline-minimap-hit {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 100%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.dokod-timeline-minimap-hit::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  right: 0;
+  inset-block: -6px;
+}
+
+.dokod-timeline-minimap-hit:focus-visible {
+  outline: none;
+  border-radius: 6px;
+  box-shadow: var(--focus-halo);
+}
+
+/* Compositor-only fisheye tick strip:
+   2px x 24px bar anchored at left origin, scaling between 8px (0.333x) at rest
+   and 24px (1x) under the active pointer/keyboard cursor. */
+.dokod-timeline-minimap-strip {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  width: 24px;
+  height: 2px;
+  border-radius: 9999px;
+  transform-origin: left center;
+  transform: translateY(-50%) scaleX(0.333);
+  background: color-mix(in srgb, var(--text-secondary) 28%, transparent);
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.dokod-timeline-minimap-strip[data-edge-fade="true"][data-distance="far"][data-in-view="false"] {
+  opacity: 0.45;
+}
+
+.dokod-timeline-minimap-strip[data-distance="0"] {
+  background: color-mix(in srgb, var(--text-secondary) 64%, transparent);
+  transform: translateY(-50%) scaleX(1);
+}
+
+.dokod-timeline-minimap-strip[data-distance="1"] {
+  transform: translateY(-50%) scaleX(0.667);
+}
+
+.dokod-timeline-minimap-strip[data-distance="2"] {
+  transform: translateY(-50%) scaleX(0.417);
+}
+
+.dokod-timeline-minimap-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--text-primary) 62%, transparent);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.dokod-timeline-minimap-strip[data-in-view="true"]::after {
+  opacity: 1;
+}
+
+/* Light semantic tick indicator: media attachment (subtle neutral gray) */
+.dokod-timeline-minimap-strip[data-semantic="media"]:not([data-distance="0"]) {
+  background: color-mix(in srgb, var(--text-secondary) 42%, transparent);
+}
+
+/* Interactive hover preview card floating to the right of the tick rail.
+   Left padding acts as an invisible hover bridge between the tick strip and card. */
+.dokod-timeline-minimap-preview-anchor {
+  pointer-events: auto;
+  position: absolute;
+  left: 26px;
+  padding-left: 8px;
+  width: min(392px, calc(100cqw - 68px), calc(100vw - 88px));
+  transform: translateY(-50%);
+  z-index: 40;
+  box-sizing: border-box;
+}
+
+.dokod-timeline-minimap-preview-anchor[data-clamped="true"] {
+  transform: none;
+}
+
+.dokod-timeline-minimap-preview-anchor[data-interactive="false"] {
+  pointer-events: none;
+}
+
+.dokod-timeline-minimap-preview {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  border-radius: var(--radius-card, 12px);
+  border: 1px solid var(--floating-edge, var(--border-1));
+  background: var(--popover, var(--background-fronted));
+  box-shadow: var(--shadow-panel);
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.dokod-timeline-minimap-preview-media-btn {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  margin: 0 0 10px;
+  width: 100%;
+  display: block;
+  background: transparent;
+  cursor: pointer;
+  border-radius: var(--radius-control, 8px);
+}
+
+.dokod-timeline-minimap-preview-media-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+
+.dokod-timeline-minimap-preview-media {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.dokod-timeline-minimap-preview-media[data-layout="single"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dokod-timeline-minimap-preview-media[data-layout="strip"][data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dokod-timeline-minimap-preview-media[data-layout="strip"][data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dokod-timeline-minimap-preview-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-control, 8px);
+  border: 1px solid var(--border-1);
+  background: var(--surface-inset);
+  box-sizing: border-box;
+  transition: border-color 120ms ease;
+}
+
+.dokod-timeline-minimap-preview-media[data-layout="single"] .dokod-timeline-minimap-preview-thumb {
+  height: 118px;
+  max-height: 120px;
+}
+
+.dokod-timeline-minimap-preview-media[data-layout="strip"][data-columns="2"] .dokod-timeline-minimap-preview-thumb {
+  height: 84px;
+}
+
+.dokod-timeline-minimap-preview-media[data-layout="strip"][data-columns="3"] .dokod-timeline-minimap-preview-thumb {
+  height: 76px;
+}
+
+.dokod-timeline-minimap-preview-media-btn:hover .dokod-timeline-minimap-preview-thumb {
+  border-color: var(--border-2);
+}
+
+.dokod-timeline-minimap-preview-thumb > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.dokod-timeline-minimap-preview-thumb-more {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-badge, 6px);
+  border: 1px solid color-mix(in srgb, var(--white-stationary) 16%, transparent);
+  background: color-mix(in srgb, var(--black-stationary) 68%, transparent);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  color: var(--white-stationary);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.dokod-timeline-minimap-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.dokod-timeline-minimap-preview-header--meta-only {
+  justify-content: flex-start;
+  margin-bottom: 6px;
+}
+
+.dokod-timeline-minimap-preview-task-btn,
+.dokod-timeline-minimap-preview-task-static {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.dokod-timeline-minimap-preview-task-btn {
+  appearance: none;
+  border: 0;
+  margin: -3px -6px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.dokod-timeline-minimap-preview-task-btn:hover {
+  background: color-mix(in srgb, var(--brand-ink) 9%, transparent);
+}
+
+.dokod-timeline-minimap-preview-task-btn:hover .dokod-timeline-minimap-preview-tag {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dokod-timeline-minimap-preview-task-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+
+.dokod-timeline-minimap-preview-meta-side {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+.dokod-timeline-minimap-preview-time {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.dokod-timeline-minimap-preview-tag {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--brand-ink);
+  font-weight: 500;
+}
+
+.dokod-timeline-minimap-preview-badge {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: var(--radius-pill, 999px);
+  font-size: 10.5px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.dokod-timeline-minimap-preview-badge[data-kind="unread"] {
+  background: color-mix(in srgb, var(--brand-ink) 14%, transparent);
+  color: var(--brand-ink);
+}
+
+.dokod-timeline-minimap-preview-body {
+  appearance: none;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  width: calc(100% + 12px);
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.dokod-timeline-minimap-preview-body:hover {
+  background: var(--transparency-hover);
+}
+
+.dokod-timeline-minimap-preview-body:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+
+.dokod-timeline-minimap-preview-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+
+.dokod-timeline-minimap-preview-row--assistant {
+  margin-top: 8px;
+}
+
+.dokod-timeline-minimap-preview-avatar-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.dokod-timeline-minimap-preview-avatar-slot--task {
+  margin-top: 0;
+}
+
+.dokod-timeline-minimap-preview-agent-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--surface-inset);
+  overflow: hidden;
+  isolation: isolate;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.dokod-timeline-minimap-preview-agent-avatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+
+.dokod-timeline-minimap-preview-agent-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+}
+
+.dokod-timeline-minimap-preview-task-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--brand-ink) 12%, transparent);
+  color: var(--brand-ink);
+  flex-shrink: 0;
+}
+
+.dokod-timeline-minimap-preview-user {
+  flex: 1 1 auto;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text-primary);
+  white-space: pre-line;
+  word-break: normal;
+}
+
+.dokod-timeline-minimap-preview-assistant {
+  --dokod-clamp-lines: 4;
+  flex: 1 1 auto;
+  max-height: 80px;
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  word-break: normal;
+}
+
+.dokod-timeline-minimap-preview-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-1);
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+/* Previous / Next run micro step controls above and below the tick rail */
+.dokod-timeline-minimap-step-slot {
+  position: absolute;
+  left: 4px;
+  z-index: 10;
+  display: inline-flex;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.dokod-timeline-minimap-step-slot[data-interactive="true"] {
+  pointer-events: auto;
+}
+
+.dokod-timeline-minimap-step-slot[data-direction="previous"] {
+  bottom: calc(100% + 6px);
+}
+
+.dokod-timeline-minimap-step-slot[data-direction="next"] {
+  top: calc(100% + 6px);
+}
+
+.dokod-timeline-minimap-step-slot:hover,
+.dokod-timeline-minimap-step-slot:focus-within {
+  opacity: 1;
+}
+
+.dokod-timeline-minimap-step {
+  appearance: none;
+  border: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in srgb, var(--text-primary) 86%, transparent);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+.dokod-timeline-minimap-step:hover:not(:disabled) {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+}
+
+.dokod-workbench .dokod-timeline-minimap .dokod-timeline-minimap-step:disabled,
+.dokod-timeline-minimap-step:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.dokod-timeline-minimap-step:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-timeline-minimap,
+  .dokod-timeline-minimap-strip,
+  .dokod-timeline-minimap-strip::after,
+  .dokod-timeline-minimap-preview-task-btn,
+  .dokod-timeline-minimap-preview-body,
+  .dokod-timeline-minimap-preview-thumb,
+  .dokod-timeline-minimap-step-slot,
+  .dokod-timeline-minimap-step {
+    transition: none;
+  }
+}

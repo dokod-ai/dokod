@@ -1,0 +1,116 @@
+diff --git a/dist/pdf.js b/dist/pdf.js
+--- a/dist/pdf.js
++++ b/dist/pdf.js
+@@ -1,3 +1,4 @@
++import { appendFileViewerStyle } from '@file-viewer/core';
+ import { getDocument, GlobalWorkerOptions, PDFWorker as PdfJsWorker, PixelsPerInch, version as pdfJsVersion, } from 'pdfjs-dist/legacy/build/pdf.mjs';
+ import { EventBus, GenericL10n, PDFFindController, PDFLinkService, PDFViewer, } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
+ import { registerFileViewerSearchProvider, registerFileViewerZoomProvider, unregisterFileViewerSearchProvider, unregisterFileViewerZoomProvider, registerFileViewerViewStateProvider, unregisterFileViewerViewStateProvider, createFileViewerZoomChangeEmitter, createFileViewerViewStateChange, createFileViewerViewStateChangeEmitter, createFileViewerTranslator, buildPrintPageStyle, formatCssPixels, DEFAULT_PDF_RANGE_CHUNK_SIZE, resolveFileViewerLocale, resolveFileViewerFitScale, } from '@file-viewer/core';
+@@ -31,9 +32,8 @@
+     .replace(/background:\s*url\("\.\/images\/loading-icon\.gif"\)\s*center no-repeat;/g, 'background:none;');
+ const pdfJsConsoleErrorSuppressions = new WeakMap();
+ const pdfJsConsoleWarningSuppressions = new WeakMap();
+-const createStyle = (documentRef) => {
+-    const style = documentRef.createElement('style');
+-    style.textContent = `${normalizedPdfViewerStyle}
++const createStyle = (documentRef, target) => {
++    const css = `${normalizedPdfViewerStyle}
+ .pdf-toolbar,.pdf-toolbar-group,.pdf-icon-button,.pdf-scale-button{box-sizing:border-box}
+ .pdf-state[hidden],.pdf-nav-pane[hidden]{display:none!important}
+ .pdf-page-button--with-thumbnail{grid-template-columns:52px minmax(0,1fr);min-height:74px}
+@@ -66,7 +66,8 @@
+   .pdfViewer{padding:12px 8px 22px}
+ }
+ `;
+-    return style;
++    appendFileViewerStyle(target, css, { adoptedStyleSheet: true });
++    return documentRef.createComment('PDF stylesheet');
+ };
+ const createElement = (documentRef, tagName, className, text) => {
+     const element = documentRef.createElement(tagName);
+@@ -437,7 +438,7 @@
+     if (toolbarVisible) {
+         root.insertBefore(toolbar, content);
+     }
+-    target.replaceChildren(createStyle(documentRef), root);
++    target.replaceChildren(createStyle(documentRef, target), root);
+     const scaleText = () => `${Math.round(currentScale * 100)}%`;
+     const rotationText = () => `${currentRotation}°`;
+     const canGoPrevious = () => currentPage > 1;
+diff --git a/dist/pdfFontFallback.js b/dist/pdfFontFallback.js
+--- a/dist/pdfFontFallback.js
++++ b/dist/pdfFontFallback.js
+@@ -185,10 +185,9 @@
+     if (state.styleInjected) {
+         return;
+     }
+-    const style = documentRef.createElement('style');
+-    style.dataset.fileViewerPdfCjkFallbackFamily = family;
+-    style.textContent = createAliasStylesheet(template, family);
+-    (documentRef.head || documentRef.documentElement).append(style);
++    const sheet = new documentRef.defaultView.CSSStyleSheet();
++    sheet.replaceSync(createAliasStylesheet(template, family));
++    documentRef.adoptedStyleSheets = [...documentRef.adoptedStyleSheets, sheet];
+     state.styleInjected = true;
+ };
+ const loadFamilyText = async (documentRef, documentState, template, family, chars) => {
+diff --git a/dist/pdf.js b/dist/pdf.js
+--- a/dist/pdf.js
++++ b/dist/pdf.js
+@@ -320,6 +320,8 @@
+             ? options.defaultNavigationVisible
+             : !isCompactViewport();
+     let navMode = 'pages';
++    let resolveInitialRender;
++    const initialRender = new Promise(resolve => { resolveInitialRender = resolve; });
+     let loadStatus = 'loading';
+     let errorMessage = '';
+     let currentPage = 1;
+@@ -1722,6 +1724,7 @@
+                 var _a;
+                 applyRotation(currentRotation, 'rotation-change', 'viewer', false);
+                 loadStatus = 'ready';
++                resolveInitialRender();
+                 scheduleLegacyPageDimensionPatch();
+                 syncUi();
+                 (_a = context === null || context === void 0 ? void 0 : context.onProgressiveRender) === null || _a === void 0 ? void 0 : _a.call(context);
+@@ -1954,6 +1957,7 @@
+                 return;
+             }
+             loadStatus = 'error';
++            resolveInitialRender();
+             errorMessage = error instanceof Error ? error.message : t('pdf.error.loadFailed');
+             syncUi();
+         }
+@@ -2029,7 +2033,7 @@
+     root.style.setProperty('--viewer-container-height', `${container.clientHeight}px`);
+     syncUi();
+     void loadFile();
+-    return {
++    const instance = {
+         $el: root,
+         unmount() {
+             var _a, _b;
+@@ -2068,4 +2072,22 @@
+             target.replaceChildren();
+         },
+     };
++    const deadline = AbortSignal.any([context?.signal ?? new AbortController().signal, AbortSignal.timeout(30000)]);
++    try {
++        await new Promise((resolve, reject) => {
++            const abort = () => reject(deadline.reason);
++            deadline.addEventListener('abort', abort, { once: true });
++            if (deadline.aborted) abort();
++            initialRender.then(() => {
++                deadline.removeEventListener('abort', abort);
++                resolve();
++            });
++        });
++        if (loadStatus === 'error') throw new Error(errorMessage);
++        return instance;
++    } catch (error) {
++        instance.unmount();
++        throw error;
++    }
++
+ }

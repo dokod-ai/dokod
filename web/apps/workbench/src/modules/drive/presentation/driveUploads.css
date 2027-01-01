@@ -1,0 +1,331 @@
+/* Floating dock capsule (collapsed & anchor handle when expanded) */
+.drive-upload-indicator {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: var(--z-workbench-chrome);
+  height: var(--control-lg);
+  padding: 0 11px 0 12px;
+  gap: var(--space-2);
+  border-radius: var(--radius-pill);
+  border-color: var(--floating-edge);
+  background: var(--popover);
+  color: var(--text-primary);
+  font-size: var(--text-small);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-panel);
+  transition:
+    background-color var(--duration-tactile) var(--ease-out),
+    border-color var(--duration-tactile) var(--ease-out),
+    color var(--duration-tactile) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+.drive-upload-indicator[data-tone="failed"]:not([aria-expanded="true"]) {
+  border-color: color-mix(in srgb, var(--state-danger) 36%, var(--floating-edge));
+}
+
+.drive-upload-indicator[aria-expanded="true"] {
+  border-color: var(--floating-edge);
+  background: var(--card-hover-bg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drive-upload-indicator:hover {
+    border-color: var(--control-border-hover);
+    background: var(--card-hover-bg);
+  }
+
+  .drive-upload-indicator[data-tone="failed"]:not([aria-expanded="true"]):hover {
+    border-color: color-mix(in srgb, var(--state-danger) 50%, var(--control-border-hover));
+  }
+}
+
+.drive-upload-indicator:active {
+  background: var(--control-soft-hover);
+}
+
+.drive-upload-indicator-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.drive-upload-indicator[data-tone="active"] .drive-upload-indicator-icon {
+  color: var(--brand-ink);
+}
+
+.drive-upload-indicator[data-tone="completed"] .drive-upload-indicator-icon {
+  color: var(--state-success);
+}
+
+.drive-upload-indicator[data-tone="failed"] .drive-upload-indicator-icon {
+  color: var(--state-danger);
+}
+
+.drive-upload-indicator-label {
+  min-width: 0;
+  line-height: 1;
+}
+
+.drive-upload-indicator-chevron {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition: transform var(--duration-surface) var(--ease-out);
+}
+
+.drive-upload-indicator[aria-expanded="true"] .drive-upload-indicator-chevron {
+  transform: rotate(180deg);
+}
+
+/* Anchored floating upload tray */
+.drive-upload-panel {
+  width: min(392px, calc(100vw - 32px));
+  max-height: min(460px, var(--radix-popover-content-available-height));
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--radius-dialog);
+}
+
+.drive-upload-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  padding: 12px 14px 11px 14px;
+  border-bottom: 1px solid var(--border-1);
+}
+
+.drive-upload-header-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.drive-upload-header h2 {
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.drive-upload-description {
+  margin: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.drive-upload-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  margin-top: -1px;
+}
+
+/* Scrollable item list (concentric: 14px outer - 6px inset = 8px row radius) */
+.drive-upload-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drive-upload-task {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 10px;
+  padding: 9px 8px;
+  border-radius: var(--radius-control);
+  transition: background-color var(--duration-tactile) var(--ease-out);
+}
+
+.drive-upload-task + .drive-upload-task::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50px;
+  right: 8px;
+  height: 1px;
+  background: color-mix(in srgb, var(--border-1) 70%, transparent);
+  pointer-events: none;
+  transition: opacity var(--duration-tactile) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .drive-upload-task:hover {
+    background: var(--transparency-hover);
+  }
+
+  .drive-upload-task:hover::before,
+  .drive-upload-task:hover + .drive-upload-task::before {
+    opacity: 0;
+  }
+
+  .drive-upload-dismiss {
+    opacity: 0.72;
+  }
+
+  .drive-upload-task:hover .drive-upload-dismiss,
+  .drive-upload-task:focus-within .drive-upload-dismiss,
+  .drive-upload-dismiss:focus-visible {
+    opacity: 1;
+  }
+}
+
+.drive-upload-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-top: 2px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-1);
+  background: var(--glyph-surface);
+  color: var(--text-secondary);
+}
+
+.drive-upload-icon[data-tone="folder"] {
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--text-primary) 14%, var(--border-1));
+}
+
+.drive-upload-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.drive-upload-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-small);
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.drive-upload-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--text-meta);
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.drive-upload-status > svg {
+  flex-shrink: 0;
+}
+
+.drive-upload-status[data-phase="completed"] {
+  color: var(--state-success);
+}
+
+.drive-upload-status[data-phase="failed"] {
+  color: var(--state-danger);
+}
+
+.drive-upload-substatus {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-meta);
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+.drive-upload-error-inline {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin: 0;
+  font-size: var(--text-meta);
+  line-height: 16px;
+  color: var(--state-danger);
+  overflow-wrap: anywhere;
+}
+
+.drive-upload-error-inline > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.drive-upload-error {
+  margin: 2px 0 0;
+  font-size: var(--text-meta);
+  line-height: 16px;
+  color: var(--state-danger);
+  overflow-wrap: anywhere;
+}
+
+.drive-upload-progress {
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+}
+
+.drive-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  margin-top: 6px;
+}
+
+.drive-upload-retry {
+  padding-inline: 8px;
+}
+
+@media (max-width: 720px) {
+  .drive-upload-indicator {
+    right: var(--space-4);
+    bottom: var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .drive-upload-panel {
+    width: auto;
+  }
+
+  .drive-upload-actions {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drive-upload-indicator,
+  .drive-upload-indicator-chevron,
+  .drive-upload-task,
+  .drive-upload-task::before {
+    transition: none;
+  }
+}

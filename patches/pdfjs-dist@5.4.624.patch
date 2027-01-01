@@ -1,0 +1,28 @@
+diff --git a/build/pdf.worker.mjs b/build/pdf.worker.mjs
+index b911637e59952b0da94dc5f31853942d27fa83c9..3769e5678c7c55eabcd5fae809451e7cd55967f8 100644
+--- a/build/pdf.worker.mjs
++++ b/build/pdf.worker.mjs
+@@ -35426,6 +35426,9 @@ class PartialEvaluator {
+     if (!descriptor) {
+       if (isType3Font) {
+         descriptor = Dict.empty;
++      } else if (composite) {
++        // Backport the composite-font handling in PDF.js 6.3.289.
++        descriptor = Dict.empty;
+       } else {
+         let baseFontName = dict.get("BaseFont");
+         if (!(baseFontName instanceof Name)) {
+diff --git a/legacy/build/pdf.worker.mjs b/legacy/build/pdf.worker.mjs
+index b7416c415e6490b16f642562003f54e78ab345f8..2eb07a456d824277a7b7b6f2589c65c86f312a04 100644
+--- a/legacy/build/pdf.worker.mjs
++++ b/legacy/build/pdf.worker.mjs
+@@ -41420,6 +41420,9 @@ class PartialEvaluator {
+     if (!descriptor) {
+       if (isType3Font) {
+         descriptor = Dict.empty;
++      } else if (composite) {
++        // Backport the composite-font handling in PDF.js 6.3.289.
++        descriptor = Dict.empty;
+       } else {
+         let baseFontName = dict.get("BaseFont");
+         if (!(baseFontName instanceof Name)) {

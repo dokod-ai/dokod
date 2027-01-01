@@ -1,0 +1,98 @@
+/* 内容板块：文字是主角，画面陪着。
+   画面演到哪一句，哪一句就垫一块浅底；点哪一句就演哪一句。
+   这里是底子和手机的排法，电脑上的字号、左右两栏和贴纸在 desk.css */
+.sec { overflow-x: clip; padding-top: 176px; scroll-margin-top: -70px; }
+.lede { font-size: var(--t2); line-height: 1.18; }
+.lede > p { font: inherit; }
+/* 大字只在句号、逗号这些停顿处换行：.ph 是一个不拆开的整体，外层是整句，里层是分句。
+   一行放不下整句才退到分句，连分句都放不下才拆字 */
+.ph { display: inline-block; }
+.lede em { font-style: normal; }
+.ache { color: var(--soft); }
+
+/* 左文右图，6:4。三句话收成一组，靠在画面的中线上 */
+.duo { display: grid; grid-template-columns: minmax(0, 1fr) 40%; column-gap: 72px; margin-top: 48px; }
+.says { position: relative; z-index: 1; display: grid; grid-auto-rows: minmax(auto, 1fr); }
+.says li { position: relative; border-top: 1px solid var(--hair); }
+.says button { display: grid; align-content: center; width: 100%; height: 100%; padding: 26px 0; text-align: left; }
+.says strong { display: block; font-size: calc(var(--t3) * 1.14); line-height: 1.3; font-weight: 500; text-wrap: balance; }
+.says span:not(.nb) { display: block; margin-top: 8px; font-size: calc(var(--t4) * 1.08); line-height: 1.55; color: var(--sub); text-wrap: pretty; }
+.says br { display: none; }
+.says q { quotes: none; }
+/* 说明里要突出的词：只换成品牌蓝，字重字号不变 */
+.says .pop { font-weight: inherit; color: var(--blue); }
+/* 说明里跳到常见问题的行内链接：品牌蓝加下划线，字重字号不变 */
+.says .faq-link { color: var(--blue); text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1.5px; cursor: pointer; border-radius: 4px; }
+.says .faq-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* 词条里行末的标点收在 <i> 里：保留在文字中，排版时不显示 */
+.says i { font-size: 0; line-height: 0; }
+
+/* 正在演的那句垫一块浅底。整组往左让出浅底的内边距，字还是和大标题对齐 */
+.duo .says { display: block; align-self: center; margin-left: -26px; }
+.duo .says li { border: 0; border-radius: 20px; transition: background-color 0.3s; }
+.duo .says li::after { content: none; }
+.duo .says li.now { background: #f1f3f8; }
+.duo .says button { display: block; height: auto; padding: 22px 26px 24px; }
+.duo .says :is(strong, span) { transition: color 0.3s; }
+
+/* 配图没有外框：窗口自己就是边界 */
+.pic { position: relative; align-self: start; aspect-ratio: 1342/1128; }
+.pic svg { width: 100%; height: 100%; overflow: visible; }
+.pic text { font-family: var(--draw); }
+/* SVG 上面盖一层颗粒，再盖一块放火花的画布 */
+.live { isolation: isolate; }
+.live canvas { position: absolute; pointer-events: none; }
+.live .grain { position: absolute; left: 0; right: 0; top: 0; background-size: 96px; mix-blend-mode: overlay; opacity: 0.34; pointer-events: none; }
+/* 配图的底色会比框多出一圈，文字永远压在它上面 */
+.lede { position: relative; z-index: 1; }
+
+/* 用户反馈：一面帖子墙。每张就是一条真帖子的样子：头像、名字、身份、从哪儿来的、原话、日期。
+   三列错落着排，长短由话自己决定，不拼色块、不画人 */
+.quotes { columns: 3; column-gap: 16px; margin-top: 56px; }
+.quotes figure { break-inside: avoid; display: block; margin: 0 0 16px; padding: 24px 24px 20px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+.quotes figcaption { display: grid; grid-template: auto auto/44px minmax(0, 1fr) 20px; column-gap: 12px; align-items: center; font-size: var(--t5); line-height: 1.4; color: var(--sub); }
+.quotes .av { grid-row: 1/3; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--tint, #e7ebf5); color: var(--fg); font: 500 15px/1 var(--sans, inherit); font-style: normal; letter-spacing: 0.02em; }
+.quotes figcaption b { grid-area: 1/2; font-weight: 500; color: var(--fg); }
+.quotes figcaption span { grid-area: 2/2; }
+.quotes .src { grid-area: 1/3/3/4; align-self: start; width: 20px; height: 20px; color: var(--fg); }
+.quotes blockquote { margin: 18px 0 0; font-size: var(--t4); line-height: 1.58; color: var(--fg); text-wrap: pretty; }
+.quotes blockquote b { font-weight: 500; }
+.quotes time { display: block; margin-top: 18px; font-size: 14px; color: var(--mute); }
+.quotes figure:nth-child(1) { --tint: #ffe3a3; } .quotes figure:nth-child(2) { --tint: #d9e5ff; } .quotes figure:nth-child(3) { --tint: #ffd9d2; } .quotes figure:nth-child(4) { --tint: #d6efdd; }
+.quotes figure:nth-child(5) { --tint: #eadcff; } .quotes figure:nth-child(6) { --tint: #fde2c4; } .quotes figure:nth-child(7) { --tint: #d3ecf3; }
+
+@media (hover: hover) and (pointer: fine) {
+  .says .faq-link:hover { text-decoration-thickness: 2px; }
+}
+/* 窄一点的屏：字还在左，图还在右，都收一收 */
+@media (max-width: 1100px) {
+  .sec { padding-top: clamp(104px, 13vw, 160px); }
+  .duo { column-gap: 40px; }
+  .quotes { columns: 2; }
+}
+/* 手机：大字、三句话、画面，一路往下 */
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .duo, .quotes { display: block; margin-top: 30px; }
+  .says button { height: auto; padding: 16px 0 18px var(--tip); }
+  .says span:not(.nb) { margin-top: 3px; }
+  .says { display: block; }
+  /* 痛点缩小一号：分句不再一行一断，标题、画面、三句话能挨在一屏里 */
+  .lede > .ache { margin-top: 10px; font-size: 23px; line-height: 1.42; color: var(--mute); }
+  .lede > .ache:not(:lang(zh)) { font-size: 21px; }
+  /* 画面挪到三句话上面，边看边读；画面比正文宽出一截。三句都用深色字，正在演的垫浅底 */
+  .duo { display: flex; flex-direction: column; margin-top: 24px; }
+  .duo .pic { order: -1; align-self: center; touch-action: pan-y; }
+  /* 手指按住的零件可能正好被动画重画掉，松手就收不到了，所以触摸只认整张画面 */
+  .duo .pic > * { pointer-events: none; }
+  .duo .says { align-self: stretch; margin: 18px -14px 0; }
+  .duo .says li { border-radius: 16px; }
+  .duo .says button { padding: 13px 14px 14px calc(14px + var(--tip)); }
+  .duo .says strong { font-size: 20px; }
+  .duo .says span:not(.nb) { font-size: 16px; line-height: 1.5; }
+  .duo .pic { width: min(100% + 20px, 560px); margin-inline: -10px; }
+  #pic-delivery { aspect-ratio: 740/930; }
+  .quotes { display: flex; columns: auto; gap: 14px; margin-inline: calc(-1 * var(--m)); padding: 2px var(--m) 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--m); scrollbar-width: none; }
+  .quotes::-webkit-scrollbar { display: none; }
+  .quotes figure { flex: none; width: min(84%, 420px); scroll-snap-align: start; display: flex; flex-direction: column; margin: 0; padding: 20px 20px 18px; }
+  .quotes blockquote { flex: 1; font-size: 19px; }
+}

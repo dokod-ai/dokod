@@ -1,0 +1,33 @@
+{
+  "policies": {
+    "router": [
+      "dokod-router.md",
+      "shared/principles.md",
+      "shared/interactive-blocks.md",
+      "shared/memory.md",
+      "shared/chat-style.md"
+    ],
+    "development": [
+      "shared/task-common.md",
+      "shared/principles.md",
+      "dokod-development.md",
+      "shared/interactive-blocks.md",
+      "shared/memory.md"
+    ],
+    "guest_router": [
+      "dokod-guest-router.md",
+      "shared/principles.md",
+      "shared/plain-choices.md",
+      "shared/chat-style.md"
+    ],
+    "guest_chat": [
+      "dokod-guest-chat.md"
+    ],
+    "subtask": [
+      "shared/task-common.md",
+      "shared/principles.md",
+      "shared/memory.md",
+      "dokod-subtask.md"
+    ]
+  }
+}

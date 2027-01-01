@@ -1,0 +1,225 @@
+{
+  "tab new": {
+    "type": "object",
+    "properties": {
+      "url": { "type": "string", "minLength": 1, "maxLength": 100000, "description": "URL to load. Omit for a blank page." },
+      "ephemeral": {
+        "type": "boolean",
+        "description": "Open the tab in a private Browser session that shares no sign-ins with other tabs and saves none. Defaults to false: the user's own saved sign-ins."
+      },
+      "profile_source": {
+        "type": "string",
+        "enum": ["empty", "persistent"],
+        "description": "With ephemeral only. Sign-ins the tab starts with: empty (default), or persistent for a copy of the user's own.",
+        "only": { "host": "cloud", "reason": "The desktop app cannot copy the user's sign-ins into a private tab." }
+      },
+      "proxy_mode": {
+        "type": "string",
+        "enum": ["inherit", "direct"],
+        "description": "With ephemeral only. inherit (default) applies the user's saved proxy rules per domain; direct ignores them.",
+        "only": { "host": "cloud", "reason": "The rules of the account are for the cloud Browser. A private tab of the local one has only its own." }
+      },
+      "proxy_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "description": "ID from workspace_proxy of a published Workspace proxy, for the domains in proxy_domains."
+      },
+      "proxy_domains": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 32,
+        "items": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "description": "Hostnames to send through proxy_id, such as app.example.com or *.staging.example.com. Defaults to the host of url."
+      }
+    }
+  },
+  "tab list": { "type": "object", "properties": {} },
+  "tab claim": {
+    "type": "object",
+    "properties": {
+      "tab_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Tab ID from {tab new} or {tab list}." }
+    },
+    "required": ["tab_id"]
+  },
+  "tab handoff": {
+    "type": "object",
+    "properties": {
+      "tab_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Tab ID from {tab new} or {tab list}." },
+      "reason": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "description": "What the user should do in the tab, in their language. They see this text."
+      }
+    },
+    "required": ["tab_id", "reason"]
+  },
+  "tab close": {
+    "type": "object",
+    "properties": {
+      "tab_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Tab to close. Give either tab_id or owned." },
+      "owned": {
+        "type": "boolean",
+        "const": true,
+        "description": "True closes every tab you opened, and gives back without closing those you claimed from the user. Tabs the user has stay."
+      }
+    }
+  },
+  "tab release": {
+    "type": "object",
+    "properties": {
+      "tab_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Tab to give up. Give either tab_id or all." },
+      "all": { "type": "boolean", "const": true, "description": "True gives up all your tabs." },
+      "deliver": {
+        "type": "boolean",
+        "const": true,
+        "description": "With tab_id: returns page_link, which opens the page for the user, even behind a proxy. Not for ephemeral tabs.",
+        "only": { "host": "cloud", "reason": "A tab of the local browser is already on the user's computer, with its proxy." }
+      }
+    }
+  },
+  "page record": {
+    "type": "object",
+    "properties": {
+      "tab_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Tab ID from {tab new} or {tab list}." },
+      "action": { "type": "string", "enum": ["start", "stop"], "description": "Start recording the tab, or stop and get the video." },
+      "max_duration_seconds": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 300,
+        "default": 180,
+        "description": "For start: seconds after which the recording ends by itself."
+      },
+      "width": { "type": "integer", "minimum": 320, "maximum": 1920, "default": 1280, "description": "For start: video width in pixels." },
+      "height": { "type": "integer", "minimum": 240, "maximum": 1080, "default": 720, "description": "For start: video height in pixels." },
+      "fps": { "type": "integer", "minimum": 1, "maximum": 15, "default": 10, "description": "For start: video frames per second." },
+      "output": {
+        "type": "string",
+        "minLength": 1,
+        "description": "For start: path of the video, inside the home folder. Defaults to a file that is kept for a day.",
+        "only": { "host": "local", "reason": "The cloud Browser gives the video to the user as an attachment." }
+      }
+    },
+    "required": ["tab_id", "action"]
+  },
+  "script run": {
+    "type": "object",
+    "properties": {
+      "tab_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Tab ID from {tab new} or {tab list}." },
+      "script": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100000,
+        "description": "Body of an async function with Playwright's own page (this tab) and context."
+      },
+      "timeout_ms": {
+        "type": "integer",
+        "minimum": 1000,
+        "maximum": 170000,
+        "default": 60000,
+        "description": "Limit for the whole script in milliseconds."
+      },
+      "include_snapshot": {
+        "type": "boolean",
+        "description": "Defaults to short page changes when the script acted. True: the page tree, or its changes when short."
+      },
+      "files": {
+        "type": "array",
+        "maxItems": 10,
+        "description": "Files for the script to upload.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$", "description": "Used in the script as files.name." },
+            "resource_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Uploaded file or Browser Resource ID. Give exactly one source per file.",
+              "only": { "host": "cloud", "reason": "Cloud files have IDs." }
+            },
+            "attachment_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Thread attachment ID.",
+              "only": { "host": "cloud", "reason": "Cloud files have IDs." }
+            },
+            "drive_item_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Account Drive file ID.",
+              "only": { "host": "cloud", "reason": "Cloud files have IDs." }
+            },
+            "workspace_path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "description": "Path in the Workspace.",
+              "only": { "host": "cloud", "reason": "The Workspace is another machine than the cloud Browser." }
+            },
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "description": "File name the page sees.",
+              "only": { "host": "cloud", "reason": "A local file already has a name." }
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Path of a file on this Mac.",
+              "only": { "host": "local", "reason": "The CLI and the browser are on the same machine." }
+            }
+          },
+          "required": ["name"]
+        }
+      }
+    },
+    "required": ["tab_id", "script"]
+  },
+  "proxy list": {
+    "type": "object",
+    "properties": {
+      "tab_id": { "type": "string", "minLength": 1, "maxLength": 128, "description": "Tab ID from {tab new} or {tab list}." }
+    },
+    "required": ["tab_id"]
+  },
+  "proxy write": {
+    "type": "object",
+    "properties": {
+      "tab_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "description": "Tab ID from {tab new} or {tab list}. Not of a tab opened with proxy_mode direct, which has no rules."
+      },
+      "action": {
+        "type": "string",
+        "enum": ["set", "remove"],
+        "description": "set sends the domains through proxy_id, in place of the rules they have. remove takes their rules away."
+      },
+      "domains": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 32,
+        "items": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "description": "Hostnames, such as app.example.com or *.staging.example.com. To remove a rule, write its domain as {proxy list} shows it."
+      },
+      "proxy_id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128,
+        "description": "For set, required: ID from workspace_proxy of a published Workspace proxy. Omit for remove."
+      },
+      "account": {
+        "type": "boolean",
+        "description": "True changes the rules that {proxy list} shows with scope account. They are for all tabs of the user, now and later. Omit to change those of this tab, or of all normal tabs.",
+        "only": { "host": "cloud", "reason": "The rules of the account are for the cloud Browser. The local one has only its own." }
+      }
+    },
+    "required": ["tab_id", "action", "domains"]
+  }
+}

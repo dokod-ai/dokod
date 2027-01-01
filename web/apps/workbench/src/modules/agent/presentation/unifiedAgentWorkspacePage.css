@@ -1,0 +1,801 @@
+/* Each computer owns its nested Agent bay (up to four cards per row). */
+
+/* Surface ladder inside a computer unit. Light: white unit, gray installed Agent cards,
+   white install slots. Dark keeps a recessed unit with raised cards. */
+.dokod-surface-unified {
+  --unit-bg: var(--card);
+  --unit-agent-bg: var(--surface-inset);
+  --unit-chip-bg: var(--card);
+  --unit-chip-hover-bg: var(--card);
+  --unit-plain-chip-border: var(--border-1);
+  --unit-control-hover-bg: var(--card-hover-bg);
+  --unit-usage-track-bg: var(--border-2);
+  --unit-install-bg: var(--card);
+  --unit-install-hover-bg: var(--card-hover-bg);
+}
+
+:root[data-theme="dark"] .dokod-surface-unified {
+  --unit-bg: var(--surface-inset);
+  --unit-agent-bg: var(--card);
+  --unit-chip-bg: var(--transparency-block);
+  --unit-chip-hover-bg: var(--transparency-hover);
+  --unit-plain-chip-border: color-mix(in srgb, var(--border-1) 45%, transparent);
+  --unit-control-hover-bg: var(--surface-inset);
+  --unit-usage-track-bg: var(--border-1);
+  --unit-install-bg: color-mix(in srgb, var(--surface-inset) 62%, transparent);
+  --unit-install-hover-bg: color-mix(in srgb, var(--card) 72%, var(--surface-inset));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-unified {
+    --unit-bg: var(--surface-inset);
+    --unit-agent-bg: var(--card);
+    --unit-chip-bg: var(--transparency-block);
+    --unit-chip-hover-bg: var(--transparency-hover);
+    --unit-plain-chip-border: color-mix(in srgb, var(--border-1) 45%, transparent);
+    --unit-control-hover-bg: var(--surface-inset);
+    --unit-usage-track-bg: var(--border-1);
+    --unit-install-bg: color-mix(in srgb, var(--surface-inset) 62%, transparent);
+    --unit-install-hover-bg: color-mix(in srgb, var(--card) 72%, var(--surface-inset));
+  }
+}
+
+.dokod-surface-unified .dokod-unified-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dokod-surface-unified .dokod-unified-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* One page-level row for the Agents every computer can use. */
+.dokod-surface-unified .dokod-shared-agents__summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dokod-surface-unified .dokod-shared-agents__stack {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+
+  & > * {
+    border-radius: var(--radius-pill, 999px);
+    box-shadow: 0 0 0 2px var(--unit-bg);
+  }
+
+  & > * + * {
+    margin-inline-start: -6px;
+  }
+}
+
+.dokod-surface-unified .dokod-shared-agents__more {
+  position: relative;
+  display: inline-flex;
+  min-width: 26px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  background: color-mix(in srgb, var(--text-primary) 14%, var(--unit-bg));
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-surface-unified :is(.dokod-shared-agents__label, .dokod-shared-agents__agent) {
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.dokod-surface-unified .dokod-shared-agents__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-surface-unified .dokod-shared-agents__chevron {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.dokod-surface-unified .dokod-shared-agents__details {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--card-split-hairline);
+}
+
+.dokod-surface-unified .dokod-shared-agents__hosts {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dokod-surface-unified .dokod-shared-agents__note {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-tertiary);
+}
+
+.dokod-surface-unified .dokod-shared-agents__host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-shared-agents__host-name {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  line-height: 20px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+
+  & > svg {
+    flex-shrink: 0;
+  }
+}
+
+.dokod-surface-unified .dokod-shared-agents__host-agents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-shared-agents__agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ============================================================================
+   Computer Compound Unit Stack (14px outer shell + single-row bar + flush Agent bay)
+   ============================================================================ */
+
+.dokod-surface-unified .dokod-computer-unit-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6, 24px);
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-computer-unit {
+  position: relative;
+  container-type: inline-size;
+  container-name: computer-unit;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 14px;
+  border: 1px solid var(--card-split-border);
+  background: var(--unit-bg);
+  color: var(--text-primary);
+  overflow: hidden;
+  transition: border-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-surface-unified .dokod-computer-unit:hover {
+  border-color: var(--card-split-border-hover);
+}
+
+.dokod-surface-unified .dokod-computer-unit[data-focused="true"] {
+  border-color: var(--border-focus);
+}
+
+.dokod-surface-unified .dokod-computer-unit-list > [data-slot="sortable-item"][data-dragging] .dokod-computer-unit {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-panel);
+}
+
+.dokod-surface-unified .dokod-computer-unit__computer {
+  min-width: 0;
+}
+
+/* Flatten inner WorkspaceCard chrome so it forms the upper bar of the compound unit */
+.dokod-surface-unified .dokod-computer-unit__computer > .dokod-ws-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dokod-surface-unified .dokod-computer-unit__computer > .dokod-ws-card:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--border-focus);
+}
+
+/* ============================================================================
+   Single-Row Balanced Host Bar (Identity left, Unified Specs + Telemetry & Actions right)
+   ============================================================================ */
+
+.dokod-surface-unified .dokod-ws-compact-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  min-height: 54px;
+  padding: 8px 14px;
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar .dokod-ws-avatar {
+  width: 28px;
+  height: 28px;
+  color: var(--text-secondary);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar .dokod-ws-avatar > svg {
+  width: 24px;
+  height: 24px;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  min-width: 0;
+  flex: 1 1 360px;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__host {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+/* One width for every name, so the metrics beside it line up from computer to computer. */
+.dokod-surface-unified .dokod-ws-compact-bar__host:has(> .dokod-ws-compact-bar__identity) {
+  flex: 0 0 min(236px, 100%);
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__identity {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__sub-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__identity .dokod-ws-card-title {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__identity .dokod-ws-card-meta {
+  display: inline-flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  min-height: 20px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+
+.dokod-surface-unified .dokod-ws-card-meta svg {
+  filter: grayscale(1);
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__tail {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.dokod-surface-unified .dokod-ws-task-link {
+  --status-ok-fg: var(--text-secondary);
+  --status-ok-bg: var(--transparency-block);
+  --status-ok-border: var(--border-1);
+  min-height: 28px;
+}
+
+.dokod-surface-unified .dokod-ws-status--badge[data-tone] {
+  --ws-status-sleep: var(--text-secondary);
+  --status-ok-fg: var(--text-secondary);
+  --status-danger-strong: var(--status-warning-strong);
+  color: var(--text-secondary);
+}
+
+.dokod-surface-unified .dokod-ws-status--badge:is([data-tone="amber"], [data-tone="red"], [data-tone="offline"]) {
+  color: var(--status-warning-strong);
+}
+
+.dokod-surface-unified .dokod-ws-status--badge .dokod-ws-ico--offline circle {
+  stroke: currentColor;
+}
+
+/* Two-row compact telemetry + capacity strip (CPU / Memory / Disk) */
+.dokod-surface-unified .dokod-ws-inline-metrics {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: var(--radius-control, 6px);
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metrics[data-interactive="true"] {
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--duration-press, 150ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-surface-unified .dokod-ws-inline-metrics[data-interactive="true"]:hover {
+  background: var(--transparency-hover);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metrics[data-interactive="true"]:focus-visible {
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-halo);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metrics[data-interactive="true"]:active:not(:has(.dokod-ws-disk-expand-btn:active)) {
+  transform: scale(0.99);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__body {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 132px;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+  line-height: 20px;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__head {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__label {
+  color: var(--text-tertiary);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__spec {
+  color: var(--text-secondary);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__spec[data-standalone="true"] {
+  font-weight: 500;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__val {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric[data-alert] .dokod-ws-inline-metric__val {
+  color: var(--status-warning-strong);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__bar-row {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__track {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--border-1);
+  overflow: hidden;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__track[data-empty="true"] {
+  opacity: 0.55;
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric__track > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-secondary);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric:is([data-alert], [data-nearly-full]) .dokod-ws-inline-metric__track > i {
+  background: var(--status-warning-strong);
+}
+
+.dokod-surface-unified .dokod-ws-inline-metric[data-metric="disk"] {
+  flex-wrap: wrap;
+  max-width: 100%;
+  white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-surface-unified .dokod-ws-inline-metrics[data-interactive="true"] {
+    transition: none;
+    transform: none;
+  }
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar .dokod-ws-status--badge .dokod-ws-ico,
+.dokod-surface-unified .dokod-ws-compact-bar .dokod-ws-status--badge .dokod-ws-ico svg {
+  width: 12px;
+  height: 12px;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar .dokod-ws-status--badge .dokod-ws-running-eq {
+  height: 7px;
+}
+
+/* With running tasks the whole bar shape is scaled onto the corner, clear of the computer outline. */
+.dokod-surface-unified .dokod-ws-compact-bar[data-active-tasks="true"] .dokod-ws-status--badge .dokod-ws-running-eq {
+  height: 11px;
+  transform: translate(1px, -1px) scale(0.75);
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar[data-active-tasks="true"]
+  .dokod-ws-avatar[data-kind="local"] .dokod-ws-status--badge .dokod-ws-running-eq {
+  transform: translate(1px, -4px) scale(0.75);
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__more {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__more .dokod-card-more-btn {
+  opacity: 0.78;
+}
+
+.dokod-surface-unified .dokod-ws-compact-bar__more .dokod-card-more-btn:is(:hover, :focus-visible, [data-state="open"]) {
+  opacity: 1;
+}
+
+/* Shown on card hover or keyboard focus; it keeps its space so nothing beside it moves. */
+@media (hover: hover) {
+  .dokod-surface-unified .dokod-computer-unit:not(:hover) .dokod-computer-unit__install:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.dokod-surface-unified .dokod-computer-unit__unpaired-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 9px 14px;
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-computer-unit__unpaired-title {
+  display: inline-flex;
+  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ============================================================================
+   Flush Hairline Agent Bay (Zero Double-Box Trench, Zero Redundant Subheader)
+   ============================================================================ */
+
+.dokod-surface-unified .dokod-computer-unit__agents {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border: 0;
+  border-top: 1px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-computer-unit__agents-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-computer-unit__agents-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 18px;
+}
+
+.dokod-surface-unified .dokod-computer-unit__notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.dokod-surface-unified .dokod-computer-unit__notice[data-tone="error"] {
+  color: var(--status-warning-strong);
+}
+
+/* Tightened nested AgentCard proportions inside each computer unit */
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-card {
+  --agent-card-radius: 10px;
+  --status-danger-strong: var(--status-warning-strong);
+}
+
+/* Outranks every AgentCard state rule (hover, sleeping, installing) that repaints the card. */
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit .dokod-computer-unit__agents .dokod-agent-card {
+  background: var(--unit-agent-bg);
+}
+
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-card .dokod-agent-head {
+  min-height: 42px;
+  gap: 6px;
+  padding: 7px 12px;
+}
+
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-card .dokod-agent-brain-bar {
+  padding: 5px 12px 6px;
+}
+
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-source-rows {
+  gap: 4px;
+}
+
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-source-row {
+  min-height: 20px;
+  flex-wrap: wrap;
+  gap: 0 6px;
+}
+
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-source-row--official-stacked {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 4px;
+}
+
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-install-card {
+  min-height: 100px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--unit-install-bg);
+}
+
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-install-card:is(:hover, :focus-visible, [data-state="open"]) {
+  background: var(--unit-install-hover-bg);
+}
+
+/* Keep the brand artwork intact. Only exceptions need a colored signal. */
+:root .dokod-surface-unified.dokod-surface-agents .dokod-agent-card {
+  & .dokod-agent-title-row {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  & .dokod-agent-doko-badge {
+    padding: 0 5px;
+  }
+
+  & .dokod-agent-source-row .truncate {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  & .dokod-agent-usage-pill {
+    margin-inline-start: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  & .dokod-agent-source-row--official-stacked .dokod-agent-usage-pill {
+    margin-inline-start: 0;
+  }
+
+  & .dokod-agent-doko-badge[data-doko-role],
+  & .dokod-agent-plan-pill[data-tier] {
+    color: var(--text-secondary);
+    background: var(--unit-chip-bg);
+    border-color: var(--border-1);
+  }
+
+  & .dokod-agent-plan-pill:not([data-tier]) {
+    background: var(--unit-chip-bg);
+    border-color: var(--unit-plain-chip-border);
+  }
+
+  & .dokod-agent-doko-badge--interactive[data-doko-role]:is(:hover, :focus-visible) {
+    color: var(--text-primary);
+    background: var(--unit-chip-hover-bg);
+    border-color: var(--border-2);
+  }
+
+  & .dokod-agent-signin-pill:hover {
+    background: var(--unit-control-hover-bg);
+  }
+
+  & .dokod-agent-usage-item__track {
+    background: var(--unit-usage-track-bg);
+  }
+
+  & .dokod-agent-quiet-status[data-tone="running"] [data-slot="status-dot"],
+  & .dokod-agent-usage-item__track > i {
+    background: var(--text-secondary);
+  }
+
+  & .dokod-agent-quiet-status,
+  & .dokod-agent-usage-item__label {
+    color: var(--text-secondary);
+  }
+
+  & .dokod-agent-quiet-status:is([data-tone="warn"], [data-tone="err"]),
+  & .dokod-agent-usage-item:is([data-level="warn"], [data-level="low"]) .dokod-agent-usage-item__val {
+    color: var(--status-warning-strong);
+  }
+
+  & .dokod-agent-status-dot--warn,
+  & .dokod-agent-usage-item:is([data-level="warn"], [data-level="low"]) .dokod-agent-usage-item__track > i {
+    background: var(--status-warning-strong);
+  }
+}
+
+/* The next computer's place while there is only one, laid out like the computer bar above it. */
+.dokod-surface-unified .dokod-next-computer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 11px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 14px;
+
+  & .dokod-ws-avatar {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: var(--text-tertiary);
+  }
+
+  & .dokod-ws-avatar > svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.dokod-surface-unified .dokod-next-computer__text {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.dokod-surface-unified .dokod-next-computer__title {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dokod-surface-unified .dokod-next-computer__body {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--text-tertiary);
+}
+
+.dokod-surface-unified :is(.dokod-unified-empty, .dokod-next-computer) {
+  border: 1px dashed var(--border-2);
+}
+
+.dokod-surface-unified .dokod-unified-empty {
+  min-height: 220px;
+  padding: 36px 24px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-inset) 68%, transparent);
+}
+
+:root[data-theme="dark"] .dokod-surface-unified .dokod-unified-empty {
+  border-color: color-mix(in srgb, var(--border-2) 86%, transparent);
+  background: color-mix(in srgb, var(--surface-inset) 62%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-unified .dokod-unified-empty {
+    border-color: color-mix(in srgb, var(--border-2) 86%, transparent);
+    background: color-mix(in srgb, var(--surface-inset) 62%, transparent);
+  }
+}
+
+/* Fit up to four Agent cards per row while adapting down to 3/2/1 columns in narrow panes. */
+:root .dokod-surface-unified.dokod-surface-agents .dokod-agent-grid {
+  --agent-gap: 10px;
+  --agent-quarter: calc((100% - 3 * var(--agent-gap)) / 4);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(clamp(var(--agent-quarter), 200px, 100%), 1fr));
+  gap: var(--agent-gap);
+  align-items: stretch;
+}

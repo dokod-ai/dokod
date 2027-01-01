@@ -1,0 +1,162 @@
+name: Desktop Test Build
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 可选构建的分支、Tag 或提交 SHA（留空则使用页面顶部选择的分支）
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-test-build-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build macOS Test Package
+    runs-on: macos-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: ./.github/actions/verify-desktop
+        with:
+          with-workspace: 'true'
+
+      - name: 计算测试包版本与产物名称
+        id: meta
+        env:
+          TARGET_REF: ${{ inputs.ref }}
+          DEFAULT_REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          node --input-type=module - <<'EOF'
+          import { execFileSync } from "node:child_process";
+          import { appendFileSync, readFileSync } from "node:fs";
+
+          const shortSha = execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { encoding: "utf8" }).trim();
+          const fullSha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+          const rawRef = (process.env.TARGET_REF || "").trim() || (process.env.DEFAULT_REF_NAME || "head").trim();
+          const displayRef = rawRef.replace(/[\r\n]+/g, " ").replace(/^refs\/(heads|tags)\//, "");
+          const branchSlug = displayRef
+            .replace(/[^A-Za-z0-9._-]+/g, "-")
+            .replace(/^[.-]+|[.-]+$/g, "")
+            .slice(0, 48)
+            .replace(/[.-]+$/g, "") || "ref";
+
+          const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+          const baseMatch = String(pkg.version || "").match(/^(\d+\.\d+\.\d+)/);
+          const baseVersion = baseMatch ? baseMatch[1] : "0.0.1";
+          const runNumber = String(process.env.RUN_NUMBER || "0").replace(/^0+(?=\d)/, "") || "0";
+          const runAttempt = String(process.env.RUN_ATTEMPT || "1").replace(/^0+(?=\d)/, "") || "1";
+          const version = `${baseVersion}-preview.${runNumber}.${runAttempt}.g${shortSha}`;
+          const artifactName = branchSlug === shortSha || branchSlug === fullSha
+            ? `desktop-test-mac-arm64-${shortSha}`
+            : `desktop-test-mac-arm64-${branchSlug}-${shortSha}`;
+
+          const out = process.env.GITHUB_OUTPUT;
+          const writeOut = (key, value) => {
+            if (out) appendFileSync(out, `${key}=${value}\n`);
+          };
+          writeOut("short_sha", shortSha);
+          writeOut("full_sha", fullSha);
+          writeOut("display_ref", displayRef);
+          writeOut("branch_slug", branchSlug);
+          writeOut("version", version);
+          writeOut("artifact_name", artifactName);
+
+          console.log(`Ref: ${displayRef} (${shortSha})`);
+          console.log(`Test version: ${version}`);
+          console.log(`Artifact: ${artifactName}`);
+          EOF
+
+      - name: 写入测试版本号并构建 Daemon、Swift Helper 与工作区组件
+        env:
+          TEST_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          if [[ -f pnpm-lock.yaml ]]; then
+            pnpm version "$TEST_VERSION" --no-git-tag-version --allow-same-version --no-git-checks
+            pnpm run build:computer
+          else
+            npm version "$TEST_VERSION" --no-git-tag-version --allow-same-version --ignore-scripts
+            npm run build:computer
+          fi
+
+      - name: 打包 macOS arm64 测试包（ad-hoc 签名，不公证、不发布）
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          if [[ -f pnpm-lock.yaml ]]; then
+            exec_cmd=(pnpm exec)
+          else
+            exec_cmd=(npx)
+          fi
+          "${exec_cmd[@]}" electron-builder --mac --arm64 \
+            --config electron-builder.cjs \
+            --publish never \
+            -c.mac.identity=- \
+            -c.mac.timestamp=none \
+            -c.mac.notarize=false \
+            -c.dmg.sign=false
+
+      - name: 校验 ad-hoc 签名与打包产物
+        run: |
+          set -euo pipefail
+          codesign --verify --deep --strict --verbose=2 release/mac-arm64/dokod.app
+          node scripts/verify-dmg.mjs release/*.dmg
+          node scripts/verify-desktop.mjs
+          node scripts/verify-computer.mjs --ad-hoc
+          rm -f release/latest-mac.yml release/*.blockmap
+          ls -lh release/*.dmg release/*.zip
+
+      - name: 上传测试包产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.artifact_name }}
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            desktop/release/*.dmg
+            desktop/release/*.zip
+
+      - name: 写入构建摘要
+        env:
+          DISPLAY_REF: ${{ steps.meta.outputs.display_ref }}
+          FULL_SHA: ${{ steps.meta.outputs.full_sha }}
+          TEST_VERSION: ${{ steps.meta.outputs.version }}
+          ARTIFACT_NAME: ${{ steps.meta.outputs.artifact_name }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          {
+            echo "## Desktop Test Build"
+            echo ""
+            echo "| 项 | 值 |"
+            echo "| --- | --- |"
+            echo "| 分支 / 引用 | \`${DISPLAY_REF}\` |"
+            echo "| 提交 | \`${FULL_SHA}\` |"
+            echo "| 测试版本 | \`${TEST_VERSION}\` |"
+            echo "| 签名模式 | \`ad-hoc\`（未公证、未发布到更新源或 GitHub Release） |"
+            echo "| 产物名称 | \`${ARTIFACT_NAME}\` |"
+            echo ""
+            echo "### 下载测试包"
+            echo ""
+            echo '```sh'
+            echo "gh run download ${RUN_ID} -n ${ARTIFACT_NAME}"
+            echo '```'
+            echo ""
+            echo "本产物为 ad-hoc 签名测试包，不会检查正式版更新。如 macOS Gatekeeper 阻止打开下载的测试包，将 \`dokod.app\` 拖入「应用程序」或解压后执行："
+            echo ""
+            echo '```sh'
+            echo "xattr -dr com.apple.quarantine /Applications/dokod.app"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

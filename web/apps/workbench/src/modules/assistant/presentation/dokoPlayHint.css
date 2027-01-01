@@ -1,0 +1,145 @@
+/* Standalone floating Esc keycap positioned above the upper-left of the parked laptop. */
+.dokod-doko-play-hint {
+  --play-ink: light-dark(var(--pricing-eye), color-mix(in srgb, var(--pricing-eye) 84%, var(--brand-ink)));
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+  user-select: none;
+  visibility: hidden;
+  transition: visibility 0s linear 115ms;
+}
+
+.dokod-doko-play-hint__float {
+  position: relative;
+  left: -16px;
+  top: -21px;
+  flex: none;
+  opacity: 0;
+  transform: translate3d(0, 3px, 0);
+  transition: opacity 105ms var(--ease-out), transform 115ms var(--ease-out);
+}
+
+.dokod-doko-play-hint .dokod-doko-play-hint__key {
+  --key-lid: light-dark(
+    color-mix(in srgb, var(--brand-primary) 2%, var(--background-thread-sidepanel)),
+    color-mix(in srgb, var(--brand-ink) 18%, var(--card))
+  );
+  --key-rim: light-dark(
+    color-mix(in srgb, var(--pricing-paw) 77%, var(--pricing-track)),
+    color-mix(in srgb, var(--brand-ink) 18%, var(--text-disabled))
+  );
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  pointer-events: auto;
+  -webkit-app-region: no-drag;
+  padding: 0;
+  border: 0;
+  min-width: 42px;
+  height: 32px;
+  transform: rotate(-7deg);
+  color: light-dark(color-mix(in srgb, var(--text-primary-strong) 81%, var(--brand-ink)), var(--text-primary));
+  font: 560 var(--text-body) / 32px var(--font-ui);
+  text-transform: none;
+  text-align: center;
+}
+
+.dokod-doko-play-hint .dokod-doko-play-hint__key::before {
+  content: "";
+  position: absolute;
+  inset: 1px -1.5px -4.5px;
+  border-radius: 9px;
+  border: 1px solid var(--key-rim);
+  background: light-dark(
+    color-mix(in srgb, var(--pricing-paw) 40%, var(--pricing-track)),
+    color-mix(in srgb, var(--brand-ink) 10%, var(--background-thread-sidepanel))
+  );
+  box-shadow: 0 3px 5px light-dark(
+    color-mix(in srgb, var(--text-primary-strong) 13%, transparent),
+    color-mix(in srgb, var(--black-stationary) 33%, transparent)
+  );
+}
+
+.dokod-doko-play-hint .dokod-doko-play-hint__key b {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding-inline: 7px;
+  border-radius: 7.5px;
+  border: 1px solid color-mix(in srgb, var(--key-rim) 78%, var(--key-lid));
+  background: var(--key-lid);
+  font: inherit;
+  line-height: 29px;
+  letter-spacing: -0.015em;
+  transition: transform 110ms var(--ease-out);
+}
+
+.dokod-doko-play-hint__accent {
+  position: absolute;
+  display: block;
+  color: var(--play-ink);
+  overflow: visible;
+  opacity: 0;
+  width: 15px;
+  left: -10px;
+  top: -10px;
+  transform: translate(2px, 2px);
+  transition: transform 140ms var(--ease-out), opacity 100ms var(--ease-out);
+}
+
+@keyframes dokod-doko-play-key-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3.5px, 0);
+  }
+}
+
+/* The renderer knows when the moving cat has cleared the slot. Keep the
+   key visible through the physical keypress, even as the cat turns back. */
+:where(.dokod-muse-avatar-wrap:has(canvas[data-flow-scene="play"][data-home-clear])) .dokod-doko-play-hint[data-visible],
+.dokod-doko-play-hint[data-pressed] {
+  visibility: visible;
+  transition-delay: 0s;
+
+  .dokod-doko-play-hint__float {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition-duration: 165ms;
+    transition-delay: 45ms;
+  }
+
+  .dokod-doko-play-hint__accent {
+    opacity: 1;
+    transform: none;
+    transition-delay: 188ms;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(.dokod-muse-avatar-wrap:has(canvas[data-flow-scene="play"][data-home-clear])) .dokod-doko-play-hint[data-visible]:not([data-pressed]) .dokod-doko-play-hint__float {
+    animation: dokod-doko-play-key-float 2.8s ease-in-out 210ms infinite;
+  }
+}
+
+.dokod-doko-play-hint__key:enabled:hover b {
+  border-color: var(--play-ink);
+  transform: translateY(-1px);
+}
+
+.dokod-doko-play-hint__key:enabled:active b,
+.dokod-doko-play-hint[data-pressed] .dokod-doko-play-hint__key b {
+  transform: translateY(3.3px);
+  transition-duration: 65ms;
+}
+
+.dokod-doko-play-hint[data-pressed] .dokod-doko-play-hint__key .dokod-doko-play-hint__accent {
+  transform: translate(-2px, -1px);
+  transition-delay: 0s;
+}

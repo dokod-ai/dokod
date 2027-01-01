@@ -1,0 +1,458 @@
+/* Desktop Browser status orb & hover preview card.
+ * Uses only semantic theme tokens (no raw colors or hardcoded high z-index). */
+
+.dokod-browser-orb-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+
+/* Lies on the monitor that `browserDesk.ts` draws, which never moves in the 96px avatar. */
+.dokod-browser-desk {
+  position: absolute;
+  top: 43.8px;
+  left: calc(50% + 0.4px);
+  z-index: 3;
+  display: none;
+  width: 72.5px;
+  height: 50.5px;
+  cursor: pointer;
+  pointer-events: none;
+  /* The center of the avatar, which grows a little under the pointer. */
+  transform-origin: -0.4px 43.2px;
+  transition: transform 180ms cubic-bezier(0, 0, 0.2, 1);
+  -webkit-app-region: no-drag;
+}
+
+.dokod-muse-avatar-wrap:has([data-avatar-browser]) ~ .dokod-browser-desk {
+  display: block;
+}
+
+.dokod-muse-avatar-wrap:has(.dokod-muse-avatar-btn:hover:not(:disabled)) ~ .dokod-browser-desk {
+  transform: scale(1.03);
+}
+
+/* The part of the monitor that the head and ears never reach, and 5px more above and to the right. */
+.dokod-browser-desk-target {
+  position: absolute;
+  inset: -5px -5px 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 43px 100%, 43px 30px, 0 30px);
+  pointer-events: auto;
+}
+
+.dokod-browser-desk-frame {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1.5px var(--text-link);
+  clip-path: polygon(-2px -2px, calc(100% + 2px) -2px, calc(100% + 2px) calc(100% + 2px), 43px calc(100% + 2px), 43px 25px, -2px 25px);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.dokod-browser-desk:hover .dokod-browser-desk-frame {
+  opacity: 0.55;
+}
+
+.dokod-browser-orb-btn {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--dokod-brand-soft);
+  color: var(--text-link);
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+  outline: none;
+  -webkit-app-region: no-drag;
+}
+
+.dokod-browser-orb-btn[data-state="attention"] {
+  background-color: var(--chroma-amber);
+  color: var(--chroma-amber-on-solid);
+}
+
+.dokod-browser-orb-btn[data-state="taken-over"] {
+  background-color: var(--background);
+  color: var(--text-tertiary);
+  box-shadow: inset 0 0 0 1px var(--border-2);
+}
+
+.dokod-browser-orb-btn:hover {
+  transform: scale(1.07);
+}
+
+.dokod-browser-orb-btn[data-state]:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.dokod-browser-orb-btn:active {
+  transform: scale(0.94);
+}
+
+.dokod-browser-orb-btn:focus-visible {
+  outline: 1.5px solid var(--border-focus, var(--brand-primary));
+  outline-offset: 2px;
+}
+
+.dokod-browser-orb-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.dokod-browser-orb-window,
+.dokod-browser-orb-cursor,
+.dokod-browser-orb-alert {
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.dokod-browser-orb-cursor,
+.dokod-browser-orb-alert {
+  opacity: 0;
+}
+
+/* The window moves aside for the cursor. */
+.dokod-browser-orb-btn[data-state="running"] .dokod-browser-orb-window {
+  transform: translate(-0.5px, -0.65px);
+}
+
+.dokod-browser-orb-btn[data-state="running"] .dokod-browser-orb-cursor,
+.dokod-browser-orb-btn[data-state="attention"] .dokod-browser-orb-alert {
+  opacity: 1;
+}
+
+/* Sets the cursor off from the window. The tile is translucent, so its tint goes over the background. */
+.dokod-browser-orb-cursor-gap {
+  stroke: var(--background);
+  stroke-width: 2.65;
+  stroke-linejoin: round;
+}
+
+.dokod-browser-orb-cursor-gap--tint {
+  stroke: var(--dokod-brand-soft);
+}
+
+.dokod-browser-orb-count {
+  position: absolute;
+  top: -3.5px;
+  right: -5.5px;
+  min-width: 13px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--background-soft);
+  color: var(--text-secondary);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow:
+    inset 0 0 0 1px var(--border-1),
+    0 0 0 1.5px var(--background);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+[data-state="attention"] > .dokod-browser-orb-count {
+  background: var(--chroma-amber);
+  color: var(--chroma-amber-on-solid);
+}
+
+[data-state="taken-over"] > .dokod-browser-orb-count {
+  background: var(--background);
+  box-shadow:
+    inset 0 0 0 1px var(--border-2),
+    0 0 0 1.5px var(--background);
+}
+
+/* Portal-mounted hover preview popover */
+.dokod-browser-orb-popover {
+  position: fixed;
+  z-index: var(--z-popover);
+  width: 248px;
+  border-radius: var(--radius-card, 12px);
+  background: var(--popover, var(--background));
+  color: var(--popover-foreground, var(--text-primary));
+  border: 1px solid var(--border-1);
+  box-shadow: var(--shadow-panel);
+  overflow: visible;
+  animation: dokod-browser-orb-popover-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Invisible pointer bridge between the orb and popover so moving down into the
+   card never drops hover. */
+.dokod-browser-orb-popover::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  left: 0;
+  top: -10px;
+  height: 10px;
+}
+
+.dokod-browser-orb-popover-inner {
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+@keyframes dokod-browser-orb-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dokod-browser-orb-section {
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dokod-browser-orb-section + .dokod-browser-orb-section {
+  border-top: 1px solid var(--border-1);
+}
+
+.dokod-browser-orb-section-label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  padding: 0 4px 2px;
+}
+
+.dokod-browser-orb-row {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  padding: 5px;
+  border-radius: var(--radius-control, 8px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: background-color 120ms ease;
+}
+
+.dokod-browser-orb-row:hover,
+.dokod-browser-orb-row:focus-visible {
+  background: var(--background-hover);
+  outline: none;
+}
+
+.dokod-browser-orb-row--static,
+.dokod-browser-orb-row--static:hover {
+  background: transparent;
+  cursor: default;
+}
+
+.dokod-browser-orb-private-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  background: var(--dokod-brand-soft);
+  color: var(--brand-ink);
+  flex-shrink: 0;
+}
+
+.dokod-browser-orb-thumb-wrap {
+  position: relative;
+  width: 44px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.dokod-browser-orb-thumb {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  border: 1px solid var(--border-1);
+  background: var(--background);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dokod-browser-orb-thumb--private {
+  border-color: color-mix(in srgb, var(--brand-primary) 34%, transparent);
+}
+
+.dokod-browser-orb-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.dokod-browser-orb-thumb-chrome {
+  height: 6px;
+  background: var(--background-panel);
+  border-bottom: 1px solid var(--border-1);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 3px;
+}
+
+.dokod-browser-orb-thumb-chrome--private {
+  background: var(--dokod-brand-soft);
+  border-bottom-color: color-mix(in srgb, var(--brand-primary) 24%, transparent);
+}
+
+.dokod-browser-orb-thumb-chrome-dot {
+  width: 2px;
+  height: 2px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--text-secondary) 40%, transparent);
+}
+
+.dokod-browser-orb-thumb-lines {
+  padding: 3px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+}
+
+.dokod-browser-orb-thumb-line {
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--text-primary) 16%, transparent);
+  display: block;
+}
+
+.dokod-browser-orb-thumb-line--md {
+  width: 72%;
+}
+
+.dokod-browser-orb-thumb-line--lg {
+  width: 90%;
+}
+
+.dokod-browser-orb-thumb-line--sm {
+  width: 52%;
+}
+
+.dokod-browser-orb-thumb-badge {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 13px;
+  height: 13px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--popover, var(--background));
+  display: inline-grid;
+  place-items: center;
+  box-shadow: 0 0 0 1.5px var(--popover, var(--background));
+}
+
+.dokod-browser-orb-thumb-badge--attention {
+  background: var(--warning);
+  color: var(--white-stationary);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dokod-browser-orb-thumb-spinner {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1.5px solid color-mix(in srgb, var(--text-primary) 18%, transparent);
+  border-top-color: color-mix(in srgb, var(--text-primary) 60%, transparent);
+  animation: dokod-browser-orb-spin 1.1s linear infinite;
+}
+
+@keyframes dokod-browser-orb-spin {
+  from {
+    transform: rotate(-90deg);
+  }
+  to {
+    transform: rotate(270deg);
+  }
+}
+
+.dokod-browser-orb-row-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dokod-browser-orb-row-title-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dokod-browser-orb-row-title {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dokod-browser-orb-row-sub {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-browser-desk,
+  .dokod-browser-desk-frame,
+  .dokod-browser-orb-btn,
+  .dokod-browser-orb-count,
+  .dokod-browser-orb-window,
+  .dokod-browser-orb-cursor,
+  .dokod-browser-orb-alert {
+    transition: none;
+  }
+
+  .dokod-browser-orb-btn:hover,
+  .dokod-browser-orb-btn:active {
+    transform: none;
+  }
+
+  .dokod-browser-orb-thumb-spinner,
+  .dokod-browser-orb-popover {
+    animation: none;
+  }
+}

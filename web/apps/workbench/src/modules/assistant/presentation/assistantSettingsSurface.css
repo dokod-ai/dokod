@@ -1,0 +1,854 @@
+/* ---------------- Assistant Settings Dialog (12-Col Grid 4+8 & 3x4) ---------------- */
+.dokod-surface-assistant.dokod-workbench-main {
+  background-color: var(--surface-canvas);
+  background-image: var(--surface-glow);
+  background-repeat: no-repeat;
+  color: var(--surface-ink);
+  font-family: var(--surface-font-sans);
+  letter-spacing: var(--surface-track-body);
+}
+
+/* On the compact settings sheet, scroll only the pane body when a choice receives focus. */
+.dokod-assistant-settings-dialog {
+  overflow: clip;
+}
+
+.dokod-persona {
+  container: doko-identity / inline-size;
+}
+
+.dokod-persona-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: -6px;
+}
+
+.dokod-persona-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  font-weight: 500;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.dokod-persona-summary {
+  display: grid;
+  gap: 3px;
+  text-wrap: balance;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dokod-persona-summary .dokod-persona-active-name {
+  --persona-pill-fg: var(--chroma-blue-fg);
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--persona-pill-fg) 26%, transparent);
+  background: color-mix(in srgb, var(--persona-pill-fg) 13%, transparent);
+  color: var(--persona-pill-fg);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.dokod-persona-summary .dokod-persona-active-name[data-persona="preset:balanced"] {
+  --persona-pill-fg: var(--chroma-blue-fg);
+}
+.dokod-persona-summary .dokod-persona-active-name[data-persona="preset:concise"] {
+  --persona-pill-fg: var(--chroma-teal-fg);
+}
+.dokod-persona-summary .dokod-persona-active-name[data-persona="preset:candid"] {
+  --persona-pill-fg: var(--chroma-orange-fg);
+}
+.dokod-persona-summary .dokod-persona-active-name[data-persona="preset:explanatory"] {
+  --persona-pill-fg: var(--chroma-orchid-fg);
+}
+.dokod-persona-summary .dokod-persona-active-name[data-persona="preset:warm"] {
+  --persona-pill-fg: var(--chroma-green-fg);
+}
+.dokod-persona-summary .dokod-persona-active-name[data-persona="preset:playful"] {
+  --persona-pill-fg: var(--chroma-rose-fg);
+}
+.dokod-persona-name {
+  font-size: var(--text-lead);
+  font-weight: 600;
+  line-height: var(--text-lead--line-height);
+}
+.dokod-persona-browse {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 5px 10px;
+  background: var(--field-bg);
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
+  gap: var(--space-1);
+}
+.dokod-persona-disclosure:focus-visible,
+.dokod-persona-choice:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.dokod-persona-choice:focus-visible { outline-offset: -2px; }
+.dokod-persona-browse svg {
+  transition: rotate var(--duration-expand) var(--ease-out-quart);
+}
+.dokod-persona-disclosure[aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.dokod-persona-reveal {
+  margin-inline: -6px;
+}
+.dokod-persona-reveal > .dokod-reveal-clip {
+  padding-inline: 6px;
+  /* Only the settings pane should scroll, including when a preview is waiting for Apply. */
+  overflow: clip;
+}
+.dokod-persona-reveal > .dokod-reveal-clip > * { padding-block-start: var(--space-3); }
+.dokod-assistant-settings-pane-body[data-section="general"] {
+  position: relative;
+  scroll-padding-block: var(--space-4) calc(var(--persona-preview-height, 0px) + var(--space-3));
+}
+
+.dokod-persona-intro {
+  display: grid;
+  gap: 5px;
+}
+.dokod-persona-question {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.dokod-persona-message {
+  --reply-inset: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin-inline: -6px;
+  border-radius: var(--radius-row);
+}
+/* Reserve the actual width of Edit only on the byline. The whole reply
+   remains clickable and the text below can use the full measure. */
+.dokod-persona-choice {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: subgrid;
+  text-align: start;
+  gap: 2px var(--space-3);
+  padding: var(--reply-inset) 6px;
+  cursor: pointer;
+  border-radius: inherit;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.dokod-persona-choice > img {
+  grid-row: 1 / 3;
+  margin-block-start: 1px;
+}
+.dokod-persona-speech { display: contents; }
+.dokod-persona-byline {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  color: var(--text-secondary);
+}
+.dokod-persona-byline .type-small {
+  font-size: 12.5px;
+}
+.dokod-persona-speech > span:not(.dokod-persona-byline) {
+  grid-column: 2 / -1;
+  text-wrap: pretty;
+}
+.dokod-persona-confirmed {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--text-link);
+}
+.dokod-persona-confirmed svg { transform: translateY(2px); }
+.dokod-persona-edit {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  margin-block-start: calc(var(--reply-inset) - 2px);
+  position: relative;
+}
+.dokod-persona-form {
+  padding: var(--space-1) 4px var(--space-3) 52px;
+}
+.dokod-persona-entry[data-selected="true"][data-current="false"] .dokod-persona-message {
+  background: var(--dokod-brand-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dokod-persona-disclosure:hover .dokod-persona-browse,
+  .dokod-persona-message:hover {
+    background: var(--background-hover);
+  }
+}
+.dokod-persona-question > span:first-child {
+  flex-shrink: 0;
+  font-weight: 500;
+}
+.dokod-persona-profile:lang(en) { margin-block-start: -12px; }
+.dokod-persona-reveal:lang(en) > .dokod-reveal-clip > * { padding-block-start: 4px; }
+.dokod-persona-intro:lang(en) { padding-block-start: var(--space-2); }
+@container doko-identity (max-width: 440px) {
+  .dokod-persona-profile { grid-template-columns: auto minmax(0, 1fr); }
+  .dokod-persona-disclosure { gap: 4px; }
+  .dokod-persona-browse { padding-inline: 6px; }
+  .dokod-persona-byline { display: contents; }
+  .dokod-persona-byline > .type-small { grid-column: 2 / -1; }
+  .dokod-persona-byline > span:first-child { grid-column: 2; }
+  .dokod-persona-form { padding-inline: 4px; }
+  .dokod-persona-choice > img { grid-row: 1 / 4; }
+}
+
+/* Official presets: paired cards. Each card shares four rows with its neighbor (name,
+   description, reply, editor), so replies line up however the text above them wraps.
+   Spacing sits on the items because the shared rows have no gap. */
+.dokod-persona-cards {
+  --persona-copy-inset: 9px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  padding-block-start: 1px;
+}
+.dokod-persona-cards .dokod-persona-entry {
+  --card-line: var(--border-1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  margin-block-start: 9px;
+}
+.dokod-persona-cards .dokod-persona-entry[data-selected="true"] { --card-line: var(--accent); }
+.dokod-persona-cards .dokod-persona-entry[data-selected="true"] .dokod-persona-message {
+  box-shadow: inset 0 0 0 1px var(--card-line);
+}
+.dokod-persona-cards .dokod-persona-entry .dokod-persona-message {
+  --reply-inset: 9px;
+  grid-row: 1 / span 3;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: subgrid;
+  column-gap: 10px;
+  margin-inline: 0;
+  border: 1px solid var(--card-line);
+  border-radius: var(--radius-card);
+}
+.dokod-persona-cards .dokod-persona-entry[data-selected] .dokod-persona-message {
+  background: var(--card);
+}
+.dokod-persona-cards .dokod-persona-choice {
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  gap: 0 10px;
+  padding: var(--reply-inset) var(--space-3);
+}
+.dokod-persona-cards .dokod-persona-choice > img {
+  grid-area: 1 / 1;
+  align-self: center;
+  margin: 0;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--surface-inset);
+}
+.dokod-persona-cards .dokod-persona-byline { display: contents; }
+.dokod-persona-cards .dokod-persona-byline > span:first-child {
+  grid-area: 1 / 2;
+  align-self: center;
+  line-height: 18px;
+}
+.dokod-persona-cards .dokod-persona-byline > .type-small {
+  grid-area: 2 / 1 / auto / -1;
+  margin-block-start: 5px;
+  padding-inline-start: var(--persona-copy-inset);
+  font-size: var(--text-small);
+  line-height: 19px;
+  text-wrap: pretty;
+}
+.dokod-persona-cards .dokod-persona-speech > .dokod-persona-answer {
+  grid-area: 3 / 1 / auto / -1;
+  margin-block-start: 5px;
+  padding: 7px var(--persona-copy-inset);
+  border-radius: var(--radius-badge);
+  background: var(--field-bg);
+  font-size: var(--text-small);
+  line-height: 19px;
+}
+.dokod-persona-cards .dokod-persona-choice > [data-slot="radio-indicator"] {
+  grid-area: 1 / 4;
+  align-self: center;
+}
+/* The choice's top padding is part of the first row, so Edit repeats it to center on the name. */
+.dokod-persona-cards .dokod-persona-edit {
+  align-self: center;
+  margin-block-start: var(--reply-inset);
+  margin-inline-end: -2px;
+}
+.dokod-persona-cards .dokod-persona-edit button {
+  border-color: var(--border-1);
+  color: var(--text-secondary);
+}
+.dokod-persona-cards .dokod-persona-edit button[data-visible="true"],
+.dokod-persona-cards .dokod-persona-entry:is(:hover, :has(:focus-visible)) .dokod-persona-edit button {
+  opacity: 1;
+}
+/* The open editor continues its card. The neighbor keeps its own height. */
+.dokod-persona-cards .dokod-persona-editor {
+  grid-row: 4;
+  border: 1px solid var(--card-line);
+  border-block-start: 0;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--card);
+}
+.dokod-persona-cards .dokod-persona-entry:has(> .dokod-persona-editor:not([hidden])) .dokod-persona-message {
+  border-block-end-color: transparent;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.dokod-persona-cards .dokod-persona-form { padding: 0 var(--space-3) var(--space-3); }
+@media (hover: hover) and (pointer: fine) {
+  .dokod-persona-cards .dokod-persona-entry[data-selected="false"]:hover { --card-line: var(--border-2); }
+}
+@container doko-identity (max-width: 520px) {
+  .dokod-persona-cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-persona-browse svg { transition: none; }
+}
+
+.dokod-surface-assistant .dokod-assistant-identity-stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+  /* Measure the gap (or the page edge once wrapped) from the first dot, not its selection ring. */
+  margin-left: -3.5px;
+}
+
+.dokod-assistant-swatch {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 120ms ease, border-color 120ms ease;
+}
+
+.dokod-assistant-swatch:hover {
+  transform: scale(1.1);
+}
+
+.dokod-assistant-swatch:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+}
+
+.dokod-assistant-swatch[data-selected="true"] {
+  border-color: var(--text-primary);
+}
+
+.dokod-assistant-swatch-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 16%, transparent);
+}
+
+.dokod-assistant-swatch[data-adaptive="true"] .dokod-assistant-swatch-fill {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-assistant-swatch {
+    transition: none;
+  }
+  .dokod-assistant-swatch:hover {
+    transform: none;
+  }
+}
+
+.dokod-surface-assistant .dokod-assistant-route-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--surface-well-border);
+  background: var(--surface-well);
+}
+
+.dokod-surface-assistant .dokod-page-grid-2 {
+  align-items: start;
+}
+
+.dokod-surface-assistant .dokod-assistant-platform-mark {
+  width: 36px;
+  height: 36px;
+}
+
+.dokod-surface-assistant [role="tabpanel"] .rounded-xl {
+  border-radius: var(--radius-card);
+  border-color: var(--surface-line);
+  background: var(--surface-card);
+  box-shadow: none;
+}
+
+/* My Assistant: flat hairline cards + quiet inset wells */
+:root .dokod-surface-assistant .dokod-assistant-route-foot {
+  --save-dirty-dot-cutout: var(--surface-inset, var(--ink-wash-4));
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-input);
+  background: var(--surface-inset, var(--ink-wash-4));
+  padding: 8px 12px;
+}
+
+:root .dokod-surface-assistant .dokod-assistant-route-foot[data-dirty="true"] {
+  border-color: var(--save-dirty-bar-border);
+}
+
+:root .dokod-surface-assistant .dokod-assistant-route-foot--cta {
+  border: 1px solid color-mix(in srgb, var(--dokod-brand) 22%, var(--border-1));
+  background: color-mix(in srgb, var(--dokod-brand) 6%, var(--ink-wash-4));
+}
+
+:root .dokod-surface-assistant [role="tabpanel"] .rounded-xl {
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+
+/* Standalone Memory Tab — full-height pane layout & primary Persona / Personal Memory cards */
+.dokod-assistant-settings-pane-body[data-section="memory"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.dokod-assistant-settings-pane-body[data-section="memory"]::after {
+  display: none;
+}
+
+.dokod-memory-overview-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--space-6);
+}
+
+.dokod-memory-detail-header {
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-6);
+  border-bottom: 1px solid var(--surface-divider);
+}
+
+.dokod-memory-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--space-4) var(--space-6);
+  container: memory-detail / size;
+}
+
+/* Leave room below for the toggle plus the observed section's title and first lines. */
+.dokod-memory-collapsible[data-collapsed="true"] {
+  max-height: max(84px, calc(100cqh - 240px));
+  overflow: hidden;
+}
+
+.dokod-memory-collapsible[data-overflows="true"] {
+  mask-image: linear-gradient(180deg, black calc(100% - 48px), transparent 100%);
+}
+
+.dokod-memory-detail-footer {
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-6) var(--space-4);
+  border-top: 1px solid var(--surface-divider);
+}
+
+@media (max-width: 760px) {
+  .dokod-memory-overview-scroll {
+    padding: var(--space-4);
+  }
+  .dokod-memory-detail-header {
+    padding: var(--space-3) var(--space-4);
+  }
+  .dokod-memory-detail-scroll {
+    padding: var(--space-4);
+  }
+  .dokod-memory-detail-footer {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+}
+
+.dokod-memory-hero-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: var(--background);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-memory-hero-card:hover {
+  border-color: var(--border-2);
+  background: var(--card-hover-bg);
+}
+
+.dokod-memory-hero-card:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-halo);
+}
+
+.dokod-memory-hero-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--border-1);
+  background: var(--surface-well);
+  color: var(--text-secondary);
+  transition:
+    color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-memory-hero-card:hover .dokod-memory-hero-icon {
+  color: var(--text-primary);
+  border-color: var(--border-2);
+}
+
+.dokod-memory-card-chevron {
+  color: var(--text-tertiary);
+  transition:
+    transform var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-memory-hero-card:hover .dokod-memory-card-chevron,
+[data-slot="setting-row"]:hover .dokod-memory-card-chevron {
+  color: var(--text-secondary);
+  transform: translateX(2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-memory-hero-card,
+  .dokod-memory-hero-icon,
+  .dokod-memory-card-chevron {
+    transition: none;
+  }
+  .dokod-memory-hero-card:hover .dokod-memory-card-chevron,
+  [data-slot="setting-row"]:hover .dokod-memory-card-chevron {
+    transform: none;
+  }
+}
+
+/* Read-only Memory Markdown typography (replaces Tailwind typography plugin) */
+.dokod-memory-markdown {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+
+.dokod-memory-markdown > :first-child {
+  margin-top: 0;
+}
+
+.dokod-memory-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.dokod-memory-markdown h1,
+.dokod-memory-markdown h2,
+.dokod-memory-markdown h3,
+.dokod-memory-markdown h4 {
+  margin: 0.9em 0 0.4em;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.dokod-memory-markdown h1 { font-size: 1.15em; }
+.dokod-memory-markdown h2 { font-size: 1.05em; }
+.dokod-memory-markdown h3,
+.dokod-memory-markdown h4 { font-size: 0.98em; }
+
+.dokod-memory-markdown p {
+  margin: 0.5em 0;
+}
+
+.dokod-memory-markdown ul,
+.dokod-memory-markdown ol {
+  margin: 0.45em 0;
+  padding-left: 1.25em;
+}
+
+.dokod-memory-markdown ul {
+  list-style: disc;
+}
+
+.dokod-memory-markdown ol {
+  list-style: decimal;
+}
+
+.dokod-memory-markdown li {
+  margin: 0.2em 0;
+}
+
+.dokod-memory-markdown code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--surface-well);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.9em;
+}
+
+.dokod-memory-markdown pre {
+  margin: 0.6em 0;
+  padding: 0.65em 0.8em;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-1);
+  background: var(--surface-well);
+  overflow-x: auto;
+}
+
+.dokod-memory-markdown pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.dokod-memory-markdown blockquote {
+  margin: 0.5em 0;
+  padding-left: 0.75em;
+  border-left: 2px solid var(--border-2);
+  color: var(--text-secondary);
+}
+
+.dokod-memory-markdown hr {
+  margin: 0.75em 0;
+  border: 0;
+  border-top: 1px solid var(--border-1);
+}
+
+/* MemoryEditComposer — aligned 1:1 with the home bottom chat composer shell & circular send button */
+.dokod-memory-composer-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 84px;
+  gap: 4px;
+  padding: 9px 8px 6px;
+  border: 1px solid var(--control-border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: none;
+  cursor: text;
+  transition:
+    border-color var(--duration-tactile) var(--ease-out),
+    background-color var(--duration-tactile) var(--ease-out);
+}
+
+.dokod-memory-composer-shell[data-disabled="true"] {
+  background: var(--surface-quiet);
+  border-color: var(--border-1);
+  --text-placeholder: var(--text-disabled);
+  cursor: default;
+}
+
+.dokod-memory-composer-shell:not([data-disabled="true"]):hover,
+.dokod-memory-composer-shell:not([data-disabled="true"]):focus-within {
+  border-color: var(--control-border-hover);
+}
+
+.dokod-memory-composer-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  max-height: 15rem;
+  margin: 0;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+  font-size: var(--text-body, 14px);
+  line-height: 22px;
+  color: var(--text-primary);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-break: normal;
+}
+
+.dokod-memory-composer-input:hover,
+.dokod-memory-composer-input:focus,
+.dokod-memory-composer-input:focus-visible,
+.dokod-memory-composer-input:disabled {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+
+.dokod-memory-composer-input:disabled {
+  cursor: default;
+}
+
+.dokod-memory-composer-input::placeholder {
+  color: color-mix(in srgb, var(--text-placeholder) 65%, transparent);
+  opacity: 1;
+}
+
+.dokod-memory-composer-input:disabled::placeholder {
+  color: var(--text-disabled);
+}
+
+@media (max-width: 640px) {
+  .dokod-memory-composer-input {
+    font-size: 16px;
+  }
+}
+
+.dokod-memory-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dokod-memory-composer-send {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  appearance: none;
+  cursor: pointer;
+  border-radius: 999px;
+  border: 1px solid var(--button-primary-border);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    color 140ms var(--ease-out),
+    transform 110ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dokod-memory-composer-send:hover:enabled {
+    border-color: var(--button-primary-hover);
+    background: var(--button-primary-hover);
+    color: var(--button-primary-fg);
+  }
+}
+
+.dokod-memory-composer-send:active:enabled {
+  background: var(--button-primary-hover);
+  transform: scale(0.95);
+}
+
+.dokod-memory-composer-send:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.dokod-memory-composer-send:disabled:not([aria-busy="true"]) {
+  opacity: 1;
+  cursor: default;
+  border-color: transparent;
+  background: var(--background-hover);
+  color: var(--text-disabled);
+}
+
+.dokod-memory-composer-send[aria-busy="true"]:disabled {
+  opacity: 1;
+  cursor: progress;
+  border-color: transparent;
+  background: var(--background-active);
+  color: var(--text-primary);
+}
+
+.dokod-memory-composer-send-glyph {
+  display: inline-grid;
+  place-items: center;
+  animation: dokod-memory-composer-send-glyph-in var(--duration-micro) var(--ease-out);
+}
+
+@keyframes dokod-memory-composer-send-glyph-in {
+  from {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-memory-composer-shell,
+  .dokod-memory-composer-send {
+    transition: none;
+  }
+
+  .dokod-memory-composer-send-glyph {
+    animation: none;
+  }
+}

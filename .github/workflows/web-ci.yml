@@ -1,0 +1,119 @@
+name: Web / CI
+on:
+  pull_request:
+    paths:
+      - web/**
+      - clients/**
+      - contracts/**
+      - deployment/web-worker/**
+      - tools/voice-input/**
+      - patches/**
+      - scripts/check-client-api-boundaries.py
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - Makefile
+      - .github/workflows/web-ci.yml
+  push:
+    branches: [main]
+    paths:
+      - web/**
+      - clients/**
+      - contracts/**
+      - deployment/web-worker/**
+      - tools/voice-input/**
+      - patches/**
+      - scripts/check-client-api-boundaries.py
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - Makefile
+      - .github/workflows/web-ci.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Web tests (${{ matrix.part }}${{ matrix.shard && ' ' }}${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: shared
+          - {part: workbench, shard: 1/3}
+          - {part: workbench, shard: 2/3}
+          - {part: workbench, shard: 3/3}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Install a Chinese font for the layout tests
+        if: matrix.part == 'workbench'
+        run: |
+          mkdir -p ~/.local/share/fonts
+          curl -fsSL --retry 3 --max-time 60 -o ~/.local/share/fonts/NotoSansCJKsc-Regular.otf \
+            https://raw.githubusercontent.com/notofonts/noto-cjk/Sans2.004/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf
+          echo "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b  $HOME/.local/share/fonts/NotoSansCJKsc-Regular.otf" | sha256sum --check
+          fc-cache -f ~/.local/share/fonts
+      - run: make verify-web-tests WEB_TESTS=${{ matrix.part }}
+        env:
+          DOKOD_TEST_SHARD: ${{ matrix.shard }}
+
+  verify:
+    name: Web types, UI rules, clients and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TURBO_CACHE_DIR: ${{ github.workspace }}/.turbo/cache
+      TURBO_RUN_SUMMARY: 'true'
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compute Turbo cache metadata
+        id: turbo-cache
+        run: printf 'sha=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Restore Turbo cache
+        id: restore-turbo
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-default-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ steps.turbo-cache.outputs.sha }}
+          restore-keys: |
+            dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-default-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
+            dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-default-
+            dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: make verify-web-ui-release verify-clients verify-web verify-web-worker
+      - name: Prune Turbo cache to current run artifacts
+        id: prune-turbo
+        run: node web/scripts/prune-turbo-cache.mjs --cache-dir "${{ env.TURBO_CACHE_DIR }}" --runs-dir .turbo/runs
+      - name: Save Turbo cache
+        if: steps.restore-turbo.outputs.cache-hit != 'true' && steps.prune-turbo.outputs.should_save == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-default-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ steps.turbo-cache.outputs.sha }}

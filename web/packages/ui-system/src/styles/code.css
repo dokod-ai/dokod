@@ -1,0 +1,79 @@
+/**
+ * Code in the transcript.
+ *
+ * The colours themselves live in `code-tokens.css`, where a test holds them
+ * to 4.5:1 on the surface below. This file is the surface, the two diff tints
+ * and the sign that carries a diff's meaning without relying on hue.
+ *
+ * Each token carries both modes' colours inline, so switching light and dark
+ * repaints without re-highlighting a single block.
+ */
+
+:root {
+  --dokod-code-surface: var(--code-surface-light);
+  --dokod-code-diff-added: var(--code-diffAddedBackground-light);
+  --dokod-code-diff-removed: var(--code-diffRemovedBackground-light);
+}
+
+html[data-theme="dark"] {
+  --dokod-code-surface: var(--code-surface-dark);
+  --dokod-code-diff-added: var(--code-diffAddedBackground-dark);
+  --dokod-code-diff-removed: var(--code-diffRemovedBackground-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --dokod-code-surface: var(--code-surface-dark);
+    --dokod-code-diff-added: var(--code-diffAddedBackground-dark);
+    --dokod-code-diff-removed: var(--code-diffRemovedBackground-dark);
+  }
+}
+
+/* The block's own fill: the surface every colour was measured against, not
+   the generic translucent block tint. */
+pre:has(> .dokod-code) {
+  background: var(--dokod-code-surface);
+}
+
+.dokod-code .dokod-code__token,
+.dokod-code .dokod-code__sign {
+  color: var(--dokod-code-token-light);
+}
+
+html[data-theme="dark"] .dokod-code .dokod-code__token,
+html[data-theme="dark"] .dokod-code .dokod-code__sign {
+  color: var(--dokod-code-token-dark);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .dokod-code .dokod-code__token,
+  html:not([data-theme="light"]) .dokod-code .dokod-code__sign {
+    color: var(--dokod-code-token-dark);
+  }
+}
+
+/* A diff line is tinted for the people who can separate the two hues, and
+   marked for everyone else: the sign is bold and sits in its own cell, so it
+   survives greyscale, colour blindness and a horizontally scrolled block. */
+.dokod-code__line[data-diff] {
+  display: inline-block;
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline: 4px;
+  margin-inline: -4px;
+  border-radius: 2px;
+}
+
+.dokod-code__line[data-diff="added"] {
+  background: var(--dokod-code-diff-added);
+}
+
+.dokod-code__line[data-diff="removed"] {
+  background: var(--dokod-code-diff-removed);
+}
+
+.dokod-code__sign {
+  display: inline-block;
+  min-width: 1ch;
+  font-weight: 700;
+}

@@ -1,0 +1,703 @@
+/* Redesigned Live Wall — calm high-velocity mission control */
+.dokod-live-wall-root {
+  container-type: inline-size;
+  container-name: live-wall;
+}
+.dokod-live-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: color-mix(in srgb, var(--background-fronted) 82%, var(--background));
+}
+.dokod-live-telemetry-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+.dokod-live-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+}
+.dokod-live-metric-val {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.dokod-live-metric-val.is-brand {
+  color: var(--dokod-brand);
+}
+.dokod-live-metric-val.is-success {
+  color: var(--status-success-strong);
+}
+.dokod-live-metric-label {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+.dokod-live-telemetry-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+/* Workspace Parallel Racks */
+.dokod-live-racks-shell {
+  container-type: inline-size;
+  min-width: 0;
+}
+.dokod-live-racks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--grid-gutter, 16px);
+}
+@container (min-width: 670px) {
+  .dokod-live-racks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dokod-live-rack.is-full-row,
+  .dokod-live-rack.is-wide {
+    grid-column: 1 / -1;
+  }
+  .dokod-live-rack.is-wide .dokod-live-rack-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dokod-live-rack.is-wide .dokod-live-lane:nth-child(odd) {
+    border-right: 1px solid color-mix(in srgb, var(--border-1) 65%, transparent);
+  }
+  .dokod-live-rack.is-wide .dokod-live-lane:nth-last-child(2):nth-child(odd) {
+    border-bottom: 0;
+  }
+}
+.dokod-live-rack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: color-mix(in srgb, var(--background-fronted) 76%, var(--background));
+  overflow: hidden;
+}
+.dokod-live-rack-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-1);
+  background: color-mix(in srgb, var(--transparency-block) 60%, var(--background-fronted));
+}
+.dokod-live-rack-title-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.dokod-live-rack-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dokod-live-rack-kind {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-1);
+  background: var(--transparency-block);
+  color: var(--text-tertiary);
+  font-size: 10px;
+  line-height: 15px;
+}
+.dokod-live-rack-kind.is-local {
+  color: var(--dokod-brand);
+  border-color: color-mix(in srgb, var(--dokod-brand) 34%, var(--border-1));
+  background: color-mix(in srgb, var(--dokod-brand) 10%, transparent);
+}
+.dokod-live-rack-meta {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
+}
+.dokod-live-rack-cpu {
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+.dokod-live-rack-count {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.dokod-live-rack-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Execution Lane (inside Rack) */
+.dokod-live-lane {
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-1) 65%, transparent);
+  cursor: pointer;
+  overflow: hidden;
+  transition: background-color 180ms ease;
+}
+.dokod-live-lane:last-child {
+  border-bottom: 0;
+}
+.dokod-live-lane::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: 2.5px;
+  border-radius: 0 2px 2px 0;
+  background: color-mix(in srgb, var(--border-1) 80%, transparent);
+  transition: background-color 200ms ease;
+}
+.dokod-live-lane:hover {
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+}
+.dokod-live-lane:hover::before {
+  background: color-mix(in srgb, var(--text-primary) 35%, transparent);
+}
+.dokod-live-lane:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.dokod-live-lane-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dokod-live-lane-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dokod-live-lane-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 16px;
+  overflow: hidden;
+}
+.dokod-live-verb {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+}
+.dokod-live-verb--edit {
+  color: var(--status-success-strong);
+}
+.dokod-live-verb--cmd {
+  color: var(--dokod-brand);
+}
+.dokod-live-verb--tool {
+  color: var(--status-info-strong);
+}
+.dokod-live-verb--think {
+  color: var(--text-tertiary);
+}
+.dokod-live-lane-text {
+  min-width: 0;
+  flex: 1;
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dokod-live-eq {
+  width: 10px;
+  height: 12px;
+  color: var(--status-success-strong);
+}
+.dokod-live-eq--compact {
+  --running-bars-pose-width: 8px;
+  --running-bars-gap: 1.5px;
+  --running-bars-bar-width: 1.5px;
+  /* Bars take 7.5px; the clip stays on whole pixels so it never cuts the last one. */
+  width: 8px;
+  height: 10px;
+  margin-right: -0.5px;
+}
+
+.dokod-live-lane-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+.dokod-live-lane-open {
+  padding: 0 3px;
+  border-radius: 4px;
+  color: var(--text-tertiary);
+  text-decoration: none;
+  opacity: 0.55;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.dokod-live-lane:hover .dokod-live-lane-open,
+.dokod-live-cell:hover .dokod-live-lane-open {
+  opacity: 1;
+}
+.dokod-live-lane-open:hover {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+}
+
+/* Calm High-Density Matrix Grid & Cell */
+.dokod-live-matrix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@container live-wall (min-width: 520px) {
+  .dokod-live-matrix {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container live-wall (min-width: 820px) {
+  .dokod-live-matrix {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container live-wall (min-width: 1060px) {
+  .dokod-live-matrix {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.dokod-live-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-1);
+  background: color-mix(in srgb, var(--background-fronted) 78%, var(--background));
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.dokod-live-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2.5px;
+  background: color-mix(in srgb, var(--border-1) 80%, transparent);
+}
+.dokod-live-cell:hover {
+  border-color: color-mix(in srgb, var(--text-primary) 24%, var(--border-1));
+  background: color-mix(in srgb, var(--background-fronted) 92%, var(--background));
+}
+.dokod-live-cell:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.dokod-live-cell-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dokod-live-cell-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dokod-live-cell-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+}
+/* Live Wall Spotlight 3-Column M:N Thread Topology Modal */
+.dokod-topo-dialog {
+  --topo-router: var(--dokod-brand);
+  --topo-task: var(--status-info-strong);
+  --topo-workspace: var(--status-success-strong);
+  background: color-mix(in srgb, var(--background-panel) 94%, var(--background));
+  border-color: color-mix(in srgb, var(--text-primary) 12%, var(--border-1));
+  box-shadow:
+    0 24px 64px -16px color-mix(in srgb, black 34%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.dokod-topo-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--status-success-strong);
+  border: 1px solid color-mix(in srgb, var(--status-success-strong) 32%, var(--border-1));
+  background: color-mix(in srgb, var(--status-success-strong) 10%, var(--background-fronted));
+}
+
+.dokod-topo-stage {
+  position: relative;
+  border-radius: calc(var(--radius-card) - 1px);
+  border: 1px solid var(--border-1);
+  background:
+    radial-gradient(360px 180px at 14% 0%, color-mix(in srgb, var(--topo-router) 7%, transparent), transparent 72%),
+    radial-gradient(360px 180px at 86% 100%, color-mix(in srgb, var(--topo-workspace) 7%, transparent), transparent 72%),
+    radial-gradient(color-mix(in srgb, var(--text-primary) 6%, transparent) 1px, transparent 1px),
+    var(--background-session-flow, var(--background-soft));
+  background-size: auto, auto, 18px 18px, auto;
+  padding: 14px 16px 16px;
+  overflow: hidden;
+}
+
+.dokod-topo-canvas {
+  position: relative;
+  width: 100%;
+}
+
+.dokod-topo-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}
+
+.dokod-topo-edge {
+  fill: none;
+  stroke: var(--border-1);
+  stroke-width: 1.65;
+  transition: stroke 180ms ease, stroke-width 180ms ease, opacity 180ms ease;
+}
+.dokod-topo-edge--rw {
+  stroke: var(--topo-router);
+}
+.dokod-topo-edge--ww {
+  stroke: var(--topo-workspace);
+}
+.dokod-topo-edge--static {
+  opacity: 0.42;
+  stroke-width: 1.5;
+}
+.dokod-topo-edge--lit {
+  opacity: 0.72;
+  stroke-width: 1.65;
+}
+.dokod-topo-edge--hovered {
+  opacity: 0.92;
+  stroke-width: 2.1;
+}
+.dokod-topo-edge--active {
+  stroke-width: 2.35;
+  opacity: 1;
+}
+.dokod-topo-edge--active.dokod-topo-edge--rw {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--topo-router) 52%, transparent));
+}
+.dokod-topo-edge--active.dokod-topo-edge--ww {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--topo-workspace) 52%, transparent));
+}
+
+.dokod-topo-flow {
+  fill: none;
+  stroke-width: 1.85;
+  stroke-dasharray: 5 15;
+  stroke-linecap: round;
+}
+.dokod-topo-flow--animated {
+  animation: dokod-topo-flow-dash 1.35s linear infinite;
+}
+:root[data-window-blurred] .dokod-topo-flow--animated {
+  animation-play-state: paused;
+}
+.dokod-topo-flow--lit {
+  opacity: 0.56;
+  stroke-width: 1.6;
+}
+.dokod-topo-flow--active {
+  opacity: 0.96;
+  stroke-width: 2.1;
+}
+.dokod-topo-flow--rw {
+  stroke: color-mix(in srgb, var(--topo-router) 35%, #ffffff);
+}
+.dokod-topo-flow--ww {
+  stroke: color-mix(in srgb, var(--topo-workspace) 35%, #ffffff);
+}
+@keyframes dokod-topo-flow-dash {
+  from { stroke-dashoffset: 20; }
+  to { stroke-dashoffset: 0; }
+}
+
+.dokod-topo-anchor {
+  stroke: var(--background-panel);
+  stroke-width: 1.25;
+  transition: opacity 160ms ease;
+}
+.dokod-topo-anchor--static {
+  opacity: 0.55;
+}
+.dokod-topo-anchor--lit {
+  opacity: 0.85;
+}
+.dokod-topo-anchor--active {
+  opacity: 1;
+}
+.dokod-topo-anchor--rw {
+  fill: var(--topo-router);
+}
+.dokod-topo-anchor--ww {
+  fill: var(--topo-workspace);
+}
+
+.dokod-topo-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr) minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+}
+
+.dokod-topo-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dokod-topo-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.dokod-topo-col-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+}
+.dokod-topo-col-dot--router { background: var(--topo-router); }
+.dokod-topo-col-dot--task { background: var(--topo-task); }
+.dokod-topo-col-dot--workspace { background: var(--topo-workspace); }
+.dokod-topo-col-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-1);
+  background: var(--background-fronted);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.dokod-topo-node {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-1);
+  background: var(--background-fronted);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background 160ms ease,
+    opacity 180ms ease,
+    transform 150ms ease,
+    box-shadow 160ms ease;
+}
+.dokod-topo-node:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--text-primary) 26%, var(--border-1));
+}
+.dokod-topo-node:focus-visible {
+  outline: 1.5px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.dokod-topo-node[data-related="true"] {
+  border-color: color-mix(in srgb, var(--text-primary) 24%, var(--border-1));
+}
+.dokod-topo-node[data-selected="true"][data-kind="router"] {
+  border-color: color-mix(in srgb, var(--topo-router) 78%, var(--border-1));
+  background: color-mix(in srgb, var(--topo-router) 11%, var(--background-fronted));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--topo-router) 32%, transparent);
+}
+.dokod-topo-node[data-selected="true"][data-kind="task"] {
+  border-color: color-mix(in srgb, var(--topo-task) 78%, var(--border-1));
+  background: color-mix(in srgb, var(--topo-task) 11%, var(--background-fronted));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--topo-task) 32%, transparent);
+}
+.dokod-topo-node[data-selected="true"][data-kind="workspace"] {
+  border-color: color-mix(in srgb, var(--topo-workspace) 78%, var(--border-1));
+  background: color-mix(in srgb, var(--topo-workspace) 11%, var(--background-fronted));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--topo-workspace) 32%, transparent);
+}
+
+.dokod-topo-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  border: 1px solid var(--border-1);
+}
+.dokod-topo-avatar--router {
+  color: var(--topo-router);
+  background: color-mix(in srgb, var(--topo-router) 14%, transparent);
+  border-color: color-mix(in srgb, var(--topo-router) 32%, var(--border-1));
+}
+.dokod-topo-avatar--workspace {
+  color: var(--topo-workspace);
+  background: color-mix(in srgb, var(--topo-workspace) 13%, transparent);
+  border-color: color-mix(in srgb, var(--topo-workspace) 30%, var(--border-1));
+}
+
+.dokod-topo-current-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--status-warning-strong);
+  background: color-mix(in srgb, var(--status-warning-strong) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--status-warning-strong) 34%, var(--border-1));
+}
+
+.dokod-topo-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: calc(var(--radius-card) - 1px);
+  border: 1px solid var(--border-1);
+  background: color-mix(in srgb, var(--background-fronted) 80%, var(--background));
+}
+
+.dokod-topo-kind-pill {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--border-1);
+}
+.dokod-topo-kind-pill[data-kind="router"] {
+  color: var(--topo-router);
+  background: color-mix(in srgb, var(--topo-router) 13%, transparent);
+  border-color: color-mix(in srgb, var(--topo-router) 34%, var(--border-1));
+}
+.dokod-topo-kind-pill[data-kind="task"] {
+  color: var(--topo-task);
+  background: color-mix(in srgb, var(--topo-task) 13%, transparent);
+  border-color: color-mix(in srgb, var(--topo-task) 34%, var(--border-1));
+}
+.dokod-topo-kind-pill[data-kind="workspace"] {
+  color: var(--topo-workspace);
+  background: color-mix(in srgb, var(--topo-workspace) 13%, transparent);
+  border-color: color-mix(in srgb, var(--topo-workspace) 34%, var(--border-1));
+}
+
+.dokod-topo-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-1);
+  background: var(--background-panel);
+}
+
+.dokod-topo-rel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-1);
+  background: var(--background-panel);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.dokod-topo-rel-chip:hover {
+  border-color: color-mix(in srgb, var(--text-primary) 28%, var(--border-1));
+  background: var(--transparency-hover);
+}
+
+@media (max-width: 680px) {
+  .dokod-topo-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-topo-flow,
+  .dokod-topo-flow.dokod-topo-flow--animated {
+    animation: none;
+  }
+}

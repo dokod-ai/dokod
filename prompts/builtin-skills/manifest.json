@@ -1,0 +1,54 @@
+{
+  "skills": [
+    {
+      "key": "dokod-architect",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-browser",
+      "root": "common",
+      "status": "active"
+    },
+    {
+      "key": "dokod-code-review",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-debug",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-disk-cleanup",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-perf",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-pr",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-prototype",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-tdd",
+      "root": "task",
+      "status": "active"
+    },
+    {
+      "key": "dokod-ui-visual",
+      "root": "task",
+      "status": "active"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "matterId": "mat_1"
+    }
+  ]
+}

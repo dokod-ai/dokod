@@ -1,0 +1,32 @@
+{
+  "name": "@dokod/office-render",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./date-text": "./src/shared/date-text.ts",
+    "./hyperlink": "./src/shared/hyperlink.ts",
+    "./docx": "./src/docx/index.ts",
+    "./docx/layout": "./src/docx/layout/index.ts",
+    "./docx/model": "./src/docx/model.ts",
+    "./pptx": "./src/pptx/index.ts",
+    "./pptx/model": "./src/pptx/model.ts",
+    "./xlsx": "./src/xlsx/index.ts",
+    "./xlsx/model": "./src/xlsx/model.ts",
+    "./styles/docx.css": "./src/docx/docx.css",
+    "./styles/pptx.css": "./src/pptx/pptx.css",
+    "./styles/xlsx.css": "./src/xlsx/xlsx.css"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^19.2.4",
+    "@dokod/ui-system": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.1",
+    "@types/react": "^19.1.6",
+    "typescript": "7.1.2"
+  }
+}

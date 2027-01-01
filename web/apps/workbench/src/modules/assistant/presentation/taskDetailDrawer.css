@@ -1,0 +1,616 @@
+/* Lightweight locked task detail view — unified responsive grid track across header, config bar, timeline, and dock */
+.dokod-home-task-detail__head {
+  display: flex;
+  align-items: center;
+  min-height: var(--dokod-topbar-h, 36px);
+  padding: 6px var(--task-detail-gutter);
+  border-bottom: 1px solid var(--surface-line, var(--border-1));
+  flex-shrink: 0;
+}
+
+.dokod-home-task-detail__head-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--task-detail-gap);
+  width: 100%;
+  max-width: var(--task-detail-content-max);
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.dokod-home-task-detail__head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dokod-home-task-detail__head-left .dokod-home-task-status-icon {
+  margin-top: 0;
+}
+
+.dokod-home-task-detail__head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: end;
+  flex-shrink: 0;
+  margin-inline-end: -4px;
+}
+
+.dokod-home-task-detail__title {
+  margin: 0;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text-primary);
+}
+
+.dokod-home-task-detail__config-bar {
+  padding: 8px var(--task-detail-gutter);
+  border-bottom: 1px solid var(--surface-line, var(--border-1));
+  background: var(--surface-inset, var(--transparency-block));
+  flex-shrink: 0;
+}
+
+.dokod-home-task-detail__config-inner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  max-width: var(--task-detail-content-max);
+  min-width: 0;
+  margin-inline: auto;
+  overflow: hidden;
+}
+
+.dokod-home-task-detail__runtime-capsule {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 26px;
+  padding: 2px 8px;
+  border-radius: var(--radius-control, 8px);
+  border: 1px solid color-mix(in srgb, var(--border-1) 88%, transparent);
+  background: color-mix(in srgb, var(--surface-well, var(--background-panel)) 82%, var(--card));
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  user-select: none;
+  cursor: default;
+  flex: 0 1 auto;
+  overflow: hidden;
+}
+
+.dokod-home-task-detail__runtime-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+  flex: 0 1 auto;
+}
+
+.dokod-home-task-detail__runtime-item > svg,
+.dokod-home-task-detail__runtime-item > img {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.dokod-home-task-detail__runtime-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.dokod-home-task-detail__runtime-lock {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+button.dokod-home-task-detail__runtime-capsule {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) ease,
+    border-color var(--duration-tactile, 120ms) ease,
+    color var(--duration-tactile, 120ms) ease,
+    transform var(--duration-micro, 100ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+button.dokod-home-task-detail__runtime-capsule:is(:hover, [data-state="open"]) {
+  background: var(--background-hover, var(--transparency-hover));
+  border-color: var(--border-2, var(--border));
+  color: var(--text-primary);
+}
+
+button.dokod-home-task-detail__runtime-capsule:is(:hover, [data-state="open"]) .dokod-home-task-detail__runtime-value {
+  color: var(--text-primary);
+}
+
+button.dokod-home-task-detail__runtime-capsule:active {
+  transform: scale(0.98);
+}
+
+button.dokod-home-task-detail__runtime-capsule:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.dokod-home-task-detail__runtime-capsule {
+    transition: none;
+  }
+
+  button.dokod-home-task-detail__runtime-capsule:active {
+    transform: none;
+  }
+}
+
+/* The picture on a Task's computer and Agent tags: where the Agent runs, and whose files it changes. */
+.dokod-task-runtime-scene {
+  width: max-content;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 12px 14px 11px;
+}
+
+.dokod-task-runtime-scene--card {
+  overflow: visible;
+}
+
+/* Fills the 6px between the tag and the card, so the pointer never leaves both on its way over. */
+.dokod-task-runtime-scene--card::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+  z-index: -1;
+}
+
+/* Says the Task can move. Tinted, so it reads apart from the lines about where things are. */
+.dokod-task-runtime-scene__switch-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--dokod-brand-soft);
+  color: var(--text-link);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.dokod-task-runtime-scene__switch-hint > svg {
+  flex-shrink: 0;
+  margin-top: 2.5px;
+}
+
+/* Its label starts where the lines above start; the hover surface reaches past them. */
+.dokod-task-runtime-scene__switch {
+  justify-content: flex-start;
+  height: auto;
+  min-height: var(--control-sm);
+  padding-block: 4px;
+  white-space: normal;
+  text-align: start;
+  margin: 6px -8px -5px;
+  padding-inline: 8px;
+}
+
+.dokod-task-runtime-scene__switch,
+.dokod-task-runtime-scene__switch:hover {
+  color: var(--text-link);
+}
+
+.dokod-task-runtime-scene__map {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.dokod-task-runtime-scene__place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 108px;
+  min-width: 0;
+}
+
+.dokod-task-runtime-scene__outline {
+  /* The glyphs leave room above and below; the name sits right under the drawing. */
+  margin-block: -14px -12px;
+  color: var(--text-tertiary);
+}
+
+.dokod-task-runtime-scene__inside {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 78px;
+}
+
+.dokod-task-runtime-scene__place[data-location="cloud"] > .dokod-task-runtime-scene__inside {
+  padding-top: 14px;
+}
+
+.dokod-task-runtime-scene__place[data-location="local"] > .dokod-task-runtime-scene__inside {
+  padding-bottom: 6px;
+}
+
+.dokod-task-runtime-scene__files,
+.dokod-task-runtime-scene__arrow {
+  flex-shrink: 0;
+  color: var(--choice-highlight-accent);
+}
+
+.dokod-task-runtime-scene__files {
+  fill: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.dokod-task-runtime-scene__arrow {
+  margin: 12px -8px 0;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dokod-task-runtime-scene__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-task-runtime-scene__line {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 19px;
+}
+
+.dokod-task-runtime-scene__line[data-tone="secondary"] {
+  color: var(--text-secondary);
+}
+
+.dokod-task-runtime-scene__line[data-tone="note"] {
+  margin-top: 6px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dokod-task-runtime-scene__arrow > path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.2;
+    animation: dokod-task-runtime-scene-draw 320ms 100ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .dokod-task-runtime-scene__arrow > path:nth-child(n + 2) {
+    animation-duration: 90ms;
+    animation-delay: 380ms;
+  }
+}
+
+@keyframes dokod-task-runtime-scene-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* A narrow pane shortens the computer name first, then the Agent name, before the model controls. */
+.dokod-home-task-detail__config-inner > .dokod-home-task-detail__runtime-capsule--computer {
+  flex-shrink: 100000;
+  min-width: 54px;
+}
+
+.dokod-home-task-detail__runtime-capsule--computer .dokod-home-task-detail__runtime-value {
+  max-width: 160px;
+}
+
+.dokod-home-task-detail__config-inner > .dokod-home-task-detail__runtime-capsule--computer + .dokod-home-task-detail__runtime-capsule {
+  flex-shrink: 1000;
+  min-width: 54px;
+}
+
+.dokod-home-task-detail__config-inner > .dokod-home-task-detail__runtime-capsule--computer ~ .dokod-home-task-detail__model-controls {
+  flex-wrap: nowrap;
+}
+
+.dokod-home-task-detail__config-inner > .dokod-home-task-detail__runtime-capsule--computer ~ .dokod-home-task-detail__model-controls > span:last-child {
+  flex-shrink: 0;
+}
+
+.dokod-home-task-detail__model-controls {
+  display: flex;
+  align-items: center;
+  /* Keep both pickers together and let the model label yield to the effort. */
+  flex: 1 1 11rem;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dokod-home-task-detail__reasoning {
+  flex: none;
+  max-width: 50%;
+}
+
+.dokod-home-task-detail__model-trigger.chat-control {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 26px;
+  height: 26px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: var(--radius-control, 8px);
+  border: 1px solid var(--control-border-subtle, var(--border-1));
+  background: var(--card);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  flex: 0 1 auto;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) ease,
+    border-color var(--duration-tactile, 120ms) ease,
+    color var(--duration-tactile, 120ms) ease;
+}
+
+.dokod-home-task-detail__model-trigger--model.chat-control {
+  min-width: min(45%, 7rem);
+}
+
+.dokod-home-task-detail__model-trigger.chat-control:hover:not(:disabled) {
+  background: var(--background-hover, var(--transparency-hover));
+  border-color: var(--border-2, var(--border));
+}
+
+.dokod-home-task-detail__model-trigger.chat-control[data-state="open"]:not(:disabled) {
+  background: var(--transparency-active, var(--background-hover));
+  border-color: var(--border-2, var(--border));
+}
+
+.dokod-home-task-detail__model-trigger.chat-control:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-focus);
+}
+
+.dokod-home-task-detail__model-trigger.chat-control:disabled,
+.dokod-home-task-detail__model-trigger.chat-control:disabled:hover {
+  background: color-mix(in srgb, var(--surface-well, var(--background-panel)) 72%, transparent);
+  border-color: color-mix(in srgb, var(--border-1) 75%, transparent);
+  box-shadow: none;
+  color: var(--text-tertiary);
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.dokod-home-task-detail__pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+}
+
+.dokod-home-task-detail__error {
+  padding: 16px var(--task-detail-gutter);
+}
+
+.dokod-home-task-detail__error > .dokod-home-tasks__empty {
+  width: 100%;
+  max-width: var(--task-detail-content-max);
+  margin-inline: auto;
+}
+
+.dokod-home-task-detail__live-body {
+  padding: 16px var(--task-detail-gutter) 20px;
+}
+
+.dokod-home-task-detail__live-inner {
+  width: 100%;
+  max-width: var(--task-detail-content-max);
+  margin-inline: auto;
+}
+
+/* Lock conversation viewport, reading column, floating scroll button, and composer dock to the exact same sidebar grid track.
+   Top header/config bar already has a crisp border so skip the top fade mask; bottom dock keeps the exact same floating backdrop mask as the main conversation. */
+.dokod-home-task-detail-drawer .dokod-home-task-detail > .dokod-home-task-detail__pane > .chat-viewport {
+  padding-top: 16px;
+  padding-inline: var(--task-detail-gutter);
+}
+
+.dokod-home-task-detail-drawer .dokod-home-task-detail > .dokod-home-task-detail__pane > .chat-top-fade[data-visible="true"] {
+  display: none;
+}
+
+.dokod-home-task-detail-drawer .dokod-home-task-detail > .dokod-home-task-detail__pane > .chat-dock,
+.dokod-home-task-detail-drawer .dokod-home-task-detail > .dokod-home-task-detail__pane > .chat-floating-bottom {
+  padding-inline: var(--task-detail-gutter);
+}
+
+.dokod-home-task-detail-drawer .dokod-home-task-detail > .dokod-home-task-detail__pane > .chat-viewport > .chat-column,
+.dokod-home-task-detail-drawer .dokod-home-task-detail > .dokod-home-task-detail__pane > .chat-dock > .chat-editor,
+.dokod-home-task-detail-drawer .dokod-home-task-detail > .dokod-home-task-detail__pane > .chat-floating-bottom > .chat-floating-bottom__inner {
+  max-width: min(100%, var(--task-detail-content-max));
+}
+
+.dokod-home-task-detail > .dokod-home-task-detail__pane > :is(.chat-viewport, .chat-dock, .chat-floating-bottom) {
+  --task-detail-leading-slot: 32px;
+  --task-detail-leading-gap: 10px;
+  --task-detail-leading-offset: calc(var(--task-detail-leading-slot) + var(--task-detail-leading-gap));
+  --task-detail-timeline-indent: var(--task-detail-leading-offset);
+}
+
+/* Ask doko sits outside the composer and centers on its single line, level with the send button. */
+.dokod-home-task-detail .chat-editor-input-row {
+  gap: var(--task-detail-leading-gap, 10px);
+}
+
+.dokod-home-task-detail .chat-editor-input-row > .dokod-home-task-detail__handoff-btn {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--task-detail-leading-slot, 32px);
+  height: var(--task-detail-leading-slot, 32px);
+  margin-bottom: 8px;
+  padding: 0;
+  overflow: visible;
+  border-radius: 999px;
+  background: none;
+}
+
+.dokod-home-task-detail .chat-editor-input-row > .dokod-home-task-detail__handoff-btn:hover {
+  opacity: 0.8;
+}
+
+.dokod-home-task-detail > .dokod-home-task-detail__pane .chat-editor:has(> .chat-editor-input-row) > :is(.chat-recovery, .chat-setup-hint, .chat-toolbar) {
+  width: auto;
+  margin-inline-start: var(--task-detail-timeline-indent, 0px);
+}
+
+/* Share the composer's leading avatar slot across the Task timeline so the Agent icon centers
+   directly above the doko handoff avatar and replies, Subtask cards, and Worked-for rows share
+   the exact left and right edges of the composer input shell. */
+.dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] {
+  --chat-assistant-indent: var(--task-detail-timeline-indent, 0px);
+}
+
+.dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] .chat-row:not(.chat-user)[data-has-agent-icon="true"] {
+  --chat-task-agent-icon-slot: var(--task-detail-leading-slot, 32px);
+  padding-inline-start: var(--chat-assistant-indent);
+}
+
+.dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] .chat-row:not(.chat-user)[data-has-agent-icon="true"] > .chat-assistant-agent-icon {
+  left: 0;
+}
+
+:root:not([data-assistant-message-style="plain"]) .dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] .chat-row[data-assistant-markdown="true"] > .chat-message-anchor {
+  width: 100%;
+}
+
+:root:not([data-assistant-message-style="plain"]) .dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] .chat-row [data-agent-quote-role="assistant"] > .chat-markdown {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] [data-row-key] > :is(.chat-run-fold, .chat-run-fold-wrap, .chat-run-steps-status, .chat-separator, .chat-unread-divider, .chat-unread-recap) {
+  margin-inline-start: var(--chat-assistant-indent);
+}
+
+.dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] > [data-chat-attachment],
+.dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] [data-row-key] > [data-chat-attachment] {
+  box-sizing: border-box;
+  padding-inline-start: var(--chat-assistant-indent);
+  padding-inline-end: 0;
+}
+
+.dokod-home-task-detail__handoff-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+  box-shadow: 0 0 0 2px var(--chat-canvas-bg, var(--background));
+}
+
+@container chat-pane (max-width: 560px) {
+  .dokod-home-task-detail > .dokod-home-task-detail__pane > :is(.chat-viewport, .chat-dock, .chat-floating-bottom) {
+    --task-detail-leading-slot: 28px;
+    --task-detail-leading-gap: 6px;
+  }
+  .dokod-home-task-detail .chat-editor-input-row > .dokod-home-task-detail__handoff-btn {
+    margin-bottom: 10px;
+  }
+  .dokod-home-task-detail__handoff-badge {
+    right: -4px;
+    bottom: -3px;
+  }
+}
+
+@container chat-pane (max-width: 440px) {
+  .dokod-home-task-detail > .dokod-home-task-detail__pane > :is(.chat-viewport, .chat-dock, .chat-floating-bottom) {
+    --task-detail-timeline-indent: 0px;
+  }
+  .dokod-home-task-detail > .dokod-home-task-detail__pane [data-timeline-style="minimal"] .chat-row:not(.chat-user)[data-has-agent-icon="true"] > .chat-assistant-agent-icon {
+    display: none;
+  }
+}
+
+@container task-detail-drawer (max-width: 679px) {
+  .dokod-home-task-detail {
+    --task-detail-gutter: 20px;
+    --task-detail-content-max: 100%;
+  }
+}
+
+@container task-detail-drawer (max-width: 639px) {
+  .dokod-home-task-detail__runtime-capsule:not(:only-child) {
+    max-width: 52%;
+  }
+  .dokod-home-task-detail__model-trigger--model.chat-control {
+    max-width: 220px;
+  }
+}
+
+@container task-detail-drawer (max-width: 479px) {
+  .dokod-home-task-detail {
+    --task-detail-gutter: 16px;
+    --task-detail-gap: 8px;
+  }
+  .dokod-home-task-detail__runtime-capsule:not(:only-child) {
+    max-width: 46%;
+  }
+  .dokod-home-task-detail__model-trigger--model.chat-control {
+    max-width: 170px;
+  }
+}
+
+@container task-detail-drawer (max-width: 359px) {
+  .dokod-home-task-detail {
+    --task-detail-gutter: 12px;
+  }
+  .dokod-home-task-detail__head-actions {
+    gap: 2px;
+  }
+  .dokod-home-task-detail__config-inner,
+  .dokod-home-task-detail__model-controls {
+    gap: 4px;
+  }
+  .dokod-home-task-detail__runtime-capsule,
+  .dokod-home-task-detail__model-trigger.chat-control {
+    gap: 4px;
+    padding-inline: 6px;
+    font-size: 11.5px;
+  }
+}

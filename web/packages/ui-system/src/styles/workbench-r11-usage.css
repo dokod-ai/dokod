@@ -1,0 +1,17 @@
+/* R11 Usage presentation; host wiring and shared identity assets stay with their owners. */
+/* Match Work's centered label-and-chevron button layout on desktop. */
+/* Related choices share SegmentBar's track, moving thumb and keyboard navigation. */
+@media (width > 640px) {
+  /* Corner badges overhang; the avatar stays centered with the footer text. */
+}
+/* Share the table's heading row, then center the ring within its data rows. */
+/* Match Work rows: inset content, pointer feedback and a separate focus ring. */
+/* Keep account-wide usage columns within the card without changing personal views. */
+@container workbench (width > 640px) {
+  /* Let long identity labels yield width to the unbroken column headings. */
+}
+/* Hidden phone overflow must not cut into the final desktop identity. */
+/* The list shows one quota value; the existing detail retains its full window and progress. */
+@media (width > 640px) {
+  /* Keep desktop columns when the detail pane narrows the scrollable list. */
+}

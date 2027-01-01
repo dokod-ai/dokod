@@ -1,0 +1,52 @@
+diff --git a/dist/source/index.js b/dist/source/index.js
+index c4750dd165bab4d6ca7002c45f9008cecbc4cf41..c96c15dce7138b6f4bccc237dd864439a96e5c46 100644
+--- a/dist/source/index.js
++++ b/dist/source/index.js
+@@ -12,17 +12,23 @@ export const decodeFilename = (name) => {
+     }
+ };
+ export const getExtension = (name) => {
+-    const clean = name.split(/[?#]/)[0] || name;
++    const clean = normalizeFilename(name, "");
+     const dot = clean.lastIndexOf('.');
+     return dot === -1 ? '' : normalizeFileExtension(clean.slice(dot + 1));
+ };
+-export const normalizeFilename = (value, fallback = DEFAULT_FILE_VIEWER_SOURCE_FILENAME) => {
++export const normalizeFilename = (value, fallback = DEFAULT_FILE_VIEWER_SOURCE_FILENAME, fromUrl = false) => {
+-    const next = (value || '').split(/[?#]/)[0].trim();
++    const input = (value || '').trim();
++    const isUrl = fromUrl || /^(?:[a-z][a-z\d+.-]*:\/\/|blob:)/i.test(input);
++    const next = isUrl ? input.split(/[?#]/)[0] : input;
+     if (!next) {
+         return fallback;
+     }
+-    const slash = Math.max(next.lastIndexOf('/'), next.lastIndexOf('\\'));
+-    return decodeFilename(slash === -1 ? next : next.slice(slash + 1));
++    const isWindowsPath = /^(?:[a-z]:[\\/]|\\\\)/i.test(next);
++    const slash = isWindowsPath
++        ? Math.max(next.lastIndexOf('/'), next.lastIndexOf('\\'))
++        : next.lastIndexOf('/');
++    const name = slash === -1 ? next : next.slice(slash + 1);
++    return (isUrl ? decodeFilename(name) : name) || fallback;
+ };
+ const getSourceKind = (source) => {
+     if (source.file) {
+@@ -55,4 +61,5 @@
+ export const normalizeSource = (source) => {
+     const kind = getSourceKind(source);
+-    const filename = normalizeFilename(source.filename || getBlobName(source.file) || source.url, source.type ? `preview.${normalizeFileExtension(source.type)}` : DEFAULT_FILE_VIEWER_SOURCE_FILENAME);
++    const explicitFilename = source.filename || getBlobName(source.file);
++    const filename = normalizeFilename(explicitFilename || source.url, source.type ? `preview.${normalizeFileExtension(source.type)}` : DEFAULT_FILE_VIEWER_SOURCE_FILENAME, !explicitFilename && Boolean(source.url));
+     const extension = normalizeFileExtension(source.type || getExtension(filename));
+diff --git a/dist/rendering/handler.js b/dist/rendering/handler.js
+--- a/dist/rendering/handler.js
++++ b/dist/rendering/handler.js
+@@ -160,7 +160,7 @@
+ export const appendFileViewerStyle = (target, css, options = {}) => {
+     const shadowRoot = getFileViewerShadowRootForNode(target);
+     const StyleSheet = shadowRoot ? getConstructableStyleSheet(shadowRoot) : null;
+-    if (options.adoptedStyleSheet && shadowRoot && StyleSheet) {
++    if (options.adoptedStyleSheet !== false && shadowRoot && StyleSheet) {
+         // Use the target document's constructor. A stylesheet constructed in the
+         // parent window cannot be adopted by a ShadowRoot owned by an iframe.
+         const sheet = new StyleSheet();

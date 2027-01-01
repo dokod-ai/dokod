@@ -1,0 +1,276 @@
+#pic-delivery .dialogue { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .held #delivery:has(.says li:first-child.now) #pic-delivery {
+    & .ca { display: none; }
+    & .dialogue { display: block; }
+  }
+}
+/* 电脑版默认文字和画面上下居中，宽窗改为左右并排。
+   手机的样子在 sections.css，画面在 scenes/window.mjs、computers.mjs、delivery.mjs */
+/* 三个功能区共用的字和画笔。只淡化场景里的墨线，保留彩色线条和角色细节。 */
+html[lang] :is(#work, #relay, #delivery) {
+  --ink: color-mix(in srgb, var(--fg) 50%, var(--sub));
+  font-family: var(--sans);
+  & .ache, & .ache .bit, & .says span:not(.nb) { color: color-mix(in srgb, var(--fg) 20%, var(--sub)); }
+  --point-color: color-mix(in srgb, var(--blue) 72%, var(--soft));
+  & .says li:nth-child(2), & .ache :is(.num, .load) {
+    --point-color: color-mix(in srgb, var(--c-yellow) 57%, var(--sub));
+  }
+  & .says li:nth-child(3), & .ache :is(.eye, .pass) {
+    --point-color: color-mix(in srgb, var(--c-green-dot) 52%, var(--sub));
+  }
+  & .ache .ic { color: var(--point-color); }
+  & .pic > svg { filter: saturate(0.79); }
+  & .pic text { font-family: var(--sans); letter-spacing: -0.015em; text-rendering: geometricPrecision; }
+  & .pic text[font-weight="700"] { font-weight: 610; }
+  & .pic [fill="#17181c"] { fill: color-mix(in srgb, var(--fg) 50%, var(--ink)); }
+  & .pic [stroke="#17181c"] {
+    stroke: var(--ink);
+    &[stroke-width="2.5"] { stroke-width: 1.75; }
+    &[stroke-width="2.8"] { stroke-width: 1.96; }
+    &[stroke-width="3"] { stroke-width: 2.1; }
+    &[stroke-width="3.4"] { stroke-width: 2.38; }
+    &[stroke-width="3.5"] { stroke-width: 2.45; }
+    &[stroke-width="4"] { stroke-width: 2.8; }
+    &[stroke-width="4.2"] { stroke-width: 2.94; }
+    &[stroke-width="4.5"] { stroke-width: 3.15; }
+    &[stroke-width="5"] { stroke-width: 3.5; }
+    &[stroke-width="5.5"] { stroke-width: 3.85; }
+    &[stroke-width="5.500"] { stroke-width: 3.85; }
+    &[stroke-width="6"] { stroke-width: 4.2; }
+    &[stroke-width="7"] { stroke-width: 4.9; }
+    &[stroke-width="8"] { stroke-width: 5.6; }
+    &[stroke-width="9"] { stroke-width: 6.3; }
+    &[stroke-width="9.5"] { stroke-width: 6.65; }
+    &[stroke-width="10"] { stroke-width: 7.0; }
+    &[stroke-width="11.4"] { stroke-width: 7.98; }
+    &[stroke-width="11.40"] { stroke-width: 7.98; }
+    &[stroke-width="12"] { stroke-width: 8.4; }
+  }
+}
+.says .run { display: none; }
+/* 每屏的暂停键：样子同首屏那个，鼠标在这一屏里才出现。窄窗里待在画面角上 */
+.duo { position: relative; }
+.sec .pz { right: 0; bottom: 8px; }
+.duo > .pz { top: 8px; bottom: auto; }
+.sec:hover .pz { opacity: 1; }
+@media (min-width: 760.02px) and (min-aspect-ratio: 1001/1000) {
+  html[lang] :is(#work, #relay, #delivery) {
+    /* 各屏统一上下间距与行间距节奏：屏间 176px，定位时标题在导航栏（57px）下沿 49px；
+       高窗时多出来的高度先匀给行间距，画布按视口高度等比缩放，各屏视觉高度一致 */
+    --g-sub: clamp(14px, calc(14px + (100vh - 800px) * 0.04), 22px);
+    --g-pic: clamp(16px, calc(16px + (100vh - 800px) * 0.06), 28px);
+    --g-says: clamp(16px, calc(16px + (100vh - 800px) * 0.05), 26px);
+    --ph-base: 392px;
+    --ph-max: 440px;
+    --art: 1440 / 480;
+    --ph-min: 270px;
+    /* 卡片左右内边距 */
+    --pad: 20px;
+    --ph: clamp(var(--ph-min), calc(100vh - var(--ph-base) - var(--g-sub) - var(--g-pic) - var(--g-says)), var(--ph-max));
+    --pw: calc(0.77 * min(100% + 2 * var(--m), calc(var(--ph) * var(--art))));
+    padding-top: 176px;
+    scroll-margin-top: -70px;
+    /* 画面和卡片用的两档浅蓝 */
+    --wash: #f7f9fc;
+    --tint: #eff3f9;
+    &:not(:lang(zh)) { --ph-base: 416px; }
+    & > .wrap { display: grid; grid-template: auto auto auto / minmax(0, 1fr); column-gap: 0; }
+
+    & .lede { text-align: center; }
+    & .lede h2 { font-size: min(58px, (min(100vw, var(--w) + 48px) - 48px) / var(--n)); font-weight: 660; line-height: 1.2; letter-spacing: -0.035em; white-space: nowrap; }
+    &:is(:lang(zh-CN), :lang(en)) .lede h2 { font-weight: 600; }
+    &:lang(zh-CN) .lede h2 { letter-spacing: -0.02em; }
+    &:lang(en) :is(.ache, .says span:not(.nb)) { letter-spacing: -0.01em; }
+    /* 中文逗号自带半格空白，往回收一点 */
+    & .lede h2 .ph:first-child:lang(zh) { margin-right: -0.16em; }
+    /* 四个标志都描一圈浅线，白底的两个在白页上也看得清 */
+    & .crew { margin: 0 0.27em 0 0.06em; vertical-align: 0; }
+    & .crew svg { width: 0.66em; height: 0.66em; margin-left: 0.16em; border-radius: 20%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--soft) 45%, var(--tint)); filter: saturate(0.78); }
+    & .crew svg:first-child { margin-left: 0; }
+    & .crew use + rect { stroke: none; }
+    /* 和标志自己的黑一致，不露出圆边 */
+    & .crew svg:last-child rect { fill: #141413; }
+
+    /* 痛点排成一行：小图标配加粗小字，中间用浅灰斜杠隔开 */
+    & .ache { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 22px; margin-top: var(--g-sub); font-size: 18px; }
+    & .ache .row { justify-content: center; min-height: 0; margin: 0; }
+    & .bit { gap: 8px; height: auto; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; font: 530 17px/1.5 var(--sans); }
+    & .gap { width: 27px; }
+    & .gap::before { content: ''; display: block; width: 1.5px; height: 14px; margin: auto; background: var(--soft); opacity: 0.5; transform: rotate(14deg); }
+    & .gap:last-child { width: 0; overflow: hidden; }
+    /* 副标题最前面的小图标：和「人在哪」那排同高、同间距，正对着字的中线 */
+    & .ache .lead-ic { display: inline-block; margin-right: 8px; vertical-align: -0.22em; }
+    & .ask { width: auto; height: auto; margin: 0 0 0 2px; font: inherit; color: inherit; transform: none; animation: none; & svg { display: none; } }
+    & .row > .sep:last-child { margin: 0; }
+
+    /* 画面背后一条浅蓝，铺满整个页宽，到地面为止 */
+    & .duo > .pic { display: block; grid-area: 2/1; width: var(--pw); margin: var(--g-pic) 0 0 calc((100% - var(--pw)) / 2); aspect-ratio: var(--art); isolation: isolate; }
+    & .pic::before { content: ''; position: absolute; pointer-events: none; z-index: -1; left: 50%; top: 0; width: 100vw; height: 92.9%; margin-left: -50vw; background: linear-gradient(var(--bg), var(--wash) 60%, var(--tint)); }
+    /* 画面右上角，各屏都空着 */
+    & .pz { position: relative; inset: auto; grid-area: 2/1; place-self: start end; margin: calc(var(--g-pic) + 12px) calc((100% - var(--pw)) / 2 + 16px) 0 0; }
+
+    /* 三张能点的卡（墨线分格）：三列等宽；未选中纯平浅蓝无框退后，选中升起白底细线框并带内缩圆头进度条 */
+    & .says { grid-area: 3/1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; gap: 16px; width: auto; margin: var(--g-says) 0 0; }
+    & .says li, & .says li + li { display: block; grid-row: auto; min-width: 0; margin: 0; border: 0; border-radius: 18px; background: none; }
+    & .says li::after { content: none; }
+    & .says button { position: relative; display: grid; align-content: start; height: 100%; padding: 18px var(--pad) 28px calc(var(--pad) + var(--tip)); border-radius: 18px; background: #f5f6f9; box-shadow: inset 0 0 0 1.5px transparent; transition: background-color 0.14s; }
+    & .says .now button { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--ink); }
+    & .says :is(strong, span:not(.nb)) { display: block; margin: 0; }
+    & .says strong { font-size: 21px; font-weight: 610; line-height: 1.4; letter-spacing: -0.02em; color: var(--fg); }
+    & .says strong i { font-size: 0; line-height: 0; }
+    & .says span:not(.nb) { margin-top: 3px; font-size: 17px; line-height: 1.5; }
+    /* 进度条：底槽裁成圆头，里面那根由 main.mjs 往右推 */
+    & .says .now .run { display: block; position: absolute; left: calc(var(--pad) + var(--tip)); right: var(--pad); bottom: 12px; height: 3.5px; border-radius: 999px; overflow: hidden; background: var(--tint); pointer-events: none; }
+    & .says .run b { display: block; height: 100%; border-radius: inherit; background: var(--ink); transform: translateX(calc(20px - 100%)); will-change: transform; }
+    @media (hover: hover) and (pointer: fine) {
+      & .says li:not(.now) button:hover { background: var(--wash); box-shadow: inset 0 0 0 1.5px var(--blue); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      & .says .run b { transform: none !important; }
+    }
+  }
+  /* --n 是标题整句的宽，单位 em，「一个窗口」的四个标志算在内。始终排成一行；改了标题要重量一次 */
+  html[lang] #work {
+    --n: 19.7;
+    /* 副标题变矮腾出的 12px 匀给行间距，画布高度不变 */
+    --g-sub: clamp(18px, calc(18px + (100vh - 800px) * 0.04), 26px);
+    --g-pic: clamp(20px, calc(20px + (100vh - 800px) * 0.06), 32px);
+    --g-says: clamp(20px, calc(20px + (100vh - 800px) * 0.05), 30px);
+    --ph-base: 380px;
+    &:not(:lang(zh)) { --ph-base: 404px; }
+    &:lang(en) { --n: 19.3; }
+    &:lang(zh-CN) [data-i="work.a2"] { text-wrap: balance; }
+    &:lang(ko) { --n: 17.7; }
+    &:lang(de), &:lang(tr), &:lang(ru), &:lang(it) { --n: 20.2; }
+    &:lang(fr), &:lang(pt) { --n: 20.6; }
+    &:lang(es) { --n: 22; }
+    &:lang(ja) { --n: 26.4; }
+
+    /* 滚到时只让三个小图标依次轻动一遍（约 2 秒），文字不动 */
+    & .ache { column-gap: 14px; }
+    & .hustle.win .wf { animation: win-front 0.92s ease-in-out; }
+    & .hustle.win .wb { animation: win-back 0.92s ease-in-out; }
+    & .hustle.num .dot { transform-box: fill-box; transform-origin: center; animation: dot-hop 0.96s ease-in-out; }
+    & .hustle.eye .ep { animation: eye-look 0.76s ease-in-out; }
+    & .hustle.eye .eb { transform-box: fill-box; transform-origin: center; animation: eye-blink 0.24s 0.76s ease-in-out; }
+  }
+  html[lang] body.held #work .hustle :is(.wf, .wb, .dot, .ep, .eb) { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html[lang] #work .hustle :is(.wf, .wb, .dot, .ep, .eb) { animation: none; }
+  }
+  html[lang] #relay {
+    --n: 10.1;
+    /* 只留图标和字：叠层、进度条、角标、密码框都不画 */
+    & .ache { column-gap: 14px; }
+    & .bit { isolation: auto; }
+    & :is(.sh, .load s, .load u, .pass b) { display: none; }
+    /* 问号后面空一格；日文两张贴纸之间没有字，也隔开 */
+    & .hug + span:not(:lang(zh)) { margin-left: 0.3em; }
+    & .bit + .bit { margin-left: 12px; }
+    & .sep { margin-inline: 9px; }
+    & .says q:is(:lang(zh), :lang(ja), :lang(ko)) { display: inline-block; }
+    &:lang(zh-TW) { --n: 14.2; }
+    &:lang(en) { --n: 16.5; }
+    &:lang(ko), &:lang(de) { --n: 11.8; }
+    &:lang(ja), &:lang(it), &:lang(fr) { --n: 14; }
+    &:lang(es), &:lang(pt) { --n: 17.2; }
+    &:lang(tr) { --n: 12.5; }
+    &:lang(ru) { --n: 14.6; }
+  }
+  html[lang] #delivery {
+    --n: 15.8;
+    /* 紧跟首屏：到首屏保持 88px 不加，定位时标题仍在导航栏下方 49px（88 + 18 - 57） */
+    padding-top: 88px;
+    scroll-margin-top: 18px;
+    &:lang(zh-CN) { --n: 16.4; }
+    /* 整句是一段字，图标跟着第一个字走 */
+    & .ache { display: block; }
+    /* 给做好的成品留出右上角，暂停键仍在画面右侧。 */
+    & .pz { margin-right: max(calc(12px - var(--m)), calc((100% - var(--pw)) / 2 - 20px)); }
+  }
+}
+/* 交代任务和跨设备把卡片放在左栏，多任务左字右图，卡片在下方。窄窗沿用上下布局。 */
+@media (min-width: 1001px) and (min-aspect-ratio: 1001/1000) {
+  html[lang] :is(#work, #delivery, #relay) {
+    --g-says: clamp(48px, 5vw, 76px);
+    & > .wrap { grid-template: auto auto / 42% minmax(0, 1fr); column-gap: 7%; }
+    & .lede { grid-area: 1 / 1; align-self: center; text-align: left; overflow-wrap: anywhere; }
+    & .lede h2 { white-space: normal; font-size: min(58px, 4.5vw); }
+    & .lede h2 > .ph { display: block; }
+    & .lede h2 .ph:first-child:lang(zh) { margin-right: 0; }
+    & .ache, & .ache .row { justify-content: flex-start; }
+    & .duo > .pic, & .pz { grid-area: 1 / 2; }
+    & .duo > .pic { align-self: center; width: 100%; margin: 0; }
+    & .pic::before {
+      width: calc(100% + var(--m));
+      left: 0;
+      margin: 0;
+      mask-image: linear-gradient(to right, transparent, black 18%);
+    }
+    & .pz { margin: 8px; }
+    & .says { grid-area: 2 / 1 / auto / -1; }
+  }
+  html[lang] :is(#delivery, #relay) {
+    & > .wrap { grid-template-columns: 39% minmax(0, 1fr); gap: clamp(32px, 3vw, 48px) 4%; }
+    & .lede { grid-column: 1 / -1; text-align: center; }
+    & .ache, & .ache .row { justify-content: center; }
+    & .lede h2 > .ph { display: inline-block; }
+    & .duo > .pic, & .pz { grid-row: 2; align-self: start; }
+    & .says { grid-column: 1; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; }
+    & .says button { padding-block: 12px 21px; }
+    & .says strong { font-size: clamp(18px, 1.45vw, 20px); }
+    & .says .now .run { bottom: 8px; }
+  }
+  /* 四个标志跟在「一个窗口」后面，第二句独占一行。 */
+  html[lang] #work:lang(zh-CN) .lede h2 {
+    display: grid;
+    grid-template-columns: 1fr;
+    & .ph:last-child { display: contents; }
+    & .crew { grid-area: 1 / 1; align-self: center; margin-left: 4.8em; }
+    & .ph:first-child { grid-area: 1 / 1; }
+  }
+}
+/* 窄一点的窗口：前两屏的画收紧一号；三张卡竖着叠，不再三个挤一排 */
+@media (min-width: 760.02px) and (max-width: 1000px) and (min-aspect-ratio: 1001/1000) {
+  html[lang] #work {
+    --pw: calc(0.77 * min(100% + 2 * var(--m), 880px, max(620px, 150vh - 390px)));
+    --art: 880 / 580;
+  }
+  html[lang] #relay {
+    --pw: calc(0.77 * min(100% + 2 * var(--m), 880px, max(620px, 215vh - 555px)));
+    --art: 880 / 408;
+  }
+  html[lang] :is(#work, #relay, #delivery) {
+    & .ache { font-size: 17px; }
+    & .says { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    /* 每条一行：重点在左，说明在右 */
+    & .says button { grid-template-columns: minmax(0, 0.5fr) minmax(0, 1fr); align-content: center; align-items: center; column-gap: 20px; padding-block: 13px 22px; }
+    & .says .now .run { bottom: 9px; }
+    & .says strong { font-size: 17px; }
+    & .says span:not(.nb) { margin: 0; font-size: 16px; line-height: 1.4; }
+  }
+}
+@keyframes win-front {
+  0%, 100% { transform: none; }
+  35%, 60% { transform: translate(3.5px, -3.5px); }
+}
+@keyframes win-back {
+  0%, 100% { transform: none; }
+  35%, 60% { transform: translate(-3.5px, 3.5px); }
+}
+@keyframes dot-hop {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-2.5px) scale(1.18); }
+  48% { transform: none; }
+  70% { transform: translateY(-2px) scale(1.14); }
+}
+@keyframes eye-look {
+  0%, 100% { transform: none; }
+  22%, 36% { transform: translateX(-2.6px); }
+  60%, 74% { transform: translateX(0.8px); }
+}
+@keyframes eye-blink {
+  0%, 100% { transform: none; }
+  45% { transform: scaleY(0.12); }
+}

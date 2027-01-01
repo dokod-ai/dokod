@@ -1,0 +1,19 @@
+{
+  "name": "@dokod/ooxml-convert",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.1",
+    "typescript": "7.1.2",
+    "@types/react": "^19.1.6"
+  }
+}

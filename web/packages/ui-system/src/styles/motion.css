@@ -1,0 +1,941 @@
+/* Shared tactile & elastic motion utilities for @dokod/ui-system.
+   Blends Braun mechanical precision with elastic spring micro-feedback,
+   and degrades cleanly under prefers-reduced-motion: reduce. */
+
+/* Smooth 0fr -> 1fr grid reveal (zero layout jump for form errors & traces). */
+.dokod-reveal-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-expand) var(--ease-out-quart);
+}
+
+.dokod-reveal-grid[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.dokod-reveal-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Tactile checkbox: 2-beat seat then 35ms delayed SVG check draw. */
+.dokod-checkbox-root {
+  transition:
+    background-color var(--duration-surface) var(--ease-out),
+    border-color var(--duration-surface) var(--ease-out),
+    color var(--duration-surface) var(--ease-out),
+    box-shadow var(--duration-tactile) var(--ease-out),
+    transform var(--duration-press) var(--ease-out);
+}
+
+.dokod-checkbox-root:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.dokod-checkbox-root[data-state="checked"] {
+  animation: dokod-check-pop 180ms var(--ease-out);
+}
+
+.dokod-checkbox-path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: dokod-stroke-draw 180ms var(--ease-out) 35ms both;
+}
+
+@keyframes dokod-check-pop {
+  0% {
+    transform: scale(0.94);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dokod-stroke-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Switch thumb travel with Apple-style directional stretch on active press. */
+.dokod-switch-thumb {
+  transition:
+    translate 160ms var(--ease-out),
+    transform 160ms var(--ease-out),
+    background-color var(--duration-tactile) var(--ease-out);
+}
+
+.dokod-switch-thumb[data-state="unchecked"] {
+  transform-origin: left center;
+}
+
+.dokod-switch-thumb[data-state="checked"] {
+  transform-origin: right center;
+}
+
+.group\/switch:active:not(:disabled) .dokod-switch-thumb {
+  transform: scaleX(1.14);
+}
+
+/* Restrained horizontal shake for form validation errors (< 380ms). */
+.dokod-field-shake {
+  animation: dokod-field-shake 340ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes dokod-field-shake {
+  20% {
+    transform: translateX(-4px);
+  }
+  42% {
+    transform: translateX(3.5px);
+  }
+  64% {
+    transform: translateX(-2px);
+  }
+  84% {
+    transform: translateX(1px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* Sweeping ink shimmer clipped to glyphs (Agent working & reasoning states). */
+.dokod-shimmer-text {
+  background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--text-primary) 46%, transparent) 32%,
+      var(--text-primary) 50%,
+      color-mix(in srgb, var(--text-primary) 46%, transparent) 68%
+    )
+    0 0 / 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: dokod-shimmer-sweep 1.8s linear infinite;
+}
+
+@keyframes dokod-shimmer-sweep {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+/* Subtle step-in animation for reasoning trace items & status messages. */
+.dokod-step-in {
+  animation: dokod-step-in 320ms var(--ease-out-quart) both;
+}
+
+/* Compositor-only 3x3 precision pixel matrix for AgentWorkingIndicator.
+   Animates ::after opacity over var(--surface-well), producing identical sRGB
+   blending to color-mix without React timers or main-thread background paints. */
+.dokod-awi-matrix {
+  --dokod-awi-color: var(--dokod-brand);
+}
+
+.dokod-awi-matrix[data-tone="neutral"] {
+  --dokod-awi-color: var(--text-primary);
+}
+
+.dokod-awi-cell {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-well);
+}
+
+.dokod-awi-cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dokod-awi-color);
+  opacity: 0.16;
+}
+
+.dokod-awi-cell:nth-child(1) { --dokod-awi-ring: 0; --dokod-awi-diag: 0; }
+.dokod-awi-cell:nth-child(2) { --dokod-awi-ring: 1; --dokod-awi-diag: 1; }
+.dokod-awi-cell:nth-child(3) { --dokod-awi-ring: 2; --dokod-awi-diag: 2; }
+.dokod-awi-cell:nth-child(6) { --dokod-awi-ring: 3; --dokod-awi-diag: 3; }
+.dokod-awi-cell:nth-child(9) { --dokod-awi-ring: 4; --dokod-awi-diag: 4; }
+.dokod-awi-cell:nth-child(8) { --dokod-awi-ring: 5; --dokod-awi-diag: 3; }
+.dokod-awi-cell:nth-child(7) { --dokod-awi-ring: 6; --dokod-awi-diag: 2; }
+.dokod-awi-cell:nth-child(4) { --dokod-awi-ring: 7; --dokod-awi-diag: 1; }
+.dokod-awi-cell:nth-child(5) { --dokod-awi-diag: 2; }
+
+.dokod-awi-matrix[data-variant="drive"]:not([data-reduced="true"]) .dokod-awi-cell:not(:nth-child(5))::after {
+  animation: dokod-awi-drive 888ms linear infinite;
+  animation-delay: calc((var(--dokod-awi-ring, 0) - 8) * 111ms);
+  animation-play-state: var(--dokod-awi-play-state, running);
+}
+
+.dokod-awi-matrix[data-variant="orbit"]:not([data-reduced="true"]) .dokod-awi-cell:nth-child(5)::after {
+  opacity: 0.622;
+}
+
+.dokod-awi-matrix[data-variant="orbit"]:not([data-reduced="true"]) .dokod-awi-cell:not(:nth-child(5))::after {
+  animation: dokod-awi-orbit 1144ms linear infinite;
+  animation-delay: calc((var(--dokod-awi-ring, 0) - 8) * 143ms);
+  animation-play-state: var(--dokod-awi-play-state, running);
+}
+
+.dokod-awi-matrix[data-variant="dots"]:not([data-reduced="true"]) .dokod-awi-cell::after {
+  animation: dokod-awi-dots 1208ms ease-in-out infinite;
+  animation-delay: calc((var(--dokod-awi-diag, 0) - 5) * 202ms);
+  animation-play-state: var(--dokod-awi-play-state, running);
+}
+
+.dokod-awi-matrix[data-reduced="true"] .dokod-awi-cell::after {
+  animation: none;
+  opacity: 0.37;
+}
+
+.dokod-awi-matrix[data-reduced="true"] .dokod-awi-cell:is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(8))::after {
+  opacity: 0.622;
+}
+
+.dokod-awi-matrix[data-reduced="true"] .dokod-awi-cell:nth-child(5)::after {
+  opacity: 1;
+}
+
+/* Pause only when an external ancestor (or the indicator root itself) is hidden,
+   never matching the inner decorative `<span aria-hidden="true">` matrix wrapper. */
+:is([inert], [aria-hidden="true"], [data-open="false"]) [data-slot="agent-working-indicator"],
+[data-slot="agent-working-indicator"]:is([inert], [aria-hidden="true"], [data-open="false"]) {
+  --dokod-awi-play-state: paused;
+}
+
+@keyframes dokod-awi-drive {
+  0%, 10% { opacity: 1; }
+  12.5%, 22.5% { opacity: 0.714; }
+  25%, 35% { opacity: 0.429; }
+  37.5%, 97.5% { opacity: 0.16; }
+  100% { opacity: 1; }
+}
+
+@keyframes dokod-awi-orbit {
+  0%, 10% { opacity: 1; }
+  12.5%, 22.5% { opacity: 0.782; }
+  25%, 35% { opacity: 0.563; }
+  37.5%, 47.5% { opacity: 0.345; }
+  50%, 97.5% { opacity: 0.16; }
+  100% { opacity: 1; }
+}
+
+@keyframes dokod-awi-dots {
+  0%, 100% { opacity: 0.58; }
+  25% { opacity: 1; }
+  50% { opacity: 0.58; }
+  75% { opacity: 0.16; }
+}
+
+@keyframes dokod-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Zero-jitter filter chip plus <-> check dual-stroke morph. */
+.dokod-chip-mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 7px 7px;
+  transition: transform var(--duration-press) var(--ease-spring);
+}
+
+.dokod-chip[data-selected="true"] .dokod-chip-mark-a {
+  transform: translate(1.4px, 0.2px) rotate(42deg) scaleY(0.88);
+}
+
+.dokod-chip[data-selected="true"] .dokod-chip-mark-b {
+  transform: translate(-2.5px, 1.8px) rotate(44deg) scaleX(0.44);
+}
+
+/* Copy icon sheen pulse on completion. */
+.dokod-copy-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.dokod-copy-sheen[data-copied="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    color-mix(in srgb, var(--dokod-brand) 22%, transparent) 50%,
+    transparent 80%
+  );
+  animation: dokod-copy-sheen-sweep 420ms var(--ease-out-quart) both;
+}
+
+@keyframes dokod-copy-sheen-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+
+/* SegmentBar numeric count pill: smooth enter, rolling-digit change, and exit. */
+.dokod-segment-count-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 0;
+  margin-left: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: scale(0.68);
+  transform-origin: center;
+  pointer-events: none;
+  transition:
+    max-width var(--duration-surface) var(--ease-out-quart),
+    margin-left var(--duration-surface) var(--ease-out-quart),
+    opacity var(--duration-press) var(--ease-out-quart),
+    transform var(--duration-surface) var(--ease-detent);
+}
+
+.dokod-segment-count-slot[data-open="true"] {
+  max-width: 40px;
+  margin-left: 6px;
+  opacity: 1;
+  overflow: visible;
+  transform: scale(1);
+}
+
+.dokod-segment-count-pill {
+  transform-origin: center;
+}
+
+.dokod-segment-count-pill[data-bump="up-a"] {
+  animation: dokod-segment-count-bump-up-a 260ms var(--ease-detent);
+}
+
+.dokod-segment-count-pill[data-bump="up-b"] {
+  animation: dokod-segment-count-bump-up-b 260ms var(--ease-detent);
+}
+
+.dokod-segment-count-pill[data-bump="down-a"] {
+  animation: dokod-segment-count-bump-down-a 220ms var(--ease-out-quart);
+}
+
+.dokod-segment-count-pill[data-bump="down-b"] {
+  animation: dokod-segment-count-bump-down-b 220ms var(--ease-out-quart);
+}
+
+.dokod-segment-count-viewport {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  height: 13px;
+  line-height: 13px;
+  overflow: hidden;
+}
+
+.dokod-segment-count-digit {
+  grid-area: 1 / 1;
+  display: inline-block;
+  line-height: 1;
+}
+
+.dokod-segment-count-digit.is-enter {
+  animation: dokod-segment-digit-enter var(--duration-surface) var(--ease-out-quart) both;
+}
+
+.dokod-segment-count-digit.is-in.is-up {
+  animation: dokod-segment-digit-in-up var(--duration-surface) var(--ease-out-quart) 35ms both;
+}
+
+.dokod-segment-count-digit.is-out.is-up {
+  animation: dokod-segment-digit-out-up var(--duration-press) var(--ease-mechanical) both;
+}
+
+.dokod-segment-count-digit.is-in.is-down {
+  animation: dokod-segment-digit-in-down var(--duration-surface) var(--ease-out-quart) 35ms both;
+}
+
+.dokod-segment-count-digit.is-out.is-down {
+  animation: dokod-segment-digit-out-down var(--duration-press) var(--ease-mechanical) both;
+}
+
+@keyframes dokod-segment-count-bump-up-a {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes dokod-segment-count-bump-up-b {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes dokod-segment-count-bump-down-a {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@keyframes dokod-segment-count-bump-down-b {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+
+@keyframes dokod-segment-digit-enter {
+  from {
+    opacity: 0;
+    transform: translateY(45%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dokod-segment-digit-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dokod-segment-digit-out-up {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-105%);
+  }
+}
+
+@keyframes dokod-segment-digit-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-105%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dokod-segment-digit-out-down {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+}
+
+/* Shared rolling numeric readout: zero-jitter tabular roll on value change. */
+.dokod-rolling-number {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+  overflow: clip;
+  font-variant-numeric: tabular-nums;
+  vertical-align: baseline;
+  transform-origin: center;
+  padding: 0.08em 0.04em;
+  margin: -0.08em -0.04em;
+}
+
+.dokod-rolling-number[data-bump="up-a"] {
+  animation: dokod-segment-count-bump-up-a 260ms var(--ease-detent);
+}
+
+.dokod-rolling-number[data-bump="up-b"] {
+  animation: dokod-segment-count-bump-up-b 260ms var(--ease-detent);
+}
+
+.dokod-rolling-number[data-bump="down-a"] {
+  animation: dokod-segment-count-bump-down-a 220ms var(--ease-out-quart);
+}
+
+.dokod-rolling-number[data-bump="down-b"] {
+  animation: dokod-segment-count-bump-down-b 220ms var(--ease-out-quart);
+}
+
+.dokod-rolling-number-digit {
+  grid-area: 1 / 1;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.dokod-rolling-number-digit.is-in.is-up {
+  animation: dokod-segment-digit-in-up var(--duration-surface) var(--ease-out-quart) 35ms both;
+}
+
+.dokod-rolling-number-digit.is-out.is-up {
+  animation: dokod-segment-digit-out-up var(--duration-press) var(--ease-mechanical) both;
+}
+
+.dokod-rolling-number-digit.is-in.is-down {
+  animation: dokod-segment-digit-in-down var(--duration-surface) var(--ease-out-quart) 35ms both;
+}
+
+.dokod-rolling-number-digit.is-out.is-down {
+  animation: dokod-segment-digit-out-down var(--duration-press) var(--ease-mechanical) both;
+}
+
+/* Dialog crisp scale + fade entrance and exit (no blur). */
+@keyframes dokod-dialog-open {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(var(--modal-scale, 0.96));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes dokod-dialog-close {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(var(--modal-scale-close, 0.97));
+  }
+}
+
+@keyframes dokod-dialog-sheet-open {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dokod-dialog-sheet-close {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+}
+
+.dokod-dialog-surface[data-state="open"] {
+  animation: dokod-dialog-open var(--modal-open-dur, var(--duration-overlay)) var(--modal-ease, var(--ease-out)) backwards;
+}
+
+.dokod-dialog-surface[data-state="closed"] {
+  animation: dokod-dialog-close var(--modal-close-dur, var(--duration-overlay-exit)) var(--ease-out) both;
+}
+
+@media (max-width: 641px) {
+  .dokod-dialog-surface[data-state="open"] {
+    animation: dokod-dialog-sheet-open var(--duration-expand) var(--ease-drawer) backwards;
+  }
+
+  .dokod-dialog-surface[data-state="closed"] {
+    animation: dokod-dialog-sheet-close var(--duration-overlay) var(--ease-drawer) both;
+  }
+}
+
+/* Symmetric desktop left/right side drawers on crisp drawer curve. */
+@media (min-width: 761px) {
+  [data-slot="drawer-content"][data-vaul-drawer-direction="right"][data-state="open"] {
+    animation: dokod-drawer-right-in var(--duration-split) var(--ease-drawer) backwards;
+  }
+
+  [data-slot="drawer-content"][data-vaul-drawer-direction="right"][data-state="closed"] {
+    animation: dokod-drawer-right-out var(--duration-split-exit) var(--ease-drawer) both;
+  }
+
+  [data-slot="drawer-content"][data-vaul-drawer-direction="left"][data-state="open"] {
+    animation: dokod-drawer-left-in var(--duration-split) var(--ease-drawer) backwards;
+  }
+
+  [data-slot="drawer-content"][data-vaul-drawer-direction="left"][data-state="closed"] {
+    animation: dokod-drawer-left-out var(--duration-split-exit) var(--ease-drawer) both;
+  }
+}
+
+@keyframes dokod-drawer-right-in {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dokod-drawer-right-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+}
+
+@keyframes dokod-drawer-left-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes dokod-drawer-left-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-24px, 0, 0);
+  }
+}
+
+/* Magnetic hover glider shared across menus, task rows, and inbox lists. */
+.dokod-glider-host {
+  position: relative;
+}
+
+.dokod-hover-glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border-radius: var(--radius-control);
+  background: var(--transparency-hover);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform var(--duration-press) var(--ease-detent),
+    height var(--duration-press) var(--ease-detent),
+    width var(--duration-press) var(--ease-detent),
+    background-color 140ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+
+.dokod-hover-glider[data-tone="destructive"] {
+  background: var(--on-danger);
+}
+
+.dokod-menu-surface--glider {
+  position: relative;
+}
+
+.dokod-menu-surface--glider > :not(.dokod-hover-glider) {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dokod-menu-surface--glider[data-glider-active="true"]
+    :is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]):is(
+      :hover,
+      [data-highlighted]
+    ) {
+    background-color: transparent;
+  }
+}
+
+/* Smooth slide-out and height-collapse for archived/deleted rows. */
+.dokod-row-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 150ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dokod-row-collapse > .dokod-row-collapse__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dokod-row-collapse[data-exiting="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translate3d(14px, 0, 0);
+  pointer-events: none;
+}
+
+/* Subtle completion confirmation when a task transitions to done. */
+.dokod-task-complete-pop {
+  animation: dokod-task-complete-pop var(--duration-expand) var(--ease-out-quart) both;
+}
+
+@keyframes dokod-task-complete-pop {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.4;
+  }
+  52% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Unified unsaved Save-button attention cue:
+   1) Two light entrance emphasis beats on entering dirty state (overshoot <= 1.032),
+   2) Persistent still high-contrast spotlight ring (aligned with composer settings spotlight)
+      + crisp corner unsaved indicator dot,
+   3) Immediate clean reset when saved/cancelled/reverted or under reduced motion. */
+[data-slot="button"][data-unsaved="true"]:not(:disabled) {
+  position: relative;
+  z-index: 0;
+  animation: dokod-save-unsaved-nudge 560ms var(--ease-out-quart) 2;
+}
+
+[data-slot="button"][data-unsaved="true"]:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 1.5px solid var(--save-dirty-ring);
+  box-shadow:
+    0 0 0 3px var(--save-dirty-glow),
+    0 4px 12px -2px var(--save-dirty-shadow);
+  pointer-events: none;
+  transition:
+    border-color var(--duration-tactile) var(--ease-out),
+    box-shadow var(--duration-tactile) var(--ease-out),
+    opacity var(--duration-tactile) var(--ease-out);
+  animation: dokod-save-ring-pulse 560ms var(--ease-out-quart) 2;
+}
+
+[data-slot="button"][data-unsaved="true"]:not(:disabled):hover::before {
+  box-shadow:
+    0 0 0 3.5px var(--save-dirty-glow),
+    0 6px 16px -2px var(--save-dirty-shadow);
+}
+
+[data-slot="button"][data-unsaved="true"]:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  inset-inline-end: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--save-dirty-dot);
+  box-shadow: 0 0 0 2px var(--save-dirty-dot-cutout);
+  pointer-events: none;
+  animation: dokod-save-dot-enter var(--duration-surface) var(--ease-spring) both;
+}
+
+[data-slot="button"][data-size="xs"][data-unsaved="true"]:not(:disabled)::after {
+  top: -2.5px;
+  inset-inline-end: -2.5px;
+  width: 7px;
+  height: 7px;
+}
+
+@keyframes dokod-save-unsaved-nudge {
+  0% {
+    transform: scale(1);
+  }
+  34% {
+    transform: scale(1.032);
+  }
+  68% {
+    transform: scale(0.995);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes dokod-save-ring-pulse {
+  0% {
+    opacity: 0.45;
+    box-shadow:
+      0 0 0 0 var(--save-dirty-glow),
+      0 2px 6px -2px var(--save-dirty-shadow);
+  }
+  38% {
+    opacity: 1;
+    box-shadow:
+      0 0 0 5px var(--save-dirty-glow),
+      0 6px 16px -2px var(--save-dirty-shadow);
+  }
+  100% {
+    opacity: 0.88;
+    box-shadow:
+      0 0 0 3px var(--save-dirty-glow),
+      0 4px 12px -2px var(--save-dirty-shadow);
+  }
+}
+
+@keyframes dokod-save-dot-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Circular View Transition ripple for Light <-> Dark theme switching. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition="ripple"]::view-transition-new(root) {
+  animation: dokod-theme-ripple 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dokod-theme-ripple {
+  from {
+    clip-path: circle(
+      0px at var(--dokod-theme-ripple-x, 50%) var(--dokod-theme-ripple-y, 50%)
+    );
+  }
+  to {
+    clip-path: circle(
+      var(--dokod-theme-ripple-r, 150vmax) at var(--dokod-theme-ripple-x, 50%)
+        var(--dokod-theme-ripple-y, 50%)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  /* Global :root-level safety net covering document.body Portals (Radix, Vaul,
+     Sonner) while preserving semantic <Spinner> calm rotation. */
+  :where(*:not([data-slot="spinner"]):not([data-slot="spinner"] *)),
+  :where(*:not([data-slot="spinner"]):not([data-slot="spinner"] *))::before,
+  :where(*:not([data-slot="spinner"]):not([data-slot="spinner"] *))::after {
+    animation-delay: 0ms !important;
+    transition-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .dokod-reveal-grid,
+  .dokod-checkbox-root,
+  .dokod-switch-thumb,
+  .dokod-chip-mark path,
+  .dokod-segment-count-slot,
+  .dokod-hover-glider,
+  .dokod-row-collapse {
+    transition: none;
+  }
+
+  .dokod-segment-count-slot {
+    transform: none;
+  }
+
+  .dokod-awi-matrix .dokod-awi-cell::after {
+    animation: none;
+    opacity: 0.37;
+  }
+
+  .dokod-awi-matrix .dokod-awi-cell:is(:nth-child(2), :nth-child(4), :nth-child(6), :nth-child(8))::after {
+    opacity: 0.622;
+  }
+
+  .dokod-awi-matrix .dokod-awi-cell:nth-child(5)::after {
+    opacity: 1;
+  }
+
+  .dokod-checkbox-root[data-state="checked"],
+  .dokod-checkbox-path,
+  .dokod-field-shake,
+  .dokod-shimmer-text,
+  .dokod-step-in,
+  .dokod-copy-sheen[data-copied="true"]::after,
+  .dokod-segment-count-pill[data-bump],
+  .dokod-segment-count-digit,
+  .dokod-rolling-number[data-bump],
+  .dokod-rolling-number-digit,
+  .dokod-dialog-surface[data-state="open"],
+  .dokod-dialog-surface[data-state="closed"],
+  [data-slot="drawer-content"][data-vaul-drawer-direction="right"][data-state="open"],
+  [data-slot="drawer-content"][data-vaul-drawer-direction="right"][data-state="closed"],
+  [data-slot="drawer-content"][data-vaul-drawer-direction="left"][data-state="open"],
+  [data-slot="drawer-content"][data-vaul-drawer-direction="left"][data-state="closed"],
+  .dokod-task-complete-pop,
+  [data-slot="button"][data-unsaved="true"]:not(:disabled),
+  [data-slot="button"][data-unsaved="true"]:not(:disabled)::before,
+  [data-slot="button"][data-unsaved="true"]:not(:disabled)::after,
+  html[data-theme-transition="ripple"]::view-transition-new(root) {
+    animation: none;
+  }
+
+  [data-slot="button"][data-unsaved="true"]:not(:disabled)::before,
+  [data-slot="button"][data-unsaved="true"]:not(:disabled)::after {
+    transition: none;
+  }
+
+  .dokod-shimmer-text {
+    background: none;
+    color: var(--text-secondary);
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .dokod-segment-count-digit.is-out,
+  .dokod-rolling-number-digit.is-out {
+    display: none;
+  }
+}

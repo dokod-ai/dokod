@@ -1,0 +1,84 @@
+name: Repo / Dependency Patch Check
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-patch-policy-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-patch-policy:
+    name: Dependency patch policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            scripts/check-dependency-patches.py
+            package.json
+            pnpm-workspace.yaml
+            pnpm-lock.yaml
+            desktop/package.json
+            desktop/pnpm-workspace.yaml
+            desktop/pnpm-lock.yaml
+          sparse-checkout-cone-mode: false
+      - name: Detect dependency patch inputs
+        id: paths
+        run: |
+          if [[ -z "$BASE_SHA" ]]; then
+            echo "Missing comparison base SHA" >&2
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          python3 - <<'PY'
+          import os
+          import posixpath
+          import subprocess
+          import sys
+          from pathlib import PurePosixPath
+
+          raw = subprocess.check_output(
+              ["git", "diff", "--no-renames", "--name-only", "-z", os.environ["BASE_SHA"], os.environ["GITHUB_SHA"]]
+          )
+          changed = [os.fsdecode(p) for p in raw.split(b"\0") if p]
+
+          config_files = {"package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml"}
+          exact = {
+              "scripts/check-dependency-patches.py",
+              ".github/workflows/dependency-patch-check.yml",
+          }
+
+          def is_relevant(path: str) -> bool:
+              if path in exact:
+                  return True
+              if posixpath.basename(path) in config_files:
+                  return True
+              pure = PurePosixPath(path)
+              if pure.suffix in {".patch", ".diff"}:
+                  return True
+              return "patches" in pure.parts
+
+          matched = [p for p in changed if is_relevant(p)]
+          should_run = "true" if matched else "false"
+          if matched:
+              print(f"Dependency patch inputs matched ({len(matched)}): {', '.join(matched[:10])}", file=sys.stderr)
+          else:
+              print("No dependency patch inputs changed; skipping PyYAML install and check", file=sys.stderr)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"run={should_run}\n")
+          PY
+      - if: steps.paths.outputs.run == 'true'
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - if: steps.paths.outputs.run == 'true'
+        run: python3 -m pip install PyYAML==6.0.2
+      - name: Check dependency patches
+        if: steps.paths.outputs.run == 'true'
+        run: python3 scripts/check-dependency-patches.py "$BASE_SHA" "$GITHUB_SHA"

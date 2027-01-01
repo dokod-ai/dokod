@@ -1,0 +1,53 @@
+{
+  "id": "preset:balanced",
+  "locales": {
+    "en": {
+      "name": "Balanced",
+      "description": "Natural partner pacing with clear takeaways and warm tone"
+    },
+    "zh-CN": {
+      "name": "均衡",
+      "description": "节奏自然、平实有温度的长期个人搭档"
+    },
+    "zh-TW": {
+      "name": "均衡",
+      "description": "節奏自然、平實有溫度的長期個人搭檔"
+    },
+    "ja": {
+      "name": "バランス",
+      "description": "結論と必要な文脈を自然な温度感で伝える標準スタイル"
+    },
+    "ko": {
+      "name": "균형",
+      "description": "핵심 결론과 필요한 맥락을 자연스럽고 따뜻하게 전달"
+    },
+    "de": {
+      "name": "Ausgewogen",
+      "description": "Natürliches Tempo mit klaren Ergebnissen und warmem Ton"
+    },
+    "es": {
+      "name": "Equilibrado",
+      "description": "Ritmo natural con conclusiones claras y tono cercano"
+    },
+    "fr": {
+      "name": "Équilibré",
+      "description": "Rythme naturel, conclusions claires et ton chaleureux"
+    },
+    "it": {
+      "name": "Equilibrato",
+      "description": "Ritmo naturale con conclusioni chiare e tono cordiale"
+    },
+    "pt-BR": {
+      "name": "Equilibrado",
+      "description": "Ritmo natural com conclusões claras e tom acolhedor"
+    },
+    "ru": {
+      "name": "Сбалансированный",
+      "description": "Естественный ритм, ясные выводы и дружелюбный тон"
+    },
+    "tr": {
+      "name": "Dengeli",
+      "description": "Net sonuçlar ve sıcak tonla doğal iletişim ritmi"
+    }
+  }
+}

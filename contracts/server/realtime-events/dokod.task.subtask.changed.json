@@ -1,0 +1,8 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "childThreadId": "worker-child-1"
+    }
+  ]
+}

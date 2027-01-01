@@ -1,0 +1,324 @@
+/* ============================================================================
+   Workspace Status Tab — Sparklines Telemetry Cards
+   Visually aligned with WorkspaceCard's architectural slab + inset telemetry
+   well, sharing the exact same semantic threshold palette and SVG sparklines.
+   Container-queried 3-column grid prevents horizontal clipping in drawers and
+   stacks cleanly on narrow screens.
+   ============================================================================ */
+
+.dokod-ws-status-root {
+  container-type: inline-size;
+  container-name: ws-status;
+  min-width: 0;
+}
+
+.dokod-ws-status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.dokod-ws-status-summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+}
+
+.dokod-ws-status-message {
+  margin: 0;
+  min-width: 0;
+  min-height: var(--text-small--line-height);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-ws-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.dokod-ws-status-card {
+  --ws-metric-color: color-mix(in srgb, var(--text-primary) 28%, transparent);
+  --ws-spark-height: 28px;
+  --ws-spark-surface: var(--surface-inset);
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--card-split-border);
+  background: var(--card);
+  overflow: hidden;
+  transition: border-color var(--duration-tactile) var(--ease-out);
+}
+
+.dokod-ws-status-card:focus-within {
+  border-color: var(--card-split-border-hover);
+}
+
+.dokod-ws-status-card[data-level="idle"] {
+  --ws-metric-color: color-mix(in srgb, var(--text-tertiary) 45%, transparent);
+}
+
+.dokod-ws-status-card[data-level="ok"] {
+  --ws-metric-color: color-mix(in srgb, var(--status-online) 88%, transparent);
+}
+
+.dokod-ws-status-card[data-level="warn"] {
+  --ws-metric-color: var(--chroma-amber);
+}
+
+.dokod-ws-status-card[data-level="danger"] {
+  --ws-metric-color: var(--status-danger-strong);
+}
+
+.dokod-ws-status-card[data-warn="true"]:not([data-historical="true"]) {
+  border-color: color-mix(in srgb, var(--status-danger-strong) 32%, var(--card-split-border));
+}
+
+.dokod-ws-status-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 13px 14px 10px;
+}
+
+.dokod-ws-status-card-title-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  min-height: 22px;
+}
+
+.dokod-ws-status-card-title {
+  margin: 0;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.dokod-ws-card-ask-btn {
+  height: 22px;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 0;
+  gap: 4px;
+  padding-inline: 7px;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+.dokod-ws-card-ask-btn:hover {
+  color: var(--text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dokod-ws-status-card:hover {
+    border-color: var(--card-split-border-hover);
+  }
+
+  .dokod-ws-card-ask-btn {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 50%;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%) scale(0.96);
+    transition:
+      opacity var(--duration-tactile) var(--ease-out),
+      transform var(--duration-tactile) var(--ease-out),
+      background-color var(--duration-press) var(--ease-out),
+      border-color var(--duration-press) var(--ease-out),
+      color var(--duration-press) var(--ease-out),
+      box-shadow var(--duration-press) var(--ease-out),
+      scale var(--duration-press) var(--ease-out);
+  }
+
+  .dokod-ws-status-card:is(:hover, :focus-within) .dokod-ws-card-ask-btn {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(-50%);
+  }
+}
+
+.dokod-ws-status-card-title-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-ws-status-card-value {
+  font-family: var(--surface-font-mono, var(--font-mono-system));
+  font-size: 22px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.028em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  transition: color var(--duration-surface) ease;
+}
+
+.dokod-ws-status-card[data-level="danger"]:not([data-historical="true"])
+  .dokod-ws-status-card-value {
+  color: var(--status-danger-strong);
+}
+
+.dokod-ws-status-card[data-warn="true"]:not([data-level="danger"]):not([data-historical="true"])
+  .dokod-ws-status-card-value {
+  color: var(--status-warning-strong);
+}
+
+.dokod-ws-status-card[data-historical="true"] .dokod-ws-status-card-value,
+.dokod-ws-status-card[data-empty="true"] .dokod-ws-status-card-value {
+  color: var(--text-tertiary);
+}
+
+.dokod-ws-status-card-well {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin: 0 5px 5px;
+  padding: 9px 10px 8px;
+  border-radius: calc(var(--radius-card) - 5px);
+  background: var(--surface-inset);
+}
+
+.dokod-ws-status-card-detail {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--surface-font-mono, var(--font-mono-system));
+  font-size: 11px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dokod-ws-status-card[data-historical="true"] .dokod-ws-status-card-detail,
+.dokod-ws-status-card[data-empty="true"] .dokod-ws-status-card-detail {
+  color: var(--text-tertiary);
+}
+
+@container ws-status (max-width: 540px) {
+  .dokod-ws-status-header {
+    flex-wrap: wrap;
+  }
+
+  .dokod-ws-status-summary {
+    flex: 1 1 224px;
+  }
+
+  .dokod-ws-status-message {
+    white-space: normal;
+  }
+
+  .dokod-ws-status-grid {
+    gap: 8px;
+  }
+
+  .dokod-ws-status-card {
+    --ws-spark-height: 24px;
+  }
+
+  .dokod-ws-status-card-head {
+    padding: 11px 11px 8px;
+    gap: 4px;
+  }
+
+  .dokod-ws-status-card-title-row {
+    gap: 4px;
+  }
+
+  .dokod-ws-status-card-title {
+    gap: 4px;
+  }
+
+  .dokod-ws-card-ask-btn {
+    gap: 3px;
+    padding-inline: 5px;
+  }
+
+  .dokod-ws-status-card-value {
+    font-size: 18px;
+  }
+
+  .dokod-ws-status-card-well {
+    margin: 0 4px 4px;
+    padding: 8px 8px 7px;
+    gap: 5px;
+  }
+
+  .dokod-ws-status-card-detail {
+    font-size: 10.5px;
+    line-height: 14px;
+  }
+}
+
+@container ws-status (max-width: 400px) {
+  .dokod-ws-status-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .dokod-ws-status-card {
+    --ws-spark-height: 28px;
+  }
+
+  .dokod-ws-status-card-head {
+    padding: 12px 14px 9px;
+    gap: 6px;
+  }
+
+  .dokod-ws-status-card-value {
+    font-size: 20px;
+  }
+
+  .dokod-ws-status-card-well {
+    margin: 0 5px 5px;
+    padding: 9px 10px 8px;
+    gap: 7px;
+  }
+
+  .dokod-ws-status-card-detail {
+    font-size: 11px;
+    line-height: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-ws-status-card,
+  .dokod-ws-status-card-value,
+  .dokod-ws-card-ask-btn {
+    transition: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .dokod-ws-card-ask-btn {
+      transform: translateY(-50%);
+    }
+  }
+}

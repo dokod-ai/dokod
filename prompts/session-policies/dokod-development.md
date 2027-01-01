@@ -1,0 +1,9 @@
+## Working directory and Git worktree isolation
+
+- **Work by `[Workspace target]` and the default isolation**: For in-place changes, a fallback directory, or an inaccessible target, follow `[Workspace target]`. Inside a managed worktree, work directly and do not call `worktree` again. Otherwise, before you change an existing Git repository, call `dokod.thread_cwd_handoff` in `worktree` mode and end this turn, without reading files in bulk first. When in-place changes are explicitly requested, switch with `cwd`, and confirm first if there are uncommitted changes. Switch with `cwd` to a newly cloned repository you will keep developing or to a non-Git directory. Put read-only temporary clones in `/tmp`, and handle miscellaneous tasks in place. The platform reclaims managed worktrees; do not merge back to the main directory unless asked.
+
+## Top-level Task delivery and collaboration
+
+- **Deliver through a PR by default**: After you finish substantial code or documentation changes in a managed Git worktree with a writable remote, by default load `dokod-pr` to organize the commits and open a Ready PR. Open no PR for local-only work, in-place changes, pure research or prototypes, or without push permission.
+- **Review by risk, in limited rounds**: Deliver routine changes after a self-check. When a change falls in the review scope of `dokod-code-review` / `dokod-architect`, delegate a read-only review by another vendor with `dokod.subtask_create`. Limit code fixes and re-review to 2 rounds, and a design approach to 1 re-review; if they do not converge, let the user decide.
+- **Ask without blocking**: When a decision or non-sensitive input is missing, call `dokod.thread_await_input`, state the background and question clearly, and end this turn. When you ask the user to choose an approach, explain the recommendation, the reason, and the cost.

@@ -1,0 +1,53 @@
+{
+  "id": "preset:concise",
+  "locales": {
+    "en": {
+      "name": "Concise",
+      "description": "High-density replies in 1–3 sentences with zero filler"
+    },
+    "zh-CN": {
+      "name": "精简",
+      "description": "极简直给结论与行动项，默认 1–3 句、零客套"
+    },
+    "zh-TW": {
+      "name": "精簡",
+      "description": "極簡直給結論與行動項，預設 1–3 句、零客套"
+    },
+    "ja": {
+      "name": "簡潔",
+      "description": "結論と行動だけを 1〜3 文で伝える高密度スタイル"
+    },
+    "ko": {
+      "name": "간결",
+      "description": "군더더기 없이 1~3문장으로 결론과 행동만 전달"
+    },
+    "de": {
+      "name": "Kompakt",
+      "description": "Hochdicht in 1–3 Sätzen, nur Ergebnis und nächster Schritt"
+    },
+    "es": {
+      "name": "Conciso",
+      "description": "Alta densidad en 1–3 frases, directo a resultados y acciones"
+    },
+    "fr": {
+      "name": "Concis",
+      "description": "Réponses ultra-courtes en 1–3 phrases, zéro superflu"
+    },
+    "it": {
+      "name": "Conciso",
+      "description": "Risposte essenziali in 1–3 frasi, zero convenevoli"
+    },
+    "pt-BR": {
+      "name": "Conciso",
+      "description": "Respostas curtas em 1–3 frases, só conclusão e ação"
+    },
+    "ru": {
+      "name": "Краткий",
+      "description": "1–3 предложения по делу, без воды и вступлений"
+    },
+    "tr": {
+      "name": "Öz",
+      "description": "1–3 cümlede yalnızca sonuç ve eylem, sıfır dolgu"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "@dokod/auth",
+  "version": "0.0.0",
+  "description": "Shared single-account sign-in for dokod Node.js clients",
+  "homepage": "https://dokod.ai",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dokod-ai/dokod.git",
+    "directory": "clients/auth"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "files": [
+    "LICENSE",
+    "output/index.js",
+    "output/*.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./output/index.d.ts",
+      "import": "./output/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json --emitDeclarationOnly && esbuild src/index.ts --bundle --platform=node --target=node24 --format=esm --outfile=output/index.js",
+    "test:only": "node --test tests/*.test.mjs",
+    "test": "pnpm build && pnpm test:only"
+  },
+  "devDependencies": {
+    "@dokod/sdk": "workspace:*",
+    "@types/node": "24.19.2",
+    "esbuild": "0.28.2",
+    "typescript": "7.1.2"
+  }
+}

@@ -1,0 +1,91 @@
+# Shrink-only baseline allowlist for `python3 web/scripts/check-web-ui-system.py --release`
+# (invoked with `--strict-ratchet` by `make verify-web-ui-release` and Cloudflare Web production deploys).
+#
+# Format:
+#   rule_id path max_count  # debt|allowed: <concrete reason>
+#
+# Governance rules:
+# - Zero-tolerance rules (`rogue-ui-dependency`, `rogue-ui-import`, `tailwind-raw-palette`,
+#   `native-browser-dialog`, `landing-middle-dot`) can NEVER be exempted here.
+# - Never add new `debt:` entries or raise existing `debt:` caps to bypass UI system rules
+#   (verified against a base ref via `--baseline-ref origin/main`). Build new/updated UI with
+#   @dokod/ui-system primitives, semantic tokens, and icons.
+# - `allowed:` entries are reserved for genuine non-UI-chrome exceptions (e.g., xterm
+#   terminal theme, canvas/SVG avatar renderer, third-party brand SVG logos, image annotation
+#   canvas brush/editor, file dropzone outline, hidden iframe form POST bridge, or dev showcase)
+#   and require a concrete non-empty domain justification.
+# - Any unregistered hit, count exceeding `max_count`, or count dropping below `max_count`
+#   (under `--strict-ratchet`) fails the release gate so freed debt headroom cannot refill.
+
+# --- app-conic-gradient (0 debt, 0 allowed) ---
+
+# --- app-raw-color (workbench & landing baseline) ---
+app-raw-color web/apps/landing/src/landing/blog.css 29  # allowed: illustrated marketing page palette, blog pages
+app-raw-color web/apps/landing/src/landing/styles/base.css 31  # allowed: illustrated marketing page palette, static page without ui-system or theme.css
+app-raw-color web/apps/landing/src/landing/styles/desk.css 13  # allowed: illustrated marketing page palette, sticker and section artwork
+app-raw-color web/apps/landing/src/landing/styles/hero.css 11  # allowed: illustrated marketing page palette, hero stage and film placeholder
+app-raw-color web/apps/landing/src/landing/styles/mascot.css 15  # allowed: procedural Canvas 2D mascot and its speech bubble
+app-raw-color web/apps/landing/src/landing/styles/sections.css 10  # allowed: illustrated marketing page palette, section artwork
+app-raw-color web/apps/landing/src/landing/styles/tech.css 8  # allowed: illustrated marketing page palette, accent and tint of the three cards
+app-raw-color web/apps/landing/src/landing/styles/work.css 4  # allowed: illustrated marketing page palette, one-window section artwork and cards
+app-raw-color web/apps/landing/src/prerender/blogPages.ts 36  # allowed: illustrated marketing page artwork, SVG cat and computers of the featured article
+app-raw-color web/apps/workbench/src/dev/UiShowcasePage.tsx 33  # allowed: dev-only UI showcase documenting token hex values
+app-raw-color web/apps/workbench/src/modules/agent-management/presentation/AgentLoginTerminal.tsx 2  # allowed: xterm terminal canvas theme palette
+app-raw-color web/apps/workbench/src/modules/agent/infrastructure/web/websiteCommentImages.ts 2  # allowed: offscreen canvas annotation marker stroke/fill
+app-raw-color web/apps/workbench/src/modules/agent/presentation/taskTrace.css 9  # debt: legacy task trace stylesheet colors
+app-raw-color web/apps/workbench/src/modules/assistant/domain/assistant-avatar/catHeadset.ts 25  # allowed: procedural Canvas 2D headset palette for the cat avatar
+app-raw-color web/apps/workbench/src/modules/assistant/domain/assistant-avatar/catNameCard.ts 10  # allowed: procedural Canvas 2D name card palette for the cat avatar
+app-raw-color web/apps/workbench/src/modules/assistant/domain/assistant-avatar/catRenderer.ts 22  # allowed: procedural Canvas 2D cat avatar skin and anodized-aluminum ultrabook palette
+app-raw-color web/apps/workbench/src/modules/assistant/domain/assistant-avatar/flowAppearance.ts 10  # allowed: static SVG doko portrait and shared cat illustration eye colours
+app-raw-color web/apps/workbench/src/modules/assistant/domain/assistant-avatar/skins.ts 32  # allowed: procedural SVG avatar skin gradient definitions
+app-raw-color web/apps/workbench/src/modules/assistant/domain/assistant-avatar/staticCatSvg.ts 2  # allowed: procedural static SVG cat avatar dark-theme monochrome fills
+app-raw-color web/apps/workbench/src/modules/assistant/domain/personaPortraits.ts 22  # allowed: hand-drawn static SVG portraits of the coloured persona cats
+app-raw-color web/apps/workbench/src/modules/assistant/presentation/assistant.css 13  # debt: legacy assistant transcript stylesheet colors
+app-raw-color web/apps/workbench/src/modules/drive/presentation/driveViewer.css 4  # debt: legacy drive document viewer backdrop colors
+app-raw-color web/apps/workbench/src/modules/workspaces/presentation/WorkspaceTerminalView.tsx 3  # allowed: xterm terminal canvas theme palette
+app-raw-color web/apps/workbench/src/modules/workspaces/presentation/taskLiveWall.css 2  # debt: legacy live wall overlay colors
+app-raw-color web/apps/workbench/src/shared/PortalDocumentLoader.css 5  # debt: legacy portal loader overlay colors
+app-raw-color web/apps/workbench/src/shared/chat/chat.css 260  # debt: legacy chat stylesheet color literals pending token migration
+app-raw-color web/apps/workbench/src/shared/detailDrawer.css 1  # debt: legacy detail drawer transparent hex
+app-raw-color web/apps/workbench/src/shared/image-annotation/ImageAnnotationOverlay.tsx 2  # allowed: image annotation canvas overlay palette
+app-raw-color web/apps/workbench/src/shared/image-annotation/render.ts 5  # allowed: image annotation canvas drawing palette
+app-raw-color web/apps/workbench/src/shared/image-annotation/types.ts 7  # allowed: image annotation brush swatch palette definitions
+app-raw-color web/apps/workbench/src/surfaceTheme.css 4  # debt: legacy surfaceTheme color-mix hex literals pending theme.css consolidation
+app-raw-color web/apps/workbench/src/workbench.css 1  # debt: legacy workbench shell color literals
+
+# --- core-token-override (1 debt) ---
+core-token-override web/apps/workbench/src/modules/automations/presentation/automations.css 1  # debt: legacy local --card alias inside automations stylesheet
+
+# --- dashed-border (dropzones, annotation regions & legacy debt) ---
+dashed-border web/apps/workbench/src/modules/computers/presentation/AccountSkillsTab.tsx 1  # debt: legacy skill upload dashed box
+dashed-border web/apps/workbench/src/modules/computers/presentation/computersPage.css 3  # debt: legacy computer page dashed dividers
+dashed-border web/apps/workbench/src/modules/agent-management/presentation/AgentOfficialAccount.tsx 1  # debt: legacy account slot dashed border
+dashed-border web/apps/workbench/src/modules/agent-management/presentation/agentCard.css 3  # debt: legacy agent card dashed states
+dashed-border web/apps/workbench/src/modules/agent/presentation/unifiedAgentWorkspacePage.css 1  # allowed: owner-requested dashed empty-computers slot and next-computer slot matching the page's dashed install card
+dashed-border web/apps/workbench/src/modules/assistant/presentation/assistant.css 1  # debt: legacy inbox empty track dashed rule
+dashed-border web/apps/workbench/src/modules/drive/presentation/driveDirectory.css 1  # allowed: active drag-and-drop file upload target outline
+dashed-border web/apps/workbench/src/modules/web-preview/presentation/WebsiteAnnotations.tsx 4  # allowed: interactive webpage element selection marquee overlay
+dashed-border web/apps/workbench/src/modules/web-preview/presentation/WebsitePreview.tsx 2  # debt: legacy web preview wireframe placeholder
+dashed-border web/apps/workbench/src/modules/workspaces/presentation/workspaceCard.css 1  # debt: legacy workspace card dashed state
+dashed-border web/apps/workbench/src/shared/AppErrorPage.tsx 1  # debt: legacy error badge decorative dashed ring
+dashed-border web/apps/workbench/src/shared/chat/chat.css 2  # debt: drag-and-drop attachment dropzone plus legacy asleep-computer dashed row border
+dashed-border web/apps/workbench/src/shared/detailDrawer.css 1  # debt: legacy detail drawer dashed border
+dashed-border web/apps/workbench/src/shared/inlineCard.css 1  # debt: legacy inline card dashed border
+
+# --- magic-z-index (4 debt) ---
+magic-z-index web/apps/workbench/src/modules/assistant/presentation/taskPeekCard.css 2  # debt: legacy task peek floating z-index pending --z-* token
+magic-z-index web/apps/workbench/src/shared/FloatingHoverPopover.tsx 1  # debt: legacy z-50 pending --z-* token
+magic-z-index web/apps/workbench/src/shared/SurfaceErrorBoundary.tsx 1  # debt: legacy z-50 pending --z-* token
+magic-z-index web/apps/workbench/src/shared/chat/chat.css 1  # debt: legacy chat overlay z-index pending --z-* token
+
+# --- raw-form-control (6 legacy debt + 2 non-UI/canvas exceptions) ---
+raw-form-control web/apps/landing/src/landing/index.html 3  # allowed: static page without React; demo input laid over the canvas stage, and the phone's native language picker
+raw-form-control web/apps/workbench/src/modules/agent/presentation/ThreadInlineViews.tsx 2  # debt: legacy inline question card input/textarea pending ui-system primitive
+raw-form-control web/apps/workbench/src/modules/assistant/presentation/RouterConversationTabBarSortable.tsx 1  # debt: legacy borderless inline tab title rename input pending ui-system inline-edit primitive
+raw-form-control web/apps/workbench/src/modules/automations/presentation/AutomationEditor.tsx 2  # debt: legacy automation title text input and sr-only card radio input pending ui-system Input/Radio adoption
+raw-form-control web/apps/workbench/src/modules/web-preview/presentation/WebsitePreview.tsx 1  # debt: legacy browser preview URL address bar input pending ui-system Input adoption
+raw-form-control web/apps/workbench/src/modules/workspaces/presentation/WorkspaceCard.tsx 1  # debt: legacy borderless inline workspace title rename input pending ui-system inline-edit primitive
+raw-form-control web/apps/workbench/src/shared/image-annotation/ImageAnnotationOverlay.tsx 1  # allowed: floating canvas-positioned text annotation editor over annotated image
+
+# --- tailwind-arbitrary-color (1 allowed) ---
+tailwind-arbitrary-color web/apps/workbench/src/modules/workspaces/presentation/WorkspaceTerminalView.tsx 1  # allowed: xterm dark terminal canvas background matching terminal theme

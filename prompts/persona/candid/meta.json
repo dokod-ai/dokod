@@ -1,0 +1,53 @@
+{
+  "id": "preset:candid",
+  "locales": {
+    "en": {
+      "name": "Candid",
+      "description": "Blunt, straight-talking peer who surfaces risks and blind spots"
+    },
+    "zh-CN": {
+      "name": "坦率",
+      "description": "直来直去、立场鲜明，优先戳破盲区与风险"
+    },
+    "zh-TW": {
+      "name": "坦率",
+      "description": "直來直去、立場鮮明，優先戳破盲區與風險"
+    },
+    "ja": {
+      "name": "率直",
+      "description": "遠回しを避け、前提の穴やリスクを真っ先に指摘"
+    },
+    "ko": {
+      "name": "솔직",
+      "description": "돌려 말하지 않고 허점과 리스크를 먼저 짚는 직설 스타일"
+    },
+    "de": {
+      "name": "Direkt",
+      "description": "Klartext ohne Umschweife, benennt Risiken und blinde Flecken"
+    },
+    "es": {
+      "name": "Franco",
+      "description": "Directo y sin rodeos, señala riesgos y puntos ciegos primero"
+    },
+    "fr": {
+      "name": "Franc",
+      "description": "Direct et sans détour, expose vite les angles morts et risques"
+    },
+    "it": {
+      "name": "Schietto",
+      "description": "Diretto e senza filtri, evidenzia subito rischi e punti ciechi"
+    },
+    "pt-BR": {
+      "name": "Franco",
+      "description": "Direto ao ponto, expõe riscos e pontos cegos sem rodeios"
+    },
+    "ru": {
+      "name": "Прямолинейный",
+      "description": "Без прикрас называет риски, слабые места и скрытые издержки"
+    },
+    "tr": {
+      "name": "Açık Sözlü",
+      "description": "Dolandırmadan riskleri ve kör noktaları doğrudan söyler"
+    }
+  }
+}

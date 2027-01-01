@@ -1,0 +1,26 @@
+packages:
+  - web
+  - web/apps/*
+  - web/packages/*
+  - clients/*
+# renderer-word 2.3.0 pins doc 2.3.0, which renders javascript: links from .doc files.
+overrides:
+  '@file-viewer/doc@2.3.0': 2.3.1
+packageExtensions:
+  '@file-viewer/renderer-text@2.3.0':
+    dependencies:
+      yaml: 2.9.0
+patchedDependencies:
+  '@file-viewer/core@2.3.0': patches/@file-viewer__core@2.3.0.patch
+  '@file-viewer/renderer-media@2.3.0': patches/@file-viewer__renderer-media@2.3.0.patch
+  '@file-viewer/renderer-text@2.3.0': patches/@file-viewer__renderer-text@2.3.0.patch
+  'pdfjs-dist@5.4.624': patches/pdfjs-dist@5.4.624.patch
+  '@file-viewer/renderer-pdf@2.3.0': patches/@file-viewer__renderer-pdf@2.3.0.patch
+# esbuild ships its binary as a platform package, so its install script is not needed.
+allowBuilds:
+  esbuild: false
+# Our own packages, published on 2026-12-28. pnpm otherwise refuses a version for its first day.
+minimumReleaseAgeExclude:
+  - '@dokod/infra@0.1.1'
+  - '@dokod/ooxml-wasm@0.0.2'
+  - '@dokod/ws-client@0.2.4'

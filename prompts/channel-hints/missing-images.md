@@ -1,0 +1,1 @@
+missing_images and quoted_missing_images identify unavailable pictures. position counts from 1 within each message, of is its total, and reason explains the gap. The other pictures are attached in order. If a missing picture is needed, tell the sender which one and why.

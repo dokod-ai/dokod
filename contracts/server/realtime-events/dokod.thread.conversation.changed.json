@@ -1,0 +1,22 @@
+{
+  "scope": "user_device",
+  "payloads": [
+    {
+      "part": {
+        "contentHash": "29454ab2ba75ba0a79ed86403470ed4cd2202effa95331c7b4c1d8e37a19ee33",
+        "count": 1,
+        "data": "eyJjaGFuZ2VzIjpbeyJjdXJzb3IiOiIxIiwidGhyZWFkSWQiOiJzZXNzaW9uLW9ic2VydmVkIiwia2luZCI6Im1lc3NhZ2UiLCJtZXNzYWdlIjp7ImlkIjoibWVzc2FnZS0xIiwidGhyZWFkSWQiOiJzZXNzaW9uLW9ic2VydmVkIiwicnVuSWQiOiJ0dXJuLTEiLCJjb21tYW5kSWQiOiIiLCJvcmRpbmFsIjoiMSIsInZlcnNpb24iOiIxIiwicm9sZSI6ImFzc2lzdGFudCIsImtpbmQiOiJ0ZXh0Iiwic3RhdHVzIjoiIiwic2VtYW50aWNzIjp7InVzZXJWaXNpYmxlQXNzaXN0YW50UmVzcG9uc2UiOmZhbHNlLCJtZW1vcnlTeW5jIjpmYWxzZX0sIm9jY3VycmVkQXRVbml4TXMiOiIwIiwiY3JlYXRlZEF0VW5peE1zIjoiMCIsInVwZGF0ZWRBdFVuaXhNcyI6IjAiLCJndWlkYW5jZSI6bnVsbCwidGV4dEJvZHkiOnsidGV4dCI6ImhlbGxvIn0sImNoaWxkIjpudWxsLCJib2R5VHJ1bmNhdGVkIjpmYWxzZSwiYm9keUJ5dGVzIjowLCJib2R5TGluZXMiOjAsImRldGFpbFZlcnNpb24iOiIwIiwidG9vbERldGFpbFZlcnNpb24iOiIwIn0sInJ1biI6bnVsbCwiaW50ZXJhY3Rpb24iOm51bGwsInRocmVhZCI6bnVsbH1dLCJhZnRlckN1cnNvciI6IjAiLCJ0aHJvdWdoQ3Vyc29yIjoiMSIsImhhc01vcmUiOmZhbHNlfQ=="
+      },
+      "threadId": "session-observed",
+      "throughCursor": "1"
+    },
+    {
+      "afterCursor": "1",
+      "omitted": {
+        "reason": "payload_budget"
+      },
+      "threadId": "session-observed",
+      "throughCursor": "2"
+    }
+  ]
+}

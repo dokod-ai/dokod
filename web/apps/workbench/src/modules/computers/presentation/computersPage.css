@@ -1,0 +1,247 @@
+/* ============================================================================
+   Cloud Computers Page — Option 1 ("Monochrome Split Card") Page & Computer Group Styles
+   - 95% monochrome ink ladder aligned with @dokod/ui-system
+   - Neutral computer icon box; 6px semantic dot only for running/starting computers
+   - Low-saturation red reserved strictly for real computer faults
+   ============================================================================ */
+
+/* Airy 4-column card grid (preserves 4-up row on standard desktop with 14px breathing room) */
+:root .dokod-surface-agents .dokod-agent-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
+  gap: 14px;
+}
+
+.dokod-computer-onboarding-strip__request {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-computer-onboarding-strip__steps {
+  flex: 1 1 220px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+
+.dokod-computer-onboarding-strip__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-tertiary);
+}
+
+.dokod-computer-onboarding-strip__step[data-state="active"] {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.dokod-computer-onboarding-strip__step[data-state="done"] {
+  color: var(--text-secondary);
+}
+
+.dokod-computer-onboarding-strip__check {
+  color: var(--status-success-strong);
+  flex: none;
+}
+
+.dokod-computer-onboarding-strip__sep {
+  color: var(--text-tertiary);
+  opacity: 0.55;
+}
+
+.dokod-computer-onboarding-strip__ready-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+
+.dokod-computer-onboarding-strip__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* Cloud Computer cards — Monochrome Split Card baseline (shared with skeleton & pre-lazy states) */
+.dokod-surface-agents .dokod-agent-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
+  gap: 14px;
+}
+
+.dokod-surface-agents .dokod-agent-card {
+  --agent-card-radius: 16px;
+  border: 1px solid var(--card-split-border);
+  border-radius: var(--agent-card-radius);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: none;
+  transition:
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-surface-agents .dokod-agent-card:is(:hover, :focus-within, [data-menu-open="true"]) {
+  border-color: var(--card-split-border-hover);
+  box-shadow: none;
+}
+
+.dokod-surface-agents .dokod-agent-card .dokod-agent-head {
+  min-height: 52px;
+  height: auto;
+  padding: 12px 14px 11px;
+}
+
+.dokod-surface-agents .dokod-agent-head .dokod-card-drag-btn {
+  left: 1px;
+}
+
+.dokod-surface-agents .dokod-agent-card .dokod-agent-brain-bar {
+  flex: 1;
+  justify-content: flex-start;
+  border: 0;
+  border-top: 1px solid var(--card-split-hairline);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 10px 14px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Trailing dashed "+ Install Agent" card aligned with 16px Agent card grid geometry */
+:root .dokod-surface-agents .dokod-agent-install-card {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 118px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px 14px;
+  border: 1px dashed var(--border-2);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-inset) 68%, transparent);
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+:root[data-theme="dark"] .dokod-surface-agents .dokod-agent-install-card {
+  border-color: color-mix(in srgb, var(--border-2) 86%, transparent);
+  background: color-mix(in srgb, var(--surface-inset) 62%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-agents .dokod-agent-install-card {
+    border-color: color-mix(in srgb, var(--border-2) 86%, transparent);
+    background: color-mix(in srgb, var(--surface-inset) 62%, transparent);
+  }
+}
+
+:root .dokod-surface-agents .dokod-agent-install-card:is(:hover, :focus-visible, [data-state="open"]) {
+  border-color: var(--card-split-border-hover);
+  background: var(--surface-inset);
+}
+
+:root[data-theme="dark"] .dokod-surface-agents .dokod-agent-install-card:is(:hover, :focus-visible, [data-state="open"]) {
+  border-color: var(--card-split-border-hover);
+  background: color-mix(in srgb, var(--card) 72%, var(--surface-inset));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-agents .dokod-agent-install-card:is(:hover, :focus-visible, [data-state="open"]) {
+    border-color: var(--card-split-border-hover);
+    background: color-mix(in srgb, var(--card) 72%, var(--surface-inset));
+  }
+}
+
+:root .dokod-surface-agents .dokod-agent-install-card:focus-visible {
+  box-shadow: 0 0 0 1px var(--border-focus);
+}
+
+:root .dokod-surface-agents .dokod-agent-install-card__icon {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1px solid var(--border-1);
+  background: var(--card);
+  color: var(--text-tertiary);
+  transition:
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+:root .dokod-surface-agents .dokod-agent-install-card:is(:hover, :focus-visible, [data-state="open"]) .dokod-agent-install-card__icon {
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+
+:root .dokod-surface-agents .dokod-agent-install-card__title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--text-secondary);
+  transition: color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+:root .dokod-surface-agents .dokod-agent-install-card:is(:hover, :focus-visible, [data-state="open"]) .dokod-agent-install-card__title {
+  color: var(--text-primary);
+}
+
+:root .dokod-surface-agents .dokod-agent-grid [data-slot="sortable-item"][data-dragging] .dokod-agent-card,
+:root .dokod-surface-agents .dokod-agent-grid [data-slot="sortable-item"][data-dragging] .dokod-agent-card:hover,
+:root .dokod-surface-agents .dokod-agent-grid [data-slot="sortable-item"][data-dragging] .dokod-agent-card.cursor-pointer:active {
+  cursor: grabbing;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-panel);
+  transform: none;
+}
+
+:root .dokod-surface-agents .dokod-agent-card[data-focused="true"] {
+  border-color: var(--border-focus);
+}
+
+:root .dokod-surface-agents .dokod-agent-card[data-installing="true"] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--status-info-strong) 45%, var(--border-1));
+}
+
+:root .dokod-surface-agents .dokod-agent-card[data-installing="true"]:hover {
+  background: var(--card);
+}
+
+:root .dokod-surface-agents .dokod-agent-card[data-uninstalling="true"] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text-tertiary) 52%, var(--border-1));
+  background: var(--card);
+  animation: none;
+}
+
+:root .dokod-surface-agents .dokod-agent-card[data-uninstalling="true"]::after {
+  display: none;
+}
+
+:root .dokod-surface-agents .dokod-agent-card[data-failed="true"] {
+  border-color: color-mix(in srgb, var(--status-danger-strong) 38%, var(--border-1));
+}

@@ -1,0 +1,11 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "editId": "med-1",
+      "revision": "8",
+      "scope": "MEMORY_EDIT_SCOPE_PERSONAL",
+      "status": "completed"
+    }
+  ]
+}

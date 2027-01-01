@@ -1,0 +1,9 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "agentKey": "codex",
+      "computerId": "computer-1"
+    }
+  ]
+}

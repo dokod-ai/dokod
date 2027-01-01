@@ -1,0 +1,61 @@
+name: Auth / Release
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: dokod-auth-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    permissions:
+      contents: read
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm --filter @dokod/auth... install --frozen-lockfile --ignore-scripts
+      - name: Build and test the npm package
+        run: |
+          version=$(node clients/auth/scripts/next-version.mjs)
+          (cd clients/auth && npm pkg set version="$version")
+          make auth-package
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dokod-auth
+          path: output/auth/dokod-auth.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: dokod-auth-release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: dokod-auth
+      - name: Publish the verified tarball to npm with OIDC
+        run: |
+          npm publish ./dokod-auth.tgz --access public --registry=https://registry.npmjs.org/
+          version=$(tar -xOf dokod-auth.tgz package/package.json | jq -r .version)
+          echo "https://www.npmjs.com/package/@dokod/auth/v/$version" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum dokod-auth.tgz >> "$GITHUB_STEP_SUMMARY"

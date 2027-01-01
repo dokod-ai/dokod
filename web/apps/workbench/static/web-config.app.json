@@ -1,0 +1,7 @@
+{
+  "accountLoginUrl": "https://app.dokod.ai/auth/login",
+  "accountAppId": "dokod",
+  "publicOrigin": "https://app.dokod.ai",
+  "websiteUrl": "https://dokod.ai/",
+  "assetCache": true
+}

@@ -1,0 +1,1256 @@
+/* Main Conversation Matters — borderless native right-rail rows & Codex Dot floating focus chip.
+ * Aligned with dokod's `.dokod-home-task-card` / `.dokod-inbox-card` borderless craft:
+ * zero boxed card borders, zero colored status dots, zero :active scale on rows, zero middle dots.
+ */
+
+/* ── Matter list: rows use `.dokod-home-task-card`, the hover card uses `.dokod-home-task-peek` ── */
+.dokod-matter-empty {
+  padding: 4px 8px;
+  font-size: var(--text-meta, 12px);
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}
+
+/* The status keeps its width; a long computer name is cut instead. */
+.dokod-matter-peek__status,
+.dokod-matter-peek__env-label,
+.dokod-matter-peek__env-icon {
+  flex-shrink: 0;
+}
+
+.dokod-matter-peek__env {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  margin-inline-start: auto;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.dokod-matter-peek__env-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Second-line assistant reply preview on Matter list rows (assistant replies only, right-edge fade) */
+.dokod-home-task-card[data-matter-id]:is([data-has-reply="true"], [data-has-pull-requests="true"]) {
+  contain-intrinsic-size: auto 46px;
+}
+
+.dokod-home-task-card[data-matter-id][data-has-reply="true"] .dokod-home-task-card__row {
+  align-items: flex-start;
+}
+
+.dokod-home-task-card[data-matter-id][data-has-reply="true"] .dokod-home-task-card__lead {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.dokod-matter-row__reply {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--text-meta, 12px);
+  line-height: 1.4;
+  color: var(--text-tertiary);
+  mask-image: linear-gradient(to right, var(--ink-solid) calc(100% - 22px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, var(--ink-solid) calc(100% - 22px), transparent 100%);
+}
+
+/* With pull requests the second line runs under the time, so the badge ends where the time does. */
+.dokod-home-task-card[data-matter-id][data-has-pull-requests="true"] .dokod-home-task-card__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 8px;
+}
+
+.dokod-home-task-card[data-matter-id][data-has-pull-requests="true"] .dokod-home-task-card__lead {
+  padding-block: 2px;
+}
+
+.dokod-matter-row__second-line {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  /* The badge's own 6px padding makes this 8px to its icon. */
+  gap: 2px;
+  min-width: 0;
+  height: calc(var(--text-meta, 12px) * 1.4);
+  transition: opacity var(--duration-tactile, 120ms) ease;
+}
+
+.dokod-matter-row__second-line > .dokod-matter-row__reply {
+  flex: 1;
+}
+
+/* Above the row actions' enlarged hit area; the end padding hangs out so the text lines up with the time. */
+.dokod-home-task-card .dokod-matter-row__second-line > .dokod-home-task-pr {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  margin-inline: auto -6px;
+}
+
+.dokod-home-task-card:has([data-archive-action]:is(:hover, :focus-visible)) .dokod-matter-row__second-line {
+  opacity: 0.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-matter-row__second-line {
+    transition: none;
+  }
+}
+
+.dokod-matter-peek__title {
+  margin-top: 14px;
+}
+
+.dokod-matter-peek__latest {
+  margin-top: 10px;
+}
+
+.dokod-matter-peek__prs {
+  margin-top: 12px;
+}
+
+.dokod-matter-peek__task-status {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+/* The Task title is cut first; only an unusually long model name is cut too. */
+.dokod-matter-peek__task-model {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
+  max-width: 75%;
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.dokod-matter-peek__task-steps {
+  flex-shrink: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.dokod-matter-peek__more {
+  display: block;
+  padding: 3px 8px 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}
+
+/* The list stays laid out under the open Matter, so going back neither mounts it again nor loses its scroll position. */
+.dokod-matters-panel {
+  position: relative;
+}
+
+.dokod-matters-list {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Nothing that rows inherit or that skips their rendering: either restyles every row at the moment of the click. */
+.dokod-matters-list[aria-hidden="true"] {
+  opacity: 0;
+}
+
+.dokod-matters-panel > .dokod-matter-detail {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Matter Detail view (internal state of right sidebar, borderless & calm) ── */
+.dokod-matter-detail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.dokod-matter-detail:focus {
+  outline: none;
+}
+
+.dokod-matter-detail__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-xs, 24px);
+  margin-top: var(--assistant-rail-scroll-pad-top, 16px);
+  margin-bottom: 10px;
+  padding-inline: var(--assistant-rail-gutter, 16px);
+  flex-shrink: 0;
+}
+
+.dokod-matter-detail__back {
+  width: var(--control-xs, 24px);
+  height: var(--control-xs, 24px);
+  margin-inline-start: -8px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.dokod-matter-detail__back > svg {
+  margin-inline-end: 2px;
+}
+
+.dokod-matter-detail__back:focus-visible,
+.dokod-matter-detail__action-btn:focus-visible {
+  border-color: transparent;
+  box-shadow: none;
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.dokod-matter-detail__title-row {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dokod-matter-detail__avatar {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dokod-matter-detail__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-end: -4px;
+  flex-shrink: 0;
+}
+
+.dokod-matter-detail__action-btn {
+  width: var(--control-xs, 24px);
+  height: var(--control-xs, 24px);
+}
+
+.dokod-matter-detail__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--text-primary-strong, var(--text-primary));
+}
+
+.dokod-matter-detail__rename-form {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.dokod-matter-detail__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 calc(var(--assistant-rail-gutter, 16px) - 8px) 16px;
+  padding-inline-start: max(8px, calc(var(--assistant-rail-gutter, 16px) - 8px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dokod-matter-detail__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--assistant-rail-group-head-gap, 3px);
+}
+
+.dokod-matter-detail__section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding-inline: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+/* ── Merged vertical Progress timeline (borderless native rows + vertical rail) ── */
+.dokod-matter-timeline {
+  --matter-tl-first-line: var(--text-small--line-height, 20px);
+  --matter-tl-agent-slot: 16px;
+  --matter-tl-agent-gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dokod-matter-tl-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 0 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: var(--radius-row, 10px);
+  color: var(--text-primary);
+  transition: background-color 220ms ease;
+}
+
+.dokod-matter-tl-item[data-locating="true"] {
+  background: var(--dokod-brand-soft, var(--nav-active-bg));
+}
+
+.dokod-matter-tl-item:not([data-locating="true"]):has(.dokod-matter-tl-head:not(:disabled)):hover {
+  background: var(--background-hover);
+}
+
+/* Covers the gap to the next row, so the hover never drops between two rows. */
+.dokod-matter-tl-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 1px;
+}
+
+.dokod-matter-tl-rail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dokod-matter-tl-icon {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: var(--matter-tl-first-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dokod-matter-tl-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--text-tertiary) 45%, transparent);
+}
+
+.dokod-matter-tl-status-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 110ms ease;
+}
+
+.dokod-matter-tl-locate-btn {
+  position: absolute;
+  inset: -1px;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  border-radius: var(--radius-control, 6px);
+  color: var(--text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 110ms ease, background-color 110ms ease, color 110ms ease;
+}
+
+.dokod-matter-tl-locate-btn > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dokod-matter-tl-locate-btn > svg[data-slot="spinner"] {
+  width: 14px;
+  height: 14px;
+}
+
+.dokod-matter-tl-item[data-can-locate="true"]:hover .dokod-matter-tl-status-glyph,
+.dokod-matter-tl-item[data-can-locate="true"]:has(.dokod-matter-tl-locate-btn:focus-visible) .dokod-matter-tl-status-glyph,
+.dokod-matter-tl-item[data-locating-step="true"] .dokod-matter-tl-status-glyph {
+  opacity: 0;
+}
+
+.dokod-matter-tl-item[data-can-locate="true"]:hover .dokod-matter-tl-locate-btn,
+.dokod-matter-tl-item[data-can-locate="true"] .dokod-matter-tl-locate-btn:focus-visible,
+.dokod-matter-tl-item[data-locating-step="true"] .dokod-matter-tl-locate-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dokod-matter-tl-locate-btn:hover,
+.dokod-matter-tl-locate-btn:focus-visible {
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-primary);
+}
+
+.dokod-matter-tl-line {
+  position: absolute;
+  top: 20px;
+  bottom: -15px;
+  left: 50%;
+  width: 1.5px;
+  transform: translateX(-50%);
+  background: var(--surface-divider, var(--border-subtle));
+  border-radius: 1px;
+}
+
+.dokod-matter-tl-item[data-latest="true"] .dokod-matter-tl-line {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--text-tertiary) 36%, transparent) 0%,
+    var(--surface-divider, var(--border-subtle)) 100%
+  );
+}
+
+.dokod-matter-tl-item[data-dot="true"] .dokod-matter-tl-line {
+  top: 16px;
+}
+
+.dokod-matter-tl-item[data-history="true"]:nth-child(2) .dokod-matter-tl-line {
+  opacity: 0.95;
+}
+
+.dokod-matter-tl-item[data-history="true"]:nth-child(3) .dokod-matter-tl-line {
+  opacity: 0.82;
+}
+
+.dokod-matter-tl-item[data-history="true"]:nth-child(n + 4) .dokod-matter-tl-line {
+  opacity: 0.7;
+}
+
+.dokod-matter-tl-item[data-history="true"]:nth-last-child(2) .dokod-matter-tl-line {
+  background: linear-gradient(
+    to bottom,
+    var(--surface-divider, var(--border-subtle)) 0%,
+    color-mix(in srgb, var(--surface-divider, var(--border-subtle)) 65%, transparent) 100%
+  );
+}
+
+/* The locate button takes the node's place, so the rail stops short of it. */
+.dokod-matter-tl-item[data-can-locate="true"]:is(:hover, [data-locating-step="true"]) .dokod-matter-tl-line,
+.dokod-matter-tl-item[data-can-locate="true"]:has(.dokod-matter-tl-locate-btn:focus-visible) .dokod-matter-tl-line {
+  top: 22px;
+}
+
+.dokod-matter-tl-item:has(+ .dokod-matter-tl-item[data-can-locate="true"]:is(:hover, [data-locating-step="true"])) .dokod-matter-tl-line,
+.dokod-matter-tl-item:has(+ .dokod-matter-tl-item[data-can-locate="true"]:has(.dokod-matter-tl-locate-btn:focus-visible)) .dokod-matter-tl-line {
+  bottom: -9px;
+}
+
+.dokod-matter-tl-item:last-child .dokod-matter-tl-line {
+  display: none;
+}
+
+.dokod-matter-tl-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.dokod-matter-tl-lead {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--matter-tl-agent-gap);
+}
+
+.dokod-matter-tl-agent {
+  width: var(--matter-tl-agent-slot);
+  height: var(--matter-tl-first-line);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dokod-matter-tl-ask-icon {
+  color: var(--text-secondary);
+}
+
+.dokod-matter-tl-item:not([data-latest="true"]) .dokod-matter-tl-agent {
+  opacity: 0.72;
+}
+
+.dokod-matter-tl-head {
+  position: relative;
+  appearance: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: start;
+  width: calc(100% + 8px);
+  min-width: 0;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The row's block padding belongs to the head: it opens the Task and keeps the hover card. */
+.dokod-matter-tl-head::before {
+  content: "";
+  position: absolute;
+  inset: -3px 0;
+}
+
+.dokod-matter-tl-head:disabled {
+  cursor: default;
+}
+
+.dokod-matter-tl-head:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.dokod-matter-tl-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dokod-matter-tl-title {
+  --dokod-clamp-lines: 2;
+  font-size: var(--text-small, 13px);
+  font-weight: 500;
+  line-height: var(--matter-tl-first-line);
+  letter-spacing: -0.008em;
+  color: var(--text-primary-strong, var(--text-primary));
+}
+
+.dokod-matter-tl-item:not([data-latest="true"]) .dokod-matter-tl-title {
+  --dokod-clamp-lines: 1;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.dokod-matter-tl-item:not([data-latest="true"]):hover .dokod-matter-tl-head:not(:disabled) .dokod-matter-tl-title {
+  color: var(--text-primary);
+}
+
+.dokod-matter-tl-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--text-meta, 12px);
+  line-height: 1.4;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-matter-tl-status__text,
+.dokod-matter-tl-status__env-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-matter-tl-env-icon {
+  flex-shrink: 0;
+}
+
+.dokod-matter-tl-status__env {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dokod-matter-tl-status[data-tone="waiting"] {
+  color: var(--status-warning-strong, var(--text-secondary));
+}
+
+.dokod-matter-tl-status[data-tone="failed"] {
+  color: var(--state-danger, var(--text-secondary));
+}
+
+.dokod-matter-tl-status[data-tone="reply"] {
+  color: var(--text-tertiary);
+}
+
+.dokod-matter-tl-trail {
+  display: inline-grid;
+  align-items: center;
+  justify-items: end;
+  height: var(--matter-tl-first-line);
+  flex-shrink: 0;
+}
+
+.dokod-matter-tl-time {
+  grid-area: 1 / 1;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: opacity 110ms ease;
+}
+
+.dokod-matter-tl-item[data-latest="true"] .dokod-matter-tl-time {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.dokod-matter-tl-time[data-hidden="true"] {
+  visibility: hidden;
+}
+
+.dokod-matter-tl-chevron {
+  grid-area: 1 / 1;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity 110ms ease;
+}
+
+.dokod-matter-tl-item:hover .dokod-matter-tl-head:not(:disabled) .dokod-matter-tl-chevron,
+.dokod-matter-tl-head:not(:disabled):focus-visible .dokod-matter-tl-chevron {
+  opacity: 0.75;
+}
+
+.dokod-matter-tl-item:hover .dokod-matter-tl-head:not(:disabled) .dokod-matter-tl-time,
+.dokod-matter-tl-head:not(:disabled):focus-visible .dokod-matter-tl-time {
+  opacity: 0;
+}
+
+/* Inline deliverables nested under a timeline step (PRs, web previews, files, +N) */
+.dokod-matter-tl-deliverables {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dokod-matter-tl-main[data-agent-slot="true"] .dokod-matter-tl-deliverables {
+  padding-inline-start: calc(var(--matter-tl-agent-slot) + var(--matter-tl-agent-gap));
+}
+
+.dokod-matter-tl-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-badge, 6px);
+  background: var(--surface-quiet);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+}
+
+.dokod-matter-tl-chip:hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+.dokod-matter-tl-chip:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.dokod-matter-tl-chip:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.dokod-matter-tl-chip__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.dokod-matter-tl-chip__file-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
+.dokod-matter-tl-chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-matter-tl-chip__pr-num {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.dokod-matter-tl-chip--pr[data-pr-state="open"] .dokod-matter-tl-chip__icon {
+  color: var(--state-success);
+}
+
+.dokod-matter-tl-chip--pr[data-pr-state="merged"] .dokod-matter-tl-chip__icon {
+  color: var(--brand-ink, var(--status-info-strong));
+}
+
+.dokod-matter-tl-chip--pr[data-pr-state="closed"] .dokod-matter-tl-chip__icon {
+  color: var(--state-danger);
+}
+
+.dokod-matter-tl-chip--more {
+  flex-shrink: 0;
+  padding-inline: 6px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+/* ── Merge picker inside Dialog (clean borderless rows) ── */
+.dokod-matter-merge-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.dokod-matter-merge-option {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-row, 8px);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-small, 13px);
+  text-align: left;
+  cursor: pointer;
+}
+
+.dokod-matter-merge-option:hover {
+  background: var(--background-hover);
+}
+
+.dokod-matter-merge-option[data-selected="true"] {
+  background: var(--nav-active-bg);
+  font-weight: 500;
+}
+
+.dokod-matter-merge-option__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-matter-merge-summary {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-row, 8px);
+  background: var(--surface-quiet);
+  color: var(--text-primary);
+  font-size: var(--text-meta, 12px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dokod-matter-merge-summary[data-empty="true"] {
+  color: var(--text-tertiary);
+}
+
+/* ── Codex App Dot frosted-glass Matter focus layer & ground-room recede ──
+ * Performance design:
+ * - `data-matter-focus` lives only on the active `.dokod-assistant-router-pane` (never `<html>`).
+ * - Ground transcript transitions only GPU `transform: scale(0.96)` while paused via PaneVisibilityProvider.
+ * - `.dokod-matter-focus-backdrop` keeps a static `backdrop-filter: blur(18px)` and animates only `opacity`,
+ *   avoiding 60fps Gaussian blur kernel recomputation; individual bubbles and composer add zero nested blurs.
+ */
+.dokod-assistant-router-pane[data-matter-focus] > .chat-viewport {
+  transform-origin: 50% 50%;
+  transition: transform var(--duration-overlay) cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+
+.dokod-assistant-router-pane[data-matter-focus="open"] > .chat-viewport {
+  transform: scale(0.95);
+  pointer-events: none;
+  user-select: none;
+}
+
+.dokod-assistant-router-pane[data-matter-focus="exiting"] > .chat-viewport {
+  transform: scale(1);
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.36, 0, 0.24, 1);
+}
+
+.dokod-assistant-router-pane[data-matter-focus="open"] > .chat-top-fade,
+.dokod-assistant-router-pane[data-matter-focus="open"] > .chat-floating-bottom {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Let the frosted focus backdrop shine behind the floating composer instead of an opaque bottom fade. */
+.dokod-assistant-router-pane[data-matter-focus="open"] > .chat-viewport ~ .chat-dock::before {
+  opacity: 0;
+  transition: opacity var(--duration-overlay) ease;
+}
+
+.dokod-assistant-router-pane[data-matter-focus="open"] > .chat-dock .chat-input-shell {
+  background: color-mix(in srgb, var(--card) 68%, transparent);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--ink-solid) 6%, transparent);
+}
+
+:root[data-theme="dark"] .dokod-assistant-router-pane[data-matter-focus="open"] > .chat-dock .chat-input-shell {
+  background: color-mix(in srgb, var(--card) 66%, transparent);
+  box-shadow: 0 4px 22px color-mix(in srgb, var(--ink-solid) 24%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-assistant-router-pane[data-matter-focus="open"] > .chat-dock .chat-input-shell {
+    background: color-mix(in srgb, var(--card) 66%, transparent);
+    box-shadow: 0 4px 22px color-mix(in srgb, var(--ink-solid) 24%, transparent);
+  }
+}
+
+/* Do NOT set `isolation: isolate` here — a Backdrop Root blocks `.dokod-matter-focus-backdrop`
+   from sampling the receded ground `.chat-viewport` underneath. */
+.dokod-matter-focus-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dokod-matter-focus-layer[data-exiting="true"] {
+  pointer-events: none;
+}
+
+.dokod-matter-focus-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, var(--surface-inset) 56%, transparent);
+  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  opacity: 1;
+  transition: opacity var(--duration-overlay) cubic-bezier(0.22, 0.75, 0.3, 1);
+}
+
+:root[data-theme="dark"] .dokod-matter-focus-backdrop {
+  background: color-mix(in srgb, var(--surface-inset) 64%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-matter-focus-backdrop {
+    background: color-mix(in srgb, var(--surface-inset) 64%, transparent);
+  }
+}
+
+@starting-style {
+  .dokod-matter-focus-backdrop {
+    opacity: 0;
+  }
+}
+
+.dokod-matter-focus-layer[data-exiting="true"] > .dokod-matter-focus-backdrop {
+  opacity: 0;
+  transition-duration: 170ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.dokod-matter-focus-pane {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: transparent;
+  --chat-canvas-bg: transparent;
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity var(--duration-tactile) ease-out,
+    transform var(--duration-overlay) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@starting-style {
+  .dokod-matter-focus-pane {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+}
+
+.dokod-matter-focus-layer[data-exiting="true"] > .dokod-matter-focus-pane {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  transition-duration: 150ms;
+  transition-delay: 0s;
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.dokod-matter-focus-pane > .chat-top-fade {
+  display: none;
+}
+
+/* Override chat.css's `.chat-viewport` opaque bubble tokens directly on `.chat-viewport`
+   so foreground bubbles float as crisp translucent glass above the blurred receded ground
+   with zero nested backdrop-filter passes. */
+.dokod-matter-focus-pane > .chat-viewport {
+  --chat-canvas-bg: transparent;
+  --chat-assistant-bubble-bg: color-mix(in srgb, var(--background) 52%, transparent);
+  --chat-task-band-bg: color-mix(in srgb, var(--background) 52%, transparent);
+  --chat-surface-quiet: color-mix(in srgb, var(--background) 52%, transparent);
+  --chat-user-bubble-bg: color-mix(in srgb, var(--brand-primary) 82%, transparent);
+  --chat-task-card-bg: color-mix(in srgb, var(--background) 56%, transparent);
+  --chat-card-bg: color-mix(in srgb, var(--background) 56%, transparent);
+  --chat-transcript-tail-room: calc(var(--space-3) + 28px);
+  --chat-transcript-bottom-inset: calc(var(--chat-dock-height, 80px) + var(--chat-transcript-tail-room));
+  padding-top: 8px;
+  padding-bottom: 0;
+  background: transparent;
+  scroll-padding-top: 16px;
+  scroll-padding-bottom: var(--chat-transcript-bottom-inset);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--ink-solid) 16px,
+    var(--ink-solid) calc(100% - var(--chat-dock-height, 80px) - 8px),
+    transparent calc(100% - var(--chat-dock-height, 80px) + 28px)
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    var(--ink-solid) 16px,
+    var(--ink-solid) calc(100% - var(--chat-dock-height, 80px) - 8px),
+    transparent calc(100% - var(--chat-dock-height, 80px) + 28px)
+  );
+}
+
+.dokod-matter-focus-pane .chat-row [data-agent-quote-role="assistant"] > .chat-markdown {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 7%, transparent),
+    0 4px 16px color-mix(in srgb, var(--ink-solid) 5%, transparent);
+}
+
+:root[data-theme="dark"] .dokod-matter-focus-pane > .chat-viewport {
+  --chat-assistant-bubble-bg: color-mix(in srgb, var(--card) 48%, transparent);
+  --chat-task-band-bg: color-mix(in srgb, var(--card) 48%, transparent);
+  --chat-surface-quiet: color-mix(in srgb, var(--card) 48%, transparent);
+  --chat-user-bubble-bg: color-mix(in srgb, var(--brand-primary) 78%, transparent);
+  --chat-task-card-bg: color-mix(in srgb, var(--card) 52%, transparent);
+  --chat-card-bg: color-mix(in srgb, var(--card) 52%, transparent);
+}
+
+:root[data-theme="dark"] .dokod-matter-focus-pane .chat-row [data-agent-quote-role="assistant"] > .chat-markdown {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent),
+    0 4px 18px color-mix(in srgb, var(--ink-solid) 24%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-matter-focus-pane > .chat-viewport {
+    --chat-assistant-bubble-bg: color-mix(in srgb, var(--card) 48%, transparent);
+    --chat-task-band-bg: color-mix(in srgb, var(--card) 48%, transparent);
+    --chat-surface-quiet: color-mix(in srgb, var(--card) 48%, transparent);
+    --chat-user-bubble-bg: color-mix(in srgb, var(--brand-primary) 78%, transparent);
+    --chat-task-card-bg: color-mix(in srgb, var(--card) 52%, transparent);
+    --chat-card-bg: color-mix(in srgb, var(--card) 52%, transparent);
+  }
+  :root:not([data-theme="light"]) .dokod-matter-focus-pane .chat-row [data-agent-quote-role="assistant"] > .chat-markdown {
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--text-primary) 10%, transparent),
+      0 4px 18px color-mix(in srgb, var(--ink-solid) 24%, transparent);
+  }
+}
+
+.dokod-matter-focus-pane > .chat-viewport:has(+ .chat-floating-bottom .chat-floating-nav[data-stays-at-end="true"]) {
+  --chat-floating-nav-row-height: calc(8px + var(--chat-floating-nav-height, var(--control-sm)));
+  --chat-transcript-bottom-inset: calc(var(--chat-dock-height, 80px) + var(--chat-floating-nav-row-height) + var(--chat-transcript-tail-room));
+}
+
+.dokod-matter-focus-pane > .chat-viewport > .chat-column {
+  --chat-transcript-bottom-inset: inherit;
+  padding-bottom: var(--chat-transcript-bottom-inset);
+}
+
+.dokod-matter-focus-pane > .chat-floating-bottom {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--chat-dock-height, 80px) + 8px);
+  height: auto;
+  padding-block: 0;
+}
+
+@media (min-width: 761px) {
+  .dokod-matter-focus-pane > .chat-viewport,
+  .dokod-matter-focus-pane > .chat-floating-bottom {
+    padding-inline: clamp(12px, calc(6cqw - 19.2px), 24px);
+  }
+}
+
+@container chat-pane (max-width: 520px) {
+  .dokod-matter-focus-pane > .chat-viewport,
+  .dokod-matter-focus-pane > .chat-floating-bottom {
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-assistant-router-pane[data-matter-focus] > .chat-viewport,
+  .dokod-matter-focus-backdrop,
+  .dokod-matter-focus-pane {
+    transition: none;
+    transform: none;
+  }
+  .dokod-assistant-router-pane[data-matter-focus="open"] > .chat-viewport {
+    transform: none;
+  }
+}
+
+.dokod-matter-slice__empty {
+  margin: 32px auto;
+  color: var(--text-tertiary);
+  font-size: var(--text-small, 13px);
+  text-align: center;
+}
+
+/* Bubble & Task-band Matter attribution (lazy L2) */
+.chat-message-footer .dokod-bubble-matter-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--chat-message-action-gap, var(--space-1));
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.chat-message-footer .dokod-bubble-matter-chip {
+  width: auto;
+  min-width: 0;
+  max-width: 168px;
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  overflow: hidden;
+  gap: 4px;
+  padding-inline: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+.chat-user .chat-message-footer .dokod-bubble-matter-chip:not(.dokod-bubble-matter-chip--more) {
+  max-width: 128px;
+}
+
+.chat-message-footer .dokod-bubble-matter-chip--more {
+  max-width: none;
+  flex: 0 0 auto;
+  justify-content: center;
+  padding-inline: 5px;
+}
+
+@container chat-user-footer (max-width: 156px) {
+  .chat-user
+    .chat-message-footer
+    .dokod-bubble-matter-group:has(.dokod-bubble-matter-chip--more)
+    .dokod-bubble-matter-chip:not(.dokod-bubble-matter-chip--more) {
+    justify-content: center;
+    padding-inline: 5px;
+    gap: 0;
+  }
+
+  .chat-user
+    .chat-message-footer
+    .dokod-bubble-matter-group:has(.dokod-bubble-matter-chip--more)
+    .dokod-bubble-matter-chip:not(.dokod-bubble-matter-chip--more)
+    .dokod-bubble-matter-chip__label {
+    display: none;
+  }
+}
+
+@container chat-user-footer (max-width: 136px) {
+  .chat-user .chat-message-footer .dokod-bubble-matter-chip:not(.dokod-bubble-matter-chip--more) {
+    justify-content: center;
+    padding-inline: 5px;
+    gap: 0;
+  }
+
+  .chat-user
+    .chat-message-footer
+    .dokod-bubble-matter-chip:not(.dokod-bubble-matter-chip--more)
+    .dokod-bubble-matter-chip__label {
+    display: none;
+  }
+}
+
+.chat-message-footer .dokod-bubble-matter-chip__icon {
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+.chat-message-footer .dokod-bubble-matter-chip__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-task-matter-breadcrumb {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 44%;
+  flex: 0 1 auto;
+}
+
+.dokod-task-matter-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 5px;
+  margin-block: -1px;
+  border: 0;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dokod-task-matter-crumb:hover {
+  background: var(--chat-control-fill-hover, var(--transparency-hover));
+  color: var(--text-primary);
+}
+
+.dokod-task-matter-crumb:active {
+  transform: scale(0.98);
+}
+
+.dokod-task-matter-crumb:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+
+.dokod-task-matter-crumb__icon {
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+.dokod-task-matter-crumb__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-task-matter-sep {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  user-select: none;
+}
+
+.dokod-task-matter-icon-wrap {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.dokod-task-matter-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-block: -1px;
+  border: 0;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dokod-task-matter-icon-btn:hover {
+  background: var(--chat-control-fill-hover, var(--transparency-hover));
+  color: var(--text-primary);
+}
+
+.dokod-task-matter-icon-btn:active {
+  transform: scale(0.95);
+}
+
+.dokod-task-matter-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}

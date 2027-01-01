@@ -1,0 +1,192 @@
+name: Web / Deploy Cloudflare
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: dry-run builds and validates the Worker bundle without publishing; deploy publishes it (main only)
+        type: choice
+        options: [dry-run, deploy]
+        default: dry-run
+        required: true
+      target:
+        description: Which Worker deploy publishes; dry-run always validates both
+        type: choice
+        options: [app.dokod.ai, dokod.ai-landing]
+        default: app.dokod.ai
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: dokod-web-cloudflare
+  cancel-in-progress: false
+env:
+  WRANGLER_VERSION: '4.172.1'
+  WEB_OUTPUT_DIR: ${{ inputs.target == 'dokod.ai-landing' && 'output/web-landing' || 'output/web-app' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TURBO_CACHE_DIR: ${{ github.workspace }}/.turbo/cache
+      TURBO_RUN_SUMMARY: 'true'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - name: Compute Turbo cache metadata
+        id: turbo-cache
+        env:
+          IS_PERF_BUILD: ${{ inputs.mode == 'deploy' && github.ref == 'refs/heads/main' }}
+        run: |
+          variant=default
+          if [[ "$IS_PERF_BUILD" == true ]]; then variant=perf; fi
+          {
+            printf 'sha=%s\n' "$(git rev-parse HEAD)"
+            printf 'variant=%s\n' "$variant"
+          } >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Cache Wrangler npx package
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm/_npx
+          key: wrangler-npx-${{ runner.os }}-${{ runner.arch }}-${{ env.WRANGLER_VERSION }}
+      - name: Restore Turbo cache
+        id: restore-turbo
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.turbo-cache.outputs.variant }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ steps.turbo-cache.outputs.sha }}
+          restore-keys: |
+            dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.turbo-cache.outputs.variant }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
+            dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-default-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-
+            dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.turbo-cache.outputs.variant }}-
+            dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: make verify-sdk
+      - name: Verify Web UI system release gate
+        if: inputs.mode == 'deploy' && github.ref == 'refs/heads/main'
+        run: make verify-web-ui-release
+      - name: Build and verify Web release performance
+        if: inputs.mode == 'deploy' && github.ref == 'refs/heads/main'
+        run: make verify-web-perf
+      - name: Verify Web build
+        if: inputs.mode != 'deploy' || github.ref != 'refs/heads/main'
+        run: make verify-web
+      - name: Verify all Worker routes
+        run: node --test deployment/web-worker/*.test.mjs
+      - name: Validate Worker bundles without publishing
+        working-directory: deployment/web-worker
+        run: |
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run --config wrangler.app.jsonc
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run --config wrangler.landing.jsonc
+      - name: Prune Turbo cache to current run artifacts
+        id: prune-turbo
+        run: node web/scripts/prune-turbo-cache.mjs --cache-dir "${{ env.TURBO_CACHE_DIR }}" --runs-dir .turbo/runs
+      - name: Save Turbo cache
+        if: steps.restore-turbo.outputs.cache-hit != 'true' && steps.prune-turbo.outputs.should_save == 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.TURBO_CACHE_DIR }}
+          key: dokod-turbo-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.turbo-cache.outputs.variant }}-${{ hashFiles('pnpm-lock.yaml', 'turbo.json') }}-${{ steps.turbo-cache.outputs.sha }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: dokod-web
+          path: ${{ env.WEB_OUTPUT_DIR }}
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+  deploy:
+    # The Worker serves exactly the bytes built and verified above. Deploying attaches no
+    # route and changes no DNS; those stay separate steps.
+    if: inputs.mode == 'deploy' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: dokod-web-cloudflare
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Cache Wrangler npx package
+        uses: actions/cache@v5
+        with:
+          path: ~/.npm/_npx
+          key: wrangler-npx-${{ runner.os }}-${{ runner.arch }}-${{ env.WRANGLER_VERSION }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: dokod-web
+          path: ${{ env.WEB_OUTPUT_DIR }}
+      # Pages of any build live within the last 14 days (open tabs, the page a desktop
+      # stored) keep finding their lazily loaded files after this release replaces the assets.
+      - name: Keep the assets of builds live within the last 14 days
+        if: inputs.target != 'dokod.ai-landing'
+        run: node deployment/web-worker/retain-assets.mjs "$WEB_OUTPUT_DIR"
+      - name: Publish the Worker
+        working-directory: deployment/web-worker
+        run: |
+          if [[ -z "${RELEASE_FEED_ORIGIN:-}" ]]; then
+            echo "::error::RELEASE_FEED_ORIGIN variable must be set in the dokod-web-cloudflare environment before deploying." >&2
+            exit 1
+          fi
+          add_var() { [[ -n "$2" ]] && args+=(--var "$1:$2") || true; }
+          case "$TARGET" in
+            app.dokod.ai)
+              args=(--config wrangler.app.jsonc --var "RELEASE_FEED_ORIGIN:${RELEASE_FEED_ORIGIN}")
+              add_var DATAFINDER_APP_ID "${DATAFINDER_APP_ID:-}"
+              add_var DATAFINDER_CHANNEL_DOMAIN "${DATAFINDER_CHANNEL_DOMAIN:-}"
+              add_var DATAFINDER_ENVIRONMENT "${DATAFINDER_ENVIRONMENT:-}"
+              ;;
+            dokod.ai-landing)
+              args=(--config wrangler.landing.jsonc --var "RELEASE_FEED_ORIGIN:${RELEASE_FEED_ORIGIN}")
+              add_var DATAFINDER_APP_ID "${LANDING_DATAFINDER_APP_ID:-}"
+              add_var DATAFINDER_CHANNEL_DOMAIN "${LANDING_DATAFINDER_CHANNEL_DOMAIN:-}"
+              add_var DATAFINDER_ENVIRONMENT "${LANDING_DATAFINDER_ENVIRONMENT:-}"
+              ;;
+            *) exit 2 ;;
+          esac
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy "${args[@]}"
+        env:
+          TARGET: ${{ inputs.target }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          RELEASE_FEED_ORIGIN: ${{ vars.RELEASE_FEED_ORIGIN }}
+          DATAFINDER_APP_ID: ${{ vars.DATAFINDER_APP_ID }}
+          DATAFINDER_CHANNEL_DOMAIN: ${{ vars.DATAFINDER_CHANNEL_DOMAIN }}
+          DATAFINDER_ENVIRONMENT: ${{ vars.DATAFINDER_ENVIRONMENT }}
+          LANDING_DATAFINDER_APP_ID: ${{ vars.LANDING_DATAFINDER_APP_ID }}
+          LANDING_DATAFINDER_CHANNEL_DOMAIN: ${{ vars.LANDING_DATAFINDER_CHANNEL_DOMAIN }}
+          LANDING_DATAFINDER_ENVIRONMENT: ${{ vars.LANDING_DATAFINDER_ENVIRONMENT }}
+      # GitHub keeps the resolved step name even if a later job fails, so the next
+      # release notification can find the last commit that actually shipped.
+      - name: 'Web deployed source (${{ inputs.target }}): ${{ github.sha }}'
+        run: 'true'
+  notify:
+    name: Notify Feishu
+    # Downstream report only: no job depends on it. A release that never started sends nothing.
+    needs: [deploy]
+    if: ${{ always() && github.ref == 'refs/heads/main' && inputs.mode == 'deploy' && needs.deploy.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/release-notify
+        with:
+          variant: ${{ inputs.target }}
+          status: ${{ needs.deploy.result == 'success' && 'success' || 'failure' }}
+          source_sha: ${{ github.sha }}
+          webhook_url: ${{ secrets.DOKOD_RELEASE_FEISHU_WEBHOOK_URL }}
+          github_token: ${{ github.token }}

@@ -1,0 +1,303 @@
+/* ============================================================================
+   Unified Surface Theme for Workbench Surfaces
+   (Home, Assistant, Drive, Automations, Extensions, Agent, Workspaces)
+   Light: Apple Pure White (#ffffff stage & cards / #f5f5f7 rail & inset / #3b6cc8 calm blue CTAs)
+   Dark:  ChatGPT Graphite (#171717 rail / #212121 stage, topbar & right panel / #282828 cards / #3a3a3a bubbles / #3a66bd calm blue accents)
+   Flat tonal surfaces, uniform 1px hairline separation, zero bevels, zero sunken cavities.
+   ============================================================================ */
+
+.dokod-page-surface {
+  --surface-font-sans: var(--font-sans-system);
+  --surface-font-mono: var(--font-mono-system);
+
+  /* Light: Apple.com Pure White Surface Architecture
+     L0 Left Navigation Rail    : #f5f5f7
+     L1 Primary Canvas & Cards  : #ffffff
+     L2 Inset Spec / Track      : #f5f5f7 / #f0f0f4 */
+  --surface-canvas: var(--background);
+  --surface-glow: none;
+  --surface-bar: var(--background-panel);
+  --surface-pane: var(--background);
+  --surface-card: var(--card);
+  --surface-elevated-card: var(--card);
+  --surface-track: var(--surface-segment-track);
+  --surface-input-bg: var(--surface-well);
+  --surface-field-bg: var(--surface-well);
+  --surface-line: var(--card-edge);
+  --surface-line-strong: var(--card-hover-edge);
+  --surface-ink: var(--text-primary);
+  --surface-ink-2: var(--text-secondary);
+  --surface-ink-3: var(--text-tertiary);
+  --surface-brand-edge: var(--dokod-brand-hover);
+  --surface-brand-soft: color-mix(in srgb, var(--dokod-brand) 7%, transparent);
+  --surface-brand-border: color-mix(in srgb, var(--dokod-brand) 28%, transparent);
+  --surface-brand-fg: var(--dokod-brand-hover);
+  --surface-ok-fg: var(--status-ok-fg);
+  --surface-ok-soft: var(--status-ok-bg);
+  --surface-ok-border: var(--status-ok-border);
+  --surface-btn-bg: transparent;
+  --surface-btn-bg-hover: var(--control-soft-hover);
+  --surface-row-bg: var(--card);
+  --surface-row-bg-hover: var(--card-hover-bg);
+  --surface-row-border: var(--card-edge);
+  --surface-glyph-bg: var(--glyph-surface);
+  --surface-glyph-border: var(--glyph-edge);
+  --surface-card-shadow: var(--shadow-card-subtle);
+  --surface-card-shadow-hover: var(--shadow-card-subtle);
+  --surface-elevated-shadow: var(--shadow-card-subtle);
+  --surface-inner-border: transparent;
+  --surface-ctrl-border: var(--control-border);
+  --surface-ctrl-shadow: none;
+  --surface-seg-active: var(--surface-segment-active);
+  --surface-seg-active-border: var(--surface-segment-active-border);
+  --surface-seg-active-shadow: var(--surface-segment-active-shadow);
+  --surface-quiet-bg: var(--surface-quiet);
+  --surface-ctrl-tonal-bg: transparent;
+  --surface-ctrl-tonal-hover: var(--control-soft-hover);
+  --surface-ctrl-tonal-hover-fg: var(--text-primary);
+  --surface-ctrl-tonal-hover-border: var(--control-border-hover);
+  --surface-ctrl-soft-bg: transparent;
+  --surface-ctrl-soft-border: var(--control-border-subtle);
+  --surface-ctrl-soft-hover: var(--control-soft-hover);
+  --surface-ctrl-soft-hover-border: var(--control-border-hover);
+  --surface-focus-border: var(--border-focus);
+  --surface-identity-sheen: linear-gradient(180deg, var(--surface-quiet) 0%, var(--background-panel) 100%);
+  --surface-identity-foot: var(--surface-well);
+  --surface-grid-inner: var(--layout-content-max-width, 1136px);
+  --surface-grid-outer: calc(var(--surface-grid-inner) + var(--grid-margin-x, 24px) * 2);
+
+  /* Unified Architectural Radii aliased to @dokod/ui-system tokens */
+  --surface-track-body: 0;
+  --surface-track-head: -0.015em;
+  --surface-r-pill: var(--radius-control);
+  --surface-r-seg: var(--radius-row);
+  --surface-r-seg-item: var(--radius-control);
+  --surface-r-ctrl: var(--radius-control);
+  --surface-r-ctrl-inner: var(--radius-badge);
+  --surface-r-row: var(--radius-row);
+  --surface-r-glyph: var(--radius-control);
+  --surface-r-card: var(--radius-card);
+  --surface-r-avatar: var(--radius-avatar-sm);
+  --surface-r-badge: var(--radius-badge);
+
+  background-color: var(--surface-canvas);
+  background-image: var(--surface-glow);
+  background-repeat: no-repeat;
+  color: var(--surface-ink);
+  font-family: var(--surface-font-sans);
+  letter-spacing: var(--surface-track-body);
+}
+
+:root[data-theme="dark"] .dokod-page-surface {
+  /* Dark mode inherits card, control, well, segment and radius tokens from
+     @dokod/ui-system/styles/theme.css; only workbench-specific overrides live here. */
+  --surface-pane: var(--background);
+  --surface-ink: var(--text-primary);
+  --surface-ink-3: var(--text-tertiary);
+  --surface-brand-edge: color-mix(in srgb, var(--dokod-brand) 82%, #ffffff);
+  --surface-brand-soft: color-mix(in srgb, var(--dokod-brand) 14%, transparent);
+  --surface-brand-border: color-mix(in srgb, var(--dokod-brand) 44%, transparent);
+  --surface-brand-fg: color-mix(in srgb, var(--dokod-brand) 80%, #ffffff);
+  --surface-ok-border: var(--status-ok-border);
+  --surface-quiet-bg: var(--surface-quiet);
+  --surface-focus-border: var(--border-focus);
+  --surface-identity-sheen: linear-gradient(180deg, var(--card) 0%, var(--background) 100%);
+  --surface-identity-foot: var(--surface-well);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-page-surface {
+    --surface-pane: var(--background);
+    --surface-ink: var(--text-primary);
+    --surface-ink-3: var(--text-tertiary);
+    --surface-brand-edge: color-mix(in srgb, var(--dokod-brand) 82%, #ffffff);
+    --surface-brand-soft: color-mix(in srgb, var(--dokod-brand) 14%, transparent);
+    --surface-brand-border: color-mix(in srgb, var(--dokod-brand) 44%, transparent);
+    --surface-brand-fg: color-mix(in srgb, var(--dokod-brand) 80%, #ffffff);
+    --surface-ok-border: var(--status-ok-border);
+    --surface-quiet-bg: var(--surface-quiet);
+    --surface-focus-border: var(--border-focus);
+    --surface-identity-sheen: linear-gradient(180deg, var(--card) 0%, var(--background) 100%);
+    --surface-identity-foot: var(--surface-well);
+  }
+}
+
+/* Keep scroll canvas transparent so the surface canvas shines through */
+/* Dialogs keep the page tokens but sit on the shared popover surface. */
+.dokod-page-surface.dokod-dialog {
+  --surface-canvas: var(--popover);
+}
+
+.dokod-page-surface .dokod-environment-content {
+  background: transparent;
+}
+
+.dokod-page-surface h1,
+.dokod-page-surface h2,
+.dokod-page-surface h3 {
+  letter-spacing: var(--surface-track-head);
+}
+
+.dokod-page-surface .font-mono {
+  font-family: var(--surface-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-page-surface .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------- PageHeader Container Alignments ---------------- */
+:is(
+  .dokod-surface-agents,
+  .dokod-surface-workspaces,
+  .dokod-surface-automations,
+  .dokod-surface-extensions,
+  .dokod-surface-drive,
+  .dokod-surface-assistant:not(.dokod-dialog)
+) {
+  container: page-stage / inline-size;
+}
+
+/* ---------------- Unified 12-Column Editorial Page Grid Architecture (8px scale) ---------------- */
+.dokod-grid-page {
+  width: 100%;
+  max-width: var(--surface-grid-outer);
+  margin-inline: auto;
+  padding: var(--page-padding-top, 24px) var(--grid-margin-x, 24px) var(--page-padding-bottom, 48px);
+}
+
+.dokod-page-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--grid-gutter, 16px);
+  align-items: stretch;
+}
+
+.dokod-page-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--grid-gutter, 16px);
+  align-items: stretch;
+}
+
+.dokod-page-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gutter, 16px);
+  align-items: stretch;
+}
+
+.dokod-page-empty {
+  flex: 0 0 auto;
+  min-height: var(--page-empty-min-height, 320px);
+}
+
+@container page-stage (max-width: 1059px) {
+  .dokod-page-grid-4 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container page-stage (max-width: 959px) {
+  .dokod-page-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container page-stage (max-width: 799px) {
+  .dokod-page-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container page-stage (max-width: 679px) {
+  .dokod-grid-page {
+    padding: 16px 16px 32px;
+  }
+  .dokod-grid-page [data-slot="page-header"][data-variant="editorial"] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .dokod-grid-page [data-slot="page-header-actions"] {
+    flex-wrap: wrap;
+  }
+  /* The header stacks here; what trails the title stays on the title's own row. */
+  .dokod-grid-page [data-slot="page-header"] > [data-slot="page-header-trailing"] {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .dokod-page-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container page-stage (max-width: 599px) {
+  .dokod-page-grid-4,
+  .dokod-page-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dokod-redbox-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  margin-bottom: var(--page-section-head-gap, 16px);
+}
+
+.dokod-redbox-section-title {
+  display: inline-flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--surface-ink);
+}
+
+/* Flat Hairline Card Surface (Zero Inner Bevel, Zero Drop Shadow) */
+.dokod-redbox-card {
+  position: relative;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--surface-line);
+  background: var(--surface-card);
+  box-shadow: var(--surface-card-shadow);
+  transition: background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)), border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-redbox-card--interactive:hover {
+  background: var(--surface-row-bg-hover);
+  border-color: var(--surface-line-strong);
+  box-shadow: var(--surface-card-shadow-hover);
+}
+
+/* ============================================================================
+   Precision Editorial Surface Layer (Apple Pure White Light & V4 Charcoal Dark)
+   - Uniform 1px hairline separation (--border-1 -> --border-2 on hover)
+   - Zero skeuomorphic bevels, zero inset top glare, zero colored card washes
+   - Calm desaturated dokod blue strictly on dialogue accents & Light CTAs
+   ============================================================================ */
+:root .dokod-redbox-card {
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: none;
+  transition: background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+:root .dokod-redbox-card--interactive:hover {
+  border-color: var(--border-2);
+  background: var(--card-hover-bg);
+  box-shadow: none;
+}

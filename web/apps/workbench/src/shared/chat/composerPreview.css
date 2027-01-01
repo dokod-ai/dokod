@@ -1,0 +1,113 @@
+/*
+ * What a button elsewhere would add to a composer (ComposerPreviewLayer), drawn where the click
+ * puts it. Only the dashed edge and the lighter text tell it from the real thing.
+ */
+.chat-input-reply__preview,
+.chat-composer-preview {
+  --composer-preview-edge: color-mix(in srgb, var(--text-secondary) 48%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+.chat-composer-preview__mention,
+.chat-composer-preview__text {
+  animation: chat-composer-preview-in var(--duration-tactile, 120ms) ease;
+}
+@keyframes chat-composer-preview-in {
+  from { opacity: 0; }
+}
+.chat-composer-preview__mention {
+  white-space: normal;
+}
+.chat-composer-preview [data-slot="mention-pill"] {
+  background: color-mix(in srgb, var(--text-secondary) 6%, transparent);
+  /* The pill sets the color of its kind inline. */
+  color: var(--text-secondary) !important;
+  opacity: 0.84;
+  outline: 1px dashed var(--composer-preview-edge);
+  outline-offset: -1px;
+}
+.chat-composer-preview__text {
+  display: inline-block;
+  max-width: calc(100% - 2px);
+  overflow: hidden;
+  border-bottom: 1px solid var(--composer-preview-edge);
+  color: var(--text-secondary);
+  line-height: 21px;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.chat-composer-preview__text[data-whole="true"] {
+  display: inline;
+  white-space: pre-wrap;
+}
+/* The caret stays where it is; it is shown where the click leaves it. */
+.chat-input-shell[data-previewing="true"] .chat-draft {
+  caret-color: transparent;
+}
+.chat-composer-preview__caret {
+  margin-inline-end: -1px;
+  border-inline-start: 1px solid var(--text-primary);
+  animation: chat-composer-preview-caret 1s step-end infinite;
+}
+@keyframes chat-composer-preview-caret {
+  50% { opacity: 0; }
+}
+.chat-input-shell[data-preview-covered="true"] .chat-draft p.is-editor-empty:first-child::before,
+.chat-input-shell[data-preview-covered="true"] .chat-prompt-suggestion {
+  visibility: hidden;
+}
+
+/* The quote being replied to. A preview opens its place smoothly; the real one is there at once. */
+.chat-input-reply {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-rows: 1fr;
+  min-width: 0;
+}
+.chat-input-reply__clip {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.chat-input-reply__bar[data-covered="true"] {
+  visibility: hidden;
+}
+.chat-input-reply__bar[data-covered="true"] + .chat-input-reply__preview {
+  position: absolute;
+  inset: 0;
+}
+.chat-input-reply__preview > .dokod-reply-quote {
+  outline: 1px dashed var(--composer-preview-edge);
+  outline-offset: -1px;
+}
+.chat-input-reply__preview > .dokod-reply-quote > * {
+  opacity: 0.72;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chat-input-reply[data-preview] {
+    transition:
+      grid-template-rows var(--duration-surface, 200ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1)),
+      margin-bottom var(--duration-surface, 200ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1)),
+      opacity var(--duration-tactile, 120ms) ease;
+  }
+  .chat-input-reply[data-preview="closing"] {
+    grid-template-rows: 0fr;
+    margin-bottom: -6px;
+    opacity: 0;
+  }
+  @starting-style {
+    .chat-input-reply[data-preview="open"] {
+      grid-template-rows: 0fr;
+      margin-bottom: -6px;
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-composer-preview__mention,
+  .chat-composer-preview__text {
+    animation: none;
+  }
+}

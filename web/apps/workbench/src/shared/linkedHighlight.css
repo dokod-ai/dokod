@@ -1,0 +1,47 @@
+/*
+ * The light blue that shows where the counterpart of the thing pointed at or focused is: the
+ * cards of a Task in the conversation, or its row in the task list (useLinkedTaskHighlight), the
+ * replies to a message (useAnswerHighlight), or what a composer already contains of it
+ * (ComposerPreviewLayer).
+ * Only the ground and the icon turn blue. No bar, border or ring: those mean unread, focused
+ * or just located. Fading means "about to leave", and green is kept for "completed".
+ *
+ * The attribute is set on the elements directly, so a hover never renders a list again.
+ * `!important`: the mark has to win over each surface's own hover, selected, and unread
+ * looks, whose selectors differ per surface and theme.
+ */
+:root {
+  --linked-highlight-bg: color-mix(in srgb, var(--brand-ink) 15%, transparent);
+}
+
+[data-linked-highlight="true"]:not([data-locate-highlight="true"]) {
+  --inbox-scrim-tint: var(--linked-highlight-bg) !important;
+  --dokod-task-row-tint: var(--linked-highlight-bg) !important;
+  background: var(--linked-highlight-bg) !important;
+
+  /* A waiting, failed or unread icon in the task list keeps the color that says so. */
+  & :is(
+    .dokod-home-task-card__leading-icon:is(.is-workspace-cloud, .is-workspace-local, .is-fallback),
+    .dokod-task-footer__icon-wrap,
+    .dokod-dispatch-kind,
+    .dokod-dispatch-tail__branch-icon,
+    .chat-thread-mention-icon
+  ) {
+    color: var(--brand-ink) !important;
+  }
+}
+
+/* The user's bubble is itself blue with white text: a see-through blue would not show on it,
+   so the mention gets a solid light ground and the ordinary text color. chat.css loads later
+   and colors the mention with `!important` too; `:not()` keeps this selector the stronger one. */
+.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble)
+  .chat-thread-mention[data-linked-highlight="true"]:not([data-locate-highlight="true"]) {
+  background: color-mix(in srgb, var(--brand-ink) 15%, var(--background)) !important;
+  color: var(--text-primary) !important;
+}
+
+/* A folded reply fades into its own ground, so that ground is solid. */
+.chat-markdown[data-linked-highlight="true"]:not([data-locate-highlight="true"]) {
+  --chat-collapse-fade-bg: color-mix(in srgb, var(--brand-ink) 15%, var(--chat-canvas-bg, var(--background-panel))) !important;
+  background: var(--chat-collapse-fade-bg) !important;
+}

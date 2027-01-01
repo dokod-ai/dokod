@@ -1,0 +1,1431 @@
+/* ── Centered Agent Detail Modal & Model Sources ── */
+/* All color values resolve strictly through @dokod/ui-system semantic tokens. */
+
+.dokod-agent-config-dialog {
+  --dokod-detail-line: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  --dokod-usage-panel: color-mix(in srgb, var(--brand-primary) 4%, var(--card));
+  --dokod-usage-track: color-mix(in srgb, var(--text-link) 14%, var(--dokod-usage-panel));
+  --dokod-official-border: color-mix(in srgb, var(--brand-primary) 24%, var(--dokod-detail-line));
+
+  border-radius: 20px;
+  background: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-official-card {
+  --dokod-detail-line: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  --dokod-usage-panel: color-mix(in srgb, var(--brand-primary) 4%, var(--card));
+  --dokod-usage-track: color-mix(in srgb, var(--text-link) 14%, var(--dokod-usage-panel));
+  --dokod-official-border: color-mix(in srgb, var(--brand-primary) 24%, var(--dokod-detail-line));
+}
+
+:root[data-theme="dark"] .dokod-agent-config-dialog,
+:root[data-theme="dark"] .dokod-official-card {
+  --dokod-detail-line: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  --dokod-usage-panel: color-mix(in srgb, var(--brand-primary) 10%, var(--surface-inset));
+  --dokod-usage-track: color-mix(in srgb, var(--text-link) 20%, var(--dokod-usage-panel));
+  --dokod-official-border: color-mix(in srgb, var(--brand-ink) 24%, var(--dokod-detail-line));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-agent-config-dialog,
+  :root:not([data-theme="light"]) .dokod-official-card {
+    --dokod-detail-line: color-mix(in srgb, var(--text-primary) 12%, transparent);
+    --dokod-usage-panel: color-mix(in srgb, var(--brand-primary) 10%, var(--surface-inset));
+    --dokod-usage-track: color-mix(in srgb, var(--text-link) 20%, var(--dokod-usage-panel));
+    --dokod-official-border: color-mix(in srgb, var(--brand-ink) 24%, var(--dokod-detail-line));
+  }
+}
+
+/* ① Top header — quiet single-dot status, whitespace-separated metadata, 1px hairline */
+.dokod-agent-config-dialog__header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px 16px;
+  border-bottom: 1px solid var(--border-1);
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.dokod-agent-config-dialog__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-agent-config-dialog__avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-1);
+  background: var(--card);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.dokod-agent-config-dialog__avatar > * {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px !important;
+  object-fit: cover;
+}
+
+.dokod-agent-config-dialog__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-agent-config-dialog__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.dokod-agent-config-dialog__title {
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dokod-agent-config-dialog__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.dokod-agent-config-dialog__status[data-tone="ok"] {
+  color: var(--status-ok-fg);
+}
+
+.dokod-agent-config-dialog__status[data-tone="running"] {
+  color: var(--status-info-strong);
+}
+
+.dokod-agent-config-dialog__status[data-tone="warn"] {
+  color: var(--status-warning-strong);
+}
+
+.dokod-agent-config-dialog__status[data-tone="err"] {
+  color: var(--status-danger-strong);
+}
+
+.dokod-agent-config-dialog__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-tertiary);
+}
+
+.dokod-agent-config-dialog__location {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dokod-agent-config-dialog__version {
+  font-family: var(--font-mono-system);
+  font-size: 11.5px;
+  line-height: 16px;
+  letter-spacing: -0.01em;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dokod-agent-config-dialog__actions {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 2px;
+  flex-shrink: 0;
+  margin: -2px -6px 0 0;
+}
+
+.dokod-agent-config-dialog__body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.dokod-agent-sources-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.dokod-agent-config-dialog__tabs {
+  flex-shrink: 0;
+  padding: 14px 22px 12px;
+}
+
+.dokod-agent-source-tabs {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.dokod-agent-source-tabs [data-slot="segment-bar-segment"] {
+  padding-inline: 10px;
+}
+
+.dokod-agent-config-dialog__stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 22px 20px;
+}
+
+.dokod-agent-config-dialog__stage[hidden] {
+  display: none;
+}
+
+.dokod-agent-config-dialog__stage[data-flush="true"] {
+  overflow: hidden;
+  padding: 0;
+}
+
+.dokod-agent-config-dialog__stage:first-child:not([data-flush="true"]) {
+  padding-top: 16px;
+}
+
+.dokod-agent-config-dialog__stage:first-child .dokod-source-form__scroll {
+  padding-top: 16px;
+}
+
+.dokod-source-error-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.dokod-agent-config-dialog__stage[data-flush="true"] .dokod-source-error-banner {
+  margin: 14px 22px 0;
+}
+
+/* ── Status & Role Tags ── */
+.dokod-source-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.dokod-source-status[data-tone="success"] {
+  color: var(--status-ok-fg);
+}
+
+.dokod-source-status[data-tone="brand"] {
+  color: var(--status-info-strong);
+}
+
+.dokod-source-status[data-tone="danger"] {
+  color: var(--status-danger-strong);
+}
+
+.dokod-source-status[data-tone="muted"] {
+  color: var(--text-tertiary);
+}
+
+.dokod-source-role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--muted);
+  color: var(--text-secondary);
+}
+
+.dokod-source-role-tag--brand {
+  background: var(--dokod-brand-soft);
+  color: var(--brand-ink);
+  line-height: 17px;
+}
+
+/* ── ② Official Account Standalone Primary Card (16px outer / 6px pad / 10px inner) ── */
+.dokod-official-card {
+  border: 1px solid var(--dokod-detail-line);
+  border-radius: 16px;
+  padding: 6px;
+  background: var(--card);
+  transition: border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-official-card[data-active="true"] {
+  border-color: var(--dokod-official-border);
+}
+
+.dokod-official-card__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px;
+}
+
+.dokod-official-card[data-has-body="true"] .dokod-official-card__main {
+  padding: 10px 10px 14px;
+}
+
+.dokod-official-card__feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.dokod-official-identity {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  min-width: 0;
+  color: var(--text-secondary);
+}
+
+.dokod-official-email {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dokod-official-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: var(--control-md, 32px);
+  padding: 0 6px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-official-account-trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-primary) 6%, var(--card));
+  color: var(--text-primary);
+}
+
+.dokod-official-account-trigger:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.dokod-official-account-trigger:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.dokod-official-account-trigger__check,
+.dokod-official-account-trigger__chevron {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+/* ── ③ Concentric Usage Limits Well & 50-Segment Brand-Blue Meter ── */
+.dokod-usage-well {
+  border-radius: 10px;
+  background: var(--dokod-usage-panel);
+  padding: 12px 14px 16px;
+  transition: padding-bottom var(--duration-expand, 240ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.dokod-usage-well[data-folded="true"] {
+  padding-bottom: 12px;
+}
+
+.dokod-usage-well__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  line-height: 17px;
+}
+
+.dokod-usage-well__title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.dokod-usage-well__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+
+.dokod-usage-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 5px;
+  margin-left: -5px;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-usage-fold:hover {
+  background: color-mix(in srgb, var(--text-primary) 6%, var(--card));
+  color: var(--text-primary);
+}
+
+.dokod-usage-fold:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.dokod-usage-fold[aria-expanded="false"] {
+  color: var(--text-link);
+}
+
+.dokod-usage-fold__chevron {
+  flex-shrink: 0;
+  transition: transform var(--duration-surface, 200ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-usage-fold[aria-expanded="false"] .dokod-usage-fold__chevron {
+  transform: rotate(-90deg);
+}
+
+.dokod-usage-refresh-anchor {
+  display: inline-flex;
+  margin-right: -6px;
+}
+
+.dokod-usage-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-control, 8px);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--duration-micro, 100ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-usage-refresh:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-primary) 6%, var(--card));
+  color: var(--brand-ink);
+}
+
+.dokod-usage-refresh:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.dokod-usage-refresh:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.dokod-usage-refresh[aria-busy="true"] {
+  color: var(--brand-ink);
+  cursor: default;
+}
+
+.dokod-usage-refresh[data-done="true"] {
+  color: var(--status-ok-fg);
+}
+
+.dokod-usage-meters {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--duration-expand, 240ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.dokod-usage-well[data-folded="true"] .dokod-usage-meters {
+  grid-template-rows: 0fr;
+}
+
+.dokod-usage-meters__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dokod-usage-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dokod-usage-meter {
+  --dokod-usage-fill: var(--viz-1);
+  --dokod-usage-reading: var(--text-primary);
+  padding-top: 10px;
+}
+
+.dokod-usage-meter + .dokod-usage-meter {
+  padding-top: 17px;
+}
+
+.dokod-usage-meter[data-level="warn"] {
+  --dokod-usage-fill: var(--viz-4);
+  --dokod-usage-reading: var(--status-warning-strong);
+}
+
+.dokod-usage-meter[data-level="warn"] .dokod-usage-track {
+  --dokod-usage-track: color-mix(in srgb, var(--viz-4) 19%, var(--dokod-usage-panel));
+}
+
+.dokod-usage-meter[data-level="low"] {
+  --dokod-usage-fill: var(--chroma-red);
+  --dokod-usage-reading: var(--status-danger-strong);
+}
+
+.dokod-usage-meter[data-level="low"] .dokod-usage-reading {
+  color: var(--dokod-usage-reading);
+}
+
+.dokod-usage-meter[data-level="low"] .dokod-usage-track {
+  --dokod-usage-track: color-mix(in srgb, var(--chroma-red) 14%, var(--dokod-usage-panel));
+}
+
+.dokod-usage-measure {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.dokod-usage-period {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  min-width: 0;
+}
+
+.dokod-usage-period__label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.dokod-usage-period__name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dokod-usage-clock {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+
+.dokod-usage-reading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.dokod-usage-reading__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dokod-usage-reading__value {
+  font-size: 25px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--dokod-usage-reading);
+}
+
+.dokod-usage-reading__value small {
+  font-size: 16px;
+  font-weight: 600;
+  margin-left: 2px;
+  letter-spacing: -0.02em;
+}
+
+.dokod-usage-track {
+  display: grid;
+  grid-template-columns: repeat(50, minmax(0, 1fr));
+  gap: 3px;
+  height: 13px;
+  margin-top: 9px;
+}
+
+.dokod-usage-track i {
+  display: block;
+  border-radius: 1.5px;
+  background: var(--dokod-usage-track);
+  position: relative;
+  overflow: hidden;
+}
+
+.dokod-usage-track i::before {
+  content: "";
+  display: block;
+  width: var(--dokod-seg-fill, 0%);
+  height: 100%;
+  background: var(--dokod-usage-fill);
+}
+
+.dokod-usage-empty {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-tertiary);
+}
+
+.dokod-usage-error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--status-danger-strong);
+}
+
+/* ── Direction B: Flat Official Account & Usage Limits Panel ── */
+.dokod-official-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.dokod-official-panel__progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.dokod-official-panel__account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-1);
+}
+
+.dokod-official-panel__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-official-panel__email {
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.dokod-official-panel__plan {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-tertiary);
+}
+
+.dokod-official-panel__offline {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+.dokod-official-panel__feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.dokod-official-panel__feedback:first-child {
+  padding-top: 0;
+}
+
+.dokod-official-credential-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 0 2px;
+  font-size: 11.5px;
+  line-height: 17px;
+  color: var(--text-secondary);
+}
+
+.dokod-official-credential-note:last-child {
+  margin-bottom: 0;
+}
+
+.dokod-official-credential-note + .dokod-official-panel__feedback {
+  padding-top: 0;
+}
+
+.dokod-official-card .dokod-official-credential-note {
+  margin-bottom: 0;
+}
+
+.dokod-official-credential-note__icon {
+  margin-top: 1.5px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.dokod-official-credential-note__body {
+  margin: 0;
+  min-width: 0;
+}
+
+.dokod-usage-flat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding-top: 14px;
+  gap: 16px;
+}
+
+.dokod-usage-flat__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.dokod-usage-flat .dokod-usage-meter {
+  --dokod-usage-track: var(--muted);
+  padding-top: 0;
+}
+
+.dokod-usage-flat .dokod-usage-meter + .dokod-usage-meter {
+  padding-top: 16px;
+}
+
+.dokod-usage-flat .dokod-usage-meter[data-level="warn"] .dokod-usage-track {
+  --dokod-usage-track: var(--muted);
+}
+
+.dokod-usage-flat .dokod-usage-meter[data-level="low"] .dokod-usage-track {
+  --dokod-usage-track: var(--muted);
+}
+
+.dokod-usage-flat .dokod-usage-period__name {
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 500;
+}
+
+.dokod-usage-flat .dokod-usage-clock {
+  color: var(--text-tertiary);
+}
+
+.dokod-usage-flat .dokod-usage-reading__value {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.dokod-usage-flat .dokod-usage-reading__value small {
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 1px;
+}
+
+.dokod-usage-flat .dokod-usage-track {
+  height: 8px;
+  gap: 2px;
+  margin-top: 7px;
+}
+
+.dokod-usage-flat__footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+.dokod-usage-flat__refresh {
+  margin-right: -8px;
+  color: var(--text-secondary);
+}
+
+.dokod-usage-flat__refresh[data-done="true"] {
+  color: var(--status-ok-fg);
+}
+
+/* ── Shared Solid Empty State Box (Zero Dashed Borders) ── */
+.dokod-source-empty-box {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-1);
+  background: var(--surface-inset);
+}
+
+.dokod-source-empty-box[data-multi-actions="true"] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.dokod-source-empty-box__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-source-empty-box__title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.dokod-source-empty-box__desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-secondary);
+}
+
+.dokod-source-empty-box__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+@media (max-width: 480px) {
+  .dokod-source-empty-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+
+/* ── Direction B: API Key Panel ── */
+.dokod-apikey-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.dokod-apikey-panel__list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dokod-apikey-panel__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dokod-apikey-panel__summary {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.dokod-source-key-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-1);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--card);
+}
+
+.dokod-source-row__leading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-source-row__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--muted);
+  color: var(--text-secondary);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dokod-source-row__icon[data-kind="account"] {
+  background: var(--muted);
+  color: var(--text-primary);
+  border: 1px solid var(--border-1);
+}
+
+.dokod-source-row__icon[data-kind="credits"] {
+  background: var(--dokod-brand-soft);
+  color: var(--brand-ink);
+  border: 0;
+}
+
+.dokod-source-row__text {
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-source-row__title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.dokod-source-row__title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.dokod-source-row__desc {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--text-secondary);
+}
+
+.dokod-source-row__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Unified action button geometry across Sign In / Top Up / New API Key */
+.dokod-source-action-btn {
+  height: var(--control-md, 32px);
+  min-width: 94px;
+  padding-inline: 11px;
+  gap: 6px;
+  border-radius: var(--radius-control, 8px);
+  border: 1px solid color-mix(in srgb, var(--text-primary) 16%, transparent);
+  background: var(--card);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.dokod-source-action-btn:hover:not(:disabled) {
+  background: var(--muted);
+  border-color: color-mix(in srgb, var(--text-primary) 25%, transparent);
+  color: var(--text-primary);
+}
+
+/* Expanded API key list & inline editor */
+.dokod-source-key-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: transparent;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    opacity var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-source-key-item + .dokod-source-key-item {
+  border-top: 1px solid var(--border-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dokod-source-key-item:hover {
+    background: var(--background-hover);
+  }
+}
+
+.dokod-source-key-item__info {
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dokod-source-key-item__info:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.dokod-source-key-item__info:disabled {
+  cursor: default;
+}
+
+.dokod-source-key-item[data-bound="false"] .dokod-source-key-item__info {
+  opacity: 0.58;
+}
+
+.dokod-source-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dokod-source-section__label {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.dokod-source-reuse-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-inset);
+}
+
+/* ── Model Source Editor (Independent Scroll + Fixed Footer) ── */
+.dokod-source-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.dokod-source-form__scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 22px 18px;
+}
+
+.dokod-source-form__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dokod-source-form__title {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.dokod-source-form__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.dokod-source-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dokod-source-form__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dokod-source-form__label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.dokod-source-form__counter {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+
+.dokod-source-form__counter--over {
+  color: var(--state-danger);
+}
+
+.dokod-source-form__field-error {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--state-danger);
+}
+
+.dokod-source-form__submit-error {
+  flex-shrink: 0;
+  padding: 10px 22px;
+  border-top: 1px solid color-mix(in srgb, var(--state-danger) 28%, var(--border-1));
+  background: color-mix(in srgb, var(--state-danger) 6%, var(--card));
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--state-danger);
+}
+
+.dokod-source-delete-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Many computers scroll inside the list, so the dialog's buttons stay in view. */
+.dokod-source-delete-impact {
+  margin: 0;
+  max-height: min(240px, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--border-1);
+  border-radius: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.dokod-source-delete-impact__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 9px 11px;
+}
+
+.dokod-source-delete-impact__row + .dokod-source-delete-impact__row {
+  border-top: 1px solid var(--border-1);
+}
+
+.dokod-source-delete-impact__agent {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dokod-source-delete-impact__computers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dokod-source-delete-error {
+  margin: 0;
+  border-radius: var(--radius-control);
+  border: 1px solid color-mix(in srgb, var(--state-danger) 32%, var(--border-1));
+  background: color-mix(in srgb, var(--state-danger) 6%, transparent);
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--state-danger);
+}
+
+.dokod-source-form__footer {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--border-1);
+  background: var(--card);
+  --save-dirty-dot-cutout: var(--card);
+}
+
+.dokod-source-form__footer[data-dirty="true"] {
+  border-top-color: var(--save-dirty-bar-border);
+}
+
+.dokod-source-form__footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ── Narrow & Mobile Breakpoints ── */
+@media (max-width: 641px) {
+  .dokod-agent-config-dialog {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .dokod-agent-config-dialog__header {
+    padding: 16px 16px 14px;
+    gap: 10px;
+  }
+
+  .dokod-agent-config-dialog__tabs {
+    padding: 12px 16px 10px;
+  }
+
+  .dokod-agent-source-tabs [data-slot="segment-bar-segment"] {
+    padding-inline: 8px;
+  }
+
+  .dokod-agent-config-dialog__stage {
+    padding: 4px 16px max(18px, env(safe-area-inset-bottom));
+  }
+
+  .dokod-source-form__scroll {
+    padding: 4px 16px 16px;
+  }
+
+  .dokod-source-form__submit-error {
+    padding: 10px 16px;
+  }
+
+  .dokod-source-form__footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 565px) {
+  .dokod-official-card__main {
+    padding: 10px 6px;
+    gap: 9px;
+  }
+
+  .dokod-official-card[data-has-body="true"] .dokod-official-card__main {
+    padding: 10px 6px 13px;
+  }
+
+  .dokod-source-row__icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .dokod-source-action-btn {
+    min-width: 84px;
+    padding-inline: 9px;
+  }
+
+  .dokod-usage-well {
+    padding: 10px 11px 13px;
+  }
+
+  .dokod-usage-well__header {
+    font-size: 11px;
+  }
+
+  .dokod-usage-period {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .dokod-usage-measure {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .dokod-usage-reading {
+    flex: none;
+  }
+
+  .dokod-usage-well .dokod-usage-track {
+    gap: 2px;
+    height: 12px;
+  }
+
+  .dokod-usage-flat .dokod-usage-track {
+    gap: 1.5px;
+    height: 8px;
+  }
+}
+
+@media (max-width: 436px) {
+  .dokod-agent-config-dialog__avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .dokod-agent-config-dialog__title {
+    font-size: 15.5px;
+    line-height: 21px;
+  }
+
+  .dokod-agent-config-dialog__sub {
+    font-size: 11.5px;
+    gap: 3px 8px;
+  }
+
+  .dokod-agent-config-dialog__version {
+    font-size: 11px;
+  }
+
+  .dokod-agent-source-tabs [data-slot="segment-bar-segment"] {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+
+  .dokod-agent-source-tabs [data-slot="segment-bar-count"] {
+    min-width: 16px;
+    height: 16px;
+    padding-inline: 4px;
+    font-size: 10px;
+  }
+
+  .dokod-source-row__icon {
+    width: 29px;
+    height: 29px;
+    border-radius: 8px;
+    align-self: flex-start;
+    margin-top: 2px;
+  }
+
+  .dokod-source-action-btn {
+    height: 30px;
+    min-width: 78px;
+    padding-inline: 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .dokod-usage-well .dokod-usage-reading__value {
+    font-size: 22px;
+  }
+
+  .dokod-usage-well .dokod-usage-reading__value small {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 374px) {
+  .dokod-usage-track {
+    gap: 1.5px;
+  }
+
+  .dokod-usage-reading {
+    display: grid;
+    gap: 1px;
+    justify-items: end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-official-card,
+  .dokod-official-account-trigger,
+  .dokod-usage-well,
+  .dokod-usage-fold,
+  .dokod-usage-fold__chevron,
+  .dokod-usage-refresh,
+  .dokod-usage-meters,
+  .dokod-source-key-item {
+    transition: none;
+  }
+
+  .dokod-usage-refresh:active:not(:disabled) {
+    transform: none;
+  }
+}

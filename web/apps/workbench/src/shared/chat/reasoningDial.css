@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Compact Reasoning Effort Slider Popover (Locked R03 + I01 + M2 + C02 + S01)
+   - Zero raw color literals, zero conic-gradient, zero skeuomorphic glows
+   - 120fps GPU-composited continuous spring drag (clip-path + translate3d)
+   - Consumes @dokod/ui-system theme.css semantic variables exclusively
+   ========================================================================== */
+
+.composer-reasoning-slider {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  color: var(--text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.composer-reasoning-slider[data-disabled] {
+  opacity: 0.45;
+}
+
+.composer-reasoning-slider__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.composer-reasoning-slider__head {
+  display: grid;
+  /* Size the right column to fit localized Auto/Reset labels without overlapping the centered title. */
+  grid-template-columns: 28px minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+}
+
+.composer-reasoning-slider__icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  color: var(--text-tertiary);
+  transition: color var(--duration-surface) ease;
+}
+
+.composer-reasoning-slider__icon[data-active] {
+  color: var(--reasoning-slider-accent);
+}
+
+.composer-reasoning-slider__center {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* S01 Continuous Physical Vertical Drum (24px aperture, zero word overlap) */
+.composer-reasoning-slider__aperture {
+  position: relative;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.composer-reasoning-slider__aperture[data-drum] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--black-stationary) 18%,
+    var(--black-stationary) 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    var(--black-stationary) 18%,
+    var(--black-stationary) 82%,
+    transparent 100%
+  );
+}
+
+.composer-reasoning-slider__drum {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 230ms var(--ease-out-quart);
+}
+
+.composer-reasoning-slider__drum-item {
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.composer-reasoning-slider__static-title {
+  display: block;
+  max-width: 100%;
+  line-height: 24px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-reasoning-slider__subtitle {
+  max-width: 100%;
+  height: 16px;
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-reasoning-slider__scan {
+  position: relative;
+  width: 68px;
+  height: 1px;
+  margin: 2px auto 0;
+  overflow: hidden;
+}
+
+.composer-reasoning-slider__scan i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--reasoning-slider-accent),
+    transparent
+  );
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+.composer-reasoning-slider__scan--go i {
+  animation: composer-reasoning-slider-scan 340ms var(--ease-out-quart) forwards;
+}
+
+@keyframes composer-reasoning-slider-scan {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.78;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+.composer-reasoning-slider__reset {
+  height: 26px;
+}
+
+.composer-reasoning-slider__reset[aria-pressed="true"] {
+  color: var(--reasoning-slider-accent-ink);
+  background: color-mix(in srgb, var(--reasoning-slider-accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--reasoning-slider-accent) 32%, transparent);
+}
+
+/* R03 Concentric Squircle Track (12px popover / 9px track / 7px fill / 5.5px thumb) */
+.composer-reasoning-slider__track {
+  position: relative;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-1);
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+  overflow: hidden;
+  will-change: transform;
+}
+
+.composer-reasoning-slider__track[data-dragging] {
+  cursor: grabbing;
+}
+
+.composer-reasoning-slider__track[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.composer-reasoning-slider__track:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Full-span inner fill clipped via GPU clip-path (zero width layout reflow) */
+.composer-reasoning-slider__fill {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 7px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+  will-change: clip-path;
+}
+
+.composer-reasoning-slider__canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.composer-reasoning-slider__dots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.composer-reasoning-slider__dot {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  transform: translate(-50%, -50%);
+  background: color-mix(in srgb, var(--text-primary) 18%, transparent);
+}
+
+/* GPU-positioned thumb via translate3d + scale driven by 120fps spring loop */
+.composer-reasoning-slider__thumb {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  bottom: 3px;
+  width: 16px;
+  border-radius: 5.5px;
+  background: var(--white-stationary);
+  border: 1px solid color-mix(in srgb, var(--reasoning-slider-accent-deep) 24%, transparent);
+  box-shadow: var(--reasoning-slider-thumb-shadow);
+  pointer-events: none;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  will-change: transform;
+}
+
+.composer-reasoning-slider__thumb::after {
+  content: "";
+  width: 1.5px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--reasoning-slider-accent) 60%, transparent);
+  transition: background-color var(--duration-surface) ease;
+}
+
+.composer-reasoning-slider[data-peak] .composer-reasoning-slider__thumb::after {
+  background: color-mix(in srgb, var(--reasoning-slider-brain-to) 72%, transparent);
+}
+
+@media (max-width: 640px) {
+  .composer-reasoning-slider__reset {
+    height: 34px;
+  }
+
+  .composer-reasoning-slider__track {
+    height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .composer-reasoning-slider__drum {
+    transition: none;
+  }
+
+  .composer-reasoning-slider__scan--go i {
+    animation: none;
+  }
+}

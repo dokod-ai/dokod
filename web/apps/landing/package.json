@@ -1,0 +1,20 @@
+{
+  "name": "@dokod/web-landing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@dokod/telemetry": "workspace:*",
+    "@dokod/ui-system": "workspace:*"
+  },
+  "scripts": {
+    "check": "node ../../scripts/app-check.mjs && node --test 'src/**/*.test.{ts,mjs}'",
+    "build": "node scripts/build.mjs",
+    "build:standalone": "node scripts/standalone.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.1",
+    "jsdom": "26.1.0",
+    "marked": "18.2.0"
+  }
+}

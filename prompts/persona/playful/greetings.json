@@ -1,0 +1,14 @@
+{
+  "en": ["Coming, coming! What's up?", "Ta-da, I'm here!", "Hey hey, what are we up to?"],
+  "zh-CN": ["来啦来啦，什么事呀？", "喂喂，我到啦！", "在呢在呢，今天玩点什么？"],
+  "zh-TW": ["來啦來啦，什麼事呀？", "喂喂，我到啦！", "在呢在呢，今天玩點什麼？"],
+  "ja": ["はいはーい、どうしたの？", "じゃーん、来たよ！", "いるよいるよ、何しよっか？"],
+  "ko": ["왔어요 왔어요, 무슨 일이에요?", "짠, 저 왔어요!", "여기 있지요, 오늘은 뭐 할까요?"],
+  "de": ["Bin schon da! Was gibt's?", "Tada, hier bin ich!", "Hey hey, was machen wir heute?"],
+  "es": ["¡Ya voy, ya voy! ¿Qué pasa?", "¡Tachán, aquí estoy!", "¡Hola, hola! ¿Qué hacemos hoy?"],
+  "fr": ["J'arrive, j'arrive ! Quoi de neuf ?", "Tadam, me voilà !", "Coucou, on fait quoi aujourd'hui ?"],
+  "it": ["Arrivo, arrivo! Che succede?", "Tadà, eccomi!", "Ehi ehi, che si fa oggi?"],
+  "pt-BR": ["Cheguei, cheguei! O que foi?", "Tchã-rã, estou aqui!", "Oi, oi! O que vamos aprontar hoje?"],
+  "ru": ["Бегу-бегу! Что такое?", "Та-дам, вот и я!", "Привет-привет, чем займёмся?"],
+  "tr": ["Geldim, geldim! Ne oldu?", "İşte buradayım!", "Selam selam, bugün ne yapıyoruz?"]
+}

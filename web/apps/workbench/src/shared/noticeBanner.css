@@ -1,0 +1,95 @@
+.notice-banner {
+  --notice-color: var(--text-link);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 8px 6px 12px;
+  border-radius: var(--radius-card);
+  border: 1px solid color-mix(in srgb, var(--notice-color) 20%, var(--border-1));
+  background: color-mix(in srgb, var(--notice-color) 4%, var(--background-fronted));
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 18px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.notice-banner[data-tone="danger"] { --notice-color: var(--state-danger); }
+.notice-banner[data-tone="warning"] { --notice-color: var(--state-warning); }
+.notice-banner[data-tone="neutral"] { --notice-color: var(--text-secondary); }
+.notice-banner[data-tone="success"] { --notice-color: var(--state-success); }
+.notice-banner__lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--notice-color);
+}
+.notice-banner .notice-banner__next {
+  height: 26px;
+  padding: 0 5px 0 8px;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  border: none;
+  border-radius: 6px;
+  color: var(--notice-color);
+  background: color-mix(in srgb, var(--notice-color) 10%, transparent);
+}
+.notice-banner .notice-banner__next:hover {
+  background: color-mix(in srgb, var(--notice-color) 17%, transparent);
+}
+.notice-banner .notice-banner__next svg { width: 12px; }
+.notice-banner .notice-banner__close {
+  width: 26px;
+  height: 26px;
+  color: var(--text-secondary);
+}
+.notice-banner .chat-recovery__text {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notice-banner .chat-recovery__actions {
+  display: flex;
+  align-items: center;
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+}
+.notice-banner :is(.chat-recovery__actions, .dokod-computer-onboarding-strip__actions) button,
+.notice-banner > button:not(.notice-banner__close) {
+  height: auto;
+  min-height: 28px;
+  max-width: 100%;
+  padding: 4px 9px;
+  gap: 4px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--notice-color) 40%, var(--card));
+  background: var(--card);
+  color: var(--text-primary);
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.notice-banner :is(.chat-recovery__actions, .dokod-computer-onboarding-strip__actions) button:is(:hover, [aria-expanded="true"]):enabled,
+.notice-banner > button:not(.notice-banner__close):hover:enabled {
+  border-color: var(--notice-color);
+}
+.notice-banner button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.notice-banner__computers li {
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--border-1);
+  margin-top: 6px;
+  padding-top: 6px;
+  gap: 8px;
+}

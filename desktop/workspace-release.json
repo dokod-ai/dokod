@@ -1,0 +1,22 @@
+{
+  "agentDesktop": {
+    "version": "v1.3.1",
+    "sha256": "9b7b7cfc74892eab46c2c85d6cb7dc4863bf8dab0a222cfcfb8ae4604c69c86c"
+  },
+  "nativeGateway": {
+    "version": "v0.3.53",
+    "sha256": "fcc56698e58f9d440c8a9ec0635c320dfb2068222d6ac6d8574d406ce6ee4c1f"
+  },
+  "tunnelNative": {
+    "version": "v0.1.10",
+    "sha256": "3457e9ee5d4011429ac113280ec72823b14a66978a82f1e46e76f23978eb6127"
+  },
+  "workspaceService": {
+    "version": "v0.0.31",
+    "sha256": "6e0f64dc6c6b124b0aa9de4c194bf1ee568009b71578dced8f042ff983d17a50"
+  },
+  "agentVM": {
+    "version": "sha-429a38b6f6d58b4205195acd475897bb8ea76880",
+    "sha256": "90b7dc1c03b5f333cc50a02974594d80baf9c82fcbae9a71703c03b7c2bfb9e6"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": [
+    "web/scripts/**",
+    "web/styles/**",
+    "web/tsconfig.base.json"
+  ],
+  "tasks": {
+    "check": {
+      "outputs": [],
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "build": {
+      "dependsOn": [
+        "^build",
+        "check"
+      ],
+      "outputs": [
+        "dist/**",
+        "output/**"
+      ]
+    },
+    "@dokod/web-workbench#build": {
+      "dependsOn": [
+        "^build",
+        "check"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/deployment/web-worker/worker.mjs"
+      ],
+      "env": [
+        "DOKOD_VERIFY_WORKBENCH_PERFORMANCE"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
+    "@dokod/web-workbench#test": {
+      "cache": false,
+      "passThroughEnv": [
+        "CI",
+        "HOME",
+        "XDG_CACHE_HOME",
+        "DOKOD_TEST_REUSE",
+        "DOKOD_TEST_SHARD",
+        "DOKOD_TEST_RESULTS",
+        "DOKOD_TEST_RESULTS_OUT",
+        "DOKOD_TEST_CONCURRENCY",
+        "DOKOD_TEST_FILE_TIMEOUT_MS",
+        "LANG",
+        "LC_ALL",
+        "TZ"
+      ],
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "test": {
+      "outputs": [],
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "@dokod/sdk#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "output/**"
+      ]
+    },
+    "@dokod/sdk#test:only": {
+      "dependsOn": [
+        "build"
+      ],
+      "outputs": []
+    },
+    "@dokod/sdk#test:contracts:only": {
+      "dependsOn": [
+        "build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/contracts/server/realtime-events/**"
+      ],
+      "outputs": []
+    },
+    "@dokod/auth#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "output/**"
+      ]
+    },
+    "@dokod/auth#test:only": {
+      "dependsOn": [
+        "^build",
+        "build"
+      ],
+      "outputs": []
+    },
+    "@dokod/telemetry#test": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "output/**"
+      ]
+    },
+    "@dokod/telemetry#test:only": {
+      "dependsOn": [
+        "build"
+      ],
+      "outputs": []
+    }
+  }
+}

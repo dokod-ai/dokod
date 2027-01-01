@@ -1,0 +1,17 @@
+{
+  "name": "@dokod/office-formula-calc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./browser": "./src/browser.ts"
+  },
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.1",
+    "typescript": "7.1.2",
+    "@types/react": "^19.1.6"
+  }
+}

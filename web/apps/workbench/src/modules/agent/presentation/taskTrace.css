@@ -1,0 +1,1686 @@
+/* Semantic task accent tokens mapped strictly from theme.css palette variables. */
+[data-tone="blue"],
+[data-task-tone="blue"] {
+  --dokod-task-tone-color: var(--color-tag-blue);
+}
+[data-tone="green"],
+[data-task-tone="green"] {
+  --dokod-task-tone-color: var(--color-tag-green);
+}
+[data-tone="orange"],
+[data-task-tone="orange"] {
+  --dokod-task-tone-color: var(--color-tag-orange);
+}
+[data-tone="pink"],
+[data-task-tone="pink"] {
+  --dokod-task-tone-color: var(--color-tag-pink);
+}
+[data-tone="brand"],
+[data-task-tone="brand"] {
+  --dokod-task-tone-color: var(--dokod-brand);
+}
+
+/* Origin quote band & hairline divider tokens. */
+:is(.chat-pane, .chat-viewport) {
+  --dokod-origin-quote-bg: var(--chat-origin-quote-bg, #efeee9);
+  --dokod-origin-quote-bg-hover: var(--chat-origin-quote-bg-hover, #e8e6df);
+  --dokod-origin-quote-divider: var(--chat-origin-quote-divider, rgb(0 0 0 / 7%));
+}
+
+:root[data-theme="dark"] :is(.chat-pane, .chat-viewport) {
+  --dokod-origin-quote-bg: var(--chat-origin-quote-bg, #2c2b29);
+  --dokod-origin-quote-bg-hover: var(--chat-origin-quote-bg-hover, #31302d);
+  --dokod-origin-quote-divider: var(--chat-origin-quote-divider, rgb(255 255 255 / 8.5%));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.chat-pane, .chat-viewport) {
+    --dokod-origin-quote-bg: var(--chat-origin-quote-bg, #2c2b29);
+    --dokod-origin-quote-bg-hover: var(--chat-origin-quote-bg-hover, #31302d);
+    --dokod-origin-quote-divider: var(--chat-origin-quote-divider, rgb(255 255 255 / 8.5%));
+  }
+}
+
+/* Keep spacing between the top quote bar and body blocks deterministic. */
+.chat-markdown > .dokod-origin-header + .chat-markdown-block > :first-child,
+.chat-markdown > .dokod-origin-header + .chat-markdown-body > .chat-markdown-block:first-child > :first-child,
+.chat-markdown > .dokod-origin-header + .chat-markdown-body > .chat-markdown-collapsible .chat-markdown-block:first-child > :first-child,
+.chat-markdown > .dokod-origin-header + .chat-markdown-collapsible .chat-markdown-block:first-child > :first-child {
+  margin-top: 0;
+}
+
+/* Low-saturation semantic status palette shared by bottom task footer, dispatch tail & overflow menu. */
+.dokod-task-footer,
+.dokod-dispatch-tail,
+.dokod-origin-header__menu {
+  --dokod-origin-ok-ink: inherit;
+  --dokod-origin-ok-dot: color-mix(in srgb, var(--status-ok-fg) 76%, var(--text-tertiary));
+  --dokod-origin-ok-bg: transparent;
+  --dokod-origin-running-ink: var(--transcript-running);
+  --dokod-origin-running-dot: color-mix(in srgb, var(--status-running) 56%, var(--text-tertiary));
+  --dokod-origin-warn-ink: color-mix(in srgb, var(--status-warning-strong) 78%, var(--text-secondary));
+  --dokod-origin-warn-dot: color-mix(in srgb, var(--status-warning-strong) 76%, var(--text-tertiary));
+  --dokod-origin-warn-bg: color-mix(in srgb, var(--dokod-origin-warn-dot) 10%, transparent);
+  --dokod-origin-err-ink: color-mix(in srgb, var(--status-danger-strong) 78%, var(--text-secondary));
+  --dokod-origin-err-dot: color-mix(in srgb, var(--status-danger-strong) 76%, var(--text-tertiary));
+  --dokod-origin-err-bg: color-mix(in srgb, var(--dokod-origin-err-dot) 9%, transparent);
+  --dokod-origin-muted-accent: color-mix(in srgb, var(--text-tertiary) 42%, transparent);
+  --dokod-task-footer-archived-ink: color-mix(in srgb, var(--text-secondary) 62%, transparent);
+  --dokod-task-footer-env-bg: color-mix(in srgb, var(--text-primary) 3.8%, transparent);
+  --dokod-task-footer-env-bg-hover: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  --dokod-task-footer-env-border: transparent;
+  --dokod-task-footer-env-border-hover: transparent;
+  --dokod-task-footer-env-fg: color-mix(in srgb, var(--text-tertiary) 85%, transparent);
+  --dokod-task-footer-env-fg-hover: var(--text-tertiary);
+}
+
+:root[data-theme="dark"] .dokod-task-footer,
+:root[data-theme="dark"] .dokod-dispatch-tail,
+:root[data-theme="dark"] .dokod-origin-header__menu {
+  --dokod-origin-ok-dot: color-mix(in srgb, var(--status-ok-fg) 80%, var(--text-tertiary));
+  --dokod-origin-running-dot: color-mix(in srgb, var(--status-running) 48%, var(--text-tertiary));
+  --dokod-origin-warn-ink: color-mix(in srgb, var(--status-warning-strong) 82%, var(--text-secondary));
+  --dokod-origin-warn-dot: color-mix(in srgb, var(--status-warning-strong) 80%, var(--text-tertiary));
+  --dokod-origin-warn-bg: color-mix(in srgb, var(--dokod-origin-warn-dot) 12%, transparent);
+  --dokod-origin-err-ink: color-mix(in srgb, var(--status-danger-strong) 82%, var(--text-secondary));
+  --dokod-origin-err-dot: color-mix(in srgb, var(--status-danger-strong) 80%, var(--text-tertiary));
+  --dokod-origin-err-bg: color-mix(in srgb, var(--dokod-origin-err-dot) 6%, transparent);
+  --dokod-origin-muted-accent: color-mix(in srgb, var(--text-tertiary) 45%, transparent);
+  --dokod-task-footer-archived-ink: color-mix(in srgb, var(--text-tertiary) 64%, transparent);
+  --dokod-task-footer-env-bg: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+  --dokod-task-footer-env-bg-hover: color-mix(in srgb, var(--text-primary) 8.5%, transparent);
+  --dokod-task-footer-env-border: transparent;
+  --dokod-task-footer-env-border-hover: transparent;
+  --dokod-task-footer-env-fg: color-mix(in srgb, var(--text-tertiary) 82%, transparent);
+  --dokod-task-footer-env-fg-hover: var(--text-tertiary);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-task-footer,
+  :root:not([data-theme="light"]) .dokod-dispatch-tail,
+  :root:not([data-theme="light"]) .dokod-origin-header__menu {
+    --dokod-origin-ok-dot: color-mix(in srgb, var(--status-ok-fg) 80%, var(--text-tertiary));
+    --dokod-origin-running-dot: color-mix(in srgb, var(--status-running) 48%, var(--text-tertiary));
+    --dokod-origin-warn-ink: color-mix(in srgb, var(--status-warning-strong) 82%, var(--text-secondary));
+    --dokod-origin-warn-dot: color-mix(in srgb, var(--status-warning-strong) 80%, var(--text-tertiary));
+    --dokod-origin-warn-bg: color-mix(in srgb, var(--dokod-origin-warn-dot) 12%, transparent);
+    --dokod-origin-err-ink: color-mix(in srgb, var(--status-danger-strong) 82%, var(--text-secondary));
+    --dokod-origin-err-dot: color-mix(in srgb, var(--status-danger-strong) 80%, var(--text-tertiary));
+    --dokod-origin-err-bg: color-mix(in srgb, var(--dokod-origin-err-dot) 6%, transparent);
+    --dokod-origin-muted-accent: color-mix(in srgb, var(--text-tertiary) 45%, transparent);
+    --dokod-task-footer-archived-ink: color-mix(in srgb, var(--text-tertiary) 64%, transparent);
+    --dokod-task-footer-env-bg: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+    --dokod-task-footer-env-bg-hover: color-mix(in srgb, var(--text-primary) 8.5%, transparent);
+    --dokod-task-footer-env-border: transparent;
+    --dokod-task-footer-env-border-hover: transparent;
+    --dokod-task-footer-env-fg: color-mix(in srgb, var(--text-tertiary) 82%, transparent);
+    --dokod-task-footer-env-fg-hover: var(--text-tertiary);
+  }
+}
+
+/* Rebind StatusBadge & running equalizer tokens locally inside task footer / dispatch tail / overflow menu. */
+:is(.dokod-task-footer, .dokod-dispatch-tail, .dokod-origin-header__menu)
+  :is(.dokod-task-footer__status, .dokod-dispatch-tail__status) {
+  --status-ok-fg: var(--dokod-origin-ok-ink);
+  --status-online: var(--dokod-origin-ok-dot);
+  --status-ok-bg: var(--dokod-origin-ok-bg);
+  --status-running: var(--dokod-origin-running-ink);
+  --status-warning-strong: var(--dokod-origin-warn-ink);
+  --chroma-amber: var(--dokod-origin-warn-dot);
+  --surface-warning-subtle: var(--dokod-origin-warn-bg);
+  --status-danger-strong: var(--dokod-origin-err-ink);
+  --chroma-red: var(--dokod-origin-err-dot);
+  --surface-danger-subtle: var(--dokod-origin-err-bg);
+}
+
+/* Remove extra gray tile wrapper around task icons so the glyph sits directly beside the title. */
+.dokod-task-footer .dokod-dispatch-kind,
+.dokod-origin-header__menu-item .dokod-dispatch-kind,
+.dokod-dispatch-tail .dokod-dispatch-kind {
+  width: 14px;
+  height: 14px;
+  margin-inline-start: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+}
+
+/* ============================================================================
+ * Assistant bubble shell with flush top quote bar and/or flush bottom task row
+ * ============================================================================ */
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown:has(> :is(.dokod-origin-header, .dokod-task-footer, .dokod-dispatch-tail)) {
+  --chat-collapse-fade-bg: var(--chat-assistant-bubble-bg);
+  padding: 0;
+  background: var(--chat-assistant-bubble-bg);
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--chat-assistant-bubble-radius, 12px 14px 14px 12px);
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown:has(> :is(.dokod-origin-header, .dokod-task-footer, .dokod-dispatch-tail))
+  > :is(.chat-markdown-body:not(:empty), .chat-markdown-block) {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  /* The bubble's own padding, so the text stays put when a task row arrives. */
+  padding: var(--chat-assistant-bubble-padding-block, 12px) var(--chat-assistant-bubble-padding-inline, 18px);
+}
+
+/* Keep collapsed-reply fade mask seated cleanly above bottom task/dispatch footers. */
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown:has(> :is(.dokod-task-footer, .dokod-dispatch-tail))
+  > .chat-markdown-body
+  > .chat-markdown-collapsible:not([data-has-clues="true"]):last-child
+  .chat-markdown-collapsible__fade-button {
+  bottom: calc(var(--chat-assistant-bubble-padding-block, 12px) * -1);
+  border-radius: 0;
+}
+
+/* ============================================================================
+ * Top full-width warm-stone origin quote bar (Scheme 1 vertical bar + Scheme 3 shell)
+ * ============================================================================ */
+
+.dokod-origin-header {
+  --dokod-origin-pad-x: var(--chat-assistant-bubble-padding-inline, 18px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--dokod-origin-quote-bg);
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown:has(> .dokod-origin-header)
+  > .dokod-origin-header {
+  --dokod-origin-quote-bg-hover: color-mix(in srgb, var(--text-primary) 4.2%, transparent);
+  width: auto;
+  max-width: none;
+  margin: 0;
+  background: transparent;
+  border-radius: var(--chat-assistant-bubble-radius, 12px 14px 14px 12px);
+}
+
+:root[data-theme="dark"]:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown:has(> .dokod-origin-header)
+  > .dokod-origin-header {
+  --dokod-origin-quote-bg-hover: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-assistant-message-style="plain"])
+    :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+    .chat-row
+    [data-agent-quote-role="assistant"]
+    > .chat-markdown:has(> .dokod-origin-header)
+    > .dokod-origin-header {
+    --dokod-origin-quote-bg-hover: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+  }
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown:has(> .dokod-origin-header)
+  > .dokod-origin-header:has(+ :is(.chat-markdown-body:not(:empty), .chat-markdown-block, .dokod-task-footer, .dokod-dispatch-tail)) {
+  border-radius: 12px 14px 0 0;
+}
+
+.dokod-origin-header__row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  width: 100%;
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.dokod-origin-header__row:has(> .dokod-origin-header__button):hover,
+.dokod-origin-header__row:has(> .dokod-origin-header__button:focus-visible) {
+  background: var(--dokod-origin-quote-bg-hover);
+}
+
+.dokod-origin-header__row:has(> .dokod-origin-header__button:active) {
+  background: color-mix(in srgb, var(--dokod-origin-quote-bg-hover) 92%, var(--text-primary) 4%);
+}
+
+.dokod-origin-header__history-placeholder {
+  display: inline-flex;
+  flex-shrink: 0;
+  visibility: hidden;
+}
+
+.dokod-origin-header__history-placeholder,
+.dokod-origin-header__row > .dokod-home-task-peek__runs-toggle {
+  margin-top: 0;
+  margin-inline-end: var(--dokod-origin-pad-x, 18px);
+}
+
+.dokod-origin-header > .dokod-home-task-peek__earlier-runs {
+  padding: 0 var(--dokod-origin-pad-x, 18px) 8px;
+}
+
+.dokod-origin-header > .dokod-home-task-peek__earlier-runs::before {
+  display: none;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-list {
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--border-default) 56%, transparent);
+  border-radius: var(--radius-control, 8px);
+  background: color-mix(in srgb, var(--text-primary) 2.5%, transparent);
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-item {
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-item + .dokod-home-task-peek__earlier-item {
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--border-default) 46%, transparent);
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-row.is-user {
+  position: relative;
+  padding-inline-start: 10px;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-row.is-user::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 3px;
+  width: 2px;
+  height: 11px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--text-tertiary) 45%, transparent);
+  pointer-events: none;
+}
+
+.dokod-origin-header
+  .dokod-home-task-peek__earlier-row.is-user:has(+ .dokod-home-task-peek__earlier-row.is-assistant)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2.5px;
+  top: 15px;
+  bottom: -4px;
+  width: 1px;
+  background: color-mix(in srgb, var(--text-tertiary) 34%, transparent);
+  pointer-events: none;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-row.is-assistant {
+  position: relative;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 16px;
+  padding-inline-start: 16px;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-row.is-assistant::before {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  inset-inline-start: 2.5px;
+  top: 0;
+  width: 10.5px;
+  height: 8.5px;
+  border-inline-start: 1px solid color-mix(in srgb, var(--text-tertiary) 34%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-tertiary) 34%, transparent);
+  border-end-start-radius: 5px;
+  pointer-events: none;
+}
+
+.dokod-origin-header__history-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  line-height: 0;
+  flex-shrink: 0;
+}
+
+.dokod-origin-header__history-avatar > svg {
+  display: block;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-text {
+  margin: 0;
+  flex: 1;
+  white-space: normal;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-text.is-user {
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.dokod-origin-header .dokod-home-task-peek__earlier-text.is-assistant {
+  font-size: 11.5px;
+  line-height: 16px;
+}
+
+.dokod-origin-header__button,
+.dokod-origin-header__static {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 8px var(--dokod-origin-pad-x, 18px);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.dokod-origin-header__button {
+  cursor: pointer;
+  transition:
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity var(--duration-surface, 200ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-origin-header__button:hover {
+  color: var(--text-primary);
+}
+
+.dokod-origin-header__button:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+  color: var(--text-primary);
+}
+
+/* Feishu-style 2.5px rounded left accent bar: low-saturation gray at rest, brand blue on hover/focus. */
+.dokod-origin-header__bar {
+  flex-shrink: 0;
+  width: 2.5px;
+  height: 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-tertiary) 45%, transparent);
+  transition: background-color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.dokod-origin-header__button:hover .dokod-origin-header__bar,
+.dokod-origin-header__button:focus-visible .dokod-origin-header__bar {
+  background: var(--brand-primary);
+}
+
+.dokod-origin-header__clock-icon {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.dokod-origin-header__excerpt {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dokod-origin-header__static--automation {
+  color: var(--text-tertiary);
+}
+
+.dokod-origin-header__static--automation .dokod-origin-header__excerpt {
+  color: var(--text-secondary);
+}
+
+/* Plain (bubble-less) Assistant mode: keep a subtle warm-stone strip above prose. */
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-origin-header {
+  --dokod-origin-pad-x: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 8px;
+  border-radius: var(--radius-control);
+  border-bottom: 0;
+}
+
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .dokod-origin-header__button,
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .dokod-origin-header__static {
+  padding: 5px 10px;
+}
+
+/* ============================================================================
+ * Bottom full-width single-line task attribution row (Scheme 3 footer)
+ * ============================================================================ */
+
+.dokod-dispatch-tail + .dokod-task-footer {
+  border-top: 0;
+}
+
+.dokod-task-footer {
+  --dokod-task-footer-pad-x: var(--chat-assistant-bubble-padding-inline, 18px);
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  border-top: 1px solid var(--dokod-origin-quote-divider);
+  user-select: none;
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-task-footer {
+  overflow: hidden;
+  border-radius: 0 0 14px 12px;
+}
+
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-task-footer {
+  --dokod-task-footer-pad-x: 6px;
+  margin-top: 10px;
+  padding-top: 6px;
+}
+
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .dokod-task-footer__row {
+  --dokod-dispatch-row-radius: var(--radius-control);
+  --dokod-dispatch-stop-inset: 3px;
+  box-sizing: border-box;
+  min-height: 26px;
+  margin-inline: -6px;
+  width: calc(100% + 12px);
+  max-width: calc(100% + 12px);
+  padding: 4px 6px;
+  border-radius: var(--dokod-dispatch-row-radius);
+}
+
+.dokod-task-footer__row {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 9px var(--dokod-task-footer-pad-x, 18px);
+  border: 0;
+  --dokod-task-row-tint: transparent;
+  background: var(--dokod-task-row-tint);
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity var(--duration-surface, 200ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-task-footer__row:hover,
+.dokod-task-footer__row:focus-within {
+  --dokod-task-row-tint: color-mix(in srgb, var(--text-primary) 4.2%, transparent);
+  color: var(--text-secondary);
+}
+
+:root[data-theme="dark"] .dokod-task-footer__row:hover,
+:root[data-theme="dark"] .dokod-task-footer__row:focus-within {
+  --dokod-task-row-tint: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-task-footer__row:hover,
+  :root:not([data-theme="light"]) .dokod-task-footer__row:focus-within {
+    --dokod-task-row-tint: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+  }
+}
+
+.dokod-task-footer__row:has(.dokod-task-footer__open:active) {
+  --dokod-task-row-tint: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.dokod-task-footer__row:has(.dokod-task-footer__open:focus-visible) {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+/* Wrapped-up / archived whole-row low-contrast grayscale recession. */
+.dokod-task-footer__row[data-archived="true"] {
+  color: var(--dokod-task-footer-archived-ink);
+}
+
+.dokod-task-footer__row[data-archived="true"] :is(.dokod-task-footer__icon-wrap, .dokod-dispatch-tail__leading),
+.dokod-task-footer__row[data-archived="true"] :is(.dokod-task-footer__env, .dokod-dispatch-tail__agent) {
+  opacity: 0.56;
+}
+
+.dokod-task-footer__row[data-archived="true"]:hover,
+.dokod-task-footer__row[data-archived="true"]:has(:focus-visible) {
+  color: var(--text-secondary);
+}
+
+.dokod-task-footer__row[data-archived="true"]:hover :is(.dokod-task-footer__icon-wrap, .dokod-dispatch-tail__leading),
+.dokod-task-footer__row[data-archived="true"]:hover :is(.dokod-task-footer__env, .dokod-dispatch-tail__agent),
+.dokod-task-footer__row[data-archived="true"]:has(:focus-visible) :is(.dokod-task-footer__icon-wrap, .dokod-dispatch-tail__leading),
+.dokod-task-footer__row[data-archived="true"]:has(:focus-visible) :is(.dokod-task-footer__env, .dokod-dispatch-tail__agent) {
+  opacity: 0.9;
+}
+
+/* Unread off-screen task footer highlight: gently tints on arrival in viewport, then dissolves. */
+.dokod-task-footer__row[data-unread-tone="info"] {
+  --dokod-task-unread-accent: var(--status-info-strong);
+}
+
+.dokod-task-footer__row[data-unread-tone="warning"] {
+  --dokod-task-unread-accent: var(--status-warning-strong);
+}
+
+.dokod-task-footer__row[data-unread-tone="danger"] {
+  --dokod-task-unread-accent: var(--status-danger-strong);
+}
+
+.dokod-task-footer__row[data-unread-tone] {
+  --dokod-task-row-tint: var(--transcript-unread);
+  box-shadow: inset 2.5px 0 0 color-mix(in srgb, var(--dokod-task-unread-accent) 72%, transparent);
+}
+
+.dokod-task-footer__row[data-unread-tone][data-unread-fading="true"] {
+  animation: dokod-task-unread-acknowledge 400ms ease-out forwards;
+}
+
+.dokod-task-footer__main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 18px;
+}
+
+.dokod-task-footer__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 18px;
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dokod-task-footer__open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.dokod-task-footer__open:focus-visible {
+  outline: none;
+}
+
+.dokod-task-footer__icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 18px;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition:
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity var(--duration-surface, 200ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-task-footer__row:hover .dokod-task-footer__icon-wrap,
+.dokod-task-footer__row:focus-within .dokod-task-footer__icon-wrap {
+  color: var(--text-secondary);
+}
+
+.dokod-task-footer__title {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: inherit;
+  font-weight: inherit;
+}
+
+.dokod-task-footer__env {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3.5px;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: max-content;
+  height: 17px;
+  padding: 0 6px;
+  border: 1px solid var(--dokod-task-footer-env-border);
+  border-radius: var(--radius-pill);
+  background: var(--dokod-task-footer-env-bg);
+  color: var(--dokod-task-footer-env-fg);
+  font-size: 10.5px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity var(--duration-surface, 200ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-task-footer__env-icon {
+  flex-shrink: 0;
+}
+
+.dokod-task-footer__env-label {
+  min-width: 0;
+  /* The pill's inner height; a tighter line clips descenders such as "g". */
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-task-footer__row:hover .dokod-task-footer__env,
+.dokod-task-footer__row:focus-within .dokod-task-footer__env,
+.dokod-dispatch-tail__link:hover .dokod-task-footer__env,
+.dokod-dispatch-tail__link:focus-within .dokod-task-footer__env,
+.dokod-origin-header__menu-item:hover .dokod-task-footer__env,
+.dokod-origin-header__menu-item[data-highlighted] .dokod-task-footer__env {
+  border-color: var(--dokod-task-footer-env-border-hover);
+  background: var(--dokod-task-footer-env-bg-hover);
+  color: var(--dokod-task-footer-env-fg-hover);
+}
+
+.dokod-task-footer__trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 18px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.dokod-task-footer__status[data-slot="status-badge"] {
+  margin-block: -1px;
+}
+
+.dokod-task-footer__status--closed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  margin-block: -1px;
+  padding: 0 3px;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  color: var(--dokod-task-footer-archived-ink, var(--text-tertiary));
+  font-size: 11px;
+  font-weight: 450;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dokod-task-footer .dokod-task-footer__status[data-slot="status-badge"][data-tone="ok"] {
+  padding-inline: 2px;
+}
+
+.dokod-task-footer__todo-count {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-height: 16px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 5.5%, transparent);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.dokod-task-footer__more {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-badge);
+  background: var(--chat-control-fill, var(--status-badge-neutral-bg));
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+
+.dokod-task-footer__trailing .dokod-task-footer__more {
+  margin-block: -1px;
+}
+
+.dokod-task-footer__more:hover,
+.dokod-task-footer__more[data-state="open"] {
+  background: var(--chat-control-fill-hover, var(--transparency-hover));
+  color: var(--text-primary);
+}
+
+.dokod-task-footer__more:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.dokod-task-footer__more[data-alert-tone="waiting"] {
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+  color: var(--warning);
+}
+
+.dokod-task-footer__more[data-alert-tone="waiting"]:hover,
+.dokod-task-footer__more[data-alert-tone="waiting"][data-state="open"] {
+  background: color-mix(in srgb, var(--warning) 22%, transparent);
+  color: var(--warning);
+}
+
+.dokod-task-footer__more[data-alert-tone="failed"] {
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
+}
+
+.dokod-task-footer__more[data-alert-tone="failed"]:hover,
+.dokod-task-footer__more[data-alert-tone="failed"][data-state="open"] {
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+  color: var(--danger);
+}
+
+.dokod-task-footer__more-icon {
+  flex-shrink: 0;
+  transition: transform 130ms ease;
+}
+
+.dokod-task-footer__more[data-state="open"] .dokod-task-footer__more-icon {
+  transform: rotate(180deg);
+}
+
+.dokod-origin-header__menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-meta, 12px);
+  color: var(--text-secondary);
+}
+
+.dokod-origin-header__menu-excerpt {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+}
+
+.dokod-origin-header__task-menu-group + .dokod-origin-header__task-menu-group {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--border-1) 60%, transparent);
+}
+
+.dokod-origin-header__task-menu-item {
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.dokod-origin-header__task-menu-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.dokod-origin-header__task-menu-main > .dokod-origin-header__menu-excerpt {
+  flex: 0 1 auto;
+}
+
+@keyframes dokod-task-unread-acknowledge {
+  to {
+    background: transparent;
+    box-shadow: inset 2.5px 0 0 transparent;
+  }
+}
+
+/* ============================================================================
+ * Responsive narrow pane & touch rules (@container chat-pane first)
+ * ============================================================================ */
+
+@container chat-pane (max-width: 520px) {
+  .dokod-origin-header {
+    --dokod-origin-pad-x: 14px;
+  }
+
+  .dokod-task-footer {
+    --dokod-task-footer-pad-x: 14px;
+  }
+
+  .dokod-task-footer__row {
+    padding: 8px var(--dokod-task-footer-pad-x, 14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-origin-header__row,
+  .dokod-origin-header__button,
+  .dokod-origin-header__bar,
+  .dokod-task-footer__row,
+  .dokod-task-footer__icon-wrap,
+  .dokod-task-footer__env,
+  .dokod-task-footer__more,
+  .dokod-task-footer__more-icon {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ============================================================================
+ * Trailing dispatch footer (dispatched / continued tasks)
+ * ============================================================================ */
+
+.dokod-dispatch-tail {
+  --dokod-dispatch-tail-pad-y: 9px;
+  --dokod-dispatch-tail-pad-x: var(--chat-assistant-bubble-padding-inline, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--dokod-dispatch-tail-pad-y) var(--dokod-dispatch-tail-pad-x);
+  border-top: 1px solid var(--dokod-origin-quote-divider);
+  user-select: none;
+}
+
+.dokod-dispatch-tail[data-layout="single"] {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail {
+  --dokod-dispatch-tail-pad-y: 10px;
+  --dokod-dispatch-tail-end-bleed: 12px;
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail[data-layout="list"] {
+  padding-block-end: 6px;
+}
+
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail:nth-last-child(1 of :where(:not([data-chat-markdown-overlay]))) {
+  overflow: hidden;
+  border-radius: 0 0 14px 12px;
+}
+
+@container chat-pane (max-width: 520px) {
+  :root:not([data-assistant-message-style="plain"])
+    :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+    .chat-row
+    [data-agent-quote-role="assistant"]
+    > .chat-markdown
+    > .dokod-dispatch-tail {
+    --dokod-dispatch-tail-pad-y: 6px;
+    --dokod-dispatch-tail-end-bleed: 8px;
+  }
+}
+
+:root[data-assistant-message-style="plain"]
+  .dokod-assistant-conversation
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .dokod-dispatch-tail {
+  --dokod-dispatch-tail-pad-x: 0px;
+  margin-top: 10px;
+  padding: 9px 0;
+}
+
+@container chat-pane (max-width: 520px) {
+  .dokod-dispatch-tail {
+    --dokod-dispatch-tail-pad-y: 8px;
+    --dokod-dispatch-tail-pad-x: 14px;
+  }
+}
+
+.dokod-dispatch-tail__header {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.dokod-dispatch-tail__branch-icon {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.dokod-dispatch-tail__prefix {
+  white-space: nowrap;
+}
+
+.dokod-dispatch-tail__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 6.5%, transparent);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.dokod-dispatch-tail__list {
+  display: grid;
+  grid-template-columns: [icon-start] auto [title-start] minmax(4em, 1fr) [title-end];
+  row-gap: 2px;
+  column-gap: 7px;
+  width: calc(100% + 6px + var(--dokod-dispatch-tail-end-bleed, 6px));
+  max-width: calc(100% + 6px + var(--dokod-dispatch-tail-end-bleed, 6px));
+  margin-inline: -6px calc(var(--dokod-dispatch-tail-end-bleed, 6px) * -1);
+  min-width: 0;
+}
+
+.dokod-dispatch-tail__list[data-has-env="true"]:not([data-has-agent="true"]) {
+  grid-template-columns: [icon-start] auto [title-start] minmax(4em, 1fr) [title-end env-start] fit-content(148px) [env-end];
+}
+
+.dokod-dispatch-tail__list:not([data-has-env="true"])[data-has-agent="true"] {
+  grid-template-columns: [icon-start] auto [title-start] minmax(4em, 1fr) [title-end agent-start] fit-content(172px) [agent-end];
+}
+
+.dokod-dispatch-tail__list[data-has-env="true"][data-has-agent="true"] {
+  grid-template-columns:
+    [icon-start] auto
+    [title-start] minmax(4em, 1fr)
+    [title-end env-start] fit-content(148px)
+    [agent-start] fit-content(172px) [agent-end];
+}
+
+.dokod-dispatch-tail__list[data-has-matter="true"]:not([data-has-env="true"]):not([data-has-agent="true"]) {
+  grid-template-columns:
+    [icon-start] auto
+    [matter-start] fit-content(160px)
+    [title-start] minmax(4em, 1fr) [title-end];
+}
+
+.dokod-dispatch-tail__list[data-has-matter="true"][data-has-env="true"]:not([data-has-agent="true"]) {
+  grid-template-columns:
+    [icon-start] auto
+    [matter-start] fit-content(160px)
+    [title-start] minmax(4em, 1fr)
+    [title-end env-start] fit-content(148px) [env-end];
+}
+
+.dokod-dispatch-tail__list[data-has-matter="true"]:not([data-has-env="true"])[data-has-agent="true"] {
+  grid-template-columns:
+    [icon-start] auto
+    [matter-start] fit-content(160px)
+    [title-start] minmax(4em, 1fr)
+    [title-end agent-start] fit-content(172px) [agent-end];
+}
+
+.dokod-dispatch-tail__list[data-has-matter="true"][data-has-env="true"][data-has-agent="true"] {
+  grid-template-columns:
+    [icon-start] auto
+    [matter-start] fit-content(160px)
+    [title-start] minmax(4em, 1fr)
+    [title-end env-start] fit-content(148px)
+    [agent-start] fit-content(172px) [agent-end];
+}
+
+.dokod-dispatch-tail__overflow-row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding: 2px 6px 0;
+}
+
+.dokod-dispatch-tail__link {
+  --dokod-dispatch-row-radius: var(--radius-control);
+  --dokod-dispatch-stop-inset: 3px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 26px;
+  margin-inline: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--dokod-dispatch-row-radius);
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: inherit;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity var(--duration-surface, 200ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__link {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+  padding-inline-end: var(--dokod-dispatch-tail-end-bleed, 6px);
+}
+
+.dokod-dispatch-tail[data-layout="single"] > .dokod-dispatch-tail__link {
+  flex: 1 1 auto;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: 0 calc(var(--dokod-dispatch-tail-end-bleed, 6px) * -1);
+  margin-block: -4px;
+  padding: 4px var(--dokod-dispatch-tail-end-bleed, 6px) 4px 6px;
+}
+
+.dokod-dispatch-tail[data-layout="single"] > .dokod-dispatch-tail__link:first-child {
+  width: calc(100% + 6px + var(--dokod-dispatch-tail-end-bleed, 6px));
+  max-width: calc(100% + 6px + var(--dokod-dispatch-tail-end-bleed, 6px));
+  margin-inline: -6px calc(var(--dokod-dispatch-tail-end-bleed, 6px) * -1);
+}
+
+/* Unified 14x14 fixed leading icon slot shared across dispatch tail, task footer & overflow menu. */
+.dokod-dispatch-tail__leading {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+.dokod-dispatch-tail__leading > svg,
+.dokod-dispatch-tail__leading .dokod-dispatch-kind > svg,
+.dokod-dispatch-tail__stop-btn > svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.dokod-dispatch-tail__leading[data-status="completed"] {
+  color: var(--dokod-origin-ok-dot);
+}
+
+.dokod-dispatch-tail__leading[data-status="waiting"] {
+  color: var(--dokod-origin-warn-ink);
+}
+
+.dokod-dispatch-tail__leading[data-status="failed"] {
+  color: var(--dokod-origin-err-ink);
+}
+
+.dokod-dispatch-tail__leading[data-status="closed"] {
+  color: var(--dokod-task-footer-archived-ink, var(--text-tertiary));
+}
+
+.dokod-dispatch-tail__leading[data-status="stopped"] {
+  color: var(--text-tertiary);
+}
+
+/* Keep the 20x20 stop hit target centered symmetrically around the 14x14 leading slot
+   so neither the equalizer bars nor the hover stop icon shifts off the title's centerline. */
+.dokod-dispatch-tail__leading > .dokod-dispatch-tail__status-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-block: 0;
+  pointer-events: none;
+}
+
+.dokod-dispatch-tail__leading > .dokod-dispatch-tail__status-slot > .dokod-dispatch-tail__status-resting {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+
+.dokod-dispatch-tail__leading > .dokod-dispatch-tail__status-slot > .dokod-dispatch-tail__stop-wrap {
+  position: absolute;
+  inset: -3px;
+  width: 20px;
+  height: 20px;
+}
+
+.dokod-dispatch-tail__leading .dokod-thread-status-eq {
+  --running-bars-pose-width: 14px;
+  width: 14px;
+  /* RunningBars sit bottom-aligned inside a 12px box; lift 0.5px for optical centering beside CJK/Latin text. */
+  transform: translateY(-0.5px);
+}
+
+.dokod-dispatch-tail__link .dokod-dispatch-kind {
+  width: 14px;
+  height: 14px;
+  color: inherit;
+  transition: color 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.dokod-dispatch-tail__link:hover,
+.dokod-dispatch-tail__link:focus-within {
+  color: var(--text-secondary);
+}
+
+.dokod-dispatch-tail__link:hover {
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+
+.dokod-dispatch-tail__link:has(.dokod-dispatch-tail__open:active) {
+  background: color-mix(in srgb, var(--text-primary) 8.5%, transparent);
+}
+
+.dokod-dispatch-tail__link:has(.dokod-dispatch-tail__open:focus-visible) {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.dokod-dispatch-tail__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dokod-dispatch-tail__open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.dokod-dispatch-tail__open:focus-visible {
+  outline: none;
+}
+
+.dokod-dispatch-tail__title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+
+/* The title takes the spare width, which keeps the computer, model and status at the end.
+   The shrink factors are far enough apart to act as an order: the computer shortens to its
+   minimum, then the title, then the model wraps out whole and leaves its icon. */
+:is(
+  .dokod-dispatch-tail__open,
+  .dokod-task-footer__open,
+  .dokod-origin-header__task-menu-main
+) > :is(
+  .dokod-dispatch-tail__title,
+  .dokod-task-footer__title,
+  .dokod-origin-header__menu-excerpt
+) {
+  flex: 1 10000 auto;
+  min-width: 4em;
+}
+
+:is(
+  .dokod-dispatch-tail__open,
+  .dokod-task-footer__open,
+  .dokod-origin-header__task-menu-main
+) > .dokod-task-footer__env {
+  flex: 0 1000000000 auto;
+  min-width: 60px;
+  /* Lets a name shorter than the minimum keep its own width, where the browser can. */
+  min-width: calc-size(max-content, min(size, 72px));
+}
+
+.dokod-dispatch-tail__agent {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  flex: 0 1 auto;
+  min-width: 12px;
+  max-width: max-content;
+  height: 17px;
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 17px;
+}
+
+/* A little more room before "+N" than between computer and model. */
+:has(+ [data-task-actions])
+  > .dokod-dispatch-tail__agent:last-child {
+  margin-inline-end: 4px;
+}
+
+/* Keeps the icon centered when the model has wrapped out of view. */
+.dokod-dispatch-tail__agent > :first-child {
+  flex-shrink: 0;
+  margin-block: 2.5px;
+}
+
+.dokod-dispatch-tail__model {
+  min-width: 0;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Multi-row dispatch list aligns leading icon, optional Matter, title, computer and model into shared subgrid columns. */
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__open {
+  grid-column: icon-start / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__link:has(> .dokod-dispatch-tail__leading) > .dokod-dispatch-tail__open {
+  grid-column: title-start / -1;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__list[data-has-matter="true"]
+  .dokod-dispatch-tail__link:has(> .dokod-dispatch-tail__leading):not(:has(> .dokod-task-matter-breadcrumb, > .dokod-task-matter-icon-wrap))
+  > .dokod-dispatch-tail__open {
+  grid-column: matter-start / -1;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__leading {
+  grid-column: icon-start;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__link > :is(.dokod-task-matter-breadcrumb, .dokod-task-matter-icon-wrap) {
+  grid-column: matter-start;
+  max-width: 100%;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__open > .dokod-dispatch-tail__title {
+  grid-column: title-start;
+  justify-self: stretch;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__list[data-has-matter="true"]
+  .dokod-dispatch-tail__link:not(:has(> .dokod-task-matter-breadcrumb, > .dokod-task-matter-icon-wrap))
+  > .dokod-dispatch-tail__open
+  > .dokod-dispatch-tail__title {
+  grid-column: matter-start / title-end;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__open > .dokod-task-footer__env {
+  grid-column: env-start;
+  justify-self: end;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__open > .dokod-dispatch-tail__agent {
+  grid-column: agent-start;
+  justify-self: start;
+  max-width: 100%;
+  flex-wrap: nowrap;
+}
+
+/* In-place zero-jitter CSS Grid slot swap (running bars <-> stop icon button). */
+.dokod-dispatch-tail__status-slot {
+  position: relative;
+  z-index: 1;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-block: -1px;
+  flex-shrink: 0;
+}
+
+.dokod-dispatch-tail__status-slot > .dokod-dispatch-tail__status-resting,
+.dokod-dispatch-tail__status-slot > .dokod-dispatch-tail__stop-wrap {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
+.dokod-dispatch-tail__status-resting {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-dispatch-tail__stop-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-dispatch-tail__stop-wrap[data-stopping="true"] {
+  cursor: wait;
+}
+
+.dokod-dispatch-tail__stop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: calc(
+    var(--dokod-dispatch-row-radius, var(--radius-control)) - var(--dokod-dispatch-stop-inset, 3px)
+  );
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform var(--duration-micro, 100ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-dispatch-tail__stop-btn:hover:not(:disabled),
+.dokod-dispatch-tail__stop-btn:focus-visible:not(:disabled) {
+  background: color-mix(in srgb, var(--text-primary) 11%, transparent);
+  color: var(--text-primary);
+}
+
+.dokod-dispatch-tail__stop-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.dokod-dispatch-tail__stop-btn:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 0;
+}
+
+.dokod-dispatch-tail__stop-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+:is(.dokod-dispatch-tail__link, .dokod-task-footer__row):hover .dokod-dispatch-tail__status-slot .dokod-dispatch-tail__status-resting,
+:is(.dokod-dispatch-tail__link, .dokod-task-footer__row):has(:focus-visible) .dokod-dispatch-tail__status-slot .dokod-dispatch-tail__status-resting,
+:is(.dokod-dispatch-tail__link, .dokod-task-footer__row)[data-stopping="true"] .dokod-dispatch-tail__status-slot .dokod-dispatch-tail__status-resting {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:is(.dokod-dispatch-tail__link, .dokod-task-footer__row):hover .dokod-dispatch-tail__status-slot .dokod-dispatch-tail__stop-wrap,
+:is(.dokod-dispatch-tail__link, .dokod-task-footer__row):has(:focus-visible) .dokod-dispatch-tail__status-slot .dokod-dispatch-tail__stop-wrap,
+:is(.dokod-dispatch-tail__link, .dokod-task-footer__row)[data-stopping="true"] .dokod-dispatch-tail__status-slot .dokod-dispatch-tail__stop-wrap {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  :is(.dokod-dispatch-tail__link, .dokod-task-footer__row):hover:not([data-stopping="true"]):not(:has(:focus-visible))
+    .dokod-dispatch-tail__status-slot
+    .dokod-dispatch-tail__status-resting {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  :is(.dokod-dispatch-tail__link, .dokod-task-footer__row):hover:not([data-stopping="true"]):not(:has(:focus-visible))
+    .dokod-dispatch-tail__status-slot
+    .dokod-dispatch-tail__stop-wrap {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@container chat-pane (max-width: 520px) {
+  .dokod-dispatch-tail[data-layout="single"] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .dokod-dispatch-tail[data-layout="single"] > .dokod-dispatch-tail__link {
+    flex: 0 0 auto;
+    width: calc(100% + 6px + var(--dokod-dispatch-tail-end-bleed, 6px));
+    max-width: calc(100% + 6px + var(--dokod-dispatch-tail-end-bleed, 6px));
+    margin-inline: -6px calc(var(--dokod-dispatch-tail-end-bleed, 6px) * -1);
+    margin-block: 0;
+    padding: 4px var(--dokod-dispatch-tail-end-bleed, 6px) 4px 6px;
+  }
+
+  /* Two lines: the title, then the computer and model under it. */
+  .dokod-dispatch-tail .dokod-dispatch-tail__list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__link {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  .dokod-dispatch-tail[data-layout="list"] .dokod-dispatch-tail__link > .dokod-task-matter-breadcrumb {
+    max-width: 44%;
+  }
+
+  .dokod-task-footer__main {
+    align-items: flex-start;
+  }
+
+  :is(.dokod-dispatch-tail__link, .dokod-task-footer__main) > .dokod-dispatch-tail__leading {
+    margin-block-start: 2px;
+  }
+
+  :is(.dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__open, .dokod-task-footer .dokod-task-footer__open) {
+    display: grid;
+    grid-template-columns: [text-start] fit-content(60%) [agent-start] minmax(0, 1fr) [text-end];
+    align-items: center;
+    row-gap: 1px;
+    line-height: 18px;
+  }
+
+  :is(.dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__open, .dokod-task-footer .dokod-task-footer__open):has(> .dokod-dispatch-tail__leading) {
+    grid-template-columns: 14px [text-start] fit-content(60%) [agent-start] minmax(0, 1fr) [text-end];
+  }
+
+  :is(.dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__open, .dokod-task-footer .dokod-task-footer__open)
+    > .dokod-dispatch-tail__leading {
+    grid-area: 1 / 1;
+  }
+
+  :is(.dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__open, .dokod-task-footer .dokod-task-footer__open)
+    > :is(.dokod-dispatch-tail__title, .dokod-task-footer__title) {
+    grid-area: 1 / text-start / auto / text-end;
+    justify-self: stretch;
+    min-width: 0;
+  }
+
+  :is(.dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__open, .dokod-task-footer .dokod-task-footer__open)
+    > .dokod-task-footer__env {
+    grid-area: 2 / text-start;
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  :is(.dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__open, .dokod-task-footer .dokod-task-footer__open)
+    > .dokod-dispatch-tail__agent {
+    grid-area: 2 / agent-start;
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  :is(.dokod-dispatch-tail[data-layout] .dokod-dispatch-tail__open, .dokod-task-footer .dokod-task-footer__open)
+    > :is(.dokod-dispatch-tail__title, .dokod-task-footer__title)
+    + .dokod-dispatch-tail__agent {
+    grid-column: text-start / text-end;
+  }
+}
+
+/* A batched report can include a long localized waiting/failure summary.
+   Let that group move below the title only when it cannot share the row. */
+.dokod-task-footer__main:has(.dokod-task-footer__more) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.dokod-task-footer__main:has(.dokod-task-footer__more) > .dokod-task-footer__open {
+  flex-basis: 160px;
+}
+
+.dokod-task-footer__trailing:has(.dokod-task-footer__more) {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.dokod-task-footer__more > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Center every waveform in its leading icon slot. */
+:is(.dokod-task-footer, .dokod-dispatch-tail) .dokod-running-bars__pose {
+  justify-content: center;
+}
+
+/* Keep the text above the full-row click target. */
+.dokod-task-footer__title,
+.dokod-dispatch-tail__title {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-dispatch-tail__link,
+  .dokod-dispatch-tail__link .dokod-dispatch-kind,
+  .dokod-dispatch-tail__status-resting,
+  .dokod-dispatch-tail__stop-wrap,
+  .dokod-dispatch-tail__stop-btn {
+    transition: none;
+  }
+  .dokod-dispatch-tail__stop-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

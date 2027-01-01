@@ -1,0 +1,24 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "resource": "ROUTER_RESOURCE_HANDOFFS",
+      "routerConversationId": "router-1",
+      "runId": "router-run-1",
+      "taskThreadId": "session-1"
+    },
+    {
+      "guestThreadId": "guest-1",
+      "replyId": "reply-1",
+      "resource": "ROUTER_RESOURCE_REPLIES",
+      "routerConversationId": "router-1"
+    },
+    {
+      "resource": "ROUTER_RESOURCE_PENDING_ITEMS"
+    },
+    {
+      "initialProfile": true,
+      "resource": "ROUTER_RESOURCE_CURRENT"
+    }
+  ]
+}

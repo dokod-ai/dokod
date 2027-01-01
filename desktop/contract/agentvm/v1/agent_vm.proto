@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package dokod.agentvm.v1;
+
+option go_package = "github.com/dokod-ai/dokod/desktop/contract/agentvm/v1;agentvmpb";
+
+import "google/protobuf/empty.proto";
+
+// Hosted by dokod-agent-host on the current Computer's private Agent socket.
+// The Node Channel selects the Computer. No method accepts a path or account.
+// Agent operations use dokod.agent.v1.AgentService on the same socket.
+service AgentVM {
+  // Check the host without starting the VM or extending its idle window.
+  rpc Status(google.protobuf.Empty) returns (StatusReply);
+  // Start the VM or join the current start. Already running is a success.
+  // No AgentService.Describe, session creation or synthetic activity.
+  rpc Prewarm(google.protobuf.Empty) returns (google.protobuf.Empty);
+}
+
+message StatusReply {
+  enum State {
+    STATE_UNSPECIFIED = 0;
+    STATE_STOPPED = 1;
+    reserved 2;
+    STATE_STARTING = 3;
+    STATE_RUNNING = 4;
+    STATE_STOPPING = 5;
+    STATE_FAILED = 6;
+  }
+
+  State state = 1;
+  reserved 2;
+  // A redacted user-facing reason only for STATE_FAILED.
+  string failure_reason = 3;
+}

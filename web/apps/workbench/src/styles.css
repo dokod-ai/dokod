@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@source ".";
+@source not "./dev";
+@source not "./i18n/locales";
+@source "../../../packages/ui-system/src";
+@source "../../../packages/ui-rich-text/src";
+@source "../../../packages/file-viewer/src";
+@source "../../../packages/office-render/src";
+@import "@dokod/ui-system/styles.css";
+@import "./shared/searchMatch.css";
+@import "./shared/detailDrawer.css";
+@import "./workbench.css";
+@import "./presentation.css";
+@import "./shared/microInteractions.css";
+@import "./shared/linkedHighlight.css";
+@import "./modules/account-credits/presentation/accountCreditsMenu.css";
+@import "./modules/command-palette/presentation/topbarSearchTrigger.css";
+@import "./surfaceTheme.css";
+
+/* All semantic color, brand palette, focus, and status tokens live in @dokod/ui-system/src/styles/theme.css. */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Stop viewport rubber-banding and the browser's horizontal swipe-back. */
+html,
+body {
+  overscroll-behavior: none;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: var(--font-sans-system);
+  font-size: 14px;
+}
+
+.dokod-muted {
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+.dokod-alert {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text-primary);
+  background: var(--background-soft);
+  border: 1px solid var(--border-1);
+  border-radius: 6px;
+  margin: 10px;
+  overflow-wrap: anywhere;
+}
+.dokod-alert button {
+  margin-left: 12px;
+  text-decoration: underline;
+}
+.dokod-auth {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 20px;
+  padding: 30px;
+  text-align: center;
+}
+.dokod-auth h1 {
+  font-weight: 500;
+  font-size: 25px;
+}

@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-transcript-size="small" data-transcript-width="medium" data-assistant-message-style="bubbles">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The desktop shell waits for this page to call dokodDesktop.ready() (finishBootLoader) before giving up on it. -->
+    <meta name="dokod-desktop-ready-signal" content="finishBootLoader" />
+    <title>doko - dokod</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0c0f'/%3E%3Cpath fill='%23f4f5f7' d='M29 22H21c-7.5 0-11 5.2-11 13.5S13.5 49 21 49h17V14h-3l-3.2 3.2V43h-9.8c-4.2 0-6.2-3-6.2-7.5S17.8 28 22 28h7z'/%3E%3Crect x='43' y='39' width='10' height='10' rx='2.8' fill='%23ff4500'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://logos.composio.dev" crossorigin />
+    <link rel="preconnect" href="https://avatars.githubusercontent.com" crossorigin />
+    <script type="application/json" id="dokod-web-config"><!--# include virtual="/web-config.json" --></script>
+    <script id="dokod-boot-theme">
+      (() => {
+        try {
+          const stored = window.localStorage.getItem("dokod.settings.general.v1");
+          const theme = stored === null ? undefined : JSON.parse(stored)?.theme;
+          if (theme === "light" || theme === "dark" || theme === "system") {
+            document.documentElement.dataset.theme = theme;
+          }
+        } catch {
+          // Keep the HTML default when settings cannot be read.
+        }
+      })();
+    </script>
+    <!--
+      Reports a startup whose entry script never ran: it did not load, it broke, or the user left first.
+      The app is not there to do it, so this sends the app's own `dokod.web.boot` event under the same
+      `web_id` cookie. It stops once the entry runs (`updateBootLoaderStage`), and does nothing without
+      DataFinder. Plain old syntax: a browser too old for the entry has to run it.
+    -->
+    <script id="dokod-boot-report">
+      (function () {
+        try {
+          var config = JSON.parse(document.getElementById("dokod-web-config").textContent).dataFinder;
+          if (!config) return;
+          var url = window.location;
+          var params = new URLSearchParams(url.search);
+          // Same pages and names as `bootSurface()`.
+          var path = url.pathname.replace(/^\/workbench(?=\/|$)/, "") || "/";
+          var surface = {
+            "/": /^\s*(channels|im|platforms)\s*$/i.test(params.get("assistantSettings")) ? "channels" : "home",
+            "/activity": "home",
+            "/tasks": params.get("view") === "transcript" ? "task_transcript" : "home",
+            "/drive": "assets",
+            "/usage": "usage",
+            "/computers": "computers",
+            "/workspaces": "workspaces",
+            "/channels": "channels",
+            "/extensions": "connectors",
+            "/automations": "automations"
+          }[path.replace(/^(\/tasks)\/$|^(\/drive|\/extensions)\/.*$/, "$1$2")];
+          var isPaymentReturn = url.pathname === "/computers" &&
+            (params.get("billingPortalReturn") === "1" || /^(success|cancel)$/.test(params.get("checkout")));
+          if (!surface || isPaymentReturn) return;
+
+          var reported = false;
+          var wasHidden = document.visibilityState === "hidden";
+          var entryScript = function () {
+            return document.querySelector('script[type="module"][src]');
+          };
+          var milliseconds = function (value) {
+            return value ? Math.round(value) : undefined;
+          };
+          var webId = function () {
+            var stored = /(?:^|;\s*)dokod_web_id=([1-8]\d{18})(?:;|$)/.exec(document.cookie);
+            var id = stored ? stored[1] : String(1 + Math.floor(Math.random() * 8));
+            while (id.length < 19) id += Math.floor(Math.random() * 10);
+            var parent = /(?:^|\.)(dokod\.ai)$/.exec(url.hostname);
+            document.cookie = "dokod_web_id=" + id + "; path=/; max-age=31536000; samesite=lax" +
+              (url.protocol === "https:" ? "; secure" : "") + (parent ? "; domain=." + parent[1] : "");
+            return id;
+          };
+          var report = function (outcome, stage, code) {
+            if (reported || window.__dokodBootAppSignal) return;
+            reported = true;
+            try {
+              var navigation = performance.getEntriesByType("navigation")[0] || {};
+              var entry = entryScript();
+              var properties = {
+                outcome: outcome,
+                surface: surface,
+                request_ms: milliseconds(navigation.requestStart),
+                html_ms: milliseconds(navigation.responseStart),
+                navigation_type: navigation.type,
+                network_type: navigator.connection && navigator.connection.effectiveType,
+                was_hidden: wasHidden,
+                error_stage: stage,
+                error_code: code,
+                event_source: "web",
+                shell_kind: window.dokodDesktop ? "desktop" : "web",
+                web_build: entry ? entry.src.split("/").pop() : undefined,
+                environment: config.environment,
+                auth_state: "unknown",
+                event_id: Date.now().toString(16) + "-" + Math.random().toString(16).slice(2, 10)
+              };
+              properties[outcome + "_ms"] = Math.round(performance.now());
+              var id = webId();
+              // A plain-text body needs no preflight, which a closing page may not get to finish.
+              window.fetch(config.channelDomain + "/list", {
+                method: "POST",
+                credentials: "omit",
+                keepalive: true,
+                body: JSON.stringify([{
+                  events: [{ event: "dokod.web.boot", local_time_ms: Date.now(), params: JSON.stringify(properties) }],
+                  user: { user_unique_id: id, web_id: id },
+                  header: { app_id: config.appId }
+                }])
+              }).catch(function () {});
+            } catch (_) {}
+          };
+          // The status of the first script the server refused; browsers do not say it in the error itself.
+          var refusedStatus = function () {
+            var refused = performance.getEntriesByType("resource").filter(function (item) {
+              return item.responseStatus >= 400 && /\.js$/.test(item.name);
+            })[0];
+            return refused ? "http_" + refused.responseStatus : undefined;
+          };
+
+          // Failed downloads do not bubble. One of a file the entry imports is reported on the entry itself.
+          window.addEventListener("error", function (event) {
+            if (event.target !== window) {
+              if (event.target === entryScript()) report("error", "entry_load", refusedStatus());
+            } else if (String(event.filename).indexOf(url.origin + "/") === 0 && /\.js$/.test(event.filename)) {
+              report("error", "entry_run", event.error && event.error.name ? event.error.name.toLowerCase() : undefined);
+            }
+          }, true);
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "hidden") wasHidden = true;
+          });
+          window.addEventListener("pagehide", function () {
+            report("abandoned");
+          });
+        } catch (_) {}
+      })();
+    </script>
+    <!--# dokod-boot-manifest -->
+    <!--# dokod-boot-prefetch -->
+    <style id="dokod-boot-style">
+      :root {
+        --boot-bg: var(--background, #ffffff);
+        --boot-paper: var(--text-primary, #1d1d1f);
+        --boot-steel: var(--text-disabled, #a1a1a6);
+        --boot-hair: var(--border-2, #d2d2d7);
+        --boot-copper: var(--chroma-orange, #c77542);
+        --boot-copper-glow: color-mix(in srgb, var(--boot-copper) 24%, transparent);
+        --boot-copper-peak: var(--boot-copper);
+        --boot-graphite: var(--boot-bg);
+        --boot-hover: var(--transparency-hover, rgb(0 0 0 / 5%));
+      }
+
+      :root[data-theme="dark"] {
+        --boot-bg: var(--background, #18191b);
+        --boot-paper: var(--text-primary, #f6f6f6);
+        --boot-steel: var(--text-disabled, #5e6168);
+        --boot-hair: var(--border-2, #343538);
+        --boot-copper: var(--chroma-orange, #cf8a5e);
+        --boot-copper-glow: color-mix(in srgb, var(--boot-copper) 36%, transparent);
+        --boot-copper-peak: color-mix(in srgb, var(--boot-copper) 56%, var(--boot-paper));
+        --boot-graphite: var(--boot-bg);
+        --boot-hover: var(--transparency-hover, rgb(255 255 255 / 9%));
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --boot-bg: var(--background, #18191b);
+          --boot-paper: var(--text-primary, #f6f6f6);
+          --boot-steel: var(--text-disabled, #5e6168);
+          --boot-hair: var(--border-2, #343538);
+          --boot-copper: var(--chroma-orange, #cf8a5e);
+          --boot-copper-glow: color-mix(in srgb, var(--boot-copper) 36%, transparent);
+          --boot-copper-peak: color-mix(in srgb, var(--boot-copper) 56%, var(--boot-paper));
+          --boot-graphite: var(--boot-bg);
+          --boot-hover: var(--transparency-hover, rgb(255 255 255 / 9%));
+        }
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--boot-bg);
+      }
+
+      #dokod-boot-loader,
+      #dokod-boot-loader *,
+      #dokod-boot-loader *::before,
+      #dokod-boot-loader *::after {
+        box-sizing: border-box;
+      }
+
+      #dokod-boot-loader {
+        position: fixed;
+        inset: 0;
+        z-index: calc(var(--z-tooltip, 100700) + 10);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: var(--boot-bg);
+        color: var(--boot-paper);
+        font-family: var(--font-sans-system, "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif);
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        opacity: 1;
+        transition: opacity 160ms ease-out;
+      }
+
+      .dokod-boot-door {
+        position: relative;
+        width: 53px;
+        height: 100px;
+        aspect-ratio: 0.53;
+      }
+
+      .dokod-boot-corners,
+      .dokod-boot-chevron,
+      .dokod-boot-barline,
+      .dokod-boot-tick,
+      .dokod-boot-underline {
+        position: absolute;
+        display: block;
+      }
+
+      .dokod-boot-corners {
+        inset: 0;
+        --x: linear-gradient(var(--boot-steel), var(--boot-steel));
+        background:
+          var(--x) left top,
+          var(--x) right top,
+          var(--x) left bottom,
+          var(--x) right bottom,
+          var(--x) left top,
+          var(--x) right top,
+          var(--x) left bottom,
+          var(--x) right bottom;
+        background-repeat: no-repeat;
+        background-size: 9px 1px, 9px 1px, 9px 1px, 9px 1px, 1px 9px, 1px 9px, 1px 9px, 1px 9px;
+        will-change: opacity;
+        animation: dokodBootCornersPulse 1.35s ease-in-out infinite;
+      }
+
+      .dokod-boot-chevron {
+        width: 12px;
+        height: 12px;
+        top: calc(50% - 6px);
+        left: calc(50% - 16px);
+        border-right: 2px solid var(--boot-paper);
+        border-top: 2px solid var(--boot-paper);
+        transform: rotate(45deg);
+        will-change: transform, opacity;
+        animation: dokodBootChevronIdle 1.35s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+      }
+
+      .dokod-boot-barline {
+        left: calc(50% + 9px);
+        top: calc(50% - 13px);
+        width: 2px;
+        height: 26px;
+        background: var(--boot-copper);
+        transform-origin: center center;
+        will-change: transform, opacity;
+      }
+
+      .dokod-boot-barline::after {
+        content: "";
+        position: absolute;
+        inset: -14px -16px;
+        background: radial-gradient(ellipse 46% 52% at center, var(--boot-copper-glow) 0%, transparent 68%);
+        pointer-events: none;
+        will-change: transform, opacity;
+        animation: dokodBootCursorGlow 1.35s ease-in-out infinite;
+      }
+
+      .dokod-boot-tick {
+        inset: 0;
+        background: var(--boot-graphite);
+        will-change: opacity;
+        animation: dokodBootBlink 1.35s ease-in-out infinite;
+      }
+
+      .dokod-boot-underline {
+        bottom: -1px;
+        height: 2px;
+        width: 340%;
+        left: -120%;
+        overflow: hidden;
+        -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+        mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+      }
+
+      .dokod-boot-underline::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0.5px;
+        height: 1px;
+        background: var(--boot-hair);
+      }
+
+      .dokod-boot-underline::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 56%;
+        border-radius: 999px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          var(--boot-copper) 22%,
+          var(--boot-copper-peak) 50%,
+          var(--boot-copper) 78%,
+          transparent 100%
+        );
+        will-change: transform, opacity;
+        animation: dokodBootSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+
+      .dokod-boot-brand {
+        margin-top: 24px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        color: var(--boot-paper);
+        will-change: opacity;
+      }
+
+      #dokod-boot-slogans {
+        display: grid;
+        width: min(36rem, 100vw - 40px);
+        color: var(--text-secondary, var(--boot-paper));
+        font-size: 14px;
+        line-height: 1.6;
+        text-align: center;
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+
+      #dokod-boot-slogans span {
+        grid-area: 1 / 1;
+        opacity: 0;
+        transition: opacity 120ms ease-out;
+      }
+
+      #dokod-boot-slogans span:where(.is-active) {
+        opacity: 1;
+        transition: opacity 180ms ease-out 100ms;
+      }
+
+      .dokod-boot-brand strong {
+        display: inline-flex;
+        align-items: center;
+        line-height: 1;
+      }
+
+      .dokod-boot-wordmark {
+        height: 22px;
+        width: auto;
+        display: block;
+        overflow: visible;
+      }
+
+      .dokod-boot-wordmark-dot {
+        fill: var(--boot-copper);
+      }
+
+      @keyframes dokodBootCornersPulse {
+        0%, 100% { opacity: 0.68; }
+        50% { opacity: 1; }
+      }
+
+      @keyframes dokodBootChevronIdle {
+        0%, 100% { transform: translateX(0) rotate(45deg); opacity: 0.58; }
+        42% { transform: translateX(3px) rotate(45deg); opacity: 1; }
+        74% { transform: translateX(0.5px) rotate(45deg); opacity: 0.74; }
+      }
+
+      @keyframes dokodBootBlink {
+        0%, 26%, 90%, 100% { opacity: 0; }
+        50%, 64% { opacity: 0.82; }
+      }
+
+      @keyframes dokodBootCursorGlow {
+        0%, 26%, 90%, 100% { opacity: 0.88; transform: scale(1, 1.04); }
+        50%, 64% { opacity: 0.14; transform: scale(0.84, 0.86); }
+      }
+
+      @keyframes dokodBootSweep {
+        0% { transform: translateX(-78%) scaleX(0.68); opacity: 0; }
+        14% { opacity: 1; }
+        52% { transform: translateX(48%) scaleX(1.12); opacity: 1; }
+        86% { opacity: 1; }
+        100% { transform: translateX(188%) scaleX(0.68); opacity: 0; }
+      }
+
+      @keyframes dokodBootChevronExit {
+        0% { transform: translateX(0) rotate(45deg); opacity: 1; }
+        38% { transform: translateX(18px) rotate(45deg); opacity: 0; }
+        100% { transform: translateX(18px) rotate(45deg); opacity: 0; }
+      }
+
+      @keyframes dokodBootBarExit {
+        0% { transform: translateX(0) scale(1, 1); opacity: 1; }
+        32% { transform: translateX(0) scale(1, 3.85); opacity: 1; }
+        62% { transform: translateX(-10px) scale(26, 3.85); opacity: 0.92; }
+        100% { transform: translateX(96px) scale(150, 9); opacity: 0; }
+      }
+
+      @keyframes dokodBootFrameExit {
+        0% { opacity: 1; }
+        46% { opacity: 0.65; }
+        100% { opacity: 0; }
+      }
+
+      @keyframes dokodBootOverlayExit {
+        0%, 54% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      #dokod-boot-loader.is-entering {
+        pointer-events: none;
+        animation: dokodBootOverlayExit 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      #dokod-boot-loader.is-entering .dokod-boot-chevron {
+        animation: dokodBootChevronExit 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      #dokod-boot-loader.is-entering .dokod-boot-barline {
+        animation: dokodBootBarExit 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      #dokod-boot-loader.is-entering .dokod-boot-barline::after,
+      #dokod-boot-loader.is-entering .dokod-boot-tick {
+        animation: none;
+        opacity: 0;
+      }
+
+      #dokod-boot-loader.is-entering .dokod-boot-corners,
+      #dokod-boot-loader.is-entering .dokod-boot-underline,
+      #dokod-boot-loader.is-entering .dokod-boot-brand,
+      #dokod-boot-loader.is-entering .dokod-boot-retry {
+        animation: dokodBootFrameExit 240ms ease-out forwards;
+      }
+
+      #dokod-boot-loader.is-exiting {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .dokod-boot-retry {
+        display: none;
+        padding: 6px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--boot-hair);
+        background: transparent;
+        color: var(--boot-paper);
+        font: 500 12px/1.2 inherit;
+        cursor: pointer;
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+
+      .dokod-boot-retry:hover {
+        background: var(--boot-hover);
+        border-color: var(--boot-steel);
+      }
+
+      .dokod-boot-retry.is-visible {
+        display: inline-flex;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #dokod-boot-slogans span {
+          transition: none;
+        }
+        .dokod-boot-corners,
+        .dokod-boot-chevron {
+          animation: none;
+          opacity: 1;
+        }
+        .dokod-boot-tick {
+          animation: none;
+          opacity: 0;
+        }
+        .dokod-boot-barline::after {
+          animation: none;
+          opacity: 0.45;
+        }
+        .dokod-boot-underline::after {
+          animation: none;
+          left: 22%;
+          transform: none;
+          opacity: 0.72;
+        }
+        #dokod-boot-loader.is-entering {
+          animation: none;
+          opacity: 0;
+        }
+        #dokod-boot-loader.is-entering .dokod-boot-chevron,
+        #dokod-boot-loader.is-entering .dokod-boot-barline,
+        #dokod-boot-loader.is-entering .dokod-boot-corners,
+        #dokod-boot-loader.is-entering .dokod-boot-underline,
+        #dokod-boot-loader.is-entering .dokod-boot-brand,
+        #dokod-boot-loader.is-entering .dokod-boot-retry {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="dokod-boot-loader" role="status" aria-live="polite" aria-label="Opening dokod Workbench">
+      <div class="dokod-boot-door" aria-hidden="true">
+        <span class="dokod-boot-corners"></span>
+        <span class="dokod-boot-chevron"></span>
+        <span class="dokod-boot-barline"><span class="dokod-boot-tick"></span></span>
+        <span class="dokod-boot-underline"></span>
+      </div>
+      <div class="dokod-boot-brand">
+        <strong aria-label="dokod.">
+          <svg class="dokod-boot-wordmark" viewBox="8 8 454 76" fill="none" aria-hidden="true">
+            <path fill="currentColor" d="M46 30 H32 C17.4 30 10 40.2 10 56 C10 71.8 17.4 82 32 82 H64 V10 H58.5 L52.5 16 V70.5 H33.5 C25.2 70.5 21.5 64.8 21.5 56 C21.5 47.2 25.2 41.5 33.5 41.5 H46 Z" />
+            <path fill="currentColor" fill-rule="evenodd" d="M99 30 C115.6 30 124 39.8 124 56 C124 72.2 115.6 82 99 82 C82.4 82 74 72.2 74 56 C74 39.8 82.4 30 99 30 Z M99 41.2 C90.4 41.2 85.8 46.6 85.8 56 C85.8 65.4 90.4 70.8 99 70.8 C107.6 70.8 112.2 65.4 112.2 56 C112.2 46.6 107.6 41.2 99 41.2 Z" />
+            <path fill="currentColor" d="M136 10 H141.5 L147.5 16 V82 H136 Z" />
+            <path fill="currentColor" d="M172.5 30 H188 L167.2 55.2 L189 82 H173.2 L153.5 56.8 V53.8 Z" />
+            <path fill="currentColor" fill-rule="evenodd" d="M220 30 C236.6 30 245 39.8 245 56 C245 72.2 236.6 82 220 82 C203.4 82 195 72.2 195 56 C195 39.8 203.4 30 220 30 Z M220 41.2 C211.4 41.2 206.8 46.6 206.8 56 C206.8 65.4 211.4 70.8 220 70.8 C228.6 70.8 233.2 65.4 233.2 56 C233.2 46.6 228.6 41.2 220 41.2 Z" />
+            <path fill="currentColor" d="M291 30 H277 C262.4 30 255 40.2 255 56 C255 71.8 262.4 82 277 82 H309 V10 H303.5 L297.5 16 V70.5 H278.5 C270.2 70.5 266.5 64.8 266.5 56 C266.5 47.2 270.2 41.5 278.5 41.5 H291 Z" />
+            <g opacity="0.72">
+              <path fill="currentColor" fill-rule="evenodd" d="M331.4 52 C340.6 52 345 57.4 345 66.2 V69.2 H323.5 C323.9 73.6 326.8 76.2 332 76.2 C335.6 76.2 338.2 75.1 340.2 73.2 L344.2 77.2 C341.2 80.4 337 82 331.6 82 C322.2 82 317 76.4 317 67 C317 57.6 322.2 52 331.4 52 Z M331.2 57.6 C326.8 57.6 324 60 323.5 64.2 H338.6 C338.3 60 335.6 57.6 331.2 57.6 Z" />
+              <path fill="currentColor" d="M352 52 H355.4 L358.4 55 V56.8 C360.2 53.7 363.2 52 367 52 C370.8 52 373.7 53.7 375.2 56.9 C377.2 53.7 380.4 52 384.3 52 C390.4 52 394 56 394 62.8 V82 H387.6 V64 C387.6 59.8 385.6 57.8 382.2 57.8 C378.7 57.8 376.4 60.1 376.4 64.3 V82 H370 V64 C370 59.8 368 57.8 364.6 57.8 C361.1 57.8 358.4 60.1 358.4 64.3 V82 H352 Z" />
+              <path fill="currentColor" fill-rule="evenodd" d="M415 52 C424.3 52 429 57.6 429 67 C429 76.4 424.3 82 415 82 C405.7 82 401 76.4 401 67 C401 57.6 405.7 52 415 52 Z M415 58.2 C410.1 58.2 407.5 61.3 407.5 67 C407.5 72.7 410.1 75.8 415 75.8 C419.9 75.8 422.5 72.7 422.5 67 C422.5 61.3 419.9 58.2 415 58.2 Z" />
+            </g>
+            <rect class="dokod-boot-wordmark-dot" x="441" y="66.5" width="15.5" height="15.5" rx="4.5" />
+          </svg>
+        </strong>
+        <div id="dokod-boot-slogans" aria-hidden="true"></div>
+        <button type="button" class="dokod-boot-retry" id="dokod-boot-retry">Reload</button>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

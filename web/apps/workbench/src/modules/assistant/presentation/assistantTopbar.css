@@ -1,0 +1,381 @@
+/* ── Router conversation tab bar in global topbar ── */
+.dokod-topbar-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.dokod-topbar-pin-hub-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dokod-topbar-pin-hub-slot:first-child {
+  margin-left: auto;
+}
+
+.dokod-topbar-pin-hub-slot:empty {
+  display: none;
+}
+
+/* Focused Matter header hosted directly inside `.dokod-topbar`, replacing `+` and tabs. */
+.dokod-workbench-column[data-home-surface="true"] > .dokod-topbar:has(.dokod-matter-focus-topbar) {
+  background: color-mix(in srgb, var(--surface-inset) 56%, var(--background));
+}
+
+:root[data-theme="dark"] .dokod-workbench-column[data-home-surface="true"] > .dokod-topbar:has(.dokod-matter-focus-topbar) {
+  background: color-mix(in srgb, var(--surface-inset) 64%, var(--background));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-workbench-column[data-home-surface="true"] > .dokod-topbar:has(.dokod-matter-focus-topbar) {
+    background: color-mix(in srgb, var(--surface-inset) 64%, var(--background));
+  }
+}
+
+.dokod-matter-focus-topbar {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  opacity: 1;
+  transition: opacity 180ms ease-out;
+}
+
+@starting-style {
+  .dokod-matter-focus-topbar {
+    opacity: 0;
+  }
+}
+
+.dokod-matter-focus-topbar__close {
+  justify-self: end;
+}
+
+.dokod-matter-focus-topbar__title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  font-size: var(--text-body, 14px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--text-primary-strong, var(--text-primary));
+}
+
+.dokod-matter-focus-topbar__spacer {
+  width: 28px;
+  height: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-matter-focus-topbar {
+    transition: none;
+  }
+}
+
+.dokod-router-conversation-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  gap: 3px;
+  background: transparent;
+}
+
+.dokod-router-conversation-bar__tabs {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 2px;
+  overflow: hidden;
+}
+
+/* Only tabs that always stay are left: they are shortened rather than cut off. */
+.dokod-router-conversation-bar__tabs[data-shortened] .dokod-router-conversation-tab {
+  flex-shrink: 1;
+}
+
+.dokod-router-conversation-bar__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  font-weight: 450;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.dokod-router-conversation-bar__more:hover,
+.dokod-router-conversation-bar__more[data-state="open"] {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+.dokod-router-conversation-bar__more:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-focus);
+}
+
+.dokod-router-conversation-bar__sortable-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dokod-router-conversation-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  min-width: 0;
+  padding: 0 3px 0 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-weight: 450;
+  user-select: none;
+  flex-shrink: 0;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease;
+}
+
+/* Setup and preview tabs have no menu button; use symmetric inline padding. */
+.dokod-router-conversation-tab[data-setup="true"],
+.dokod-router-conversation-tab[data-default="true"] {
+  padding-right: 0;
+}
+
+.dokod-router-conversation-tab__trigger,
+.dokod-router-conversation-tab__edit-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 2px 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dokod-router-conversation-tab[data-setup="true"] .dokod-router-conversation-tab__trigger,
+.dokod-router-conversation-tab[data-default="true"] .dokod-router-conversation-tab__trigger {
+  padding-inline-end: 9px;
+}
+
+.dokod-router-conversation-tab__trigger:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--border-focus);
+}
+
+.dokod-router-conversation-tab__controls {
+  position: absolute;
+  inset-inline-end: 7px;
+  display: inline-flex;
+  pointer-events: none;
+}
+
+/* WebKit ignores flex-basis on an empty item when computing intrinsic width for
+   a flex <button>, so give the spacer an explicit width matching its basis. */
+.dokod-router-conversation-tab__menu-space {
+  width: 22px;
+  flex: 0 0 22px;
+}
+
+.dokod-router-conversation-tab__unread {
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+}
+
+.dokod-router-conversation-tab:hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+.dokod-router-conversation-tab:has(.dokod-router-conversation-tab__trigger:focus-visible) {
+  box-shadow: inset 0 0 0 1px var(--border-focus);
+}
+
+.dokod-router-conversation-tab[data-active="true"] {
+  background: color-mix(in srgb, var(--nav-active-bg) 50%, transparent);
+  box-shadow: var(--nav-active-shadow, none);
+  color: var(--text-primary);
+  font-weight: 500;
+  z-index: 2;
+}
+
+.dokod-router-conversation-tab[data-active="true"] .dokod-router-conversation-tab__trigger {
+  padding-inline: 9px 16px;
+}
+
+.dokod-router-conversation-tab[data-unread="true"] {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.dokod-router-conversation-tab[data-archived="true"] {
+  color: var(--text-tertiary);
+}
+
+.dokod-router-conversation-tab[data-dragging] {
+  opacity: 1;
+  z-index: 6;
+  cursor: grabbing;
+  background: var(--card);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-panel);
+}
+
+.dokod-router-conversation-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.dokod-router-conversation-dot--waiting {
+  background: var(--status-warning-strong);
+}
+
+.dokod-router-conversation-dot--failed {
+  background: var(--status-danger-strong);
+}
+
+.dokod-router-conversation-tab__title {
+  flex: 1;
+  min-width: 0;
+  max-width: calc(15em + 2px);
+  font-size: var(--text-meta);
+  font-weight: inherit;
+  line-height: var(--text-meta--line-height, 16px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dokod-router-conversation-tab__input {
+  flex: 1;
+  min-width: 64px;
+  width: 112px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--border-focus);
+  border-radius: 5px;
+  background: var(--background-fronted, var(--card));
+  color: var(--text-primary);
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height, 16px);
+  font-weight: 500;
+  outline: none;
+}
+
+.dokod-router-conversation-tab__menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 5px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms ease, background-color 100ms ease, color 100ms ease;
+}
+
+.dokod-router-conversation-tab:hover .dokod-router-conversation-tab__menu-btn,
+.dokod-router-conversation-tab:has(:focus-visible) .dokod-router-conversation-tab__menu-btn,
+.dokod-router-conversation-tab__menu-btn[data-state="open"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dokod-router-conversation-tab__menu-btn:hover,
+.dokod-router-conversation-tab__menu-btn[data-state="open"] {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+}
+
+.dokod-router-conversation-tab__menu-btn:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 0;
+}
+
+.dokod-router-conversation-bar__add {
+  margin-left: 2px;
+}
+
+.dokod-router-conversation-bar__add:first-child {
+  margin-left: 0;
+}
+
+.dokod-router-conversation-tab[data-preview="true"] {
+  pointer-events: none;
+  cursor: default;
+}
+
+.dokod-router-conversation-tab__trigger--preview {
+  cursor: default;
+}
+
+.dokod-preview-attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control, 8px);
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-router-conversation-tab,
+  .dokod-router-conversation-tab__menu-btn,
+  .dokod-router-conversation-bar__more {
+    transition: none;
+  }
+}

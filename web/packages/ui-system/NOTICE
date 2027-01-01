@@ -1,0 +1,223 @@
+@dokod/ui-system
+
+The primitives in src/components are adapted from shadcn/ui registry items
+(https://github.com/shadcn-ui/ui, radix-nova style): dokod changes their semantic
+tokens, public exports and composition, and some are rewritten.
+
+----------------------------------------------------------------------
+
+StackedNotifications in src/expressive/stacked-notifications/stacked-notifications.tsx
+is adapted from the MIT-licensed ToastStack interaction block on Bencho
+(https://bencho.dev/licence, reviewed on 2026-12-03), rewritten as a controlled
+React component consuming dokod OKLCH expressive tokens, `motion/react` spring
+presets, optional Web Audio cues, caller-owned copy, and reduced-motion fallbacks.
+
+MIT License
+
+Copyright (c) Bencho Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+
+The Sortable compound component in
+src/components/sortable/sortable.tsx is adapted from Dice UI
+(https://github.com/sadmann7/diceui), used under the MIT License. The source was
+installed from the Dice UI shadcn registry with
+`pnpm dlx shadcn@latest add @diceui/sortable` and then adapted to dokod's UI
+system accessibility, input-sensor, and reduced-motion contracts. The upstream
+source revision reviewed for this integration is
+d9763d82530416dfa4c81c462387b55d06bae4ec.
+
+MIT License
+
+Copyright (c) 2024 Sadman Sakib
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+
+The compose-refs utility in src/lib/compose-refs.ts is adapted from Radix UI
+Primitives (https://github.com/radix-ui/primitives), revision
+3956076860c350d6c2461c9ce2a1ad707dc097ad, used under the MIT License.
+
+MIT License
+
+Copyright (c) 2022 WorkOS
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+
+The MessageSquareTextIcon, QuoteIcon, and GripVerticalIcon paths in
+src/icons/system-icons.tsx are source-derived from Lucide
+(https://github.com/lucide-icons/lucide), revision
+658573b0171e693bc965c167592cc0b92d002a3e and lucide-react 1.39.0,
+used under the ISC License.
+
+MessagesLinedIcon, ActivitySquareLinedIcon, ArchiveBoxLinedIcon and
+HandshakeLinedIcon in the same file preserve the Lucide messages-square,
+square-activity, archive and handshake paths supplied in the mobile
+prototype handoff, under the same ISC License.
+
+ReplyIcon and RotateCcwIcon are source-derived from Lucide reply and rotate-ccw,
+respectively, as distributed in lucide-react 0.511.0, under the same ISC License.
+
+LaptopFilledIcon and CloudFilledIcon in src/icons/system-icons.tsx adapt the
+Lucide laptop (https://lucide.dev/icons/laptop) and cloud
+(https://lucide.dev/icons/cloud) silhouettes from lucide-react 1.39.0 under
+the same ISC License. These are dokod filled variants, not official Lucide
+filled icons; the laptop adds a transparent rounded screen opening.
+
+The restart icon in the same file uses the line of Lucide power, and the
+drawings in src/icons/empty-illo are composed of Lucide icons, under the same
+ISC License.
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of
+Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors
+2022.
+
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER
+RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE
+USE OR PERFORMANCE OF THIS SOFTWARE.
+
+----------------------------------------------------------------------
+
+The Native Button interaction and variant structure in
+src/native/button.tsx was adapted from the React Native Reusables NativeWind
+Button registry item (https://reactnativereusables.com/r/nativewind/button.json),
+reviewed on 2026-07-25, and then rewritten to use dokod's semantic tokens
+and public component contracts. React Native Reusables is used under the MIT
+License.
+
+MIT License
+
+Copyright (c) Founded Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+----------------------------------------------------------------------
+
+FileUpload and FileUploadDropzone in src/components/file-upload are adapted
+from Dice UI file-upload, installed with shadcn CLI 4.21.0 via
+`pnpm dlx shadcn@latest add @diceui/file-upload -c packages/ui/system`.
+Acquired 2026-09-10 from https://diceui.com/r/radix-nova/file-upload.json;
+SHA-256 of acquired file-upload.tsx: 847fb6ecf35cdc4a1424fdc50f9829941ab63a15e2abd2e7a28828f1f3be6c63.
+The MIT license and Sadman Sakib copyright above apply. Adaptations retain the
+selection/dropzone interactions while excluding upload, progress, preview, and
+retained-file workflow state; compound extensions, caller-owned copy, semantic
+tokens and disabled interactions follow the dokod UI-system contract.
+
+HandbookIcon uses Lucide book-open (https://lucide.dev/icons/book-open); ArrowRightLinedIcon uses Lucide arrow-right (https://lucide.dev/icons/arrow-right). ISC license; Lucide contributors.
+
+MegaphoneIcon in src/icons/megaphone-icon.tsx adapts Lucide megaphone v0.511.0
+(https://lucide.dev/icons/megaphone), acquired from the installed lucide-react
+package. ISC license; the Lucide contributors copyright and license above apply.
+The dokod adaptation redraws the horn and handle on a 20px grid and adds a
+sound-wave stroke for legibility at compact announcement entry points.
+
+The fixed SVGs under src/icons/assets/bootstrap-artifacts are from Bootstrap
+Icons 1.13.1 (https://github.com/twbs/icons). The HTML icon combines its
+file-earmark-fill silhouette with a fitted H mark for small artifact cards.
+The SVGs use dokod artifact colors. The MIT copyright and full license are
+retained in src/icons/assets/bootstrap-artifacts/LICENSE.

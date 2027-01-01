@@ -1,0 +1,8 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "threadId": "session-1"
+    }
+  ]
+}

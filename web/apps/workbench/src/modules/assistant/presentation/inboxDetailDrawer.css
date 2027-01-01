@@ -1,0 +1,2059 @@
+.dokod-inbox-pr-identity-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.dokod-inbox-pr-detail-author { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--text-secondary); font-size: var(--text-meta); font-weight: 500; }
+.dokod-inbox-pr-branches {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-badge);
+  background: var(--transparency-block);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.dokod-inbox-pr-branches--copyable {
+  appearance: none;
+  padding-inline: 8px 9px;
+  cursor: pointer;
+  transition: background-color var(--duration-tactile, 120ms) ease, border-color var(--duration-tactile, 120ms) ease, color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-branches--copyable:hover {
+  background: var(--background-hover);
+  border-color: var(--border-1);
+  color: var(--text-primary);
+}
+.dokod-inbox-pr-branches--copyable:hover .dokod-inbox-pr-branch-copy {
+  color: var(--text-secondary);
+}
+.dokod-inbox-pr-branches--copyable:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 1px; }
+.dokod-inbox-pr-branches--copyable[data-copied="true"] { color: var(--status-success-strong); }
+.dokod-inbox-pr-branch { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 128px; min-width: 0; }
+.dokod-inbox-pr-branch--head { flex: 0 1 auto; }
+.dokod-inbox-pr-branch--base { flex-shrink: 0; }
+.dokod-inbox-pr-branch-arrow { color: var(--text-tertiary); flex-shrink: 0; }
+.dokod-inbox-pr-branch-copy { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; line-height: 1; color: var(--text-tertiary); margin-inline-start: 2px; }
+.dokod-inbox-pr-branches--copyable[data-copied="true"] .dokod-inbox-pr-branch-copy { color: var(--status-success-strong); }
+:is(.dokod-inbox-pr-state-badge, .dokod-inbox-pr-tab-indicator, .dokod-inbox-pr-tab, .dokod-inbox-pr-tab-count, .dokod-inbox-pr-tab-failure) {
+  border-radius: var(--radius-pill);
+}
+.dokod-inbox-pr-state-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 8px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17px;
+  white-space: nowrap;
+}
+.dokod-inbox-pr-state-badge[data-pr-state="open"] { color: var(--status-success-strong); }
+.dokod-inbox-pr-state-badge[data-pr-state="merged"] { color: var(--chroma-orchid-fg); }
+.dokod-inbox-pr-state-badge[data-pr-state="closed"] { color: var(--status-danger-strong); }
+.dokod-inbox-pr-merge { display: inline-flex; align-items: center; flex-shrink: 0; }
+.dokod-inbox-pr-merge[data-split="true"] .dokod-inbox-pr-merge-trigger:not([data-slot="inline-confirm-group"]) {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.dokod-inbox-pr-merge[data-split="true"] .dokod-inbox-pr-merge-caret {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-start-end-radius: var(--radius-button-action);
+  border-end-end-radius: var(--radius-button-action);
+  width: 26px;
+  padding: 0;
+}
+.dokod-inbox-pr-merge[data-split="true"][data-variant="primary"] .dokod-inbox-pr-merge-caret {
+  border-inline-start: 1px solid color-mix(in srgb, var(--button-primary-fg) 22%, transparent);
+}
+.dokod-inbox-pr-merge[data-split="true"][data-variant="outline"] .dokod-inbox-pr-merge-caret {
+  margin-inline-start: -1px;
+}
+.dokod-inbox-pr-merge:has([data-slot="inline-confirm-group"]) .dokod-inbox-pr-merge-caret {
+  display: none;
+}
+.dokod-inbox-pr-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 4px;
+  padding: 7px var(--inbox-detail-gutter, 20px);
+  border-bottom: 1px solid var(--border-1);
+}
+.dokod-inbox-pr-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 0;
+  gap: 3px;
+}
+.dokod-inbox-pr-tabs::-webkit-scrollbar { display: none; }
+.dokod-inbox-pr-tab-indicator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  background: var(--nav-active-bg);
+  pointer-events: none;
+}
+.dokod-inbox-pr-tab-indicator[data-animated="true"] {
+  transition: transform var(--duration-press) var(--ease-mechanical), width var(--duration-press) var(--ease-mechanical);
+}
+.dokod-inbox-pr-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
+  padding: 4px 10px;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.dokod-inbox-pr-tab[aria-selected="true"] { color: var(--text-primary-strong); font-weight: 500; }
+.dokod-inbox-pr-tab[aria-selected="false"]:hover { background: var(--background-hover); color: var(--text-primary); }
+.dokod-inbox-pr-tab:focus-visible, .dokod-inbox-pr-panel:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 2px; }
+.dokod-inbox-pr-tab-count {
+  padding: 0 5px;
+  background: var(--transparency-block);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dokod-inbox-pr-tab-failure {
+  inline-size: 6px;
+  block-size: 6px;
+  background: var(--status-danger-strong);
+}
+.dokod-inbox-pr-panel { display: grid; gap: 16px; min-width: 0; }
+.dokod-inbox-pr-panel--files {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 0;
+  min-height: 0;
+  min-width: 0;
+}
+.dokod-inbox-pr-panel--files:focus-visible { outline-offset: -1px; }
+.dokod-inbox-pr-detail-note { margin: 0; color: var(--text-tertiary); font-size: var(--text-meta); }
+
+/* Status-first diagnostic aggregation block at top of Summary tab */
+.dokod-inbox-pr-diag {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  background: var(--surface-inset, var(--background-fronted));
+}
+.dokod-inbox-pr-diag[data-tone="danger"] {
+  background: color-mix(in srgb, var(--status-danger-strong) 5%, var(--surface-inset, var(--background-fronted)));
+  border-color: color-mix(in srgb, var(--status-danger-strong) 22%, var(--border-1));
+}
+.dokod-inbox-pr-diag[data-tone="merged"] {
+  background: color-mix(in srgb, var(--chroma-orchid) 8%, var(--surface-inset, var(--background-fronted)));
+  border-color: color-mix(in srgb, var(--chroma-orchid) 24%, var(--border-1));
+}
+.dokod-inbox-pr-diag[data-tone="closed"] {
+  background: var(--surface-inset, var(--background-fronted));
+}
+.dokod-inbox-pr-diag-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-width: 0;
+}
+.dokod-inbox-pr-diag-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.dokod-inbox-pr-diag-fact--button {
+  appearance: none;
+  padding: 1px 6px;
+  margin-inline: -6px;
+  border: 0;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-diag-fact--button:hover { background: var(--background-hover); }
+.dokod-inbox-pr-diag-fact--button:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 1px; }
+.dokod-inbox-pr-diag-fact-icon { display: inline-flex; align-items: center; flex-shrink: 0; }
+.dokod-inbox-pr-diag-fact[data-tone="success"] { color: var(--status-success-strong); }
+.dokod-inbox-pr-diag-fact[data-tone="warning"] { color: var(--status-warning-strong); }
+.dokod-inbox-pr-diag-fact[data-tone="danger"] { color: var(--status-danger-strong); }
+.dokod-inbox-pr-diag-fact[data-tone="info"] { color: var(--status-info-strong); }
+.dokod-inbox-pr-diag-fact[data-tone="muted"] { color: var(--text-tertiary); font-weight: 400; }
+.dokod-inbox-pr-diag-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--status-danger-strong) 14%, var(--border-1));
+}
+.dokod-inbox-pr-diag-callout-text {
+  margin: 0;
+  flex: 1 1 180px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.dokod-inbox-pr-diag-failed-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--status-danger-strong) 14%, var(--border-1));
+}
+.dokod-inbox-pr-failed-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--status-danger-strong) 24%, transparent);
+  border-radius: var(--radius-badge);
+  background: color-mix(in srgb, var(--status-danger-strong) 8%, var(--background));
+  color: var(--status-danger-strong);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 17px;
+  cursor: pointer;
+  transition: background-color var(--duration-tactile, 120ms) ease, border-color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-failed-chip:hover {
+  background: color-mix(in srgb, var(--status-danger-strong) 14%, var(--background));
+  border-color: color-mix(in srgb, var(--status-danger-strong) 38%, transparent);
+}
+.dokod-inbox-pr-failed-chip:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 1px; }
+.dokod-inbox-pr-failed-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.dokod-inbox-pr-failed-chip--more {
+  color: var(--text-secondary);
+  border-color: var(--border-1);
+  background: var(--background);
+}
+.dokod-inbox-pr-diag-archived-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dokod-inbox-pr-diag-archived-icon {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--chroma-orchid-fg);
+}
+.dokod-inbox-pr-diag[data-tone="closed"] .dokod-inbox-pr-diag-archived-icon { color: var(--text-tertiary); }
+.dokod-inbox-pr-diag-archived-title {
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.dokod-inbox-pr-diag-archived-branch {
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.dokod-inbox-pr-diag-archived-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.dokod-inbox-pr-diag-sha {
+  padding: 0 5px;
+  border-radius: var(--radius-badge);
+  background: var(--transparency-block);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* Frameless editorial PR description */
+.dokod-inbox-pr-description-section { min-width: 0; }
+.dokod-inbox-pr-section-heading {
+  margin: 0 0 8px;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+
+/* Minimalist 2px semantic vertical bar timeline for Activity tab */
+:is(.dokod-inbox-pr-timeline, .dokod-inbox-pr-checks) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dokod-inbox-pr-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.dokod-inbox-pr-timeline-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--border-2);
+}
+.dokod-inbox-pr-timeline-item[data-action="approved"] {
+  border-inline-start-color: color-mix(in srgb, var(--status-success-strong) 60%, transparent);
+}
+.dokod-inbox-pr-timeline-item[data-action="changesRequested"] {
+  border-inline-start-color: color-mix(in srgb, var(--status-warning-strong) 68%, transparent);
+}
+.dokod-inbox-pr-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  font-size: var(--text-meta);
+  min-width: 0;
+}
+.dokod-inbox-pr-activity-actor { color: var(--text-primary); font-weight: 500; overflow-wrap: anywhere; }
+.dokod-inbox-pr-activity-action { color: var(--text-secondary); }
+.dokod-inbox-pr-activity-action[data-action="approved"] { color: var(--status-success-strong); font-weight: 500; }
+.dokod-inbox-pr-activity-action[data-action="changesRequested"] { color: var(--status-warning-strong); font-weight: 500; }
+.dokod-inbox-pr-timeline-time {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+a.dokod-inbox-pr-timeline-time:hover { color: var(--text-secondary); text-decoration: underline; }
+.dokod-inbox-pr-timeline-body { min-width: 0; color: var(--text-primary); }
+.dokod-inbox-pr-commit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: var(--text-meta);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+a.dokod-inbox-pr-commit-row:hover {
+  background: var(--background-hover);
+  border-color: var(--border-2);
+}
+a.dokod-inbox-pr-commit-row:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.dokod-inbox-pr-commit-icon {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+.dokod-inbox-pr-commit-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.dokod-inbox-pr-commit-sha {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: var(--radius-badge);
+  background: var(--transparency-block);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-inbox-pr-commit-row {
+    transition: none;
+  }
+}
+
+/* Checks overview distribution bar & expandable failed rows */
+.dokod-inbox-pr-checks-section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.dokod-inbox-pr-checks-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dokod-inbox-pr-checks-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.dokod-inbox-pr-checks-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+}
+.dokod-inbox-pr-checks-stat[data-status="failed"] { color: var(--status-danger-strong); font-weight: 500; }
+.dokod-inbox-pr-checks-stat[data-status="pending"] { color: var(--status-warning-strong); }
+.dokod-inbox-pr-checks-stat[data-status="passed"] { color: var(--status-success-strong); }
+.dokod-inbox-pr-checks-stat[data-status="skipped"] { color: var(--text-tertiary); }
+.dokod-inbox-pr-checks-stat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: currentColor;
+}
+.dokod-inbox-pr-checks-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--transparency-block);
+}
+.dokod-inbox-pr-checks-bar-seg { height: 100%; min-width: 4px; }
+.dokod-inbox-pr-checks-bar-seg[data-status="failed"] { background: var(--chroma-red, var(--status-danger-strong)); }
+.dokod-inbox-pr-checks-bar-seg[data-status="pending"] { background: var(--chroma-amber, var(--status-warning-strong)); }
+.dokod-inbox-pr-checks-bar-seg[data-status="passed"] { background: var(--chroma-green, var(--status-success-strong)); }
+.dokod-inbox-pr-checks-bar-seg[data-status="skipped"] { background: var(--border-2); }
+
+.dokod-inbox-pr-checks { border: 1px solid var(--border-1); border-radius: var(--radius-control); overflow: hidden; }
+.dokod-inbox-pr-check { --inbox-check-color: var(--text-tertiary); }
+.dokod-inbox-pr-check + .dokod-inbox-pr-check { border-block-start: 1px solid var(--border-1); }
+.dokod-inbox-pr-check[data-check-status="failed"] {
+  --inbox-check-color: var(--status-danger-strong);
+  background: color-mix(in srgb, var(--status-danger-strong) 4%, var(--background));
+}
+.dokod-inbox-pr-check[data-check-status="pending"] { --inbox-check-color: var(--status-warning-strong); }
+.dokod-inbox-pr-check[data-check-status="passed"] { --inbox-check-color: var(--status-success-strong); }
+.dokod-inbox-pr-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+  font-size: var(--text-meta);
+  transition: background-color var(--duration-tactile, 120ms) ease;
+}
+a.dokod-inbox-pr-check-row:hover,
+.dokod-inbox-pr-check-row--expandable:hover { background: var(--background-hover); cursor: pointer; }
+.dokod-inbox-pr-check-row:focus-visible { outline: 1px solid var(--border-focus); outline-offset: -1px; }
+.dokod-inbox-pr-check-ext { flex-shrink: 0; color: var(--text-tertiary); }
+.dokod-inbox-pr-check-chevron {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition: transform var(--duration-press, 160ms) var(--ease-mechanical, ease);
+}
+.dokod-inbox-pr-check-row--expandable[aria-expanded="false"] .dokod-inbox-pr-check-chevron { transform: rotate(-90deg); }
+.dokod-inbox-pr-check-icon { inline-size: 13px; flex-shrink: 0; display: inline-flex; justify-content: center; color: var(--inbox-check-color); }
+.dokod-inbox-pr-check-name { flex: 1; min-width: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.dokod-inbox-pr-check-state { flex-shrink: 0; color: var(--inbox-check-color); }
+.dokod-inbox-pr-check-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 10px 6px 31px;
+}
+.dokod-inbox-pr-check-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dokod-inbox-pr-markdown {
+  font-size: var(--text-small);
+  line-height: 1.6;
+  --chat-collapse-fade-bg: var(--background);
+  --chat-hairline: var(--border-1);
+  --chat-control-fill: var(--transparency-hover);
+  --chat-table-bg: var(--card);
+  --chat-table-head-bg: var(--surface-inset);
+  --chat-table-head-text: var(--text-tertiary);
+  --chat-table-border: var(--border-1);
+  --chat-code-bg: var(--dokod-code-surface);
+  --chat-code-header-bg: var(--surface-inset);
+  --chat-code-border: var(--border-1);
+}
+.dokod-inbox-pr-markdown > :first-child { margin-top: 0; }
+.dokod-inbox-pr-markdown > :last-child { margin-bottom: 0; }
+.dokod-inbox-pr-files {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.dokod-inbox-pr-files-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px var(--inbox-detail-gutter, 20px);
+  border-bottom: 1px solid var(--border-1);
+  background: var(--background);
+}
+.dokod-inbox-pr-files-scroll {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0 var(--inbox-detail-gutter, 20px) 16px;
+}
+.dokod-inbox-pr-files-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+/* Keep initial top breathing room on the first flow child instead of scroll padding-top so sticky top: 0 sits flush at y=0 without leaking scrolled rows above it. */
+.dokod-inbox-pr-files-content > :first-child { margin-top: 10px; }
+.dokod-inbox-pr-files-scroll:first-child .dokod-inbox-pr-files-content > :first-child { margin-top: 16px; }
+.dokod-inbox-pr-files-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dokod-inbox-pr-files-count {
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dokod-inbox-pr-files-toggle { flex-shrink: 0; }
+.dokod-inbox-pr-files-actions { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.dokod-inbox-pr-files-wrap-toggle { flex-shrink: 0; }
+.dokod-inbox-pr-files-wrap-toggle[aria-pressed="true"],
+.dokod-git-diff-wrap-btn[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--dokod-brand) 38%, var(--border-1));
+  background: color-mix(in srgb, var(--dokod-brand) 16%, var(--surface-inset));
+  color: var(--dokod-brand);
+}
+.dokod-inbox-pr-files-wrap-toggle[aria-pressed="true"]:hover,
+.dokod-git-diff-wrap-btn[aria-pressed="true"]:hover {
+  border-color: color-mix(in srgb, var(--dokod-brand) 48%, var(--border-1));
+  background: color-mix(in srgb, var(--dokod-brand) 22%, var(--surface-inset));
+  color: var(--dokod-brand);
+}
+.dokod-inbox-pr-file-tree { margin: 0; padding: 0; list-style: none; }
+.dokod-inbox-pr-file-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 7px;
+  padding-inline-start: calc(7px + var(--pr-file-depth) * 12px);
+  border-radius: var(--radius-row);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  text-align: start;
+}
+.dokod-inbox-pr-file-row:hover { background: var(--background-hover); }
+.dokod-inbox-pr-file-row:focus-visible, .dokod-inbox-pr-unified-diff:focus-visible { outline: 1px solid var(--border-focus); outline-offset: -1px; }
+/* The open file's name stays flush at y=0 of the files scrollport with an opaque rectangular backing so scrolled diff lines never peek through rounded corners. */
+.dokod-inbox-pr-file-row:has(.dokod-inbox-pr-file-status)[aria-expanded="true"] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-radius: 0;
+  background: var(--background);
+  box-shadow: 0 -1px 0 0 var(--background);
+  color: var(--text-primary-strong);
+}
+.dokod-inbox-pr-file-row:has(.dokod-inbox-pr-file-status)[aria-expanded="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--radius-row);
+  background: var(--nav-active-bg);
+  pointer-events: none;
+}
+.dokod-inbox-pr-file-icon, .dokod-inbox-pr-file-chevron { flex-shrink: 0; color: var(--text-tertiary); }
+.dokod-inbox-pr-file-row[aria-expanded="false"] .dokod-inbox-pr-file-chevron { transform: rotate(-90deg); }
+.dokod-inbox-pr-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dokod-inbox-pr-file-status {
+  flex-shrink: 0;
+  width: 1.5em;
+  border-radius: var(--radius-badge);
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+  font: 600 11px / 16px var(--font-mono-system, monospace);
+  text-align: center;
+}
+.dokod-inbox-pr-file-status[data-kind="A"] { color: var(--status-success-strong); }
+.dokod-inbox-pr-file-status[data-kind="D"] { color: var(--status-danger-strong); }
+.dokod-inbox-pr-file-status[data-kind="R"] { color: var(--status-info-strong); }
+.dokod-inbox-pr-file-status[data-kind="U"] { color: var(--status-success-strong); }
+.dokod-inbox-pr-file-status[data-kind="!"] { color: var(--status-warning-strong); }
+.dokod-inbox-pr-file-row .dokod-inbox-pr-diff { min-width: 8ch; justify-content: flex-end; }
+.dokod-inbox-pr-file-note { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin: 4px 0 7px; padding-inline: 8px; color: var(--text-tertiary); font-size: var(--text-meta); }
+.dokod-inbox-pr-file-note .dokod-inbox-inline-link { display: inline-flex; align-items: center; gap: 3px; }
+.dokod-inbox-pr-load-files { justify-self: start; }
+.dokod-inbox-pr-unified-diff {
+  --diff-ln-digits: 4;
+  --diff-gutter-lead: 6px;
+  --diff-ln-pad-inner: 6px;
+  --diff-ln-pad-edge: 8px;
+  --diff-marker-col: 20px;
+  overflow: auto;
+  margin: 4px 0 7px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  background: var(--dokod-code-surface);
+  color: var(--text-primary);
+}
+.dokod-inbox-pr-unified-diff[data-variant="flush"] {
+  /* Reserve > 14px (.dokod-drawer-resize-handle) so stacked flush gutters never intrude into the left resize hit zone. */
+  --diff-gutter-lead: 16px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.dokod-inbox-pr-unified-diff[data-variant="flush"] .dokod-inbox-pr-diff-meta {
+  padding-inline-start: var(--diff-gutter-lead);
+}
+.dokod-inbox-pr-unified-diff > code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  font: 12px / 20px var(--font-mono-system, monospace);
+  tab-size: 4;
+  white-space: pre;
+}
+.dokod-inbox-pr-unified-diff[data-diff-wrapped="true"] > code {
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dokod-inbox-pr-unified-diff[data-diff-wrapped="true"] .dokod-inbox-pr-diff-line {
+  grid-template-columns:
+    calc(var(--diff-ln-digits, 4) * 1ch + var(--diff-gutter-lead, 6px) + var(--diff-ln-pad-inner, 6px))
+    calc(var(--diff-ln-digits, 4) * 1ch + var(--diff-ln-pad-inner, 6px) + var(--diff-ln-pad-edge, 8px))
+    var(--diff-marker-col, 20px)
+    minmax(0, 1fr);
+}
+.dokod-inbox-pr-unified-diff[data-diff-wrapped="true"] .dokod-inbox-pr-diff-hunk-context {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dokod-inbox-pr-diff-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--dokod-brand) 4.5%, var(--surface-inset));
+  border-block: 1px solid var(--border-1);
+  font-size: 11px;
+  line-height: 17px;
+  user-select: none;
+}
+.dokod-inbox-pr-diff-meta[data-first="true"] {
+  border-block-start: 0;
+}
+.dokod-inbox-pr-diff-hunk-range {
+  flex-shrink: 0;
+  color: var(--status-info-strong);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dokod-inbox-pr-diff-hunk-context {
+  color: var(--text-tertiary);
+  white-space: pre;
+}
+.dokod-inbox-pr-diff-meta[data-kind="note"] {
+  color: var(--text-tertiary);
+  background: transparent;
+  border-block: 0;
+  padding-block: 3px;
+}
+.dokod-inbox-pr-diff-line {
+  display: grid;
+  grid-template-columns:
+    calc(var(--diff-ln-digits, 4) * 1ch + var(--diff-gutter-lead, 6px) + var(--diff-ln-pad-inner, 6px))
+    calc(var(--diff-ln-digits, 4) * 1ch + var(--diff-ln-pad-inner, 6px) + var(--diff-ln-pad-edge, 8px))
+    var(--diff-marker-col, 20px)
+    auto;
+  align-items: baseline;
+}
+.dokod-inbox-pr-diff-line[data-kind="added"] {
+  background: var(--dokod-code-diff-added);
+}
+.dokod-inbox-pr-diff-line[data-kind="removed"] {
+  background: var(--dokod-code-diff-removed);
+}
+.dokod-inbox-pr-diff-line-number {
+  box-sizing: border-box;
+  padding-inline: var(--diff-ln-pad-inner, 6px);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+  user-select: none;
+}
+.dokod-inbox-pr-diff-line-number--old {
+  padding-inline-start: var(--diff-gutter-lead, 6px);
+}
+.dokod-inbox-pr-diff-line-number--new {
+  padding-inline-end: var(--diff-ln-pad-edge, 8px);
+  border-inline-end: 1px solid var(--border-1);
+}
+.dokod-inbox-pr-diff-line[data-kind="added"] > .dokod-inbox-pr-diff-line-number {
+  background: color-mix(in srgb, var(--status-success-strong) 8%, var(--dokod-code-diff-added));
+  color: color-mix(in srgb, var(--status-success-strong) 78%, var(--text-tertiary));
+}
+.dokod-inbox-pr-diff-line[data-kind="removed"] > .dokod-inbox-pr-diff-line-number {
+  background: color-mix(in srgb, var(--status-danger-strong) 8%, var(--dokod-code-diff-removed));
+  color: color-mix(in srgb, var(--status-danger-strong) 78%, var(--text-tertiary));
+}
+.dokod-inbox-pr-diff-marker {
+  color: var(--text-tertiary);
+  text-align: center;
+  font-weight: 600;
+  user-select: none;
+}
+.dokod-inbox-pr-diff-line[data-kind="added"] > .dokod-inbox-pr-diff-marker {
+  color: var(--status-success-strong);
+}
+.dokod-inbox-pr-diff-line[data-kind="removed"] > .dokod-inbox-pr-diff-marker {
+  color: var(--status-danger-strong);
+}
+.dokod-inbox-pr-diff-code {
+  padding-inline: 4px 16px;
+}
+.dokod-inbox-pr-diff-inline {
+  border-radius: 3px;
+  color: inherit;
+  padding-block: 0.5px;
+}
+.dokod-inbox-pr-diff-inline[data-kind="added"] {
+  background: color-mix(in srgb, var(--chroma-green) 14%, var(--dokod-code-diff-added));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chroma-green) 24%, transparent);
+}
+.dokod-inbox-pr-diff-inline[data-kind="removed"] {
+  background: color-mix(in srgb, var(--chroma-red) 12%, var(--dokod-code-diff-removed));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chroma-red) 22%, transparent);
+}
+.dokod-code .dokod-inbox-pr-diff-inline .dokod-code__token {
+  color: color-mix(in srgb, var(--dokod-code-token-light) 76%, var(--text-primary-strong));
+}
+:root[data-theme="dark"] .dokod-inbox-pr-diff-inline[data-kind="added"] {
+  background: color-mix(in srgb, var(--chroma-green) 16%, var(--dokod-code-diff-added));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chroma-green) 28%, transparent);
+}
+:root[data-theme="dark"] .dokod-inbox-pr-diff-inline[data-kind="removed"] {
+  background: color-mix(in srgb, var(--chroma-red) 16%, var(--dokod-code-diff-removed));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chroma-red) 28%, transparent);
+}
+:root[data-theme="dark"] .dokod-code .dokod-inbox-pr-diff-inline .dokod-code__token {
+  color: color-mix(in srgb, var(--dokod-code-token-dark) 72%, var(--text-primary-strong));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-inbox-pr-diff-inline[data-kind="added"] {
+    background: color-mix(in srgb, var(--chroma-green) 16%, var(--dokod-code-diff-added));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chroma-green) 28%, transparent);
+  }
+  :root:not([data-theme="light"]) .dokod-inbox-pr-diff-inline[data-kind="removed"] {
+    background: color-mix(in srgb, var(--chroma-red) 16%, var(--dokod-code-diff-removed));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chroma-red) 28%, transparent);
+  }
+  :root:not([data-theme="light"]) .dokod-code .dokod-inbox-pr-diff-inline .dokod-code__token {
+    color: color-mix(in srgb, var(--dokod-code-token-dark) 72%, var(--text-primary-strong));
+  }
+}
+
+/* Precision Local Git Diff Drawer */
+.dokod-git-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 12px var(--git-drawer-gutter, 18px) 13px;
+  border-bottom: 1px solid var(--border-1);
+  background: var(--background);
+}
+.dokod-git-header-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dokod-git-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.dokod-git-origin-icon {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+.dokod-git-origin-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.dokod-git-origin-tag {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.dokod-git-title {
+  margin: 0;
+  color: var(--text-primary-strong);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.38;
+  letter-spacing: -0.014em;
+}
+.dokod-git-overview {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.dokod-git-branch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  padding: 3px 8px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-badge);
+  background: var(--surface-inset);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--text-secondary);
+}
+.dokod-git-branch-chip--copyable {
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) ease,
+    border-color var(--duration-tactile, 120ms) ease,
+    color var(--duration-tactile, 120ms) ease;
+}
+.dokod-git-branch-chip--copyable:hover {
+  background: var(--background-hover);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+.dokod-git-branch-chip--copyable:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.dokod-git-branch-chip--copyable[data-copied="true"] {
+  border-color: color-mix(in srgb, var(--status-success-strong) 34%, var(--border-1));
+  color: var(--status-success-strong);
+}
+.dokod-git-branch-icon {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+.dokod-git-branch-head {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.dokod-git-branch-chip--copyable[data-copied="true"] .dokod-git-branch-head,
+.dokod-git-branch-chip--copyable[data-copied="true"] .dokod-git-branch-copy {
+  color: var(--status-success-strong);
+}
+.dokod-git-branch-arrow {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+.dokod-git-branch-base {
+  flex: 0 0 auto;
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+}
+.dokod-git-branch-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-inline-start: 2px;
+  color: var(--text-tertiary);
+  transition: color var(--duration-tactile, 120ms) ease;
+}
+.dokod-git-branch-chip--copyable:hover .dokod-git-branch-copy {
+  color: var(--text-secondary);
+}
+.dokod-git-summary-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+.dokod-git-files-total {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.dokod-git-line-counts {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-family: var(--font-mono-system, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.dokod-git-stat-add {
+  color: var(--status-success-strong);
+  font-family: var(--font-mono-system, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.dokod-git-stat-del {
+  color: var(--status-danger-strong);
+  font-family: var(--font-mono-system, monospace);
+  font-variant-numeric: tabular-nums;
+}
+.dokod-git-diffbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.dokod-git-diffbar-seg {
+  width: 5px;
+  height: 5px;
+  border-radius: 1.5px;
+}
+.dokod-git-diffbar-seg[data-kind="added"] {
+  background: var(--chroma-green);
+}
+.dokod-git-diffbar-seg[data-kind="deleted"] {
+  background: var(--chroma-red);
+}
+.dokod-git-diffbar-seg[data-kind="neutral"] {
+  background: var(--border-2);
+}
+
+.dokod-git-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--background);
+}
+.dokod-git-ready {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+.dokod-git-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 6px var(--git-drawer-gutter, 18px);
+  border-bottom: 1px solid color-mix(in srgb, var(--status-danger-strong) 22%, var(--border-1));
+  background: var(--surface-danger-subtle);
+  color: var(--status-danger-strong);
+  font-size: var(--text-meta);
+}
+.dokod-git-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 8px var(--git-drawer-gutter, 18px);
+  border-bottom: 1px solid var(--border-1);
+  background: var(--background);
+}
+.dokod-git-search {
+  flex: 1 1 140px;
+  min-width: 0;
+  max-width: 280px;
+}
+.dokod-git-toolbar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.dokod-git-tray-toggle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--control-sm, 28px);
+  padding: 0 8px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) ease,
+    border-color var(--duration-tactile, 120ms) ease,
+    color var(--duration-tactile, 120ms) ease;
+}
+.dokod-git-tray-toggle:hover {
+  background: var(--background-hover);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+.dokod-git-tray-toggle:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.dokod-git-tray-toggle-chevron {
+  transition: transform var(--duration-press, 150ms) var(--ease-mechanical, ease);
+}
+.dokod-git-tray-toggle[aria-expanded="false"] .dokod-git-tray-toggle-chevron {
+  transform: rotate(-90deg);
+}
+
+.dokod-git-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.dokod-git-files-pane {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  max-height: clamp(144px, 27vh, 212px);
+  min-width: 0;
+  overflow-y: auto;
+  padding: 6px 10px 6px 16px;
+  border-bottom: 1px solid var(--border-1);
+  background: var(--surface-inset);
+}
+.dokod-git-workspace[data-tray-collapsed="true"] > .dokod-git-files-pane {
+  display: none;
+}
+.dokod-git-flat-list,
+.dokod-git-tree-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.dokod-git-tree-wrap {
+  min-width: 0;
+}
+.dokod-git-dir-row {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+  padding: 3px 8px;
+  padding-inline-start: calc(8px + var(--git-tree-depth, 0) * 12px);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) ease,
+    color var(--duration-tactile, 120ms) ease;
+}
+.dokod-git-dir-row:hover {
+  background: var(--background-hover);
+  color: var(--text-secondary);
+}
+.dokod-git-dir-row:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+.dokod-git-dir-chevron {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition: transform var(--duration-press, 150ms) var(--ease-mechanical, ease);
+}
+.dokod-git-dir-row[aria-expanded="false"] .dokod-git-dir-chevron {
+  transform: rotate(-90deg);
+}
+.dokod-git-dir-icon {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+.dokod-git-dir-name {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11.5px;
+}
+
+.dokod-git-file-row {
+  position: relative;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) ease,
+    color var(--duration-tactile, 120ms) ease;
+}
+.dokod-git-file-row--tree {
+  min-height: 28px;
+  padding-block: 4px;
+  padding-inline-start: calc(10px + var(--git-tree-depth, 0) * 12px);
+}
+.dokod-git-file-row--flat {
+  min-height: 32px;
+}
+.dokod-git-file-row:hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+.dokod-git-file-row:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+.dokod-git-file-row[data-selected="true"] {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-2) 60%, transparent);
+}
+.dokod-git-file-row[data-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-start: 2px;
+  width: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--text-primary-strong);
+  opacity: 0.72;
+}
+.dokod-git-file-row[data-selected="true"] .dokod-git-file-name {
+  color: var(--text-primary-strong);
+  font-weight: 550;
+}
+.dokod-git-file-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dokod-git-file-name {
+  flex: 0 0 auto;
+  max-width: 68%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.dokod-git-file-name:only-child,
+.dokod-git-file-row--tree > .dokod-git-file-name {
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.dokod-git-file-dir {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  line-height: 16px;
+}
+.dokod-git-file-delta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.dokod-git-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+  font: 600 10.5px / 1 var(--font-mono-system, monospace);
+  text-align: center;
+}
+.dokod-git-status-pill[data-kind="M"] {
+  color: var(--status-warning-strong);
+  background: color-mix(in srgb, var(--status-warning-strong) 12%, transparent);
+}
+.dokod-git-status-pill[data-kind="A"],
+.dokod-git-status-pill[data-kind="U"] {
+  color: var(--status-success-strong);
+  background: color-mix(in srgb, var(--status-success-strong) 12%, transparent);
+}
+.dokod-git-status-pill[data-kind="D"] {
+  color: var(--status-danger-strong);
+  background: color-mix(in srgb, var(--status-danger-strong) 12%, transparent);
+}
+.dokod-git-status-pill[data-kind="R"] {
+  color: var(--status-info-strong);
+  background: color-mix(in srgb, var(--status-info-strong) 12%, transparent);
+}
+.dokod-git-status-pill[data-kind="!"] {
+  color: var(--status-danger-strong);
+  background: color-mix(in srgb, var(--status-danger-strong) 16%, transparent);
+}
+.dokod-git-filter-empty {
+  margin: 0;
+  padding: 16px 12px;
+  text-align: center;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+}
+.dokod-git-list-truncated {
+  margin: 4px 8px 2px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.dokod-git-diff-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--background);
+}
+.dokod-git-diff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 6px var(--git-drawer-gutter, 18px);
+  border-bottom: 1px solid var(--border-1);
+  background: var(--background);
+}
+.dokod-git-diff-file-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dokod-git-diff-path-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dokod-git-diff-path {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono-system, monospace);
+  font-size: 12px;
+  line-height: 18px;
+}
+.dokod-git-diff-path-dir {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+}
+.dokod-git-diff-path-sep {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+}
+.dokod-git-diff-path-name {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary-strong);
+  font-weight: 600;
+}
+.dokod-git-diff-renamed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 15px;
+}
+.dokod-git-diff-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.dokod-git-diff-file-stats {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-inline-end: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+}
+.dokod-git-file-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+.dokod-git-file-position {
+  padding-inline: 4px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+}
+.dokod-git-diff-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+.dokod-git-diff-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px var(--git-drawer-gutter, 18px);
+}
+.dokod-git-diff-truncated {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-1);
+  background: var(--surface-inset);
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+}
+
+/* Loading skeleton & calm architectural state plates */
+.dokod-git-skeleton {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.dokod-git-skeleton-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px var(--git-drawer-gutter, 18px);
+  border-bottom: 1px solid var(--border-1);
+}
+.dokod-git-skeleton-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.dokod-git-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px var(--git-drawer-gutter, 18px);
+  border-bottom: 1px solid var(--border-1);
+  background: var(--surface-inset);
+}
+.dokod-git-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dokod-git-skeleton-diff {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.dokod-git-skeleton-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px var(--git-drawer-gutter, 18px);
+  border-bottom: 1px solid var(--border-1);
+}
+.dokod-git-skeleton-code {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 16px var(--git-drawer-gutter, 18px);
+}
+.dokod-git-state-stage {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 24px var(--git-drawer-gutter, 18px);
+  min-height: 180px;
+}
+.dokod-git-state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  padding: 22px 20px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card);
+  background: var(--surface-inset);
+}
+.dokod-git-state-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-row);
+  background: var(--background);
+  color: var(--text-secondary);
+}
+.dokod-git-state-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dokod-git-state-title {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-small);
+  font-weight: 550;
+  line-height: 1.45;
+}
+.dokod-git-state-desc {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.dokod-git-state-error {
+  margin: 4px 0 0;
+  color: var(--status-danger-strong);
+  font-size: var(--text-meta);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dokod-git-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block-start: 2px;
+}
+
+.dokod-git-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 9px var(--git-drawer-gutter, 18px);
+  border-top: 1px solid var(--border-1);
+  background: var(--background);
+}
+.dokod-git-footer-repo {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Container-driven responsiveness across 440px–920px drawer range */
+@container local-git-drawer (min-width: 760px) {
+  .dokod-git-header,
+  .dokod-git-toolbar,
+  .dokod-git-diff-header,
+  .dokod-git-footer {
+    --git-drawer-gutter: 20px;
+  }
+  .dokod-git-tray-toggle {
+    display: none;
+  }
+  .dokod-git-workspace {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  .dokod-git-workspace[data-tray-collapsed="true"] > .dokod-git-files-pane {
+    display: flex;
+  }
+  .dokod-git-files-pane {
+    max-height: none;
+    height: 100%;
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--border-1);
+    padding: 8px 8px 8px 16px;
+  }
+  .dokod-git-file-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .dokod-git-file-name {
+    max-width: 100%;
+    width: 100%;
+  }
+  .dokod-git-file-dir {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .dokod-inbox-pr-unified-diff[data-variant="flush"] {
+    --diff-gutter-lead: 8px;
+  }
+  .dokod-inbox-pr-unified-diff[data-variant="flush"] .dokod-inbox-pr-diff-meta {
+    padding-inline-start: 12px;
+  }
+  .dokod-git-skeleton-workspace {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+  .dokod-git-skeleton-list {
+    border-bottom: 0;
+    border-inline-end: 1px solid var(--border-1);
+  }
+}
+@container local-git-drawer (min-width: 860px) {
+  .dokod-git-workspace,
+  .dokod-git-skeleton-workspace {
+    grid-template-columns: 268px minmax(0, 1fr);
+  }
+}
+@container local-git-drawer (max-width: 519px) {
+  .dokod-git-header,
+  .dokod-git-toolbar,
+  .dokod-git-diff-header,
+  .dokod-git-footer {
+    --git-drawer-gutter: 16px;
+  }
+  .dokod-git-diffbar {
+    display: none;
+  }
+  .dokod-git-branch-base {
+    max-width: 72px;
+  }
+  .dokod-git-diff-path-dir,
+  .dokod-git-diff-path-sep {
+    display: none;
+  }
+  .dokod-git-file-position {
+    display: none;
+  }
+  .dokod-inbox-pr-unified-diff {
+    --diff-ln-pad-inner: 4px;
+    --diff-ln-pad-edge: 6px;
+    --diff-marker-col: 18px;
+  }
+  .dokod-inbox-pr-unified-diff[data-variant="flush"] {
+    --diff-gutter-lead: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-git-branch-chip--copyable,
+  .dokod-git-branch-copy,
+  .dokod-git-tray-toggle,
+  .dokod-git-tray-toggle-chevron,
+  .dokod-git-dir-row,
+  .dokod-git-dir-chevron,
+  .dokod-git-file-row {
+    transition: none;
+  }
+}
+.dokod-inbox-mention { color: var(--dokod-brand); font-weight: 500; }
+.dokod-inbox-calendar-schedule { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0; color: var(--text-secondary); font-size: var(--text-meta); line-height: 1.4; }
+.dokod-inbox-calendar-schedule-icon { color: var(--text-tertiary); flex-shrink: 0; }
+.dokod-inbox-calendar-schedule-time { font-variant-numeric: tabular-nums; color: var(--text-primary); font-weight: 500; }
+.dokod-inbox-calendar-duration { padding: 0 5px; border-radius: var(--radius-badge); background: var(--transparency-block); color: var(--text-tertiary); font-size: 11px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (hover: none) and (pointer: coarse) {
+  .dokod-inbox-group-chevron,
+  .dokod-inbox-group-bar > .dokod-inbox-group-actions--hover {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.dokod-inbox-detail-drawer[data-vaul-drawer-direction="right"] { width: min(92vw, var(--drawer-width, 960px)); max-width: none; height: 100dvh; border-radius: 0; background: var(--background); display: flex; flex-direction: column; container: inbox-detail-drawer / inline-size; }
+.dokod-local-git-diff-drawer[data-vaul-drawer-direction="right"] { container: local-git-drawer / inline-size; }
+.dokod-inbox-preview-drawer[data-vaul-drawer-direction="right"] { width: min(92vw, var(--drawer-width, 960px)); max-width: none; height: 100dvh; border-radius: 0; background: var(--background); display: flex; flex-direction: column; }
+.dokod-inbox-detail-header { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 14px var(--inbox-detail-gutter, 20px); border-bottom: 1px solid var(--border-1); }
+.dokod-inbox-detail-header[data-pr-header="true"] { gap: 9px; padding-block: 12px 14px; }
+.dokod-inbox-detail-header[data-empty-body="true"] { border-bottom: 0; }
+.dokod-inbox-detail-header[data-empty-body="true"] + .dokod-inbox-detail-footer { margin-top: auto; }
+.dokod-inbox-detail-header-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dokod-inbox-detail-header-meta { display: inline-flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+.dokod-inbox-detail-header-meta:has(.dokod-inbox-pr-origin--copyable) { margin-inline-start: -6px; }
+.dokod-inbox-detail-header-meta :is(.dokod-inbox-origin, .dokod-inbox-badge) { min-width: 0; flex-shrink: 1; }
+.dokod-inbox-detail-header-meta .dokod-inbox-origin > span { overflow: hidden; text-overflow: ellipsis; }
+.dokod-inbox-detail-header-tools { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin-inline-start: auto; }
+.dokod-inbox-detail-nav { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin-inline-end: 4px; }
+.dokod-inbox-detail-nav-count { padding-inline: 4px; color: var(--text-tertiary); font-size: 11px; font-variant-numeric: tabular-nums; user-select: none; white-space: nowrap; }
+/* The item an arrow would open, over the title of the open one. Grey and dashed: not there yet. */
+.dokod-inbox-detail-nav-preview {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 8px;
+  border-radius: var(--radius-badge);
+  background: color-mix(in srgb, var(--text-secondary) 6%, var(--background));
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  line-height: 21px;
+  white-space: nowrap;
+  outline: 1px dashed color-mix(in srgb, var(--text-secondary) 48%, transparent);
+  pointer-events: none;
+  user-select: none;
+  animation: dokod-inbox-detail-nav-preview-in var(--duration-tactile, 120ms) ease;
+}
+@keyframes dokod-inbox-detail-nav-preview-in {
+  from { opacity: 0; }
+}
+.dokod-inbox-detail-nav-preview > :not(.dokod-inbox-detail-nav-preview__title) { flex-shrink: 0; }
+.dokod-inbox-detail-nav-preview__title { flex: 1; min-width: 0; overflow: hidden; color: var(--text-secondary); font-size: 15px; font-weight: 600; text-overflow: ellipsis; }
+.dokod-inbox-detail-header ~ .dokod-inbox-detail-body { transition: opacity var(--duration-tactile, 120ms) ease; }
+.dokod-inbox-detail-header[data-nav-preview="true"] ~ .dokod-inbox-detail-body { opacity: 0.5; }
+.dokod-inbox-detail-header[data-nav-preview="true"] .dokod-inbox-detail-title { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .dokod-inbox-detail-nav-preview { animation: none; }
+  .dokod-inbox-detail-header ~ .dokod-inbox-detail-body { transition: none; }
+}
+.dokod-inbox-detail-title { margin: 0; color: var(--text-primary); font-size: 15px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.dokod-inbox-pr-title-copy {
+  appearance: none;
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  user-select: text;
+  cursor: pointer;
+  transition: color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-title-copy:hover { color: var(--text-primary-strong, var(--text-primary)); }
+.dokod-inbox-pr-title-copy:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 2px; }
+.dokod-inbox-pr-title-copy-icon {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+  margin-inline-start: 6px;
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: opacity var(--duration-tactile, 120ms) ease, color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-title-copy:hover .dokod-inbox-pr-title-copy-icon,
+.dokod-inbox-pr-title-copy:focus-visible .dokod-inbox-pr-title-copy-icon { opacity: 0.85; }
+.dokod-inbox-pr-title-copy[data-copied="true"] .dokod-inbox-pr-title-copy-icon {
+  opacity: 1;
+  color: var(--status-success-strong);
+}
+.dokod-inbox-detail-title--with-lead { display: flex; align-items: center; gap: 8px; }
+.dokod-inbox-detail-actor { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.dokod-inbox-detail-actor-name { color: var(--text-primary); font-size: var(--text-meta); font-weight: 500; }
+.dokod-inbox-detail-actor-email { color: var(--text-tertiary); font-size: var(--text-meta); overflow-wrap: anywhere; }
+.dokod-inbox-detail-conflict-list { display: flex; flex-direction: column; gap: 8px; }
+.dokod-inbox-detail-conflict-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-1); border-radius: var(--radius-control); background: var(--background-fronted); }
+.dokod-inbox-detail-conflict-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.dokod-inbox-detail-conflict-title { margin: 0; color: var(--text-primary); font-size: var(--text-small); font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
+.dokod-inbox-detail-body { display: flex; flex-direction: column; gap: 16px; flex: 1; min-height: 0; overflow-y: auto; padding: 16px var(--inbox-detail-gutter, 20px); }
+.dokod-inbox-detail-body[data-pr-files-layout="true"] { gap: 0; overflow: hidden; padding: 0; }
+.dokod-inbox-detail-summary { margin: 0; color: var(--text-secondary); font-size: var(--text-small); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dokod-inbox-detail-summary--markdown { white-space: normal; }
+.dokod-inbox-detail-summary--markdown .chat-markdown { font-size: var(--text-small); line-height: 1.65; color: var(--text-secondary); }
+.dokod-inbox-detail-summary--markdown .chat-markdown > :first-child { margin-top: 0; }
+.dokod-inbox-detail-summary--markdown .chat-markdown > :nth-last-child(1 of :where(:not([data-chat-markdown-overlay]))) { margin-bottom: 0; }
+.dokod-inbox-detail-section-title { margin: 0 0 8px; color: var(--text-tertiary); font-size: var(--text-meta); font-weight: 500; }
+.dokod-inbox-detail-asset-list { display: flex; flex-direction: column; gap: 8px; }
+.dokod-inbox-detail-asset { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border-1); border-radius: var(--radius-control); background: var(--background-fronted); }
+.dokod-inbox-detail-member { flex-direction: row; align-items: center; justify-content: space-between; }
+.dokod-inbox-detail-asset-main { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.dokod-inbox-detail-asset-icon { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background: var(--transparency-block); color: var(--text-secondary); flex-shrink: 0; }
+.dokod-inbox-detail-asset-name { margin: 0; color: var(--text-primary); font-size: var(--text-small); font-weight: 500; overflow-wrap: anywhere; }
+.dokod-inbox-detail-asset-excerpt, .dokod-inbox-detail-asset-meta { margin: 2px 0 0; color: var(--text-tertiary); font-size: var(--text-meta); line-height: 1.45; overflow-wrap: anywhere; }
+.dokod-inbox-detail-asset-excerpt { white-space: pre-line; }
+.dokod-inbox-detail-asset-actions { display: flex; align-items: center; gap: 6px; }
+
+/* Structured chat context timeline bubbles in the Inbox detail drawer. */
+.dokod-inbox-timeline { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.dokod-inbox-timeline-msg { display: flex; flex-direction: column; gap: 3px; max-width: 92%; align-self: flex-start; align-items: flex-start; }
+.dokod-inbox-timeline-msg[data-mine] { align-self: flex-end; align-items: flex-end; }
+.dokod-inbox-timeline-meta { display: flex; align-items: baseline; gap: 6px; margin: 0; }
+.dokod-inbox-timeline-speaker { color: var(--text-secondary); font-size: var(--text-meta); font-weight: 500; }
+.dokod-inbox-timeline-time { color: var(--text-tertiary); font-size: var(--text-meta); font-variant-numeric: tabular-nums; }
+.dokod-inbox-timeline-text { min-inline-size: 0; max-inline-size: 100%; margin: 0; padding: 7px 11px; border-radius: 10px; border-top-left-radius: 3px; background: var(--transparency-block); color: var(--text-primary); font-size: var(--text-small); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dokod-inbox-chat-link { color: var(--text-link); text-decoration: underline; text-underline-offset: 0.14em; overflow-wrap: anywhere; }
+.dokod-inbox-chat-link:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.dokod-inbox-timeline-msg[data-mine] .dokod-inbox-timeline-text { border-top-left-radius: 10px; border-top-right-radius: 3px; background: var(--surface-3, var(--transparency-block)); color: var(--text-primary); }
+.dokod-inbox-timeline-msg[data-structured] { inline-size: 18rem; }
+.dokod-inbox-timeline-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; inline-size: 100%; }
+.dokod-inbox-timeline-msg .dokod-inbox-timeline-content[data-image-only] { padding: 0; background: transparent; }
+.dokod-inbox-timeline-image-skeleton,
+.dokod-inbox-timeline-content .dokod-inbox-timeline-image-button {
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 8 / 5;
+  min-inline-size: 0;
+  padding: 0;
+  border-radius: var(--radius-input);
+}
+.dokod-inbox-timeline-content .dokod-inbox-timeline-image-button {
+  overflow: hidden;
+  background: var(--transparency-block);
+}
+.dokod-inbox-timeline-image-button > img { inline-size: 100%; block-size: 100%; object-fit: contain; }
+.dokod-inbox-timeline-image-unavailable {
+  padding: 7px 11px;
+  border-radius: var(--radius-input);
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+  white-space: normal;
+}
+.dokod-inbox-detail-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px var(--inbox-detail-gutter, 20px); border-top: 1px solid var(--border-1); }
+.dokod-inbox-detail-footer--pr {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 10px;
+}
+.dokod-inbox-pr-footer-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  min-height: var(--control-sm);
+  flex: 0 1 auto;
+}
+.dokod-inbox-pr-footer-primary > [data-slot="button"] {
+  flex-shrink: 0;
+}
+.dokod-inbox-pr-footer-tools {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+.dokod-inbox-pr-footer-status {
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  min-width: 0;
+  margin-inline-start: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dokod-inbox-pr-footer-menu {
+  width: max-content;
+  min-width: 152px;
+  max-width: calc(100vw - 24px);
+}
+.dokod-inbox-pr-footer-menu [data-slot="dropdown-menu-item"],
+.dokod-inbox-pr-footer-menu [data-slot="dropdown-menu-radio-item"] {
+  white-space: nowrap;
+}
+@container inbox-detail-drawer (max-width: 400px) {
+  .dokod-inbox-detail-footer--pr { gap: 6px; }
+  .dokod-inbox-pr-footer-primary { gap: 5px; }
+  .dokod-inbox-pr-footer-primary [data-slot="button"]:not(.dokod-inbox-pr-merge-caret) {
+    padding-inline: 9px;
+  }
+  .dokod-inbox-pr-footer-btn-icon { display: none; }
+  .dokod-inbox-pr-branch { max-width: 96px; }
+}
+@container inbox-detail-drawer (min-width: 680px) {
+  .dokod-inbox-detail-header,
+  .dokod-inbox-pr-toolbar,
+  .dokod-inbox-detail-body,
+  .dokod-inbox-detail-footer {
+    --inbox-detail-gutter: var(--grid-margin-x, 24px);
+  }
+}
+@container inbox-detail-drawer (max-width: 479px) {
+  .dokod-inbox-detail-header,
+  .dokod-inbox-pr-toolbar,
+  .dokod-inbox-detail-body,
+  .dokod-inbox-detail-footer {
+    --inbox-detail-gutter: 16px;
+  }
+}
+@container inbox-detail-drawer (max-width: 359px) {
+  .dokod-inbox-detail-header,
+  .dokod-inbox-pr-toolbar,
+  .dokod-inbox-detail-body,
+  .dokod-inbox-detail-footer {
+    --inbox-detail-gutter: 12px;
+  }
+}
+.dokod-inbox-preview-body { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; overflow: auto; padding: 20px; background: var(--background-panel); }
+.dokod-inbox-preview-image { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-control); }
+
+/* Owner note inline remark & immutable conversation quote card */
+.dokod-inbox-note-remark {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  cursor: text;
+}
+.dokod-inbox-note-remark:last-child {
+  flex: 1 0 auto;
+  min-height: 96px;
+}
+.dokod-inbox-note-remark[data-saving="true"] {
+  cursor: default;
+}
+.dokod-inbox-note-remark-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+  font-size: var(--text-body, 14px);
+  line-height: 1.55;
+  font-weight: 400;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  transition: color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-note-remark-input:hover,
+.dokod-inbox-note-remark-input:focus,
+.dokod-inbox-note-remark-input:focus-visible,
+.dokod-inbox-note-remark-input:disabled {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.dokod-inbox-note-remark-input:disabled {
+  cursor: default;
+  color: var(--text-tertiary);
+}
+.dokod-inbox-note-remark-input::placeholder {
+  font-weight: 400;
+  color: var(--text-tertiary);
+  transition: color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-note-remark:hover .dokod-inbox-note-remark-input:not(:disabled)::placeholder {
+  color: var(--text-secondary);
+}
+.dokod-inbox-note-remark-readonly {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-body, 14px);
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+.dokod-inbox-note-remark-error {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--status-danger-strong);
+  cursor: default;
+}
+
+.dokod-inbox-quote-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card, 10px);
+  background: var(--background-panel);
+  min-width: 0;
+}
+.dokod-inbox-quote-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.dokod-inbox-quote-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--text-meta);
+}
+.dokod-inbox-quote-role {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.dokod-inbox-quote-locate-btn {
+  flex-shrink: 0;
+  gap: 4px;
+  color: var(--text-secondary);
+}
+.dokod-inbox-quote-locate-btn:hover {
+  color: var(--text-primary);
+}
+.dokod-inbox-quote-body {
+  min-width: 0;
+  color: var(--text-primary);
+}
+.dokod-inbox-quote-excerpt {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-body, 14px);
+  line-height: 1.55;
+  color: var(--text-primary);
+}
+.dokod-inbox-quote-truncated {
+  margin: 0;
+  font-size: var(--text-meta);
+  color: var(--text-tertiary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-inbox-note-remark-input,
+  .dokod-inbox-note-remark-input::placeholder {
+    transition: none;
+  }
+}

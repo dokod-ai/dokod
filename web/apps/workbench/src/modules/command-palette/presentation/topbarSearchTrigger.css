@@ -1,0 +1,63 @@
+/* Minimal closed-state styles for the global search trigger in the navigation footer; full palette styles load lazily on open. */
+
+.dokod-search-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dokod-topbar-search-trigger {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--duration-press, 100ms) var(--ease-detent, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-topbar-search-icon {
+  flex-shrink: 0;
+  color: currentColor;
+  transition: color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-topbar-search-trigger:not(.is-active):hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+.dokod-topbar-search-trigger:active {
+  transform: scale(0.95);
+}
+
+.dokod-topbar-search-trigger:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: -1px;
+}
+
+.dokod-topbar-search-trigger.is-active {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong, var(--text-primary));
+}
+
+.dokod-topbar-search-trigger.is-active:hover {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong, var(--text-primary));
+}
+
+.dokod-primary-navigation[data-collapsed="true"] .dokod-topbar-search-trigger {
+  width: 38px;
+  height: 38px;
+}

@@ -1,0 +1,148 @@
+.voice-picker.dokod-dialog {
+  --picker-pad: var(--space-6);
+  --row-pad: 10px;
+  --row-height: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 22px 0 env(safe-area-inset-bottom);
+  max-width: 622px;
+  font-variant-numeric: tabular-nums;
+}
+.voice-picker [data-slot="dialog-header"] {
+  margin: 0 var(--picker-pad) 18px;
+  flex-shrink: 0;
+}
+.voice-scroll {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-3);
+  margin-inline: calc(var(--picker-pad) - var(--row-pad));
+}
+.voice-cell { display: flex; align-items: center; min-width: 0; }
+.voice-picker .voice-row {
+  flex: 1;
+  height: var(--row-height);
+  padding: 0 var(--row-pad);
+  border: 0;
+  border-radius: var(--radius-row);
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  text-align: start;
+  color: var(--text-secondary);
+  scale: none;
+  transition: none;
+}
+.voice-row[aria-disabled="true"] { cursor: default; pointer-events: none; }
+.voice-row:focus-visible { outline: 2px solid var(--border-focus); outline-offset: -2px; box-shadow: none; }
+.voice-name {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-weight: 500;
+}
+.voice-row[aria-pressed="true"] .voice-name { color: var(--text-link); font-weight: 600; }
+.voice-tag, .voice-feedback {
+  font-size: var(--text-meta);
+  line-height: 18px;
+  font-weight: 400;
+}
+.voice-tag { display: inline-flex; align-items: center; gap: 7px; flex: none; }
+.voice-tag svg { width: 15px; height: 15px; }
+.voice-tag:is([data-status="current"], [data-status="busy"]) { color: var(--text-link); font-weight: 600; }
+.voice-tag[data-status="ready"] { color: var(--success); }
+.voice-tag[data-status="failed"], .voice-feedback[data-status="failed"] { color: var(--danger); }
+.voice-row[aria-disabled="true"] .voice-tag:is([data-status="ready"], [data-status="absent"]) { opacity: .55; }
+.voice-cell .voice-delete {
+  width: var(--control-lg);
+  height: var(--control-lg);
+  color: var(--text-secondary);
+  opacity: 0;
+  pointer-events: none;
+}
+.voice-row:focus-visible + .voice-delete,
+.voice-cell .voice-delete:focus-visible { opacity: 1; pointer-events: auto; }
+.voice-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(var(--row-height) + 12px);
+}
+.voice-scroll {
+  position: relative;
+  min-height: 0;
+  grid-auto-rows: var(--row-height);
+  padding-bottom: 12px;
+  background: linear-gradient(var(--border-1), var(--border-1)) center 8px / 1px calc(100% - 24px) no-repeat;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.voice-list::after, .voice-list[data-scrolled="true"]::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+  height: var(--space-6);
+  background: linear-gradient(transparent, var(--popover) 86%);
+  z-index: 1;
+}
+.voice-list[data-scrolled="true"]::before {
+  inset: 0 0 auto;
+  height: var(--space-2);
+  background: linear-gradient(var(--popover), transparent);
+}
+.voice-list[data-end="true"]::after { display: none; }
+.voice-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 34px;
+  gap: var(--space-2);
+  padding: 0 var(--picker-pad) var(--space-2);
+  color: var(--text-secondary);
+}
+.voice-feedback button { color: var(--text-link); }
+@media (hover: hover) and (pointer: fine) {
+  .voice-row[aria-disabled="false"]:hover .voice-tag:not([data-status="failed"]) { color: var(--text-link); }
+  .voice-cell:hover .voice-delete { opacity: 1; pointer-events: auto; }
+  .voice-cell .voice-delete:hover { color: var(--danger); }
+}
+@media (max-width: 570px) {
+  .voice-picker.dokod-dialog { --picker-pad: 17px; --row-pad: 8px; }
+  .voice-scroll { column-gap: var(--space-2); }
+  .voice-picker .voice-row { gap: 6px; }
+}
+@media (max-width: 455px) {
+  .voice-picker.dokod-dialog { --row-height: 76px; }
+  .voice-picker .voice-row {
+    height: var(--row-height);
+    flex-direction: column;
+    gap: 3px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .voice-name { flex: none; width: 100%; }
+  .voice-tag { gap: var(--space-1); }
+  .voice-row:is([data-language="zh"], [data-language="multi"]) .voice-name {
+    white-space: normal;
+    line-height: 16px;
+  }
+  .voice-cell { border-bottom: 1px solid var(--border-1); }
+  .voice-scroll .voice-row { border-radius: 0; }
+}
+@media (min-width: 456px) and (max-width: 570px) {
+  .voice-row:is([data-language="zh"], [data-language="multi"]) .voice-name {
+    white-space: normal;
+    line-height: 17px;
+    font-size: var(--text-small);
+  }
+}
+@media (max-width: 389px) {
+  .voice-picker.dokod-dialog { padding-top: 17px; }
+  .voice-picker [data-slot="dialog-header"] { margin-bottom: 14px; }
+}

@@ -1,0 +1,10 @@
+.dokod-dialog.dokod-new-computer-dialog {
+  overflow: hidden;
+}
+
+@media (max-width: 641px) {
+  .dokod-dialog.dokod-new-computer-dialog {
+    width: 100%;
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - 12px);
+  }
+}

@@ -1,0 +1,111 @@
+.tsh-pptx-slide {
+  color: #111827;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 18px 48px rgb(16 24 40 / 0.16);
+  flex: 0 0 auto;
+}
+
+.tsh-pptx-slide-background {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tsh-pptx-shape {
+  position: absolute;
+  transform-origin: center;
+}
+
+.tsh-pptx-shape-geometry {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tsh-pptx-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  font-family: Aptos, Calibri, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  font-size: 24px;
+  line-height: 1.1;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+.tsh-pptx-paragraph {
+  margin: 0;
+  min-height: max(1em, 1lh);
+  white-space: pre-wrap;
+}
+
+.tsh-pptx-bullet {
+  display: inline-block;
+  text-indent: 0;
+  padding-right: 0.35em;
+}
+
+.tsh-pptx-tab {
+  display: inline-block;
+  height: 1em;
+  vertical-align: baseline;
+}
+
+.tsh-pptx-hyperlink {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+.tsh-pptx-image-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tsh-pptx-placeholder {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #98a2b3;
+  color: #667085;
+  font-size: 12px;
+}
+
+.tsh-pptx-table {
+  width: 100%;
+  height: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: transparent;
+  font-family: Aptos, Calibri, "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  font-size: 18px;
+}
+
+.tsh-pptx-table td {
+  border: 1px solid transparent;
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+
+.tsh-pptx-table-cell-diagonal-borders {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tsh-pptx-table-cell-content {
+  position: relative;
+  z-index: 1;
+}

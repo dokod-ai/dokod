@@ -1,0 +1,49 @@
+name: Repo / Git Hooks Check
+on:
+  pull_request:
+    paths:
+      - .husky/**
+      - scripts/git-environment.mjs
+      - scripts/install-git-hooks.mjs
+      - scripts/pre-push.mjs
+      - scripts/check-oss-hygiene.py
+      - scripts/check-dependency-patches.py
+      - scripts/tests/**
+      - Makefile
+      - .github/workflows/git-hooks-check.yml
+  push:
+    branches: [main]
+    paths:
+      - .husky/**
+      - scripts/git-environment.mjs
+      - scripts/install-git-hooks.mjs
+      - scripts/pre-push.mjs
+      - scripts/check-oss-hygiene.py
+      - scripts/check-dependency-patches.py
+      - scripts/tests/**
+      - Makefile
+      - .github/workflows/git-hooks-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: git-hooks-check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts-and-hooks:
+    name: Pre-push and repo script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install PyYAML==6.0.2
+      - run: make verify-scripts

@@ -1,0 +1,206 @@
+/* Compact automation-triggered user bubble & hover full-instruction popover. */
+
+.dokod-automation-bubble-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dokod-automation-bubble-summary__title {
+  margin: 0;
+  color: var(--chat-user-bubble-text);
+  font-size: 1em;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.dokod-user-message-marker--interactive {
+  cursor: pointer;
+}
+
+.dokod-user-message-marker--interactive[data-popover-open="true"] {
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+
+/* Quiet line under the bubble once its Run finished without a reply. The
+   negative margin lets it use the row width without stretching a short bubble. */
+.dokod-automation-receipt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 5px;
+  margin-block-start: 6px;
+  margin-inline-start: min(0px, 100% - 78cqi);
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.dokod-automation-receipt__ran {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dokod-automation-receipt__ran > svg {
+  flex-shrink: 0;
+  color: var(--state-success);
+}
+
+.dokod-automation-receipt__separator {
+  flex-shrink: 0;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Hover popover hosting the complete raw automation instruction. */
+.dokod-automation-prompt-popover {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(440px, calc(100vw - 24px));
+  max-width: min(
+    440px,
+    calc(100vw - 24px),
+    var(--radix-popover-content-available-width, 100vw)
+  );
+  padding: 0;
+  border: 1px solid var(--card-hover-edge, var(--floating-edge));
+  border-radius: var(--radius-card);
+  background: var(--background-fronted);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-floating);
+  overflow: visible;
+}
+
+/* Invisible pointer bridge spanning the gap between bubble and popover to prevent flicker. */
+.dokod-automation-prompt-popover[data-side="bottom"]::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: -12px;
+  height: 12px;
+}
+
+.dokod-automation-prompt-popover[data-side="top"]::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  bottom: -12px;
+  height: 12px;
+}
+
+.dokod-automation-prompt-popover__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px 8px 12px;
+  border-bottom: 1px solid var(--border-1);
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--background-fronted);
+}
+
+.dokod-automation-prompt-popover__heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.dokod-automation-prompt-popover__heading > svg {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.dokod-automation-prompt-popover__heading > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-automation-prompt-popover__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.dokod-automation-prompt-popover__copy:hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+.dokod-automation-prompt-popover__copy:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.dokod-automation-prompt-popover__body {
+  margin: 0;
+  padding: 10px 12px 12px;
+  max-height: min(
+    320px,
+    46dvh,
+    max(160px, calc(var(--radix-popover-content-available-height, 56dvh) - 48px))
+  );
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  user-select: text;
+  cursor: text;
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+}
+
+.dokod-automation-prompt-popover__loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-automation-prompt-popover__copy {
+    transition: none;
+  }
+}

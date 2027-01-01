@@ -1,0 +1,14 @@
+{
+  "en": ["Hey, I'm here. What's up?", "Hi there, what's on your mind?", "Hey, good to hear from you."],
+  "zh-CN": ["喂，我在呢，怎么啦？", "哎，我在，想聊点什么？", "喂，听着呢，什么事呀？"],
+  "zh-TW": ["喂，我在呢，怎麼啦？", "欸，我在，想聊點什麼？", "喂，聽著呢，什麼事呀？"],
+  "ja": ["はい、いますよ。どうしました？", "もしもし、何かありました？", "はい、聞いてますよ。"],
+  "ko": ["네, 저 여기 있어요. 무슨 일이에요?", "여보세요, 무슨 얘기 할까요?", "네, 듣고 있어요."],
+  "de": ["Hey, ich bin da. Was gibt's?", "Hallo, was beschäftigt dich?", "Hey, schön, dass du anrufst."],
+  "es": ["Hola, aquí estoy. ¿Qué tal?", "Hola, ¿qué te cuentas?", "Hola, te escucho."],
+  "fr": ["Allô, je suis là. Quoi de neuf ?", "Salut, de quoi on parle ?", "Allô, je t'écoute."],
+  "it": ["Ehi, ci sono. Che succede?", "Ciao, di cosa parliamo?", "Pronto, ti ascolto."],
+  "pt-BR": ["Oi, estou aqui. Tudo bem?", "Oi, o que você conta?", "Alô, estou te ouvindo."],
+  "ru": ["Алло, я здесь. Что случилось?", "Привет, о чём поговорим?", "Алло, я слушаю."],
+  "tr": ["Alo, buradayım. Ne var ne yok?", "Merhaba, ne konuşalım?", "Alo, seni dinliyorum."]
+}

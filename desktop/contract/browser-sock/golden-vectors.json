@@ -1,0 +1,276 @@
+{
+  "description": "Cross-repo golden JSON request/response test vectors for POST /v1/rpc over browser.sock (Phase 2 CLI & Phase 3 Electron).",
+  "vectors": [
+    {
+      "name": "open_new_tab",
+      "cli_args": ["tab", "new", "--ephemeral", "https://example.com/login"],
+      "request": {
+        "method": "tab new",
+        "space_id": "ps_01JABC",
+        "timeout_ms": 45000,
+        "params": {
+          "url": "https://example.com/login",
+          "ephemeral": true
+        }
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_2",
+        "data": {
+          "tab_id": "tab_2",
+          "url": "https://example.com/login",
+          "title": "Login",
+          "tabs": [
+            { "tab_id": "tab_2", "url": "https://example.com/login", "title": "Login", "owned": true }
+          ]
+        }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "close_owned",
+      "cli_args": ["tab", "close", "--owned"],
+      "request": {
+        "method": "tab close",
+        "space_id": "ps_01JABC",
+        "timeout_ms": 30000,
+        "params": { "owned": true }
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "data": { "closed_tab_ids": ["tab_2"] }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "record_start",
+      "cli_args": ["page", "record", "start", "--tab", "tab_1", "--max-duration-seconds", "60"],
+      "request": {
+        "method": "page record",
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "timeout_ms": 30000,
+        "params": { "action": "start", "max_duration_seconds": 60 }
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "data": { "tab_id": "tab_1", "width": 1152, "height": 720, "max_duration_seconds": 60 }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "record_stop",
+      "cli_args": ["page", "record", "stop", "--tab", "tab_1"],
+      "request": {
+        "method": "page record",
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "timeout_ms": 30000,
+        "params": { "action": "stop" }
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "data": {
+          "file_path": "/Users/alice/Library/Caches/ai.dokod.mac/browser-artifacts/ps_01JABC/recording-1734938400123-a1b2c3d4.mp4",
+          "mime_type": "video/mp4",
+          "width": 1152,
+          "height": 720,
+          "duration_ms": 12400,
+          "truncated": false
+        }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "tab_list",
+      "cli_args": ["tab", "list"],
+      "request": {
+        "method": "tab list",
+        "space_id": "ps_01JABC",
+        "timeout_ms": 30000,
+        "params": {}
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "data": {
+          "tabs": [{ "tab_id": "tab_1", "url": "https://example.com", "title": "Example", "owned": true }]
+        }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "tab_new",
+      "cli_args": ["tab", "new", "https://example.com/2"],
+      "request": {
+        "method": "tab new",
+        "space_id": "ps_01JABC",
+        "timeout_ms": 45000,
+        "params": { "url": "https://example.com/2" }
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "data": { "tab_id": "tab_3", "tabs": [] }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "tab_close",
+      "cli_args": ["tab", "close", "tab_3"],
+      "request": {
+        "method": "tab close",
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_3",
+        "timeout_ms": 30000,
+        "params": {}
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "data": { "closed_tab_ids": ["tab_3"] }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "run_script",
+      "cli_args": ["--timeout", "90s", "--tab", "tab_1", "script", "run", "--file", "report=/Users/alice/dokod/doc.pdf", "--include-snapshot"],
+      "stdin": "return page.url();\n",
+      "request": {
+        "method": "script run",
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "timeout_ms": 100000,
+        "params": { "script": "return page.url();\n", "timeout_ms": 90000, "files": [{ "name": "report", "path": "/Users/alice/dokod/doc.pdf" }], "include_snapshot": true }
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "data": { "tab_id": "tab_1", "url": "https://example.com", "title": "Example", "result": "https://example.com" }
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "tab_new_ephemeral",
+      "cli_args": ["tab", "new", "--ephemeral"],
+      "request": {
+        "method": "tab new",
+        "space_id": "ps_01JABC",
+        "timeout_ms": 45000,
+        "params": {"ephemeral": true}
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "data": {"tab_id": "tab_2", "url": "about:blank", "title": "", "tabs": []}
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "tab_release_all",
+      "cli_args": ["tab", "release", "--all"],
+      "request": {
+        "method": "tab release",
+        "space_id": "ps_01JABC",
+        "timeout_ms": 30000,
+        "params": {"all": true}
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "data": {"released_tab_ids": ["tab_1"], "closed_tab_ids": []}
+      },
+      "expected_exit_code": 0
+    },
+    {
+      "name": "error_tab_not_found",
+      "cli_args": ["proxy", "list", "--tab", "tab_9"],
+      "request": {
+        "method": "proxy list",
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_9",
+        "timeout_ms": 30000,
+        "params": {}
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "TAB_NOT_FOUND",
+          "message": "This session has no tab tab_9. Run tab list, or open one with tab new.",
+          "retryable": false,
+          "uncertain": false
+        }
+      },
+      "expected_exit_code": 1
+    },
+    {
+      "name": "error_browser_user_composing",
+      "cli_args": ["script", "run", "--tab", "tab_1"],
+      "stdin": "await page.click('#go')",
+      "request": {
+        "method": "script run",
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "timeout_ms": 70000,
+        "params": { "script": "await page.click('#go')", "timeout_ms": 60000 }
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "BROWSER_USER_COMPOSING",
+          "message": "The desktop window is currently in IME composition; retry after composition completes.",
+          "retryable": true,
+          "uncertain": false,
+          "details": { "tab_id": "tab_1" }
+        }
+      },
+      "expected_exit_code": 1
+    },
+    {
+      "name": "error_timeout_uncertain_write",
+      "cli_args": ["script", "run", "--tab", "tab_1"],
+      "stdin": "await page.click('#go')",
+      "request": {
+        "method": "script run",
+        "space_id": "ps_01JABC",
+        "tab_id": "tab_1",
+        "timeout_ms": 70000,
+        "params": { "script": "await page.click('#go')", "timeout_ms": 60000 }
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "code": "TIMEOUT",
+          "message": "script run timed out after 70000ms",
+          "retryable": false,
+          "uncertain": true
+        }
+      },
+      "expected_exit_code": 4
+    },
+    {
+      "name": "forward_compat_unknown_fields_ignored",
+      "cli_args": ["tab", "list"],
+      "request": {
+        "method": "tab list",
+        "space_id": "ps_01JABC",
+        "timeout_ms": 30000,
+        "params": {}
+      },
+      "response": {
+        "ok": true,
+        "space_id": "ps_01JABC",
+        "future_envelope_field": "ignored",
+        "data": { "tabs": [] }
+      },
+      "expected_exit_code": 0
+    }
+  ]
+}

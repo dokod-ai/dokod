@@ -1,0 +1,22 @@
+{
+  "name": "@dokod/remote-tab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./remote-tab.ts",
+    "./control-bar": "./control-bar.ts",
+    "./tab-operation": "./tab-operation.ts",
+    "./style.css": "./remote-tab.css"
+  },
+  "scripts": {
+    "check": "tsc --noEmit && node --test '*.test.ts'"
+  },
+  "dependencies": {
+    "@dokod/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "7.1.2"
+  }
+}

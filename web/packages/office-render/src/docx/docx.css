@@ -1,0 +1,368 @@
+.tsh-docx-document {
+  color: #111827;
+  font-family:
+    Calibri, "Aptos", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  line-height: 1.35;
+}
+
+.tsh-docx-page {
+  --tsh-docx-page-background: #fff;
+  box-shadow: 0 18px 48px rgb(16 24 40 / 0.12);
+  margin: 0 auto 28px;
+}
+
+.tsh-docx-page:last-child {
+  margin-bottom: 0;
+}
+
+.tsh-docx-section-content {
+  column-fill: balance;
+  position: relative;
+  z-index: 1;
+}
+
+.tsh-docx-story {
+  line-height: 1.2;
+  position: relative;
+  z-index: 1;
+}
+
+.tsh-docx-story .tsh-docx-paragraph {
+  margin-bottom: 0;
+}
+
+.tsh-docx-paragraph-frame {
+  display: flow-root;
+}
+
+.tsh-docx-paragraph {
+  min-height: 1em;
+  orphans: 2;
+  white-space: pre-wrap;
+  widows: 2;
+}
+
+.tsh-docx-section-content[data-column-count]:not([data-column-count="1"])
+  > .tsh-docx-paragraph,
+.tsh-docx-section-content[data-column-count]:not([data-column-count="1"])
+  > .tsh-docx-paragraph-frame {
+  break-inside: avoid;
+}
+
+.tsh-docx-paragraph-list {
+  display: flex;
+}
+
+.tsh-docx-list-marker {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding-right: 0.35em;
+  text-align: right;
+}
+
+.tsh-docx-paragraph-content {
+  min-width: 0;
+}
+
+.tsh-docx-paragraph[data-text-align="justify"] {
+  white-space: normal;
+}
+
+.tsh-docx-paragraph[data-text-align="justify"][data-style-id^="Heading"] {
+  text-justify: inter-character;
+}
+
+.tsh-docx-paragraph[data-text-align="justify"]:not(
+    .tsh-docx-paragraph-list
+  ):not([data-has-border-bottom="true"])
+  > .tsh-docx-paragraph-content:not(.tsh-docx-paragraph-content-tabs) {
+  display: contents;
+}
+
+.tsh-docx-paragraph[data-style-id^="Heading"][data-has-border-bottom="true"]
+  > .tsh-docx-paragraph-content {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--tsh-docx-page-background);
+  padding-right: 0.24em;
+}
+
+.tsh-docx-paragraph-content-tabs {
+  align-items: baseline;
+  vertical-align: baseline;
+}
+
+.tsh-docx-tab-leading-segment {
+  align-items: baseline;
+  display: flex;
+  min-width: 0;
+}
+
+.tsh-docx-paragraph-content-tabs[data-tab-align="right"]
+  .tsh-docx-tab-leading-segment {
+  flex: 1 1 auto;
+}
+
+.tsh-docx-tab-segment-after {
+  margin-left: auto;
+  text-align: right;
+}
+
+.tsh-docx-tab-multi-segment {
+  min-width: 0;
+}
+
+.tsh-docx-paragraph-content-tabs[data-tab-align="left"]
+  .tsh-docx-tab-segment-after {
+  margin-left: 0;
+  text-align: left;
+}
+
+.tsh-docx-paragraph-content-tabs[data-tab-align="center"]
+  .tsh-docx-tab-segment-after {
+  margin-left: 0;
+  text-align: center;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.tsh-docx-tab-decimal-before {
+  display: flex;
+  min-width: 0;
+}
+
+.tsh-docx-tab-decimal-prefix {
+  flex: none;
+  margin-left: auto;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tsh-docx-tab-decimal-suffix {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tsh-docx-tab-leader {
+  display: none;
+}
+
+.tsh-docx-paragraph-content-tabs[data-tab-leader] .tsh-docx-tab-leader {
+  border-bottom: 1px dotted currentColor;
+  display: block;
+  flex: 1 1 auto;
+  height: 1em;
+  margin: 0 0.16em;
+  min-width: 0.5em;
+  transform: translateY(-0.26em);
+}
+
+.tsh-docx-paragraph-content-tabs[data-tab-leader="hyphen"]
+  .tsh-docx-tab-leader {
+  border-bottom-style: dashed;
+}
+
+.tsh-docx-paragraph-content-tabs[data-tab-leader="underscore"]
+  .tsh-docx-tab-leader {
+  border-bottom-style: solid;
+}
+
+.tsh-docx-paragraph-content-tabs[data-tab-leader="heavy"] .tsh-docx-tab-leader {
+  border-bottom-style: solid;
+  border-bottom-width: 2px;
+}
+
+.tsh-docx-tab {
+  tab-size: 2em;
+  white-space: pre;
+}
+
+.tsh-docx-drawing-spacer {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.tsh-docx-floating-textbox-paragraph {
+  white-space: pre-wrap;
+}
+
+.tsh-docx-floating-textbox-paragraph-list {
+  display: flex;
+}
+
+.tsh-docx-floating-textbox-list-marker {
+  display: inline-block;
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.tsh-docx-floating-textbox-list-content {
+  min-width: 0;
+}
+
+.tsh-docx-image {
+  display: inline-block;
+  vertical-align: baseline;
+}
+
+.tsh-docx-inline-shape-preset-geometry {
+  display: block;
+}
+
+.tsh-docx-image-placeholder {
+  display: inline-flex;
+  min-width: 4em;
+  min-height: 2em;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #cfd6e1;
+  background: #f7f9fc;
+  color: #667085;
+  font-size: 12px;
+  vertical-align: baseline;
+}
+
+.tsh-docx-bookmark {
+  position: relative;
+  top: -12px;
+}
+
+.tsh-docx-comment-reference,
+.tsh-docx-note-reference {
+  color: #175cd3;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.tsh-docx-field {
+  background: rgb(23 92 211 / 0.08);
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+.tsh-docx-content-control-inline,
+.tsh-docx-content-control-block {
+  outline: 1px dotted rgb(23 92 211 / 0.45);
+  outline-offset: 1px;
+}
+
+.tsh-docx-alt-chunk {
+  border: 1px dashed #98a2b3;
+  color: #475467;
+  font-size: 0.85em;
+  margin: 8px 0;
+  padding: 6px 8px;
+}
+
+.tsh-docx-ruby {
+  ruby-align: center;
+}
+
+.tsh-docx-ruby-text {
+  font-size: 0.56em;
+  line-height: 1;
+}
+
+.tsh-docx-revision-ins,
+.tsh-docx-revision-moveTo {
+  background: rgb(18 183 106 / 0.12);
+  text-decoration: underline;
+  text-decoration-color: #12b76a;
+}
+
+.tsh-docx-revision-del,
+.tsh-docx-revision-moveFrom {
+  background: rgb(240 68 56 / 0.1);
+  text-decoration: line-through;
+  text-decoration-color: #d92d20;
+}
+
+.tsh-docx-math {
+  display: inline-block;
+  margin: 0 0.12em;
+  padding: 0 0.16em;
+  font-family:
+    Cambria Math,
+    STIX Two Math,
+    Times New Roman,
+    serif;
+  font-style: italic;
+}
+
+.tsh-docx-page-break {
+  display: block;
+  break-after: page;
+  border-top: 1px dashed #cfd6e1;
+  height: 0;
+  margin: 14px 0;
+}
+
+.tsh-docx-table {
+  break-inside: avoid;
+  max-width: 100%;
+}
+
+.tsh-docx-table-row-header {
+  font-weight: 600;
+}
+
+.tsh-docx-table-cell > .tsh-docx-paragraph:first-child {
+  margin-top: 0;
+}
+
+.tsh-docx-table-cell > .tsh-docx-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.tsh-docx-reference-area {
+  margin-top: auto;
+  border-top: 1px solid #d0d5dd;
+  color: #344054;
+  font-size: 0.82em;
+  line-height: 1.3;
+  padding-top: 8px;
+}
+
+.tsh-docx-note-list,
+.tsh-docx-comment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tsh-docx-comment-list {
+  margin-top: 8px;
+}
+
+.tsh-docx-note-item,
+.tsh-docx-comment-item {
+  display: flex;
+  gap: 6px;
+}
+
+.tsh-docx-note-item + .tsh-docx-note-item,
+.tsh-docx-comment-item + .tsh-docx-comment-item {
+  margin-top: 4px;
+}
+
+.tsh-docx-note-label,
+.tsh-docx-comment-label {
+  flex: 0 0 auto;
+  min-width: 1.5em;
+  color: #475467;
+}
+
+.tsh-docx-reference-body {
+  min-width: 0;
+}
+
+.tsh-docx-comment-author {
+  color: #667085;
+  font-weight: 600;
+}
+
+.tsh-docx-reference-body .tsh-docx-paragraph {
+  margin-bottom: 0;
+  margin-top: 0;
+}

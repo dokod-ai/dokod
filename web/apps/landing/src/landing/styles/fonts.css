@@ -1,0 +1,26 @@
+/* 简中和英文使用 Plus Jakarta Sans，简中汉字使用未来荧黑。其他语言的标题和痛点贴纸：拉丁字母 Bricolage Grotesque，中日俄文荆南波波黑，韩文 Black Han Sans。
+   正文：拉丁字母 Nunito，简体霞鹜 975 圆体，繁体昭源环方，日文 M PLUS Rounded，韩文 Noto Sans。画面里的拉丁字母是 Dosis。
+   哪种语言用哪几份见 base.css、type.css 和 i18n.css，子集怎么重做见 fonts/subset.mjs。
+   这里是首页和博客都用的；中日韩正文和画里的字只有首页用，在 fonts-home.css。
+   同一个字体名下互相补字的几份，font-weight 范围必须写得一样，否则 unicode-range 不起作用 */
+@font-face { font-family: Head; src: url('../fonts/Bricolage.woff2') format('woff2'); font-weight: 100 900; font-display: swap; size-adjust: 105%; }
+@font-face { font-family: HeadSC; src: url('../fonts/BoboheiSC.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: HeadTC; src: url('../fonts/BoboheiTC.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: HeadJP; src: url('../fonts/BoboheiJP.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: HeadRU; src: url('../fonts/BoboheiRU.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: HeadKR; src: url('../fonts/BlackHanSans.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+/* 标题字体还没下载好时的替身：系统里的 Arial 粗体，宽度调到和 Bricolage 一样，换过来时不重新折行 */
+@font-face { font-family: HeadWait; src: local('Arial Bold'), local('Arial-BoldMT'); font-weight: 100 900; size-adjust: 95.5%; }
+
+@font-face { font-family: Nun; src: url('../fonts/Nunito.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Nun; src: url('../fonts/NunitoCyr.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+400-45F; }
+@font-face { font-family: Nun; src: url('../fonts/NunitoBold.woff2') format('woff2'); font-weight: 500 900; font-display: swap; }
+@font-face { font-family: Nun; src: url('../fonts/NunitoCyrBold.woff2') format('woff2'); font-weight: 500 900; font-display: swap; unicode-range: U+400-45F; }
+/* 语言菜单里的各种语言名 */
+@font-face { font-family: Names; src: url('../fonts/Names.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+3000-9FFF; }
+@font-face { font-family: Names; src: url('../fonts/NamesKR.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+AC00-D7AF; }
+
+/* 首页与博客的简体中文和英文 */
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('../fonts/PlusJakartaSans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Glow Sans SC'; src: url('../fonts/GlowSansSC-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Glow Sans SC'; src: url('../fonts/GlowSansSC-Medium.woff2') format('woff2'); font-weight: 600; font-display: swap; }

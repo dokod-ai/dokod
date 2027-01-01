@@ -1,0 +1,23 @@
+.dokod-proactive-hint-position {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: var(--z-popover);
+  pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .dokod-proactive-hint-position {
+    right: 12px;
+    bottom: 16px;
+  }
+}
+
+.dokod-proactive-hint-position[data-placement="top"] {
+  top: 104px;
+  bottom: auto;
+}
+
+.dokod-proactive-hint-position[data-placement="unavailable"] {
+  visibility: hidden;
+}

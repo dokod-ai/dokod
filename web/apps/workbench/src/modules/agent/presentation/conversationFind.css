@@ -1,0 +1,42 @@
+/* The bar itself is the field: the text, the count, and the buttons share one frame. */
+.conversation-find-bar {
+  position: absolute;
+  top: calc(var(--chat-top-inset, 0px) + var(--space-2));
+  inset-inline-end: var(--space-4);
+  /* Above the corner buttons and the loading pill of the same conversation. */
+  z-index: 13;
+  /* A long status moves under the box in a narrow pane instead of squeezing the typed text out. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-2);
+  width: min(320px, calc(100cqi - 2 * var(--space-4)));
+  padding: 1px var(--space-1) 1px 0;
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-input);
+  background: var(--background-fronted);
+  box-shadow: var(--shadow-floating);
+}
+.conversation-find-bar:has([data-slot="input"]:focus-visible) {
+  border-color: var(--border-focus);
+}
+.conversation-find-bar [data-slot="input"],
+.conversation-find-bar [data-slot="input"]:is(:hover, :focus-visible) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.conversation-find-bar[data-below-corner="true"] {
+  top: calc(var(--chat-top-inset, 0px) + var(--space-2) + var(--control-sm) + var(--space-1));
+}
+@container chat-pane (max-width: 520px) {
+  .conversation-find-bar {
+    inset-inline-end: var(--space-3);
+    width: calc(100cqi - 2 * var(--space-3));
+  }
+}
+[data-conversation-find-row="true"] :is(.chat-markdown, .chat-input-bubble) {
+  border-radius: var(--radius-row);
+  background-color: color-mix(in srgb, var(--status-warning-strong) 28%, transparent);
+}

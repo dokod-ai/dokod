@@ -1,0 +1,23 @@
+{
+  "name": "@dokod/repository",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "prepare": "node ./scripts/install-git-hooks.mjs",
+    "verify:hygiene": "python3 scripts/check-oss-hygiene.py",
+    "verify:docs": "python3 scripts/check-docs.py",
+    "verify:clients": "make verify-clients",
+    "verify:web": "pnpm --dir web verify",
+    "build:sdk": "pnpm --filter @dokod/sdk build",
+    "build:auth": "pnpm --filter @dokod/auth... build",
+    "build:web": "pnpm --dir web build",
+    "dev:web": "pnpm --dir web dev"
+  },
+  "devDependencies": {
+    "turbo": "2.11.10"
+  }
+}

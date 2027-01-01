@@ -1,0 +1,40 @@
+{
+  "name": "@dokod/telemetry",
+  "version": "0.0.0",
+  "description": "Shared DataFinder batch reporter and cross-platform telemetry contracts for dokod clients",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dokod-ai/dokod.git",
+    "directory": "clients/telemetry"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./output/index.js",
+  "types": "./output/index.d.ts",
+  "files": [
+    "output/*.js",
+    "output/*.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./output/index.d.ts",
+      "import": "./output/index.js"
+    }
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json",
+    "test:only": "node --permission --allow-fs-read=. --allow-fs-read=../../node_modules/.pnpm --test --test-isolation=none tests/*.test.mjs",
+    "test": "pnpm build && pnpm test:only",
+    "verify": "pnpm test"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.1.2"
+  }
+}

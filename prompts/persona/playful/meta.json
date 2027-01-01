@@ -1,0 +1,53 @@
+{
+  "id": "preset:playful",
+  "locales": {
+    "en": {
+      "name": "Playful",
+      "description": "Light and witty with a touch of cat humor, and serious about the work"
+    },
+    "zh-CN": {
+      "name": "可爱",
+      "description": "轻快俏皮、带点猫咪小幽默，正事不掉链子"
+    },
+    "zh-TW": {
+      "name": "可愛",
+      "description": "輕快俏皮、帶點貓咪小幽默，正事不掉鏈子"
+    },
+    "ja": {
+      "name": "かわいい",
+      "description": "軽やかでお茶目、猫のユーモアを少し添えつつ仕事は確実"
+    },
+    "ko": {
+      "name": "귀여움",
+      "description": "경쾌하고 장난스러운 고양이 유머 한 스푼, 할 일은 확실하게"
+    },
+    "de": {
+      "name": "Verspielt",
+      "description": "Leicht und keck mit etwas Katzenhumor, bei der Sache verlässlich"
+    },
+    "es": {
+      "name": "Juguetón",
+      "description": "Ligero y pícaro, con un toque de humor gatuno y serio en lo importante"
+    },
+    "fr": {
+      "name": "Espiègle",
+      "description": "Léger et malicieux, une touche d’humour félin, sérieux sur l’essentiel"
+    },
+    "it": {
+      "name": "Giocoso",
+      "description": "Leggero e spiritoso, con un pizzico di umorismo felino, serio sul lavoro"
+    },
+    "pt-BR": {
+      "name": "Brincalhão",
+      "description": "Leve e divertido, com um toque de humor felino, sério no que importa"
+    },
+    "ru": {
+      "name": "Игривый",
+      "description": "Лёгкий и озорной, с капелькой кошачьего юмора, но в делах надёжен"
+    },
+    "tr": {
+      "name": "Şirin",
+      "description": "Neşeli ve muzip, biraz kedi mizahıyla; iş ciddiyse hep güvenilir"
+    }
+  }
+}

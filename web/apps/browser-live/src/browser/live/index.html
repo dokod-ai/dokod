@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-text-layout="alphabetic">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>dokod Browser - Live View</title>
+    <link rel="stylesheet" href="/browser/live/style.css" />
+    <script defer src="/browser/live/client.js"></script>
+  </head>
+  <body>
+    <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-browser" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/></symbol>
+      <symbol id="icon-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+      <symbol id="icon-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M5 12h14"/></symbol>
+      <symbol id="icon-forward" viewBox="0 0 24 24"><path d="m12 5 7 7-7 7M5 12h14"/></symbol>
+      <symbol id="icon-reload" viewBox="0 0 24 24"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/></symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+      <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18Z"/></symbol>
+      <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="icon-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10"/></symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    </svg>
+    <header class="toolbar">
+      <div class="identity">
+        <div class="brand"><svg class="icon brand-icon" aria-hidden="true"><use href="#icon-browser"/></svg><strong>dokod Browser</strong><span class="live-badge">LIVE</span></div>
+        <span class="identity-divider" aria-hidden="true"></span>
+        <div class="connection-status"><span class="status-dot" aria-hidden="true"></span><span id="status" role="status">Connecting…</span></div>
+      </div>
+      <div class="actions">
+        <div id="lang-switch" class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-option" data-locale="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-option" data-locale="zh-CN" aria-pressed="false">中文</button>
+        </div>
+        <button id="more-actions" class="icon-button" popovertarget="tools" aria-label="More actions" title="More actions"><svg class="icon" aria-hidden="true"><use href="#icon-more"/></svg></button>
+      </div>
+    </header>
+    <nav id="nav-bar" class="navigation-bar" aria-label="Browser navigation">
+      <div class="history-actions">
+        <button id="back" class="icon-button" disabled aria-label="Back" title="Back"><svg class="icon" aria-hidden="true"><use href="#icon-back"/></svg></button>
+        <button id="forward" class="icon-button" disabled aria-label="Forward" title="Forward"><svg class="icon" aria-hidden="true"><use href="#icon-forward"/></svg></button>
+        <button id="reload" class="icon-button" disabled aria-label="Reload" title="Reload"><svg class="icon" aria-hidden="true"><use href="#icon-reload"/></svg></button>
+      </div>
+      <form id="navigation">
+        <svg class="icon address-icon" aria-hidden="true"><use id="address-symbol" href="#icon-globe"/></svg>
+        <input id="url" type="text" autocomplete="off" aria-label="Page address" placeholder="https://…" readonly spellcheck="false" />
+        <button id="go" class="icon-button" disabled aria-label="Go" title="Go"><svg class="icon" aria-hidden="true"><use href="#icon-forward"/></svg></button>
+      </form>
+      <button id="tab-picker" class="icon-button" popovertarget="tab-list" hidden aria-label="Switch tab" title="Tabs"><svg class="icon" aria-hidden="true"><use href="#icon-browser"/></svg></button>
+      <span id="view-mode"><svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg><span id="view-mode-label">View only</span></span>
+    </nav>
+    <div class="stream-bar" role="status"><span class="live-dot" aria-hidden="true"></span><span id="stream-label">Waiting for stream</span><span class="stream-details"><span id="frame-size"></span><span id="stream-origin">Remote browser</span></span></div>
+    <div id="request" role="status" hidden></div>
+    <main>
+      <div id="tab-view"></div>
+      <div id="tab-control"></div>
+      <div id="connection-panel" role="status">
+        <div class="state-icon"><svg class="icon" aria-hidden="true"><use href="#icon-pause"/></svg></div>
+        <h1 id="connection-title">Connecting to browser</h1>
+        <p id="connection-description">Fetching live stream. Viewing never wakes a paused browser automatically.</p>
+        <button id="resume" class="primary" hidden>Resume browser</button>
+      </div>
+      <span id="notice" role="alert"></span>
+    </main>
+    <div id="text-composer" hidden>
+      <label id="text-label" for="text">Send text</label>
+      <input id="text" autocomplete="off" disabled placeholder="Type CJK text, 2FA codes, or pasted content" />
+      <button id="send" class="primary" disabled>Send</button>
+      <button id="hide-text" class="icon-button" aria-label="Hide text input"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
+    <div id="tab-list" popover aria-label="Browser tabs"><div id="tabs"></div></div>
+    <div id="tools" popover aria-label="More actions">
+      <button id="close" class="menu-action" disabled><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg><span id="close-label">Close current tab</span></button>
+      <button id="show-text" class="menu-action" disabled><svg class="icon" aria-hidden="true"><use href="#icon-keyboard"/></svg><span id="show-text-label">Send text</span></button>
+      <button id="show-info" class="menu-action"><svg class="icon" aria-hidden="true"><use href="#icon-info"/></svg><span id="show-info-label">Picture info</span></button>
+    </div>
+    <dialog id="resume-dialog" aria-labelledby="resume-title" aria-describedby="resume-description">
+      <h2 id="resume-title">Resume browser?</h2>
+      <p id="resume-description">This will wake the paused browser so you can continue viewing. Resuming incurs compute usage.</p>
+      <form method="dialog"><button id="confirm-resume" class="primary" value="resume">Resume &amp; continue</button><button id="cancel-resume" value="cancel" autofocus>Cancel</button></form>
+    </dialog>
+  </body>
+</html>

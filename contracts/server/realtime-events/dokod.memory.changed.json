@@ -1,0 +1,11 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "revision": "7",
+      "runId": "turn-1",
+      "source": "agent_thread",
+      "threadId": "session-1"
+    }
+  ]
+}

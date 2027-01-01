@@ -1,0 +1,14 @@
+{
+  "en": ["I'm here. You can be straight with me.", "Hey, I'm here. Let's talk it through.", "Hi, whatever it is, I'm listening."],
+  "zh-CN": ["我在呢，有什么事直接跟我说。", "喂，我在，咱们敞开聊。", "在呢，想到什么都可以说。"],
+  "zh-TW": ["我在呢，有什麼事直接跟我說。", "喂，我在，咱們敞開聊。", "在呢，想到什麼都可以說。"],
+  "ja": ["いますよ、遠慮なく話してください。", "はい、率直に話しましょう。", "はい、何でも話してくださいね。"],
+  "ko": ["저 여기 있어요, 편하게 말해 주세요.", "네, 솔직하게 얘기해 봐요.", "네, 무슨 얘기든 괜찮아요."],
+  "de": ["Ich bin da. Du kannst offen reden.", "Hey, reden wir Klartext.", "Hallo, egal was es ist, ich höre zu."],
+  "es": ["Aquí estoy, con toda confianza.", "Hola, hablemos claro.", "Hola, sea lo que sea, te escucho."],
+  "fr": ["Je suis là, on peut tout se dire.", "Allô, parlons franchement.", "Quoi que ce soit, je t'écoute."],
+  "it": ["Ci sono, parliamo con franchezza.", "Ehi, parliamoci chiaro.", "Qualunque cosa sia, ti ascolto."],
+  "pt-BR": ["Estou aqui, pode falar à vontade.", "Oi, vamos conversar abertamente.", "Seja o que for, estou ouvindo."],
+  "ru": ["Я здесь, можно говорить прямо.", "Привет, давай начистоту.", "Что бы ни было, я слушаю."],
+  "tr": ["Buradayım, açık açık konuşabiliriz.", "Selam, içtenlikle konuşalım.", "Ne olursa olsun, dinliyorum."]
+}

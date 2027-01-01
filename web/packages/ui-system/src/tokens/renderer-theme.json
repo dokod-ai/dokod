@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "dimensions": {
+    "control": {
+      "compact": 40,
+      "icon": 40,
+      "large": 52,
+      "regular": 48,
+      "row": 60
+    },
+    "radius": {
+      "large": 18,
+      "medium": 12,
+      "small": 8
+    },
+    "space": {
+      "large": 24,
+      "medium": 16,
+      "small": 10,
+      "xlarge": 32
+    }
+  },
+  "themes": {
+    "light": {
+      "accent": {
+        "native": "#3b6cc8",
+        "web": "#3b6cc8"
+      },
+      "accentPressed": {
+        "native": "#305db4",
+        "web": "#305db4"
+      },
+      "background": {
+        "native": "#ffffff",
+        "web": "#ffffff"
+      },
+      "backgroundFronted": {
+        "native": "#ffffff",
+        "web": "#ffffff"
+      },
+      "backgroundPanel": {
+        "native": "#f5f5f7",
+        "web": "#f5f5f7"
+      },
+      "border": {
+        "native": "#e5e5ea",
+        "web": "rgb(0 0 0 / 8%)"
+      },
+      "danger": {
+        "native": "#b5383c",
+        "web": "#b5383c"
+      },
+      "foreground": {
+        "native": "#1d1d1f",
+        "web": "#1d1d1f"
+      },
+      "muted": {
+        "native": "#86868b",
+        "web": "#86868b"
+      },
+      "panel": {
+        "native": "#f5f5f7",
+        "web": "#f5f5f7"
+      },
+      "scrim": {
+        "native": "rgba(29, 29, 31, 0.2)",
+        "web": "rgb(29 29 31 / 20%)"
+      },
+      "scrimStrong": {
+        "native": "rgba(29, 29, 31, 0.44)",
+        "web": "rgb(29 29 31 / 44%)"
+      },
+      "success": {
+        "native": "#2f7249",
+        "web": "#2f7249"
+      },
+      "textPrimary": {
+        "native": "#1d1d1f",
+        "web": "#1d1d1f"
+      },
+      "textSecondary": {
+        "native": "#6e6e73",
+        "web": "#6e6e73"
+      }
+    },
+    "dark": {
+      "accent": {
+        "native": "#3a66bd",
+        "web": "#3a66bd"
+      },
+      "accentPressed": {
+        "native": "#4874c9",
+        "web": "#4874c9"
+      },
+      "background": {
+        "native": "#18191b",
+        "web": "#18191b"
+      },
+      "backgroundFronted": {
+        "native": "#27282b",
+        "web": "#27282b"
+      },
+      "backgroundPanel": {
+        "native": "#0f0f10",
+        "web": "#0f0f10"
+      },
+      "border": {
+        "native": "#27282b",
+        "web": "#27282b"
+      },
+      "danger": {
+        "native": "#c96b67",
+        "web": "#c96b67"
+      },
+      "foreground": {
+        "native": "#f6f6f6",
+        "web": "#f6f6f6"
+      },
+      "muted": {
+        "native": "#a4a5a9",
+        "web": "#a4a5a9"
+      },
+      "panel": {
+        "native": "#0f0f10",
+        "web": "#0f0f10"
+      },
+      "scrim": {
+        "native": "rgba(0, 0, 0, 0.58)",
+        "web": "rgb(0 0 0 / 58%)"
+      },
+      "scrimStrong": {
+        "native": "rgba(0, 0, 0, 0.76)",
+        "web": "rgb(0 0 0 / 76%)"
+      },
+      "success": {
+        "native": "#82b890",
+        "web": "#82b890"
+      },
+      "textPrimary": {
+        "native": "#f6f6f6",
+        "web": "#f6f6f6"
+      },
+      "textSecondary": {
+        "native": "#d1d1d1",
+        "web": "#d1d1d1"
+      }
+    }
+  }
+}

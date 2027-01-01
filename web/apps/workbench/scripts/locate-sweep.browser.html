@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<title>Locate sweep browser regression</title>
+<link rel="stylesheet" href="../../../packages/ui-system/src/styles/theme.css">
+<link rel="stylesheet" href="../src/shared/microInteractions.css">
+<link rel="stylesheet" href="../src/shared/chat/chat.css">
+<link rel="stylesheet" href="../src/shared/inlineCard.css">
+<link rel="stylesheet" href="../src/modules/assistant/presentation/assistant.css">
+<link rel="stylesheet" href="../src/modules/agent/presentation/environment.css">
+<link rel="stylesheet" href="../src/modules/workspaces/presentation/workspaceCard.css">
+<style>
+  body { max-width: 800px; margin: 24px auto; padding-inline: 12px; background: var(--background); color: var(--text-primary); font: 14px system-ui, sans-serif; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+  [data-example] { min-width: 0; }
+  section.dokod-inline-card { box-sizing: border-box; }
+</style>
+<button type="button" id="locate">Locate targets</button>
+<main class="dokod-surface-home dokod-assistant-conversation" id="examples"></main>
+<script type="module">
+  const examples = document.querySelector("#examples");
+  const cases = [];
+
+  function add(name, markup, trigger, triggerAttribute, surface) {
+    const root = document.createElement("div");
+    root.dataset.example = name;
+    root.innerHTML = markup;
+    examples.append(root);
+    cases.push({ name, trigger: root.querySelector(trigger), triggerAttribute, surface: root.querySelector(surface) });
+  }
+
+  for (const receipt of [false, true]) {
+    const name = receipt ? "Ask receipt" : "Ask";
+    const id = `question:decision${receipt ? "-receipt" : ""}`;
+    const variant = receipt ? "dokod-inline-card--receipt dokod-question-receipt" : "dokod-question-card";
+    add(name, `
+      <div class="chat-row chat-reference-row" data-message-id="ref-${id}" data-chat-message="ref-${id}" data-reference-kind="router_reply" data-reference-id="${id.slice("question:".length)}">
+        <div class="chat-message-anchor">
+          <div class="dokod-inline-card-host" data-chat-message="${id}">
+            <section class="dokod-inline-card ${variant}">
+              <button type="button">${name}</button>
+            </section>
+          </div>
+        </div>
+      </div>`, ".chat-reference-row", "data-chat-reveal-highlight", ".dokod-inline-card");
+  }
+
+  for (const [label, id] of [
+    ["Environment variable", "request-card:environment_variable:example"],
+    ["Connector", "request-card:connector:example"],
+    ["Custom MCP", "request-card:custom_mcp:example"],
+  ]) {
+    for (const receipt of [false, true]) {
+      const name = receipt ? `${label} receipt` : label;
+      const variant = receipt ? "dokod-inline-card--receipt" : "";
+      add(name, `
+        <div data-chat-attachment="${id}${receipt ? "-receipt" : ""}">
+          <div class="dokod-inline-card-host">
+            <section class="dokod-inline-card ${variant}">
+              <button type="button">${name}</button>
+            </section>
+          </div>
+        </div>`, "[data-chat-attachment]", "data-chat-reveal-highlight", ".dokod-inline-card");
+    }
+  }
+
+  add("Workspace", '<article class="dokod-ws-card">Workspace</article>',
+    "article", "data-spotlight", "article");
+  add("Task rail", '<article class="dokod-inbox-card dokod-home-task-card">Task</article>',
+    "article", "data-locate-highlight", "article");
+  add("Inbox rail", '<article class="dokod-inbox-card dokod-inbox-item-card">Inbox</article>',
+    "article", "data-selected", "article");
+  add("Agent card", '<article class="dokod-agent-card">Agent</article>',
+    "article", "data-spotlight", "article");
+  add("Pending reply", `
+    <div class="chat-row" data-pending-confirmation="true">
+      <div data-agent-quote-role="assistant"><div class="chat-markdown">Pending reply</div></div>
+    </div>`, ".chat-row", "data-chat-reveal-highlight", ".chat-markdown");
+
+  function clearTargets() {
+    for (const { trigger, triggerAttribute } of cases) trigger.removeAttribute(triggerAttribute);
+    void examples.offsetWidth;
+  }
+
+  function locateTargets() {
+    clearTargets();
+    for (const { trigger, triggerAttribute } of cases) trigger.setAttribute(triggerAttribute, "true");
+    void examples.offsetWidth;
+  }
+
+  function sweepLayer(surface) {
+    return ["::before", "::after"].map(pseudo => getComputedStyle(surface, pseudo)).find(style =>
+      style.content !== "none" && style.backgroundImage !== "none" && style.animationName !== "none"
+    );
+  }
+
+  document.querySelector("#locate").addEventListener("click", locateTargets);
+  window.verifyLocateSweep = async () => {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    clearTargets();
+    const idle = new Set(cases.filter(({ surface }) => sweepLayer(surface)).map(({ name }) => name));
+    document.querySelector("#locate").click();
+    const animations = examples.getAnimations({ subtree: true });
+    await Promise.all(animations.map(animation => animation.ready));
+    for (const animation of animations) {
+      animation.pause();
+      animation.currentTime = Number(animation.effect.getComputedTiming().duration) / 2;
+    }
+    return cases.map(({ name, surface }) => {
+      const layer = sweepLayer(surface);
+      if (idle.has(name)) return { name, error: "sweep runs before locate" };
+      if (reduced) return { name, error: layer ? "sweep still runs with reduced motion" : null };
+      if (!layer) return { name, error: "located surface has no animated gradient" };
+      if (layer.pointerEvents !== "none") return { name, error: "sweep intercepts click" };
+      if (layer.borderRadius !== getComputedStyle(surface).borderRadius) {
+        return { name, error: "sweep extends past the surface radius" };
+      }
+      if (Number(layer.opacity) <= 0 || layer.animationIterationCount !== "1") {
+        return { name, error: "sweep is invisible or repeats" };
+      }
+      return { name, error: null };
+    });
+  };
+</script>
+</html>

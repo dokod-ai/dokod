@@ -1,0 +1,131 @@
+.ac-token[aria-busy="true"] { opacity: 0.6; }
+.ac-token { --ac-plot: 145px; }
+.ac-token [data-tone="router"] { --tone: var(--account-router); }
+.ac-token [data-tone="tasks"] { --tone: var(--account-task); }
+.ac-token-overview { display: grid; gap: var(--space-6); grid-template-columns: minmax(0, 1fr); }
+.ac-token-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  padding-top: 18px;
+  background: var(--surface-inset);
+  border-radius: var(--radius-card);
+}
+.ac-token-kpi { display: grid; align-content: start; gap: 5px; padding: 0 20px; overflow-wrap: anywhere; }
+.ac-token-kpi + .ac-token-kpi:not(.ac-token-kpi-split) { border-inline-start: 1px solid var(--account-divider); }
+.ac-token-kpi-value[title] { color: var(--text-tertiary); cursor: help; }
+.ac-token-kpi-split { grid-column: 1 / -1; border-top: 1px solid var(--border-1); margin: 16px 20px 0; padding: 13px 0 14px; }
+.ac-token-trend [data-slot=empty] {
+  margin-top: 12px;
+  min-height: 113px;
+  padding: 16px;
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  background: var(--background-rail);
+  border: 0;
+  text-align: start;
+}
+.ac-token-trend [data-slot=empty] svg { color: var(--text-tertiary); }
+.ac-token-trend [data-slot=empty] strong { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+.ac-token-trend [data-slot=empty-description] { margin-top: 2px; font-size: 12px; }
+@container (max-width: 480px) {
+  .ac-token-kpi:not(.ac-token-kpi-split) { padding: 0 8px; }
+  .ac-token-kpis .ac-token-kpi-value { font-size: 18px; line-height: 24px; }
+}
+.ac-token-kpi-label { font-size: var(--text-meta); line-height: 18px; color: var(--text-secondary); }
+.ac-token-kpi-value { font-size: 24px; line-height: 31px; font-weight: 650; letter-spacing: -0.5px; color: var(--text-primary-strong); }
+.ac-token-kpi-split dl { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; }
+.ac-token-kpi-split dl > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.ac-token-kpi-split dt { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 21px; color: var(--text-secondary); }
+.ac-token-kpi-split dd { margin: 0; font-size: 14px; line-height: 21px; font-weight: 650; white-space: nowrap; color: var(--text-primary); }
+.ac-token .usage-series-icon { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.ac-token-trend { min-width: 0; }
+.ac-token-details { margin-bottom: var(--space-2); }
+.ac-table button.ac-token-toggle {
+  margin-left: -6px;
+  padding-inline: 6px;
+  gap: var(--space-1);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--text-primary);
+  background: transparent;
+}
+.ac-table button.ac-token-toggle:is(:hover, :active, [aria-expanded="true"]) {
+  color: var(--text-primary);
+  background: transparent;
+}
+.ac-table button.ac-token-toggle:active { scale: none; }
+.ac-token-toggle svg { color: var(--text-tertiary); transition: transform var(--duration-tactile) var(--ease-out); }
+.ac-token-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.ac-token-toggle small { margin-left: var(--space-1); font-weight: 400; }
+.ac-token-models tr[data-nested="day"] > td:first-child { padding-left: 22px; }
+/* The model's icon starts where the Agent's name does. */
+.ac-token-models tr[data-nested="agent"] > td:first-child { padding-left: 36px; }
+
+/* The two series of the days, drawn on the plot's own percentages. */
+.usage-trend { --gutter: 36px; min-width: 0; margin: 0; }
+.usage-trend figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-4); }
+.usage-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); font-size: var(--text-meta); line-height: 18px; color: var(--text-secondary); }
+.usage-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.usage-plot { margin-top: 22px; display: flow-root; position: relative; padding-left: var(--gutter); }
+.usage-grid { position: absolute; inset: 0 0 auto var(--gutter); height: var(--ac-plot); pointer-events: none; }
+.usage-grid div { position: absolute; width: 100%; border-top: 1px solid var(--border-1); }
+.usage-grid span { position: absolute; right: calc(100% + 8px); transform: translateY(-50%); font-size: 11px; line-height: 16px; color: var(--text-secondary); }
+.usage-window { margin-top: -4px; padding-top: 4px; overflow-x: auto; scrollbar-width: thin; }
+/* Keep the first date inside the clip while its point sits just past the axis. */
+.usage-window:has(.usage-series[data-long="false"]) {
+  overflow: clip;
+  margin-inline-start: -18px;
+  padding-inline-start: 18px;
+  padding-bottom: 2px;
+}
+.usage-series[data-long="true"] { min-width: 420px; }
+.usage-series[data-long="false"] :is(.usage-days,.usage-dates) {
+  margin-inline: calc(4px - var(--half-step)) calc(19px - var(--half-step));
+}
+.usage-series[data-long="true"] .usage-dates span:first-child { justify-self: start; }
+.usage-series[data-long="true"] .usage-dates span:last-child { justify-self: end; }
+.usage-days { display: grid; position: relative; height: var(--ac-plot); }
+.usage-days svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.usage-days path { fill: none; stroke: var(--tone); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.usage-days button { position: relative; cursor: pointer; outline-offset: -2px; }
+.usage-days button[data-highlighted="true"]::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: 1px; background: var(--border-2); }
+.usage-days i { position: absolute; left: 50%; width: 8px; height: 8px; border-radius: 50%; transform: translate(-50%, 50%); border: 2px solid var(--tone); background: var(--card); opacity: 0; }
+.usage-days button[data-highlighted="true"] i { background: var(--tone); }
+.usage-series[data-long="false"] .usage-days i, .usage-days i[data-isolated="true"], .usage-days button[data-highlighted="true"] i { opacity: 1; }
+.usage-partial { position: absolute; bottom: 1px; left: 50%; width: 6px; height: 6px; border-radius: 50%; transform: translateX(-50%); background: var(--viz-4); }
+.usage-dates { display: grid; justify-items: center; align-items: end; height: 24px; font-size: 11px; line-height: 16px; color: var(--text-secondary); }
+.usage-dates span { white-space: nowrap; }
+.usage-tip {
+  --tip-width: min(180px, 100%);
+  position: absolute;
+  top: 12px;
+  width: var(--tip-width);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-meta);
+  line-height: 20px;
+  background: var(--popover);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-floating);
+  pointer-events: none;
+}
+.usage-tip > * { display: flex; align-items: center; gap: 6px; }
+.usage-tip > * > span:last-child { margin-left: auto; white-space: nowrap; }
+.usage-tip strong { font-weight: 600; }
+.ac-token-scroll { overflow-x: auto; }
+.ac-token-table { table-layout: fixed; min-width: 520px; }
+.ac-token-table th:first-child { width: 26%; }
+.ac-token-table th:not(:first-child) { width: 18.5%; }
+.ac-token-table :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; }
+.ac-token-table tbody tr > :first-child:not([colspan])::before { content: none; }
+.ac-token-table tbody tr > td { transition: background-color var(--duration-tactile) var(--ease-out); }
+.ac-token-table tbody tr:hover > td,
+.ac-token-table tbody tr:has(:focus-visible) > td { background: var(--transparency-block); }
+.ac-token-table tbody tr.ac-token-toggle-row { cursor: pointer; }
+.ac-table .ac-token-name { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-width: 0; }
+.ac-token-name b { font-weight: 500; }
+.ac-token-name small { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: var(--text-meta); line-height: 18px; }

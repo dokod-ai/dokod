@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="{{@code}}" data-prerendered-locale="{{@code}}" data-routed="true">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>{{meta.title}}</title>
+<meta name="description" content="{{meta.desc}}">
+<link rel="canonical" href="{{@url}}" />
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{@url}}" />
+<meta property="og:site_name" content="dokod">
+<meta property="og:title" content="{{meta.title}}">
+<meta property="og:description" content="{{meta.desc}}">
+<meta property="og:locale" content="{{@og}}">
+<meta property="og:image" content="https://dokod.ai/landing/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{meta.title}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{meta.title}}">
+<meta name="twitter:description" content="{{meta.desc}}">
+<meta name="twitter:image" content="https://dokod.ai/landing/og-image.png">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0c0f'/%3E%3Cpath fill='%23f4f5f7' d='M29 22H21c-7.5 0-11 5.2-11 13.5S13.5 49 21 49h17V14h-3l-3.2 3.2V43h-9.8c-4.2 0-6.2-3-6.2-7.5S17.8 28 22 28h7z'/%3E%3Crect x='43' y='39' width='10' height='10' rx='2.8' fill='%23ff4500'/%3E%3C/svg%3E">
+{{@alternates}}
+<link rel="stylesheet" href="/landing/styles/index.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs id="shared"></defs>
+  <defs>
+    <!-- 线条图标取自 Kubai Icons（MIT，声明在 fonts/LICENSE.txt） -->
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 4.500v14M6 12.500l6 6 6-6"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/></symbol>
+    <symbol id="go" viewBox="0 0 24 24"><path d="M7 17 17 7M8.500 7H17v8.500"/></symbol>
+    <symbol id="globe" viewBox="0 0 24 24"><path d="M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0ZM12 2a4.95 10 0 0 0 0 20M12 2a4.95 10 0 0 1 0 20M2.25 12h19.5"/></symbol>
+    <symbol id="ghm" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.8a10.2 10.2 0 0 0-3.23 19.88c.51.09.7-.22.7-.49v-1.72c-2.84.62-3.44-1.37-3.44-1.37-.46-1.18-1.13-1.49-1.13-1.49-.93-.63.07-.62.07-.62 1.03.07 1.57 1.05 1.57 1.05.91 1.56 2.39 1.11 2.97.85.09-.66.36-1.11.65-1.36-2.27-.26-4.65-1.13-4.65-5.04 0-1.11.4-2.02 1.05-2.74-.11-.26-.46-1.3.1-2.7 0 0 .86-.27 2.81 1.05a9.8 9.8 0 0 1 5.1 0c1.95-1.32 2.8-1.05 2.8-1.05.56 1.4.21 2.44.1 2.7.66.72 1.05 1.63 1.05 2.74 0 3.92-2.39 4.78-4.66 5.03.37.32.69.94.69 1.89v2.8c0 .27.18.59.7.49A10.2 10.2 0 0 0 12 1.8Z"/></symbol>
+    <!-- 常见问题四组的图标，窗口里和组名前共用 -->
+    <symbol id="q-product" viewBox="0 0 24 24"><rect x="3" y="3.5" width="18" height="13" rx="3" fill="var(--c-blue)"/><path d="M1.5 20h21M8 10h7.5M12.5 6.9 15.6 10l-3.1 3.1" stroke-width="1.8"/></symbol>
+    <symbol id="q-safety" viewBox="0 0 24 24"><path d="M12 2.2 20.2 5.2v6.2c0 4.8-3.3 8.4-8.2 10.2-4.9-1.8-8.2-5.4-8.2-10.2V5.2Z" fill="var(--c-green)"/><path d="m8.4 11.8 2.6 2.6 4.7-5" stroke-width="2"/></symbol>
+    <symbol id="q-tasks" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.5" fill="var(--c-yellow)"/><rect x="13" y="3" width="8" height="8" rx="2.5" fill="var(--c-blue)"/><rect x="3" y="13" width="8" height="8" rx="2.5" fill="var(--c-green)"/><rect x="13" y="13" width="8" height="8" rx="2.5" fill="var(--c-red)"/></symbol>
+    <symbol id="q-cost" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.2 4.4 4.4 0 0 0 7 18.5Z" fill="var(--c-yellow)"/></symbol>
+    <symbol id="clear" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+  </defs>
+</svg>
+
+<header id="bar">
+  <nav class="wrap" aria-label="{{nav.label}}" data-ia="aria-label:nav.label">
+    <a href="#top" class="logo"><span class="sr">dokod</span>
+      <svg aria-hidden="true" viewBox="8 8 336 76" fill="none"><path fill="currentColor" d="M46 30H32C17.4 30 10 40.2 10 56C10 71.8 17.4 82 32 82H64V10H58.5L52.5 16V70.5H33.5C25.2 70.5 21.5 64.8 21.5 56C21.5 47.2 25.2 41.5 33.5 41.5H46Z"/><path fill="currentColor" fill-rule="evenodd" d="M99 30C115.6 30 124 39.8 124 56C124 72.2 115.6 82 99 82C82.4 82 74 72.2 74 56C74 39.8 82.4 30 99 30ZM99 41.2C90.4 41.2 85.8 46.6 85.8 56C85.8 65.4 90.4 70.8 99 70.8C107.6 70.8 112.2 65.4 112.2 56C112.2 46.6 107.6 41.2 99 41.2Z"/><path fill="currentColor" d="M136 10H141.5L147.5 16V82H136Z"/><path fill="currentColor" d="M172.5 30H188L167.2 55.2L189 82H173.2L153.5 56.8V53.8Z"/><path fill="currentColor" fill-rule="evenodd" d="M220 30C236.6 30 245 39.8 245 56C245 72.2 236.6 82 220 82C203.4 82 195 72.2 195 56C195 39.8 203.4 30 220 30ZM220 41.2C211.4 41.2 206.8 46.6 206.8 56C206.8 65.4 211.4 70.8 220 70.8C228.6 70.8 233.2 65.4 233.2 56C233.2 46.6 228.6 41.2 220 41.2Z"/><path fill="currentColor" d="M291 30H277C262.4 30 255 40.2 255 56C255 71.8 262.4 82 277 82H309V10H303.5L297.5 16V70.5H278.5C270.2 70.5 266.5 64.8 266.5 56C266.5 47.2 270.2 41.5 278.5 41.5H291Z"/><rect fill="var(--blue)" x="326" y="66.5" width="15.5" height="15.5" rx="4.5"/></svg>
+    </a>
+    <div class="ways">
+      <a href="{{@blog}}" target="_blank" rel="noopener noreferrer" data-i="nav.blog">{{nav.blog}}</a>
+    </div>
+    <div class="acts">
+      <div class="lang">
+        <button class="nav-b" id="lang" type="button" aria-expanded="false" aria-controls="langs" aria-label="{{nav.lang}}" data-ia="aria-label:nav.lang">
+          <svg class="i" aria-hidden="true"><use href="#globe"/></svg>
+          <span data-now>{{@short}}</span>
+        </button>
+        <div id="langs" hidden><svg class="i" aria-hidden="true"><use href="#globe"/></svg>{{@langs}}</div>
+      </div>
+      <a class="nav-b gh" href="{{@github}}" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+        <svg class="i" aria-hidden="true"><use href="#ghm"/></svg>
+      </a>
+      <button class="btn small" type="button" popovertarget="desktop"><span data-i="nav.download">{{nav.download}}</span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></button>
+      <button class="nav-b more" type="button" aria-expanded="false" aria-controls="menu" aria-label="{{nav.menu}}" data-ia="aria-label:nav.menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16"/><path d="M4 15.5h16"/></svg></button>
+    </div>
+  </nav>
+  <div id="menu" hidden><div class="wrap">
+    <a href="{{@blog}}" target="_blank" rel="noopener noreferrer" data-i="nav.blog">{{nav.blog}}</a>
+    <button type="button" popovertarget="desktop" data-i="nav.download">{{nav.download}}</button>
+    <div class="ml" role="group" aria-label="{{nav.lang}}" data-ia="aria-label:nav.lang">{{@langs}}</div>
+    <!-- 手机上用系统自带的选择器换语言 -->
+    <label class="pick"><svg class="i" aria-hidden="true"><use href="#globe"/></svg><select data-pick aria-label="{{nav.lang}}" data-ia="aria-label:nav.lang">{{@options}}</select></label>
+  </div></div>
+</header>
+
+<main>
+<section class="hero" id="top" aria-labelledby="t-hero">
+  <div class="lead wrap">
+    <p class="eyebrow"><svg class="ic" viewBox="-70 -189 144 152" width="20" height="21" aria-hidden="true"><path fill="currentColor" d="M46.9,-184.4 44.9,-184.2 42.3,-182.3 24.2,-157.8 21.3,-155.9 17,-155 -0.5,-155.8 -15.5,-154.3 -20.3,-155.1 -24.7,-158.3 -44.3,-181.1 -47.8,-181.7 -49.5,-181.3 -51.7,-179 -52.3,-177.3 -57.5,-135.1 -63.7,-112.7 -65.1,-105.1 -64.9,-92.6 -62,-80.9 -57.9,-72.6 -52.7,-65.3 -46.5,-59.1 -37.9,-52.7 -27.9,-47.7 -18.2,-44.5 -8,-42.6 2,-42.1 12,-42.9 22,-45 31.5,-48.3 41.1,-53.4 49.7,-59.8 55.9,-66.1 62.1,-75 65.9,-83.5 68.4,-95.3 68.3,-109.1 59.8,-137.6 51.9,-179.9 50.1,-183.2 46.9,-184.4Z"/><rect x="-26" y="-115" width="19" height="28" rx="9" fill="var(--c-eye)"/><rect x="15" y="-115" width="19" height="28" rx="9" fill="var(--c-eye)"/></svg><span data-i="hero.eyebrow">{{hero.eyebrow}}</span></p>
+    <h1 id="t-hero" data-i="hero.title">{{hero.title}}</h1>
+    <div class="actions">
+      <a class="btn" href="/workbench/" target="_blank" rel="noopener noreferrer" data-enter><span data-i="nav.online">{{nav.online}}</span><i class="tick go" aria-hidden="true"><svg class="i"><use href="#go"/></svg><svg class="i"><use href="#go"/></svg></i></a>
+      <button class="btn" type="button" popovertarget="desktop"><span data-i="nav.download">{{nav.download}}</span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></button>
+    </div>
+  </div>
+  <div id="stage" class="show" role="group" aria-label="{{hero.stage}}" data-ia="aria-label:hero.stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <form id="ask" autocomplete="off">
+      <input id="prompt" type="text" maxlength="60" spellcheck="false" enterkeyhint="send" aria-describedby="scope" aria-label="{{hero.input}}" placeholder="{{hero.ph}}" data-ia="aria-label:hero.input,placeholder:hero.ph">
+      <button type="submit" aria-label="{{hero.try}}" data-ia="aria-label:hero.try"></button>
+    </form>
+    <small id="scope" data-i="hero.scope">{{hero.scope}}</small>
+  </div>
+  <button class="pz" type="button" aria-label="{{pause}}" data-ia="aria-label:pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M9 7v10M15 7v10"/><path class="q" d="M9.5 7l7.5 5-7.5 5Z"/></svg></button>
+</section>
+
+<!-- 宣传片：data-film 填视频地址就播放；cover 只显示占位；off 整段收起 -->
+<section class="film" id="film" data-film="off" aria-label="{{film.label}}" data-ia="aria-label:film.label"><div class="film-box">
+  <video playsinline muted loop preload="none"></video>
+  <button class="play" type="button" aria-label="{{film.play}}" data-ia="aria-label:film.play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg></button>
+  <div class="ctl">
+    <button type="button" class="snd" aria-label="{{film.sound}}" data-ia="aria-label:film.sound"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.723C2 9.508 2 8.613 2.556 8.056C3.113 7.5 4.008 7.5 4.223 7.5L4.223 7.5C4.25 7.5 4.377 7.5 4.484 7.458C4.59 7.416 4.683 7.329 4.702 7.311L5.063 6.974C6.688 5.458 7.436 4.76 8.218 5.099C9 5.439 9 6.462 9 8.685L9 15.315C9 17.538 9 18.561 8.218 18.901C7.436 19.24 6.688 18.542 5.063 17.026L4.702 16.689C4.683 16.671 4.59 16.584 4.484 16.542C4.377 16.5 4.25 16.5 4.223 16.5L4.223 16.5C4.008 16.5 3.113 16.5 2.556 15.944C2 15.387 2 14.492 2 14.277Z"/><path class="off" d="m16 9 6 6m0-6-6 6"/><path class="on" d="M12.62 9.88a3 3 0 0 1 0 4.24M15.63 6.87a7.25 7.25 0 0 1 0 10.26"/></svg></button>
+    <button type="button" class="full" aria-label="{{film.full}}" data-ia="aria-label:film.full"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H3v7m0-7 7.25 7.25M14 21h7v-7m0 7-7.25-7.25"/></svg></button>
+  </div>
+  <p class="note" role="status"></p>
+</div></section>
+
+<section class="sec" id="delivery" aria-labelledby="t-delivery"><div class="wrap">
+  <div class="lede"><h2 id="t-delivery" data-i="delivery.title">{{delivery.title}}</h2><p class="ache" data-i="delivery.ache">{{delivery.ache}}</p></div>
+  <div class="duo">
+    <ul class="says">
+      <li><button type="button"><strong data-i="delivery.a1">{{delivery.a1}}</strong><span data-i="delivery.a2">{{delivery.a2}}</span></button></li>
+      <li><button type="button"><strong data-i="delivery.b1">{{delivery.b1}}</strong><span data-i="delivery.b2">{{delivery.b2}}</span></button></li>
+      <li><button type="button"><strong data-i="delivery.c1">{{delivery.c1}}</strong><span data-i="delivery.c2">{{delivery.c2}}</span></button></li>
+    </ul>
+    <div class="pic" id="pic-delivery" role="img" aria-label="{{delivery.pic}}" data-ia="aria-label:delivery.pic"></div>
+  </div>
+</div></section>
+
+<section class="sec" id="work" aria-labelledby="t-work"><div class="wrap">
+  <div class="lede"><h2 id="t-work" data-i="work.title">{{work.title}}</h2><p class="ache" data-i="work.ache">{{work.ache}}</p></div>
+  <div class="duo">
+    <ul class="says">
+      <li><button type="button"><strong data-i="work.a1">{{work.a1}}</strong><span data-i="work.a2">{{work.a2}}</span></button></li>
+      <li><button type="button"><strong data-i="work.b1">{{work.b1}}</strong><span data-i="work.b2">{{work.b2}}</span></button></li>
+      <li><button type="button"><strong data-i="work.c1">{{work.c1}}</strong><span data-i="work.c2">{{work.c2}}</span></button></li>
+    </ul>
+    <div class="pic" id="pic-work" role="img" aria-label="{{work.pic}}" data-ia="aria-label:work.pic"></div>
+  </div>
+</div></section>
+
+<section class="sec" id="relay" aria-labelledby="t-relay"><div class="wrap">
+  <div class="lede"><h2 id="t-relay" data-i="relay.title">{{relay.title}}</h2><p class="ache" data-i="relay.ache">{{relay.ache}}</p></div>
+  <div class="duo">
+    <ul class="says">
+      <li><button type="button"><strong data-i="relay.a1">{{relay.a1}}</strong><span data-i="relay.a2">{{relay.a2}}</span></button></li>
+      <li><button type="button"><strong data-i="relay.b1">{{relay.b1}}</strong><span data-i="relay.b2">{{relay.b2}}</span></button></li>
+      <li><button type="button"><strong data-i="relay.c1">{{relay.c1}}</strong><span data-i="relay.c2">{{relay.c2}}</span></button></li>
+    </ul>
+    <div class="pic" id="pic-relay" role="img" aria-label="{{relay.pic}}" data-ia="aria-label:relay.pic"></div>
+  </div>
+</div></section>
+
+<section class="sec" id="tech" aria-labelledby="t-tech"><div class="wrap">
+  <div class="lede"><h2 id="t-tech" data-i="tech.title">{{tech.title}}</h2><p data-i="tech.sub">{{tech.sub}}</p></div>
+  <ul class="trio">
+    <li class="cloud">
+      <div class="words"><p class="cap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 19H6a4.6 4.6 0 0 1-1.1-9 7.3 7.3 0 0 1 14.3 1.2 4 4 0 0 1-.8 7.8z"/></svg><span data-i="tech.cloud">{{tech.cloud}}</span></p><h3 data-i="tech.cloudHead">{{tech.cloudHead}}</h3></div>
+      <figure id="pic-cloud" role="img" aria-label="{{tech.cloudPic}}" data-ia="aria-label:tech.cloudPic"></figure>
+    </li>
+    <li class="local">
+      <div class="words"><p class="cap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.4" y="3.8" width="19.2" height="13.4" rx="2.2"/><path d="M12 17.5v3M7.8 20.6h8.4"/></svg><span data-i="tech.local">{{tech.local}}</span></p><h3 data-i="tech.localHead">{{tech.localHead}}</h3></div>
+      <figure id="pic-local" role="img" aria-label="{{tech.localPic}}" data-ia="aria-label:tech.localPic"></figure>
+    </li>
+    <li class="both">
+      <div class="words"><p class="cap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.9a4.7 4.7 0 0 0 6.8.1l3.1-3.1a4.8 4.8 0 1 0-6.8-6.8l-1.6 1.6M14 10.1a4.7 4.7 0 0 0-6.8-.1l-3.1 3.1a4.8 4.8 0 0 0 6.8 6.8l1.6-1.6"/></svg><span data-i="tech.both">{{tech.both}}</span></p><h3 data-i="tech.bothHead">{{tech.bothHead}}</h3></div>
+      <figure id="pic-both" role="img" aria-label="{{tech.bothPic}}" data-ia="aria-label:tech.bothPic"></figure>
+    </li>
+  </ul>
+</div></section>
+
+<section class="sec" id="voices" data-mock aria-labelledby="t-voices"><!-- 用户反馈：人名和内容都是占位用的假数据。带着 data-mock 时正式页面整段不输出（render.ts），换成真人真话再去掉 data-mock --><div class="wrap">
+  <h2 id="t-voices" data-i="voices.title">{{voices.title}}</h2>
+  <div class="quotes">
+    <figure data-n="1"><figcaption><i class="av" aria-hidden="true">MR</i><b>Maya R.</b><span data-i="voices.r1">{{voices.r1}}</span><svg class="src" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></figcaption><blockquote data-i="voices.q1">{{voices.q1}}</blockquote><time datetime="2026-12-18">2026-12-18</time></figure>
+    <figure data-n="2"><figcaption><i class="av" aria-hidden="true">KT</i><b>Kenji T.</b><span data-i="voices.r2">{{voices.r2}}</span><svg class="src" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></figcaption><blockquote data-i="voices.q2">{{voices.q2}}</blockquote><time datetime="2026-12-16">2026-12-16</time></figure>
+    <figure data-n="3"><figcaption><i class="av" aria-hidden="true">LK</i><b>Lena K.</b><span data-i="voices.r3">{{voices.r3}}</span><svg class="src" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></figcaption><blockquote data-i="voices.q3">{{voices.q3}}</blockquote><time datetime="2026-12-15">2026-12-15</time></figure>
+    <figure data-n="4"><figcaption><i class="av" aria-hidden="true">TG</i><b>Tomás G.</b><span data-i="voices.r4">{{voices.r4}}</span><svg class="src" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></figcaption><blockquote data-i="voices.q4">{{voices.q4}}</blockquote><time datetime="2026-12-11">2026-12-11</time></figure>
+    <figure data-n="5"><figcaption><i class="av" aria-hidden="true">PS</i><b>Priya S.</b><span data-i="voices.r5">{{voices.r5}}</span><svg class="src" viewBox="0 0 24 24" aria-hidden="true"><use href="#ghm"/></svg></figcaption><blockquote data-i="voices.q5">{{voices.q5}}</blockquote><time datetime="2026-12-09">2026-12-09</time></figure>
+    <figure data-n="6"><figcaption><i class="av" aria-hidden="true">OB</i><b>Oliver B.</b><span data-i="voices.r6">{{voices.r6}}</span><svg class="src" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></figcaption><blockquote data-i="voices.q6">{{voices.q6}}</blockquote><time datetime="2026-12-05">2026-12-05</time></figure>
+    <figure data-n="7"><figcaption><i class="av" aria-hidden="true">JW</i><b>Jonas W.</b><span data-i="voices.r7">{{voices.r7}}</span><svg class="src" viewBox="0 0 24 24" aria-hidden="true"><use href="#ghm"/></svg></figcaption><blockquote data-i="voices.q7">{{voices.q7}}</blockquote><time datetime="2026-12-02">2026-12-02</time></figure>
+  </div>
+</div></section>
+
+<section class="sec" id="faq" aria-labelledby="t-faq"><div class="wrap">
+  <div class="q-rail">
+    <h2 id="t-faq" data-i="nav.faq">{{nav.faq}}</h2>
+    <div class="q-win">
+      <svg class="q-cat" aria-hidden="true" viewBox="-76 -196 154 166"><path d="M46.9,-184.4 44.9,-184.2 42.3,-182.3 24.2,-157.8 21.3,-155.9 17,-155 -0.5,-155.8 -15.5,-154.3 -20.3,-155.1 -24.7,-158.3 -44.3,-181.1 -47.8,-181.7 -49.5,-181.3 -51.7,-179 -52.3,-177.3 -57.5,-135.1 -63.7,-112.7 -65.1,-105.1 -64.9,-92.6 -62,-80.9 -57.9,-72.6 -52.7,-65.3 -46.5,-59.1 -37.9,-52.7 -27.9,-47.7 -18.2,-44.5 -8,-42.6 2,-42.1 12,-42.9 22,-45 31.5,-48.3 41.1,-53.4 49.7,-59.8 55.9,-66.1 62.1,-75 65.9,-83.5 68.4,-95.3 68.3,-109.1 59.8,-137.6 51.9,-179.9 50.1,-183.2 46.9,-184.4Z" fill="var(--fg)" stroke="var(--bg)" stroke-width="10" stroke-linejoin="round" paint-order="stroke"/><rect x="-26" y="-115" width="19" height="28" rx="9" fill="var(--c-eye)"/><rect x="15" y="-115" width="19" height="28" rx="9" fill="var(--c-eye)"/></svg>
+      <svg class="q-huh" aria-hidden="true" viewBox="0 0 34 31"><path d="M33.2 14.0L29.7 16.9L32.3 20.6L27.7 21.8L28.4 26.1L23.7 25.4L22.2 29.5L18.3 27.0L15.0 30.2L12.6 26.4L8.2 27.9L7.9 23.6L3.1 23.2L4.9 19.2L0.8 17.0L4.3 14.1L1.7 10.4L6.3 9.2L5.6 4.9L10.3 5.6L11.8 1.5L15.7 4.0L19.0 0.8L21.4 4.6L25.8 3.1L26.1 7.4L30.9 7.8L29.1 11.8Z" fill="var(--c-yellow)" stroke="var(--fg)" stroke-width="1.6" stroke-linejoin="round"/><text x="17" y="21" text-anchor="middle">?</text></svg>
+      <div class="q-bar" aria-hidden="true"><i></i><i></i><i></i>FAQ</div>
+      <nav aria-labelledby="t-faq">
+        <a href="#faq-product" aria-current="true"><svg aria-hidden="true"><use href="#q-product"/></svg><span data-i="faq.product">{{faq.product}}</span><b aria-hidden="true">{{@faqCount.product}}</b></a>
+        <a href="#faq-safety"><svg aria-hidden="true"><use href="#q-safety"/></svg><span data-i="faq.safety">{{faq.safety}}</span><b aria-hidden="true">{{@faqCount.safety}}</b></a>
+        <a href="#faq-tasks"><svg aria-hidden="true"><use href="#q-tasks"/></svg><span data-i="faq.tasks">{{faq.tasks}}</span><b aria-hidden="true">{{@faqCount.tasks}}</b></a>
+        <a href="#faq-cost"><svg aria-hidden="true"><use href="#q-cost"/></svg><span data-i="faq.cost">{{faq.cost}}</span><b aria-hidden="true">{{@faqCount.cost}}</b></a>
+      </nav>
+    </div>
+  </div>
+  <div id="faq-list">{{@faq}}</div>
+</div></section>
+
+<section class="end" id="start" aria-labelledby="t-end"><div class="wrap">
+  <h2 id="t-end" data-i="end.title">{{end.title}}</h2>
+  <p class="sub" data-i="end.body">{{end.body}}</p>
+  <div class="actions">
+    <a class="btn" href="/workbench/" target="_blank" rel="noopener noreferrer" data-enter><span data-i="nav.online">{{nav.online}}</span><i class="tick go" aria-hidden="true"><svg class="i"><use href="#go"/></svg><svg class="i"><use href="#go"/></svg></i></a>
+    <button class="btn" type="button" popovertarget="desktop"><span data-i="nav.download">{{nav.download}}</span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></button>
+  </div>
+</div></section>
+</main>
+
+<!-- 页尾：上面是清单，下面是铺满整行的字标，首屏那群人收工了坐在上面 -->
+<footer class="foot">
+  <div class="wrap index">
+    <div class="reach">
+      <h3 data-i="foot.contact">{{foot.contact}}</h3>
+      <a href="mailto:support@dokod.ai">support@dokod.ai</a>
+    </div>
+    <nav aria-label="{{foot.nav}}" data-ia="aria-label:foot.nav">
+      <div>
+        <h3 data-i="foot.product">{{foot.product}}</h3>
+        <a href="#work" data-how data-i="nav.how">{{nav.how}}</a>
+        <a href="/pricing" target="_blank" rel="noopener noreferrer" data-i="nav.pricing">{{nav.pricing}}</a>
+        <button type="button" popovertarget="desktop" data-i="nav.download">{{nav.download}}</button>
+        <a href="/workbench/" target="_blank" rel="noopener noreferrer" data-enter data-i="nav.online">{{nav.online}}</a>
+      </div>
+      <div>
+        <h3 data-i="foot.more">{{foot.more}}</h3>
+        <a href="{{@blog}}" target="_blank" rel="noopener noreferrer" data-i="nav.blog">{{nav.blog}}</a>
+        <a href="#faq" data-i="nav.faq">{{nav.faq}}</a>
+      </div>
+      <div>
+        <h3 data-i="foot.legal">{{foot.legal}}</h3>
+        <a href="{{link.privacy}}" target="_blank" rel="noopener noreferrer" data-i="foot.privacy" data-ia="href:link.privacy">{{foot.privacy}}</a>
+        <a href="{{link.terms}}" target="_blank" rel="noopener noreferrer" data-i="foot.terms" data-ia="href:link.terms">{{foot.terms}}</a>
+      </div>
+    </nav>
+    <div class="tongues" role="group" aria-label="{{nav.lang}}" data-ia="aria-label:nav.lang">
+      <h3 data-i="nav.lang">{{nav.lang}}</h3>
+      <div>{{@langs}}</div>
+      <label class="pick"><svg class="i" aria-hidden="true"><use href="#globe"/></svg><select data-pick aria-label="{{nav.lang}}" data-ia="aria-label:nav.lang">{{@options}}</select></label>
+    </div>
+  </div>
+  <div class="wrap sign" id="sign" aria-hidden="true"></div>
+  <div class="wrap last">
+    <small data-i="foot.rights">{{foot.rights}}</small>
+    <div class="social"><a href="https://discord.gg/5CGpY3y6Vt" target="_blank" rel="noopener noreferrer">Discord</a><a href="https://x.com/dokod_ai" target="_blank" rel="noopener noreferrer">X</a></div>
+    <a class="up" href="#top"><span data-i="foot.top">{{foot.top}}</span><i class="tick" aria-hidden="true"><svg class="i"><use href="#up"/></svg><svg class="i"><use href="#up"/></svg></i></a>
+  </div>
+</footer>
+
+<div id="desktop" popover role="dialog" aria-modal="true" aria-labelledby="t-desktop">
+  <button type="button" class="dismiss" popovertarget="desktop" popovertargetaction="hide" aria-label="{{close}}" data-ia="aria-label:close"><svg class="i" aria-hidden="true"><use href="#clear"/></svg></button>
+  <h3 id="t-desktop" data-i="dl.title">{{dl.title}}</h3>
+  <a href="https://dokod.ai/download/mac" class="btn ink" autofocus><span class="dl-copy"><span data-i="dl.mac">{{dl.mac}}</span><small data-i="dl.note">{{dl.note}}</small></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
+  <ul class="dl-soon">
+    <li><span>Windows</span> <small data-i="dl.soon">{{dl.soon}}</small></li>
+    <li><span>iOS</span> <small data-i="dl.soon">{{dl.soon}}</small></li>
+    <li><span data-i="dl.android">{{dl.android}}</span> <small data-i="dl.soon">{{dl.soon}}</small></li>
+  </ul>
+  <p class="alt"><span data-i="dl.local">{{dl.local}}</span><br><span data-i="dl.alt">{{dl.alt}}</span></p>
+</div>
+<script type="module" src="/landing/main.mjs"></script>
+</body>
+</html>

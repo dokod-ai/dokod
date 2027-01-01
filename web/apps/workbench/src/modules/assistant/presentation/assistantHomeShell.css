@@ -1,0 +1,211 @@
+@property --rail-scroll-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 28px;
+}
+@property --rail-scroll-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 84px;
+}
+@property --rail-scroll-fade-bottom-clear {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 14px;
+}
+
+.dokod-assistant-page {
+  --assistant-layer-conversation: 1;
+  --assistant-layer-overlay-scrim: 33;
+  --assistant-layer-overlay-rail: 34;
+  position: relative;
+  display: grid;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) var(--assistant-panel-track, 0px);
+  grid-template-rows: var(--dokod-home-topbar-offset, 0px) auto minmax(0, 1fr);
+}
+.dokod-assistant-conversation {
+  position: relative;
+  grid-column: 1;
+  grid-row: 3;
+  min-width: 0;
+  min-height: 0;
+  isolation: isolate;
+  z-index: var(--assistant-layer-conversation);
+}
+.dokod-assistant-conversation > .dokod-assistant-router-pane[data-pane-hidden="true"] {
+  position: absolute;
+  inset: 0;
+  content-visibility: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+@media (min-width: 761px) {
+  .dokod-assistant-conversation > :is(.chat-viewport, .chat-dock),
+  .dokod-assistant-conversation > .dokod-assistant-router-pane > :is(.chat-viewport, .chat-dock) {
+    padding-inline: clamp(12px, calc(6cqw - 19.2px), 24px);
+  }
+}
+@container chat-pane (max-width: 520px) {
+  .dokod-assistant-conversation > :is(.chat-viewport, .chat-dock),
+  .dokod-assistant-conversation > .dokod-assistant-router-pane > :is(.chat-viewport, .chat-dock) {
+    padding-inline: 12px;
+  }
+}
+.dokod-assistant-rail {
+  position: relative;
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  overflow: clip;
+  contain: layout style paint;
+  background: var(--background-thread-sidepanel, var(--background));
+}
+.dokod-assistant-rail > * { grid-row: 1; }
+.dokod-assistant-rail--tasks {
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dokod-assistant-rail--tasks > aside {
+  grid-column: 1;
+  justify-self: start;
+}
+.dokod-assistant-rail--tasks:not([data-overlay]) > .dokod-assistant-tasks-pane {
+  width: 100%;
+  min-width: var(--assistant-panel-width, 350px);
+}
+.dokod-assistant-rail--tasks:not([data-collapsed="true"]):not([data-detail-covered="true"]):not([data-overlay]) > .dokod-assistant-tasks-pane {
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+}
+.dokod-assistant-rail[data-detail-covered="true"] > aside {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+.dokod-assistant-rail[data-collapsed="true"] {
+  background: transparent;
+}
+.dokod-assistant-rail--tasks[data-collapsed="true"]:not([data-overlay]) {
+  overflow: clip;
+}
+.dokod-assistant-rail[data-collapsed="true"]:not([data-overlay]) > aside {
+  opacity: 0;
+  transform: translate3d(16px, 0, 0);
+  pointer-events: none;
+}
+/* Must outrank the opaque `.dokod-surface-home .dokod-assistant-rail` background: an opaque
+   closing rail hides the conversation's right edge until it unmounts, then reveals it at once. */
+.dokod-assistant-page > .dokod-assistant-rail--tasks[data-rail-closing="true"]:not([data-overlay]) {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--assistant-panel-width, 350px);
+  z-index: 32;
+  background: transparent;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-resizing-pane="true"]):not([data-window-resizing="true"])
+    .dokod-assistant-page[data-layout-ready="true"]
+    .dokod-assistant-rail--tasks:not([data-overlay]):not([data-collapsed="true"]):not([data-detail-covered="true"])
+    > .dokod-assistant-tasks-pane {
+    transition:
+      transform var(--duration-surface, 200ms) var(--dokod-motion-split-ease, cubic-bezier(0.32, 0.72, 0, 1)),
+      opacity var(--duration-overlay, 160ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  }
+  html:not([data-resizing-pane="true"]):not([data-window-resizing="true"])
+    .dokod-assistant-page[data-layout-ready="true"]
+    .dokod-assistant-rail--tasks[data-rail-closing="true"]:not([data-overlay])
+    > .dokod-assistant-tasks-pane {
+    border-inline-start: 1px solid color-mix(in srgb, var(--border-1) 80%, transparent);
+    will-change: transform, opacity;
+    animation: dokod-assistant-rail-exit var(--duration-overlay, 160ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+  }
+}
+@keyframes dokod-assistant-rail-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(16px, 0, 0);
+  }
+}
+.dokod-assistant-conversation-header {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: flex-end;
+  min-width: 0;
+  background: var(--surface-pane, var(--background-panel));
+  border-bottom: 1px solid var(--border-1);
+}
+.dokod-assistant-conversation-header:not(:has(.dokod-router-conversation-bar)) {
+  background: var(--dokod-home-canvas-bg, transparent);
+  border-bottom: 0;
+}
+
+.dokod-surface-home.dokod-assistant {
+  --surface-canvas: var(--background);
+  --surface-home-chat-bg: var(--background-session-flow);
+  background-color: var(--surface-canvas);
+  background-image: var(--surface-glow);
+  background-repeat: no-repeat;
+  color: var(--surface-ink);
+  font-family: var(--surface-font-sans);
+  letter-spacing: var(--surface-track-body);
+}
+
+:root[data-theme="dark"] .dokod-surface-home.dokod-assistant {
+  --surface-canvas: var(--background);
+  --surface-home-chat-bg: var(--background-session-flow);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-home.dokod-assistant {
+    --surface-canvas: var(--background);
+    --surface-home-chat-bg: var(--background-session-flow);
+  }
+}
+
+:root[data-theme="dark"] .dokod-surface-home.dokod-assistant-page {
+  --surface-canvas: var(--background);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-home.dokod-assistant-page {
+    --surface-canvas: var(--background);
+  }
+}
+
+.dokod-surface-home .dokod-assistant-conversation.chat-pane {
+  background: var(--chat-canvas-bg, var(--background-session-flow));
+  color: var(--surface-ink);
+}
+
+.dokod-surface-home .dokod-assistant-rail:not([data-overlay]) {
+  background: var(--background-thread-sidepanel, var(--background));
+}
+
+.dokod-surface-home .dokod-assistant-rail--tasks:not([data-overlay]) > .dokod-assistant-tasks-pane {
+  background: var(--background-thread-sidepanel, var(--background));
+}
+
+/* Zero-specificity fallback geometry for the pre-chat Home skeleton so chat.css
+   responsive container-query and composer rules always win once loaded. */
+:where(.dokod-surface-home .chat-pane, .dokod-assistant-conversation.chat-pane) { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
+:where(.dokod-surface-home .chat-viewport) { flex: 1; min-height: 0; overflow-y: auto; }
+:where(.dokod-surface-home .chat-column) { width: 100%; max-width: var(--reading-width, 720px); margin-inline: auto; }
+:where(.dokod-surface-home .chat-dock) { flex-shrink: 0; padding-bottom: 14px; }
+:where(.dokod-surface-home .chat-dock > .chat-editor) { width: 100%; max-width: var(--reading-width, 720px); margin-inline: auto; }
+:where(.dokod-surface-home .chat-input-shell[data-controls="prompt-input"]) { min-height: 48px; padding: 7px 8px; border: 1px solid var(--border-2); border-radius: 24px; background: var(--card); }
+:where(.dokod-surface-home .chat-input-shell[data-controls="prompt-input"][data-composer-layout="two-row"]) { min-height: 84px; padding: 9px 8px 4px; border: 1px solid var(--border-2); border-radius: 18px; background: var(--card); }

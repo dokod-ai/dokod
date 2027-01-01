@@ -1,0 +1,55 @@
+{
+  "name": "@dokod/desktop",
+  "productName": "dokod",
+  "version": "0.0.1",
+  "description": "Open-source macOS desktop runtime, local VM host, and AI browser engine for dokod",
+  "license": "MIT",
+  "homepage": "https://dokod.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dokod-ai/dokod.git",
+    "directory": "desktop"
+  },
+  "bugs": {
+    "url": "https://github.com/dokod-ai/dokod/issues"
+  },
+  "type": "module",
+  "main": "dist/main.mjs",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "electron .",
+    "test": "node --test 'src/**/*.test.ts' 'scripts/*.test.mjs'",
+    "test:browser": "node scripts/test-browser.mjs",
+    "typecheck": "tsc --noEmit",
+    "package": "pnpm run setup:workspace && pnpm run build && pnpm run build:computer && electron-builder --mac --arm64 --config electron-builder.cjs --publish never",
+    "setup:workspace": "bash scripts/setup-workspace.sh",
+    "test:daemon": "tsc -p daemon && bash scripts/test-daemon.sh",
+    "build:computer": "node native/scripts/build.mjs",
+    "package:dir": "pnpm run build:computer && electron-builder --mac --arm64 --dir --config electron-builder.cjs --publish never -c.mac.identity=null -c.mac.notarize=false",
+    "package:ci": "electron scripts/verify-update-staging.mjs && pnpm run package:dir && node scripts/verify-desktop.mjs && node scripts/verify-computer.mjs --ad-hoc"
+  },
+  "dependencies": {
+    "@dokod/auth": "file:../clients/auth",
+    "@dokod/page-driver": "0.0.5",
+    "electron-updater": "^6.8.11",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@electron/asar": "^3.4.1",
+    "@types/node": "^24.12.2",
+    "@types/semver": "7.8.0",
+    "@types/ws": "8.18.2",
+    "electron": "^45.2.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.0",
+    "js-yaml": "4.3.3",
+    "postject": "1.0.0-alpha.6",
+    "semver": "7.8.6",
+    "typescript": "^5.9.3",
+    "undici": "7.30.5"
+  }
+}

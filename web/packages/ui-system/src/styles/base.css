@@ -1,0 +1,1080 @@
+@import "tw-animate-css";
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  :root {
+    --modal-open-dur: var(--duration-overlay);
+    --modal-close-dur: var(--duration-overlay-exit);
+    --modal-scale: 0.96;
+    --modal-scale-close: 0.97;
+    --modal-ease: var(--ease-out);
+    --dropdown-open-dur: var(--duration-overlay);
+    --dropdown-close-dur: var(--duration-overlay-exit);
+    --dropdown-pre-scale: 0.96;
+    --dropdown-closing-scale: 0.98;
+    --dropdown-ease: var(--ease-out);
+  }
+
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) {
+      color-scheme: dark;
+    }
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans-system);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    /* macOS thickens every stroke under its default smoothing,
+       which made regular body text read a weight heavier than it is — most of
+       all dense Chinese. Grayscale smoothing draws the weight as designed. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Clean calibrated charcoal canvas in dark mode (no radial glow). */
+  html[data-theme="dark"] body {
+    background: var(--background);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) body {
+      background: var(--background);
+    }
+  }
+
+  :where(:lang(zh), [lang^="zh"]) {
+    --font-sans-system: var(--font-sans-cjk);
+    --font-sans: var(--font-sans-cjk);
+    --font-ui: var(--font-sans-cjk);
+    --font-display: var(--font-ui);
+  }
+
+  body,
+  #app {
+    min-height: 100vh;
+  }
+
+  @keyframes dokod-dropdown-open {
+    from {
+      transform: scale(var(--dropdown-pre-scale));
+      opacity: 0;
+    }
+
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes dokod-dropdown-close {
+    from {
+      transform: scale(1);
+      opacity: 1;
+    }
+
+    to {
+      transform: scale(var(--dropdown-closing-scale));
+      opacity: 0;
+    }
+  }
+
+  .t-dropdown {
+    transform: scale(var(--dropdown-pre-scale));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .t-dropdown[data-state="open"] {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+    animation: dokod-dropdown-open var(--dropdown-open-dur) var(--dropdown-ease)
+      both;
+  }
+
+  .t-dropdown[data-state="closed"] {
+    transform: scale(var(--dropdown-closing-scale));
+    opacity: 0;
+    pointer-events: none;
+    animation: dokod-dropdown-close var(--dropdown-close-dur)
+      var(--dropdown-ease) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .t-dropdown {
+      animation: none !important;
+    }
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :where(
+    a[href],
+    area[href],
+    button,
+    select,
+    summary,
+    input:is(
+      [type="button"],
+      [type="submit"],
+      [type="reset"],
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="color"],
+      [type="file"]
+    ),
+    label:has(
+      :is(
+        input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]),
+        [role="checkbox"],
+        [role="switch"],
+        [role="radio"]
+      ):not(:disabled):not([aria-disabled="true"]):not([data-disabled]:not([data-disabled="false"]))
+    ),
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="slider"],
+    [role="combobox"]:not(input, textarea),
+    :is(
+      [data-slot="dialog-trigger"],
+      [data-slot="dialog-close"],
+      [data-slot="drawer-close"],
+      [data-slot="dropdown-menu-trigger"],
+      [data-slot="popover-trigger"],
+      [data-slot="popover-close"]
+    ):not(input, textarea, [contenteditable="true"])
+  ):not(:disabled):not([aria-disabled="true"]):not([data-disabled]:not([data-disabled="false"])) {
+    cursor: pointer;
+  }
+
+  input[type="file"]:not(:disabled):not([aria-disabled="true"])::file-selector-button {
+    cursor: pointer;
+  }
+
+  :where(
+    a[href],
+    area[href],
+    button,
+    select,
+    summary,
+    input,
+    textarea,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="treeitem"],
+    [role="slider"],
+    [role="combobox"]
+  ):is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])),
+  :where(
+    label:has(
+      :is(
+        input:is([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]),
+        [role="checkbox"],
+        [role="switch"],
+        [role="radio"]
+      ):is(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))
+    )
+  ) {
+    cursor: not-allowed;
+  }
+
+  svg {
+    flex: none;
+  }
+
+  :where(:focus-visible) {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Type scale: each class sets size and line height;
+ * -strong roles and titles also set weight 500, while regular roles inherit
+ * it (400 by default) so swapping a raw size never drops a parent's emphasis.
+ * They live in the components layer so leading-* or font-* utilities win.
+ */
+@layer components {
+  .type-subdisplay {
+    font-family: var(--font-serif);
+    font-weight: 400;
+  }
+
+  .type-subdisplay {
+    font-size: var(--text-subdisplay);
+    line-height: var(--text-subdisplay--line-height);
+  }
+
+  .type-title {
+    font-size: var(--text-title);
+    font-weight: 500;
+    line-height: var(--text-title--line-height);
+  }
+
+  .type-body-strong {
+    font-size: var(--text-body);
+    font-weight: 500;
+    line-height: var(--text-body--line-height);
+  }
+
+  .type-body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  .type-body-long {
+    font-size: var(--text-body-long);
+    line-height: var(--text-body-long--line-height);
+  }
+
+  .type-small-strong {
+    font-size: var(--text-small);
+    font-weight: 500;
+    line-height: var(--text-small--line-height);
+  }
+
+  .type-small {
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  .type-meta-strong {
+    font-size: var(--text-meta);
+    font-weight: 500;
+    line-height: var(--text-meta--line-height);
+  }
+
+  .type-meta {
+    font-size: var(--text-meta);
+    line-height: var(--text-meta--line-height);
+  }
+
+  .type-eyebrow {
+    font-family: var(--font-mono-system);
+    font-size: 10.5px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .type-metric {
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Multi-line text clamp with safe fallback wrapping and orphan avoidance.
+     Pair with <SoftWrapText /> for plain titles/summaries containing long paths,
+     URLs, or technical identifiers. Override line count via --dokod-clamp-lines. */
+  .dokod-clamp-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--dokod-clamp-lines, 2);
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
+  .dokod-text-tooltip {
+    --tooltip-limit: min(18rem, var(--radix-tooltip-content-available-height));
+    --tooltip-inset: var(--space-1);
+    border-block: var(--tooltip-inset) solid transparent;
+    max-height: var(--tooltip-limit);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 40%, transparent) transparent;
+  }
+
+  /* Keep the first and last scroll positions aligned to whole lines. */
+  @supports (height: round(down, 2lh, 1lh)) {
+    .dokod-text-tooltip {
+      --tooltip-edges: calc(2 * var(--tooltip-inset));
+      max-height: calc(round(down, var(--tooltip-limit) - var(--tooltip-edges), 1lh) + var(--tooltip-edges));
+    }
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+    .dokod-text-tooltip {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+
+    .dokod-text-tooltip::-webkit-scrollbar {
+      display: block;
+      width: var(--space-2);
+    }
+
+    .dokod-text-tooltip::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: var(--radius-card);
+      background: color-mix(in srgb, currentColor 40%, transparent) content-box;
+    }
+  }
+}
+
+@layer utilities {
+  :where(:lang(zh), [lang^="zh"]).font-medium,
+  :where(:lang(zh), [lang^="zh"]) :where(.font-medium),
+  :where(:lang(zh), [lang^="zh"]).font-semibold,
+  :where(:lang(zh), [lang^="zh"]) :where(.font-semibold) {
+    font-weight: var(--font-weight-emphasis-cjk);
+  }
+
+  /* Zero specificity: a button's own font-* utility (e.g. an unselected
+     filter chip set to font-normal) must still win over this default. */
+  :where(
+    :lang(zh)[data-slot="button"],
+    [lang^="zh"][data-slot="button"],
+    [lang^="zh"] [data-slot="button"]
+  ) {
+    font-weight: var(--font-weight-emphasis-cjk);
+  }
+
+  /* A text role carries its own weight (spec 2.5). A row, menu item or chip
+     that states a 400 role must read 400 in Chinese too, or navigation rows
+     come out one step heavier than the drafts. */
+
+  :where(:lang(zh), [lang^="zh"])[data-slot="dialog-content"]
+    :where(.font-medium, .font-semibold),
+  :where(:lang(zh), [lang^="zh"])
+    :where([data-slot="dialog-content"])
+    :where(.font-medium, .font-semibold),
+  :where(:lang(zh), [lang^="zh"])[data-slot="dialog-title"],
+  :where(:lang(zh), [lang^="zh"]) :where([data-slot="dialog-title"]) {
+    font-weight: 500;
+  }
+}
+
+/* Fixed-stroke line icons keep their on-screen pixel width at any CSS size;
+   default createLineIcon glyphs opt into natural viewBox scaling via
+   data-scaling-stroke="true" so small icons stay crisp when sized by CSS. */
+.dokod-line-icon:not([data-scaling-stroke="true"])
+  :where(path, circle, ellipse, line, polyline, polygon, rect) {
+  vector-effect: non-scaling-stroke;
+}
+
+/* A floating menu that scrolls fades its content out at the
+   edge it continues past, the way Claude's menus do, so a clipped row reads as
+   "more this way" instead of a hard cut. The fades are sticky overlays inside
+   the scroller (the card's own border and corners stay crisp) and are driven
+   by the menu's scroll position: nothing shows on a menu that does not scroll,
+   the top fade arrives once you leave the top, the bottom one leaves as you
+   reach the end. */
+[data-slot="dropdown-menu-content"],
+[data-slot="context-menu-content"] {
+  scroll-timeline: --dokod-menu-scroll block;
+}
+
+[data-slot="dropdown-menu-content"]::before,
+[data-slot="dropdown-menu-content"]::after,
+[data-slot="context-menu-content"]::before,
+[data-slot="context-menu-content"]::after {
+  content: "";
+  position: sticky;
+  z-index: 2;
+  display: block;
+  flex: none;
+  /* 24px of fade plus the menu's own padding (up to 8px): a sticky box stops
+     at the scroller's content edge, so without the extra the last few pixels
+     of a clipped row stayed at full strength under the fade. */
+  height: 32px;
+  pointer-events: none;
+  opacity: 0;
+}
+
+[data-slot="dropdown-menu-content"]::before,
+[data-slot="context-menu-content"]::before {
+  top: -8px;
+  /* Takes no space: the menu's first row stays where it was. */
+  margin-bottom: calc(-32px - var(--space-1));
+  background: linear-gradient(
+    to bottom,
+    var(--popover),
+    transparent
+  );
+  animation: dokod-menu-fade-in linear both;
+  animation-timeline: --dokod-menu-scroll;
+  animation-range: 0 24px;
+}
+
+[data-slot="dropdown-menu-content"]::after,
+[data-slot="context-menu-content"]::after {
+  bottom: -8px;
+  margin-top: calc(-32px - var(--space-1));
+  background: linear-gradient(to top, var(--popover), transparent);
+  animation: dokod-menu-fade-out linear both;
+  animation-timeline: --dokod-menu-scroll;
+  animation-range: calc(100% - 24px) 100%;
+}
+
+@keyframes dokod-menu-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Bottom-only scroll fade for panels whose header already draws a divider. */
+
+@keyframes dokod-menu-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* Touch controls use their own active/expanded feedback. WebKit's native
+   tap overlay otherwise adds a second, rectangular highlight over them. */
+@media (max-width: 640px) {
+
+  :root {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Phone menus use sheets or anchored surfaces (lib/mobile-sheet.ts sets
+   data-mobile-sheet). Geometry needs !important twice over: Radix writes the
+   popper position inline, and feature menus size their desktop surface with
+   their own mobile rules. */
+@media (max-width: 640px) {
+  :is(
+    [data-mobile-sheet],
+    [data-mobile-anchored],
+    [data-menu-surface],
+    [data-slot="drawer-content"],
+    [data-slot="select-content"]
+  ) {
+    --text-title: 17px;
+    --text-title--line-height: 24px;
+    --text-body: 15px;
+    --text-body--line-height: 22px;
+    --text-small: 14px;
+    --text-small--line-height: 20px;
+    --text-meta: 13px;
+    --text-meta--line-height: 18px;
+  }
+
+  [data-slot="select-content"] [data-slot="select-item"] {
+    min-height: 44px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  :is(
+    [data-mobile-anchored],
+    [data-menu-surface]:where(
+      :not([data-mobile-sheet]):not([data-mobile-menu-subpage])
+    )
+  ) {
+    max-width: calc(100vw - 24px) !important;
+    max-height: min(
+      65dvh,
+      var(--radix-popper-available-height, 65dvh)
+    ) !important;
+    overscroll-behavior: contain;
+    --dropdown-pre-scale: 0.98;
+    --dropdown-closing-scale: 0.99;
+    --dropdown-open-dur: 140ms;
+    --dropdown-close-dur: 100ms;
+  }
+
+  /* Important base-layer material also outranks important feature utilities. */
+  @layer base {
+    :is(
+      [data-mobile-anchored],
+      [data-menu-surface]:where(
+        :not([data-mobile-sheet]):not([data-mobile-menu-subpage])
+      )
+    ) {
+      border: 0 !important;
+      border-radius: 36px !important;
+      background: var(--surface-menu-phone-fill) !important;
+      box-shadow: var(--surface-menu-phone-shadow) !important;
+      backdrop-filter: var(--surface-menu-phone-filter) !important;
+    }
+  }
+
+  /* Select exposes its own available-height variable. Keep long option lists
+     compact instead of stretching the menu across the phone viewport. */
+  [data-slot="select-content"] {
+    max-height: min(
+      320px,
+      45dvh,
+      var(--radix-select-content-available-height)
+    ) !important;
+  }
+
+  [data-slot="select-content"] [data-slot="select-viewport"] {
+    min-width: 0 !important;
+  }
+
+  :is(
+      [data-mobile-anchored],
+      [data-menu-surface]:where(
+        :not([data-mobile-sheet]):not([data-mobile-menu-subpage])
+      )
+    )
+    :is(
+      [data-slot="select-item"],
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      :is([data-slot="dropdown-menu-item"], [data-slot="context-menu-item"]),
+      :is(
+        [data-slot="dropdown-menu-checkbox-item"],
+        [data-slot="context-menu-checkbox-item"]
+      ),
+      :is(
+        [data-slot="dropdown-menu-radio-item"],
+        [data-slot="context-menu-radio-item"]
+      ),
+      :is(
+        [data-slot="dropdown-menu-sub-trigger"],
+        [data-slot="context-menu-sub-trigger"]
+      )
+    ) {
+    min-height: 44px !important;
+    gap: var(--space-3) !important;
+    padding-block: 10px !important;
+    padding-inline-start: calc(var(--space-4) + var(--space-1)) !important;
+    border-radius: var(--radius-row) !important;
+    font-size: var(--text-small) !important;
+    line-height: var(--text-small--line-height) !important;
+    font-weight: 400 !important;
+  }
+
+  [data-menu-surface]:not([data-mobile-sheet]):not([data-mobile-menu-subpage]) {
+    gap: 0;
+    padding: var(--space-2) !important;
+  }
+
+  [data-slot="select-content"],
+  [data-mobile-anchored]:is(
+    [data-slot="dropdown-menu-content"],
+    [data-slot="context-menu-content"]
+  ) {
+    min-width: min(280px, calc(100vw - 24px)) !important;
+  }
+
+  :is(
+      [data-mobile-anchored],
+      [data-menu-surface]:where(
+        :not([data-mobile-sheet]):not([data-mobile-menu-subpage])
+      )
+    )
+    :is(
+      [data-slot="select-item"],
+      [role="menuitem"],
+      :is([data-slot="dropdown-menu-item"], [data-slot="context-menu-item"]),
+      :is(
+        [data-slot="dropdown-menu-sub-trigger"],
+        [data-slot="context-menu-sub-trigger"]
+      )
+    )
+    > svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  /* Select's icon and label live inside Radix ItemText, unlike menu items. */
+  [data-slot="select-content"]
+    [data-slot="select-item-text"]
+    > span:has(> svg) {
+    gap: var(--space-3) !important;
+  }
+
+  [data-slot="select-content"] [data-slot="select-item-text"] svg {
+    width: 20px !important;
+    height: 20px !important;
+    flex-shrink: 0;
+  }
+
+  :is(
+      [data-mobile-anchored],
+      [data-menu-surface]:where(
+        :not([data-mobile-sheet]):not([data-mobile-menu-subpage])
+      )
+    )
+    :is(
+      [data-slot="dropdown-menu-label"],
+      [data-slot="context-menu-label"],
+      [data-slot="select-label"]
+    ) {
+    padding-block: 4px;
+    color: var(--text-tertiary);
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+
+  :is(
+      [data-mobile-anchored],
+      [data-menu-surface]:where(
+        :not([data-mobile-sheet]):not([data-mobile-menu-subpage])
+      )
+    )
+    :is(
+      [data-slot="select-separator"],
+      [data-slot="dropdown-menu-separator"],
+      [data-slot="context-menu-separator"]
+    ) {
+    margin: 4px 12px;
+    background: var(--line-2);
+  }
+
+  /* Touch opening may focus the first Radix item. Keep the resting surface
+     uniform while preserving visible keyboard focus and pressed feedback. An
+     item marked data-primary is a filled button and keeps its fill. */
+  @media (hover: none) {
+    [data-menu-surface]:not([data-mobile-sheet]):not([data-mobile-menu-subpage])
+      :is(
+        [role="menuitem"],
+        [role="menuitemcheckbox"],
+        [role="menuitemradio"],
+        [role="option"]
+      ):not([data-primary]):not(:focus-visible):not(:active) {
+      background: transparent !important;
+    }
+  }
+
+  [data-mobile-anchored] [data-mobile-menu-subpage] {
+    background: transparent;
+  }
+
+  [data-radix-popper-content-wrapper]:has(> [data-mobile-sheet]) {
+    inset: auto 0 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    transform: none !important;
+  }
+
+  [data-mobile-sheet] {
+    box-sizing: border-box;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    max-height: calc(
+      100dvh - env(safe-area-inset-top, 0px) - var(--space-10)
+    ) !important;
+    margin: 0 !important;
+    gap: 2px;
+    padding: 0 var(--space-2)
+      calc(var(--space-3) + env(safe-area-inset-bottom, 0px)) !important;
+    border: 0 !important;
+    border-radius: 28px 28px 0 0 !important;
+    background: var(--background-fronted) !important;
+    box-shadow: var(--shadow-dialog) !important;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+    overscroll-behavior: contain;
+    /* backwards, not both: a filled transform would override the drag's inline one. */
+    animation: dokod-mobile-sheet-in var(--duration-expand) var(--ease-drawer)
+      backwards !important;
+  }
+
+  :is([data-mobile-sheet], [data-mobile-anchored]):has(
+    > [data-slot="mobile-menu-page"][hidden]
+  ) {
+    height: auto !important;
+  }
+
+  [data-slot="mobile-menu-page"]:not([hidden]),
+  [data-slot="mobile-menu-outlet"] {
+    display: contents;
+  }
+
+  [data-slot="mobile-menu-page"][hidden] {
+    display: none;
+  }
+
+  [data-radix-popper-content-wrapper]:has(> [data-mobile-menu-subpage]) {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  [data-mobile-menu-subpage] {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    flex: 1;
+    min-height: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+    overflow-y: auto;
+  }
+
+  [data-mobile-dialog-page] {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    translate: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: 100% !important;
+    min-height: 0;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    animation: none !important;
+    flex: 1;
+  }
+
+  [data-slot="mobile-menu-header"] {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    flex: none;
+    min-height: 48px;
+    text-align: center;
+    border-bottom: 1px solid var(--line-2);
+    margin-bottom: var(--space-2);
+  }
+
+  [data-slot="popover-content"][data-mobile-sheet] {
+    gap: var(--space-3);
+    padding-inline: var(--space-4) !important;
+  }
+
+  [data-slot="popover-content"][data-mobile-sheet]
+    > [data-slot="mobile-sheet-handle"] {
+    margin-inline: calc(var(--space-4) * -1);
+    margin-bottom: calc(var(--space-3) * -1 + var(--space-1));
+  }
+
+  [data-mobile-sheet][data-state="closed"] {
+    animation: dokod-mobile-sheet-out var(--duration-overlay) var(--ease-drawer) both !important;
+  }
+
+  [data-slot="mobile-sheet-handle"] {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex: none;
+    height: var(--space-6);
+    margin: 0 calc(var(--space-2) * -1);
+    background: var(--background-fronted);
+  }
+
+  [data-slot="mobile-sheet-handle"]::after {
+    content: "";
+    position: absolute;
+    top: var(--space-2);
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--line-2);
+    transform: translateX(-50%);
+  }
+
+  /* The scroll fades would cover the handle; a sheet scrolls under it instead. */
+  [data-mobile-sheet]::before,
+  [data-mobile-sheet]::after {
+    display: none !important;
+  }
+
+  [data-slot="mobile-sheet-backdrop"] {
+    position: fixed;
+    inset: 0;
+    background: var(--backdrop);
+    pointer-events: auto;
+    animation: dokod-menu-fade-in var(--duration-expand) var(--ease-out) both;
+  }
+
+  [data-slot="mobile-sheet-layer"]:has(
+    > [data-radix-popper-content-wrapper] > [data-state="closed"]
+  ) {
+    animation: dokod-mobile-sheet-layer-out var(--duration-overlay) linear both;
+  }
+
+  [data-slot="mobile-sheet-layer"]:has(
+      > [data-radix-popper-content-wrapper] > [data-state="closed"]
+    )
+    > [data-slot="mobile-sheet-backdrop"] {
+    animation: dokod-menu-fade-out var(--duration-overlay) var(--ease-out) both;
+  }
+
+  [data-mobile-sheet]
+    :is(
+      [data-slot="dropdown-menu-item"],
+      [data-slot="dropdown-menu-checkbox-item"],
+      [data-slot="dropdown-menu-radio-item"],
+      [data-slot="dropdown-menu-sub-trigger"],
+      [data-slot="context-menu-item"],
+      [data-slot="context-menu-checkbox-item"],
+      [data-slot="context-menu-radio-item"],
+      [data-slot="context-menu-sub-trigger"]
+    ) {
+    min-height: 48px;
+    gap: var(--space-3);
+    padding-inline-start: var(--space-3);
+    border-radius: 14px;
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+
+  [data-mobile-sheet]
+    :is(
+      [data-slot="dropdown-menu-item"],
+      [data-slot="dropdown-menu-checkbox-item"],
+      [data-slot="dropdown-menu-radio-item"],
+      [data-slot="dropdown-menu-sub-trigger"],
+      [data-slot="context-menu-item"],
+      [data-slot="context-menu-checkbox-item"],
+      [data-slot="context-menu-radio-item"],
+      [data-slot="context-menu-sub-trigger"]
+    )
+    > svg:not([class*="size-"]) {
+    width: 20px;
+    height: 20px;
+  }
+
+  [data-mobile-sheet] [data-slot="dropdown-menu-label"] {
+    padding: var(--space-3) var(--space-3) var(--space-1);
+  }
+
+  [data-mobile-sheet]
+    :is(
+      [data-slot="dropdown-menu-separator"],
+      [data-slot="context-menu-separator"]
+    ) {
+    margin: var(--space-1) var(--space-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-mobile-sheet],
+    [data-mobile-sheet][data-state="closed"],
+    [data-slot="mobile-sheet-layer"],
+    [data-slot="mobile-sheet-backdrop"] {
+      animation-duration: 1ms !important;
+    }
+  }
+}
+
+@keyframes dokod-mobile-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes dokod-mobile-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+/* Holds the shared layer mounted for the sheet's exit; it draws nothing. */
+@keyframes dokod-mobile-sheet-layer-out {
+  to {
+    visibility: visible;
+  }
+}
+
+/* Compact high-contrast inverted pill toast (beats Sonner's injected unlayered styles). */
+[data-sonner-toaster].dokod-toast-pill {
+  --width: min(440px, calc(100vw - 32px));
+}
+
+[data-sonner-toaster].dokod-toast-pill[data-x-position="center"]
+  [data-sonner-toast][data-styled="true"] {
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+}
+
+[data-sonner-toaster].dokod-toast-pill [data-sonner-toast][data-styled="true"] {
+  width: fit-content;
+  max-width: min(440px, calc(100vw - 32px));
+  min-height: 36px;
+  padding: 8px 16px 8px 12px;
+  gap: 8px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--toast-pill-bg);
+  color: var(--toast-pill-fg);
+  box-shadow:
+    var(--toast-pill-shadow),
+    inset 0 0 0 1px var(--toast-pill-ring);
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]:has([data-description]) {
+  border-radius: 20px;
+  padding: 10px 16px 10px 12px;
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]:not(:has([data-icon])) {
+  padding-inline: 16px;
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-icon] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  justify-content: center;
+  align-items: center;
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-icon]
+  svg {
+  margin: 0;
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-content] {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-title] {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--toast-pill-fg);
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-description] {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--toast-pill-muted);
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-button] {
+  margin-left: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--toast-pill-fg);
+  color: var(--toast-pill-bg);
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-cancel] {
+  margin-left: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: color-mix(in srgb, var(--toast-pill-fg) 12%, transparent);
+  color: var(--toast-pill-fg);
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button] {
+  border-color: var(--toast-pill-ring);
+  background: var(--toast-pill-bg);
+  color: var(--toast-pill-muted);
+}
+
+[data-sonner-toaster].dokod-toast-pill
+  [data-sonner-toast][data-styled="true"]
+  [data-close-button]:hover {
+  color: var(--toast-pill-fg);
+}
+
+@media (max-width: 600px) {
+  [data-sonner-toaster].dokod-toast-pill {
+    width: auto;
+  }
+
+  [data-sonner-toaster].dokod-toast-pill
+    [data-sonner-toast][data-styled="true"] {
+    width: fit-content;
+    max-width: calc(100vw - 32px);
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+  }
+}

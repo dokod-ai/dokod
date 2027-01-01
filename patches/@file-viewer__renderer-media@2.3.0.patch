@@ -1,0 +1,97 @@
+diff --git a/dist/index.js b/dist/index.js
+index ee80deb9dacb0808e32e6b0d25c9f085a4b02c3e..016896fc0c6c05e367b42cf5ce69993df14e9acc 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,6 +1,8 @@
+ import { DEFAULT_RENDERER_DEFINITIONS, } from '@file-viewer/core';
+ const mediaRendererIds = ['audio', 'video'];
+-const mediaDefinitions = DEFAULT_RENDERER_DEFINITIONS.filter(definition => mediaRendererIds.includes(definition.id));
++const mediaDefinitions = DEFAULT_RENDERER_DEFINITIONS.filter(definition => mediaRendererIds.includes(definition.id)).map(definition => definition.id === 'video'
++    ? { ...definition, extensions: [...definition.extensions, 'mov'] }
++    : definition);
+ if (mediaDefinitions.length !== mediaRendererIds.length) {
+     throw new Error('@file-viewer/renderer-media could not locate the shared audio/video format definitions.');
+ }
+diff --git a/dist/video.js b/dist/video.js
+index 8fb7cbd96972e6c64c08553cf34367d324d60337..c3eceec4d6b5267fa366410d647633a90086e1e6 100644
+--- a/dist/video.js
++++ b/dist/video.js
+@@ -41,6 +41,7 @@ const videoStyle = `
+ `;
+ const VIDEO_MIME_MAP = {
+     m3u8: 'application/vnd.apple.mpegurl',
++    mov: 'video/quicktime',
+     mp4: 'video/mp4',
+     webm: 'video/webm'
+ };
+diff --git a/dist/audio.js b/dist/audio.js
+--- a/dist/audio.js
++++ b/dist/audio.js
+@@ -1,3 +1,4 @@
++import { appendFileViewerStyle } from '@file-viewer/core';
+ import { createFileViewerTranslator } from '@file-viewer/core';
+ const AUDIO_MIME_MAP = {
+     aac: 'audio/aac',
+@@ -68,10 +69,9 @@
+     const rest = Math.round(seconds % 60);
+     return `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`;
+ };
+-const createStyle = () => {
+-    const style = document.createElement('style');
+-    style.textContent = audioStyle;
+-    return style;
++const createStyle = (target) => {
++    appendFileViewerStyle(target, audioStyle, { adoptedStyleSheet: true });
++    return target.ownerDocument.createComment('Renderer stylesheet');
+ };
+ const clearTarget = (target) => {
+     target.replaceChildren();
+@@ -123,7 +123,7 @@
+     audio.addEventListener('timeupdate', handleTimeUpdate);
+     card.append(art, copy, meter, audio);
+     root.append(card);
+-    target.replaceChildren(createStyle(), root);
++    target.replaceChildren(createStyle(target), root);
+     return createRenderedInstance(target, () => {
+         audio.pause();
+         audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+@@ -142,7 +142,7 @@
+     const body = createElement('div', 'fv-midi-state', t('media.midi.loading'));
+     card.append(header, body);
+     root.append(card);
+-    target.replaceChildren(createStyle(), root);
++    target.replaceChildren(createStyle(target), root);
+     const renderError = (message) => {
+         body.className = 'fv-midi-state fv-midi-error';
+         body.textContent = message;
+diff --git a/dist/video.js b/dist/video.js
+--- a/dist/video.js
++++ b/dist/video.js
+@@ -1,3 +1,4 @@
++import { appendFileViewerStyle } from '@file-viewer/core';
+ import { createFileViewerTranslator } from '@file-viewer/core';
+ import { extractMp4vSoftwareTrack, inspectMp4VideoTrack } from './mp4.js';
+ import { mountMp4vSoftwarePlayer } from './mp4vPlayer.js';
+@@ -55,10 +56,9 @@
+     }
+     return element;
+ };
+-const createStyle = () => {
+-    const style = document.createElement('style');
+-    style.textContent = videoStyle;
+-    return style;
++const createStyle = (target) => {
++    appendFileViewerStyle(target, videoStyle, { adoptedStyleSheet: true });
++    return target.ownerDocument.createComment('Renderer stylesheet');
+ };
+ const createRenderedInstance = (target, cleanup) => ({
+     $el: target,
+@@ -121,7 +121,7 @@
+         shell.append(createElement('p', 'fv-video-hint', t('media.video.hlsHint')));
+     }
+     root.append(shell);
+-    target.replaceChildren(createStyle(), root);
++    target.replaceChildren(createStyle(target), root);
+     const resolveSource = () => {
+         if (normalizedType === 'm3u8' && (context === null || context === void 0 ? void 0 : context.url)) {
+             return context.url;

@@ -1,0 +1,38 @@
+/* 小猫：画布只罩着它自己，点得穿；气泡和页面同一套圆角、细边 */
+#cat { position: fixed; z-index: 40; left: 0; top: 0; width: 600px; height: 440px; pointer-events: none; will-change: transform; transition: opacity 0.28s ease; }
+#cat.cat-off { opacity: 0; }
+html.cat-hot, html.cat-hot * { cursor: pointer !important; }
+#catbox { position: fixed; z-index: 41; width: 264px; padding: 8px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px #1012171f, 0 16px 36px -20px #10121773; font-size: 13px; line-height: 1.4; color: var(--fg); transform-origin: var(--tip) 100%; }
+#catbox.cat-down { transform-origin: var(--tip) 0; }
+#catbox.cat-in { animation: cat-in 0.2s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes cat-in { from { opacity: 0; transform: scale(0.86); } }
+#catbox.cat-ask :is(.card, .try), #catbox.cat-card :is(form, .opt) { display: none; }
+#catbox .tail { position: absolute; left: calc(var(--tip) - 7px); bottom: -6px; width: 13px; height: 13px; border-radius: 0 0 4px 0; background: #fff; box-shadow: 1px 1px 0 #1012171f; transform: rotate(45deg); }
+#catbox.cat-down .tail { bottom: auto; top: -6px; border-radius: 4px 0 0 0; box-shadow: -1px -1px 0 #1012171f; }
+/* 说一句话 */
+#catbox form { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 4px 0 12px; border-radius: 12px; background: #f3f5fa; }
+#catbox form:focus-within { background: #fff; box-shadow: inset 0 0 0 1.5px #2e8eff; }
+#catbox input { flex: 1; min-width: 0; outline: 0; font-size: 14px; }
+#catbox input::placeholder { color: #6b7590; opacity: 1; }
+#catbox .go { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--fg); }
+#catbox .go svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#catbox .opt { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin: 4px 0 -4px; padding: 0 4px 0 6px; }
+#catbox small { font-size: 12px; color: #6b7590; }
+#catbox .fol { height: 32px; padding: 0 6px; font-weight: 500; white-space: nowrap; }
+/* 做好的东西 */
+#catbox.cat-card { width: 224px; }
+#catbox .card { cursor: pointer; }
+#catbox .card figure { height: 128px; border-radius: 12px; background: #f3f5fa; }
+#catbox .card figure svg { width: 100%; height: 100%; }
+#catbox .card p { display: flex; align-items: baseline; justify-content: space-between; margin: 8px 6px 2px; }
+#catbox .card b { font-size: 14px; font-weight: 600; }
+#catbox .try { display: grid; place-items: center; min-height: 36px; margin-top: 8px; border-radius: 12px; background: var(--fg); color: var(--bg); font-size: 14px; font-weight: 500; }
+#catbox :is(button, .card, .try):focus-visible { outline: 2px solid #2e8eff; outline-offset: 2px; }
+/* 键盘的入口：按 Tab 走到它才露面 */
+.cat-key { position: fixed; z-index: 41; right: 18px; bottom: 90px; height: 40px; padding: 0 14px; border-radius: 12px; background: var(--fg); color: #fff; font-size: 14px; }
+.cat-key:not(:focus-visible) { opacity: 0; pointer-events: none; }
+@media (max-width: 760px) {
+  #catbox input { font-size: 16px; }
+  #catbox.cat-ask { width: min(300px, calc(100vw - 24px)); }
+}
+@media print { #cat, #catbox, .cat-key { display: none; } }

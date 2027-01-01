@@ -1,0 +1,510 @@
+.dokod-install-status {
+  --install-tone: var(--dokod-brand);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  color: var(--install-tone);
+}
+
+.dokod-install-status[data-phase="waking"],
+.dokod-install-status[data-phase="downloading"] {
+  --install-tone: var(--dokod-brand);
+}
+
+.dokod-install-status[data-phase="installing"] {
+  --install-tone: var(--dokod-brand);
+}
+
+.dokod-install-status[data-phase="uninstalling"] {
+  --install-tone: var(--text-secondary);
+}
+
+.dokod-install-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* Downloading: single uninterrupted glide into a softly breathing receiving tray. */
+.dokod-install-download-arrow {
+  will-change: transform;
+  animation: dokod-install-download-drop 1.45s cubic-bezier(0.37, 0, 0.28, 1) infinite;
+}
+
+.dokod-install-download-arrow-fade {
+  will-change: opacity;
+  animation: dokod-install-download-fade 1.45s ease-in-out infinite;
+}
+
+.dokod-install-download-tray-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+  animation: dokod-install-download-tray 1.45s ease-in-out infinite;
+}
+
+@keyframes dokod-install-download-drop {
+  0% {
+    transform: translate3d(0, -5.2px, 0);
+  }
+  100% {
+    transform: translate3d(0, 4.8px, 0);
+  }
+}
+
+@keyframes dokod-install-download-fade {
+  0% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  68% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes dokod-install-download-tray {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scaleX(0.62);
+  }
+  56% {
+    opacity: 0.95;
+    transform: scaleX(1.04);
+  }
+}
+
+/* Installing: 2x2 precision modules assembling and snapping into place. */
+.dokod-install-block {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.dokod-install-block--1 {
+  animation: dokod-install-block-wave 1.8s ease-in-out infinite;
+  animation-delay: 0s;
+}
+
+.dokod-install-block--2 {
+  animation: dokod-install-block-wave 1.8s ease-in-out infinite;
+  animation-delay: 0.14s;
+}
+
+.dokod-install-block--3 {
+  animation: dokod-install-block-wave 1.8s ease-in-out infinite;
+  animation-delay: 0.28s;
+}
+
+.dokod-install-block--snap {
+  animation: dokod-install-block-snap 1.8s cubic-bezier(0.34, 1.35, 0.4, 1) infinite;
+}
+
+@keyframes dokod-install-block-snap {
+  0%,
+  10% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  34%,
+  46% {
+    transform: translate(1.8px, -1.8px) rotate(14deg) scale(0.92);
+    opacity: 0.68;
+  }
+  66% {
+    transform: translate(0, 0) rotate(0deg) scale(1.07);
+    opacity: 1;
+  }
+  78%,
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes dokod-install-block-wave {
+  0%,
+  54%,
+  100% {
+    opacity: 0.48;
+  }
+  72% {
+    opacity: 1;
+  }
+}
+
+/* Subtle luminous shimmer sweeping across the active status text. */
+.dokod-install-status__label {
+  font-weight: 500;
+  color: var(--install-tone);
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--install-tone) 64%, var(--text-tertiary)) 0%,
+    color-mix(in srgb, var(--install-tone) 64%, var(--text-tertiary)) 36%,
+    color-mix(in srgb, var(--install-tone) 32%, var(--text-primary)) 50%,
+    color-mix(in srgb, var(--install-tone) 64%, var(--text-tertiary)) 64%,
+    color-mix(in srgb, var(--install-tone) 64%, var(--text-tertiary)) 100%
+  );
+  background-size: 240% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: dokod-install-text-shimmer 2s linear infinite;
+}
+
+@keyframes dokod-install-text-shimmer {
+  0% {
+    background-position: 115% 0;
+  }
+  100% {
+    background-position: -115% 0;
+  }
+}
+
+/* Downloading mini track: continuous luminous stream comet. */
+.dokod-install-stream {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--install-tone) 18%, transparent);
+}
+
+.dokod-install-stream__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 22px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--install-tone) 58%,
+    color-mix(in srgb, var(--install-tone) 30%, var(--text-primary)) 100%
+  );
+  animation: dokod-install-stream-glide 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes dokod-install-stream-glide {
+  0% {
+    transform: translateX(-22px);
+    opacity: 0.4;
+  }
+  20% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(46px);
+    opacity: 0.4;
+  }
+}
+
+/* Installing mini track: four sequential micro-step segments. */
+.dokod-install-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.dokod-install-steps__seg {
+  width: 8px;
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--install-tone) 22%, transparent);
+  animation: dokod-install-step-pulse 1.6s ease-in-out infinite;
+}
+
+.dokod-install-steps__seg:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.dokod-install-steps__seg:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+.dokod-install-steps__seg:nth-child(4) {
+  animation-delay: 0.54s;
+}
+
+@keyframes dokod-install-step-pulse {
+  0%,
+  100% {
+    background: color-mix(in srgb, var(--install-tone) 22%, transparent);
+    transform: scaleY(1);
+  }
+  32%,
+  52% {
+    background: var(--install-tone);
+    transform: scaleY(1.25);
+  }
+}
+
+/* Uninstalling: 2x2 precision modules detaching outward and dissolving away. */
+.dokod-uninstall-block {
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.dokod-uninstall-block--1 {
+  animation: dokod-uninstall-detach-tl 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: 0.36s;
+}
+
+.dokod-uninstall-block--2 {
+  animation: dokod-uninstall-detach-tr 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: 0.12s;
+}
+
+.dokod-uninstall-block--3 {
+  animation: dokod-uninstall-detach-bl 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: 0.24s;
+}
+
+.dokod-uninstall-block--4 {
+  animation: dokod-uninstall-detach-br 1.65s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation-delay: 0s;
+}
+
+@keyframes dokod-uninstall-detach-tl {
+  0%, 14% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+  62%, 78% { transform: translate(-2.2px, -2.2px) rotate(-18deg) scale(0.48); opacity: 0.08; }
+  92%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+}
+
+@keyframes dokod-uninstall-detach-tr {
+  0%, 14% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+  62%, 78% { transform: translate(2.4px, -2.2px) rotate(22deg) scale(0.48); opacity: 0.08; }
+  92%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+}
+
+@keyframes dokod-uninstall-detach-bl {
+  0%, 14% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+  62%, 78% { transform: translate(-2.2px, 2.2px) rotate(-20deg) scale(0.48); opacity: 0.08; }
+  92%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+}
+
+@keyframes dokod-uninstall-detach-br {
+  0%, 14% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+  62%, 78% { transform: translate(2.4px, 2.4px) rotate(18deg) scale(0.48); opacity: 0.08; }
+  92%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0.92; }
+}
+
+.dokod-install-status[data-phase="uninstalling"] .dokod-install-status__label {
+  animation-direction: reverse;
+}
+
+/* Uninstalling mini track: segments drain away right-to-left. */
+.dokod-install-steps--reverse .dokod-install-steps__seg {
+  background: var(--install-tone);
+  animation: dokod-uninstall-step-drain 1.65s ease-in-out infinite;
+}
+
+.dokod-install-steps--reverse .dokod-install-steps__seg:nth-child(4) {
+  animation-delay: 0s;
+}
+
+.dokod-install-steps--reverse .dokod-install-steps__seg:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.dokod-install-steps--reverse .dokod-install-steps__seg:nth-child(2) {
+  animation-delay: 0.32s;
+}
+
+.dokod-install-steps--reverse .dokod-install-steps__seg:nth-child(1) {
+  animation-delay: 0.48s;
+}
+
+@keyframes dokod-uninstall-step-drain {
+  0%, 15% {
+    background: var(--install-tone);
+    opacity: 0.95;
+    transform: scaleY(1.15);
+  }
+  52%, 78% {
+    background: color-mix(in srgb, var(--install-tone) 18%, transparent);
+    opacity: 0.4;
+    transform: scaleY(0.8);
+  }
+  100% {
+    background: var(--install-tone);
+    opacity: 0.95;
+    transform: scaleY(1.15);
+  }
+}
+
+/* Card-aligned borderless 2-row progress zone (matches 2x20px source rows below divider) */
+.dokod-install-card {
+  --install-tone: var(--status-info-strong, var(--dokod-brand));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  color: var(--install-tone);
+}
+
+.dokod-install-card[data-phase="uninstalling"] {
+  --install-tone: var(--text-secondary);
+}
+
+.dokod-install-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 20px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.dokod-install-card__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-install-card__meta {
+  flex-shrink: 0;
+  font-family: var(--font-mono-system, ui-monospace, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+}
+
+.dokod-install-card__track-row {
+  display: flex;
+  align-items: center;
+  min-height: 20px;
+  width: 100%;
+}
+
+.dokod-install-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--install-tone) 16%, transparent);
+}
+
+.dokod-install-bar--glide .dokod-install-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--install-tone) 60%, var(--install-tone));
+  animation: dokod-install-bar-glide 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes dokod-install-bar-glide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(260%); }
+}
+
+.dokod-install-seg-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  width: 100%;
+}
+
+.dokod-install-seg {
+  position: relative;
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--install-tone) 15%, transparent);
+}
+
+.dokod-install-seg[data-state="done"] {
+  background: var(--install-tone);
+}
+
+.dokod-install-seg[data-state="active"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--install-tone) 45%, transparent),
+    var(--install-tone),
+    color-mix(in srgb, var(--install-tone) 45%, transparent)
+  );
+  animation: dokod-install-seg-shimmer 1.3s ease-in-out infinite;
+}
+
+@keyframes dokod-install-seg-shimmer {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.dokod-install-seg-track--uninstall .dokod-install-seg {
+  background: color-mix(in srgb, var(--text-tertiary) 18%, transparent);
+}
+
+.dokod-install-seg-track--uninstall .dokod-install-seg[data-state="drain"] {
+  background: var(--text-tertiary);
+  animation: dokod-install-drain-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dokod-install-drain-pulse {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-install-download-arrow,
+  .dokod-install-download-arrow-fade,
+  .dokod-install-download-tray-glow,
+  .dokod-uninstall-block,
+  .dokod-install-steps--reverse .dokod-install-steps__seg,
+  .dokod-install-bar--glide .dokod-install-bar__fill,
+  .dokod-install-seg[data-state="active"]::after,
+  .dokod-install-seg-track--uninstall .dokod-install-seg[data-state="drain"] {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+
+  .dokod-install-bar--glide .dokod-install-bar__fill {
+    width: 55%;
+    opacity: 0.85;
+  }
+
+  .dokod-install-status__label {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+    color: var(--install-tone);
+  }
+
+  .dokod-install-stream__bar {
+    width: 60%;
+    transform: none;
+    opacity: 0.85;
+  }
+
+  .dokod-install-steps__seg:nth-child(-n + 2) {
+    background: var(--install-tone);
+  }
+}

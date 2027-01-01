@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<title>dokod Computer</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --blue: light-dark(#0066ce, #69b5ff);
+    --muted: light-dark(#65656a, #bfbfc4);
+    --border: light-dark(#0002, #fff2);
+    --card: light-dark(#fff, #414145);
+    background: light-dark(#f5f5f7, #262628);
+    font: 14px/1.5 -apple-system, sans-serif;
+    user-select: none;
+  }
+  body { margin: 0; min-height: 450px; display: flex; flex-direction: column; }
+  header, footer, #bundle { display: flex; align-items: center; }
+  header, footer { justify-content: space-between; gap: 2px 12px; }
+  header { app-region: drag; flex-wrap: wrap; padding: 18px 20px 13px; border-bottom: 1px solid var(--border); }
+  h1 { font-size: 17px; margin: 0; }
+  button { app-region: no-drag; cursor: pointer; color: var(--blue); font: inherit; font-size: 13px; background: none; border: 0; padding: 0; }
+  button:hover { text-decoration: underline; }
+  p { margin: 14px 20px 10px; color: var(--muted); font-size: 13px; }
+  ol { list-style: none; padding: 0 10px; margin: 0 0 10px; counter-reset: step; }
+  li { position: relative; padding: 11px 10px 11px 46px; border-radius: 12px; }
+  li::before {
+    counter-increment: step; content: counter(step); position: absolute; left: 10px; top: 10px;
+    background: light-dark(#e3e3e8, #47474c); font-weight: 600; font-size: 13px;
+    border-radius: 50%; text-align: center; width: 24px; line-height: 24px;
+  }
+  .active { background: light-dark(#dfedff, #233f60); }
+  .active::before { color: white; background: #0071e3; }
+  #bundle { background: var(--card); gap: 9px; border-radius: 10px; border: 1px solid var(--border); margin: 10px 0 7px; padding: 7px 12px 7px 8px; cursor: grab; font-weight: 500; }
+  #bundle:active { cursor: grabbing; }
+  #icon { width: 38px; height: 38px; pointer-events: none; }
+  #bundle::after { content: ""; margin-left: auto; width: 12px; height: 18px; background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.5px) 0 0/6px 6px; }
+  small { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  footer { margin-top: auto; padding: 13px 20px; border-top: 1px solid var(--border); }
+  #status { color: var(--muted); font-size: 12px; }
+  #cancel { flex: none; background: var(--card); color: inherit; border: 1px solid var(--border); border-radius: 7px; padding: 3px 13px; }
+  #cancel:hover { text-decoration: none; filter: brightness(.94); }
+</style>
+</head>
+<body>
+<header><h1 data-text="title"></h1><button id="settings"><span data-text="openSettings"></span> ↗</button></header>
+<p data-text="intro"></p>
+<ol>
+  <li><span data-text="add"></span><small data-text="addNote"></small></li>
+  <li class="active"><span data-text="drag"></span>
+    <div id="bundle" draggable="true"><img id="icon" alt="" draggable="false">dokod Computer</div>
+    <button id="reveal" data-text="reveal"></button>
+  </li>
+  <li><span data-text="confirm"></span><small data-text="confirmNote"></small></li>
+</ol>
+<footer><span id="status" role="status" data-text="waiting"></span><button id="cancel" data-text="later"></button></footer>
+</body>
+</html>

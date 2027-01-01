@@ -1,0 +1,54 @@
+name: Web Release Notify
+description: >-
+  Posts one Web release card to the dokod release Feishu group. Used by the `notify`
+  job of dokod-web-cloudflare.yml after checkout of the dispatched revision. The card
+  only reports: no release job depends on it, and a failure here never reruns, repeats
+  or rolls back a release. An empty webhook skips with a warning.
+inputs:
+  variant:
+    description: 'Cloudflare Worker target, e.g. app.dokod.ai or dokod.ai-landing'
+    required: true
+  status:
+    description: success or failure; a cancelled or unexpectedly skipped release is a failure
+    required: true
+  source_sha:
+    description: Full commit the release shipped
+    default: ''
+  actor:
+    description: Initiating human when the release was dispatched by an automation
+    default: ''
+  webhook_url:
+    description: DOKOD_RELEASE_FEISHU_WEBHOOK_URL
+    default: ''
+  github_token:
+    description: Token with actions:read and contents:read on this repository
+    required: true
+  dry_run:
+    description: Write the summary and card without calling Feishu
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Build and send the release card
+      env:
+        FEISHU_WEBHOOK_URL: ${{ inputs.webhook_url }}
+        GH_TOKEN: ${{ inputs.github_token }}
+        RELEASE_STATUS: ${{ inputs.status }}
+        RELEASE_VARIANT: ${{ inputs.variant }}
+        RELEASE_SHA: ${{ inputs.source_sha }}
+        RELEASE_ACTOR: ${{ inputs.actor }}
+        RELEASE_DRY_RUN: ${{ inputs.dry_run }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        flags=()
+        if [[ "$RELEASE_DRY_RUN" == true ]]; then flags+=(--dry-run); fi
+        python3 "$GITHUB_ACTION_PATH/notify.py" "${flags[@]}"
+    - name: Retain notification evidence
+      if: always() && inputs.webhook_url != ''
+      uses: actions/upload-artifact@v6
+      with:
+        name: release-notification-web-${{ github.run_attempt }}
+        path: release-summary/
+        if-no-files-found: warn
+        retention-days: 30

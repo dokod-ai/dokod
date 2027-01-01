@@ -1,0 +1,13 @@
+/* v31 reference surface. Theme values stay in the shared UI foundation;
+   feature controllers only compose the existing Button, Input and overlays. */
+/* Kind filter keeps its pressed-button semantics; only the SegmentBar surface is borrowed. */
+/* Each time group is one card; its heading becomes the card header. */
+/* Usage follows the same reading width and card rhythm as Recent work. */
+@property --wb-member-sweep {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+/* Compact Agent rows share the system Badge, Progress and Button components. */
+/* Paired transcript excerpts retain the warm surface in either theme. */
+

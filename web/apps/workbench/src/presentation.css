@@ -1,0 +1,579 @@
+/* dokod host geometry. Shared UI-system tokens and primitives own visual values. */
+.dokod-primary-navigation:not([data-rail-backdrop="true"]),
+.dokod-primary-navigation__backdrop { background: var(--dokod-shell-bg, var(--background-rail, var(--background-panel))); }
+@layer components {
+  .dokod-dialog {
+    gap: var(--space-4);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    border-radius: var(--radius-dialog);
+    padding: var(--space-6);
+    background: var(--popover);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-dialog);
+    font-family: var(--font-sans-system);
+    font-size: var(--text-small);
+    line-height: var(--text-small--line-height);
+  }
+  .dokod-dialog [data-slot="dialog-title"] { font-size: 16px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; }
+  .dokod-dialog [data-slot="dialog-description"] { color: var(--text-secondary); font-size: var(--text-small); line-height: var(--text-small--line-height); }
+  .dokod-dialog :is(input:not([type="checkbox"]):not([type="range"]):not([type="color"]), textarea, [data-slot="select-trigger"]) { border-radius: var(--radius-control); }
+  .dokod-dialog [data-slot="dialog-footer"] { gap: var(--space-2); padding-top: var(--space-2); }
+  .dokod-settings-card {
+    overflow: clip;
+    border-radius: var(--radius-card);
+    border: 1px solid var(--border-1);
+    background: var(--background);
+  }
+  .dokod-settings-row { container: settings-row / inline-size; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-6); padding: var(--space-4) 0; border-bottom: 1px solid var(--surface-divider); }
+  .dokod-settings-card > .dokod-settings-row { padding: var(--space-4) var(--space-5); }
+  .dokod-settings-row > :first-child { flex: 1 1 10rem; min-width: 0; }
+  .dokod-settings-row:last-child { border-bottom: 0; }
+  .dokod-settings-row p { margin: 0; }
+  .dokod-settings-row p + p { margin-top: var(--space-1); }
+  @media (max-width: 760px) {
+    .dokod-dialog { padding: calc(var(--space-4) + var(--space-1)); }
+  }
+}
+.dokod-settings-row > .dokod-settings-field { width: 15rem; flex-shrink: 0; }
+/* Leave 10rem for copy alongside the 1.5rem gutter and 15rem field. */
+@container settings-row (width < 26.5rem) {
+  .dokod-settings-row > .dokod-settings-field { width: 100%; }
+}
+.dokod-settings-dialog {
+  width: min(920px, calc(100vw - 48px));
+  max-width: 920px;
+  height: min(680px, calc(100dvh - 48px));
+  padding: 0;
+  gap: 0;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+.dokod-settings-nav {
+  width: 208px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-3);
+  border-right: 1px solid var(--border-1);
+  background: var(--background-panel);
+}
+.dokod-settings-nav-title {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+  user-select: none;
+}
+.dokod-settings-nav-list {
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+}
+.dokod-settings-nav-indicator {
+  z-index: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+}
+.dokod-settings-nav-footer { margin-top: auto; padding-top: var(--space-3); }
+.dokod-settings-nav-divider {
+  height: 1px;
+  margin: var(--space-2) var(--space-2);
+  background: var(--border-1);
+  flex-shrink: 0;
+}
+.dokod-settings-nav-item {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-settings-nav-item:not([data-active="true"]):hover {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+.dokod-settings-nav-item:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.dokod-settings-nav-item[data-active="true"] {
+  background: var(--nav-active-bg);
+  box-shadow: var(--nav-active-shadow, none);
+  color: var(--text-primary-strong, var(--text-primary));
+  font-weight: 500;
+}
+.dokod-settings-nav-list[data-has-indicator="true"] .dokod-settings-nav-item[data-active="true"],
+.dokod-settings-nav-list[data-has-indicator="true"] .dokod-settings-nav-item[data-active="true"]:hover {
+  background: transparent;
+  box-shadow: none;
+}
+.dokod-settings-nav-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  transition: color 140ms ease;
+}
+.dokod-settings-nav-item:hover .dokod-settings-nav-item-icon {
+  color: var(--text-secondary);
+}
+.dokod-settings-nav-item[data-active="true"] .dokod-settings-nav-item-icon {
+  color: var(--text-primary-strong, var(--text-primary));
+}
+.dokod-settings-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dokod-settings-pane-header {
+  padding: var(--space-5) 56px var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--border-1);
+  flex-shrink: 0;
+}
+.dokod-settings-pane-header [data-slot="dialog-title"] {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.dokod-settings-pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding: var(--space-6) var(--space-6) 0;
+}
+.dokod-settings-pane-body::after {
+  content: "";
+  display: block;
+  height: var(--space-6);
+}
+.dokod-settings-pane-footer {
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--border-1);
+  flex-shrink: 0;
+}
+.dokod-settings-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  --save-dirty-dot-cutout: var(--surface-well);
+  border-top: 1px solid var(--surface-divider);
+  background: var(--surface-well);
+  transition:
+    border-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--duration-surface, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-settings-save-bar[data-dirty="true"] {
+  border-top-color: var(--save-dirty-bar-border);
+  box-shadow: var(--save-dirty-bar-shadow);
+}
+.dokod-settings-save-bar.dokod-settings-save-bar--plain {
+  --save-dirty-dot-cutout: var(--popover);
+  border-top: 0;
+  background: var(--popover);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-settings-save-bar {
+    transition: none;
+  }
+}
+.dokod-account-menu { width: 288px; padding: var(--space-2); border-radius: var(--radius-card); background: var(--popover); box-shadow: var(--shadow-panel); }
+.dokod-account-menu [role="menuitem"] { min-height: 36px; padding: 6px 12px; gap: 10px; font-size: var(--text-small); border-radius: var(--radius-control); }
+.dokod-account-menu [role="menuitem"]:not(.dokod-credits-card):not(.dokod-account-menu__cta) > svg { color: var(--text-secondary); }
+.dokod-account-menu [role="menuitem"][data-active="true"] { background: var(--transparency-active); color: var(--text-primary-strong, var(--text-primary)); font-weight: 500; box-shadow: none; }
+.dokod-account-menu [role="menuitem"][data-active="true"] > svg { color: var(--text-primary-strong, var(--text-primary)); }
+.dokod-account-profile-row {
+  border-radius: var(--radius-row);
+}
+.dokod-account-signout-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-tertiary);
+  opacity: 0.68;
+  cursor: pointer;
+  outline: none;
+  transition:
+    opacity var(--duration-tactile) ease,
+    padding var(--duration-press) var(--ease-out-quart),
+    background-color var(--duration-tactile) ease,
+    border-color var(--duration-tactile) ease,
+    color var(--duration-tactile) ease;
+}
+.dokod-account-signout-btn::before {
+  content: "";
+  position: absolute;
+  inset: -10px -10px -10px -18px;
+}
+.dokod-account-signout-btn__label {
+  display: inline-grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  margin-left: 0;
+  transition:
+    grid-template-columns var(--duration-press) var(--ease-out-quart),
+    opacity var(--duration-tactile) ease,
+    margin-left var(--duration-press) var(--ease-out-quart);
+}
+.dokod-account-signout-btn__label-inner {
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1;
+}
+.dokod-account-signout-btn:is(:hover, :focus-visible),
+.dokod-account-signout-btn[data-signing-out="true"] {
+  opacity: 1;
+  padding: 0 8.5px;
+  border-color: var(--border-1);
+  background: var(--card);
+  color: var(--text-secondary);
+}
+.dokod-account-signout-btn:is(:hover, :focus-visible) .dokod-account-signout-btn__label,
+.dokod-account-signout-btn[data-signing-out="true"] .dokod-account-signout-btn__label {
+  grid-template-columns: 1fr;
+  opacity: 1;
+  margin-left: 4px;
+}
+.dokod-account-signout-btn:is(:hover, :focus-visible):not(:disabled) {
+  opacity: 1;
+  background: color-mix(in srgb, var(--status-danger-strong) 13%, transparent);
+  border-color: color-mix(in srgb, var(--status-danger-strong) 34%, var(--border-1));
+  color: var(--status-danger-strong);
+}
+.dokod-account-signout-btn:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.dokod-account-signout-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-account-signout-btn,
+  .dokod-account-signout-btn__label {
+    transition: none;
+  }
+}
+.dokod-account-guest-avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inset);
+  border: 1px solid var(--border-1);
+  color: var(--text-secondary);
+}
+.dokod-account-guest-avatar--sm { width: 28px; height: 28px; }
+.dokod-account-guest-avatar--md { width: 36px; height: 36px; }
+.dokod-account-guest-avatar[data-tone="signed-out"],
+.dokod-account-guest-avatar[data-tone="expired"] {
+  background: var(--surface-warning-subtle);
+  border-color: color-mix(in srgb, var(--status-warning-strong) 32%, transparent);
+  color: var(--status-warning-strong);
+}
+.dokod-account-guest-avatar[data-tone="error"] {
+  background: var(--surface-danger-subtle);
+  border-color: color-mix(in srgb, var(--status-danger-strong) 32%, transparent);
+  color: var(--status-danger-strong);
+}
+.dokod-account-guest-avatar__dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--status-warning-strong);
+  border: 2px solid var(--popover);
+}
+.dokod-account-guest-avatar--sm .dokod-account-guest-avatar__dot {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
+  border-color: var(--background-rail);
+}
+.dokod-account-guest-avatar[data-tone="error"] .dokod-account-guest-avatar__dot {
+  background: var(--status-danger-strong);
+}
+.dokod-account-guest-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 10px;
+}
+.dokod-account-guest-copy {
+  min-width: 0;
+  flex: 1;
+}
+.dokod-account-guest-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dokod-account-guest-title {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: var(--text-small--line-height);
+  color: var(--text-primary);
+}
+.dokod-account-guest-sub {
+  margin: 2px 0 0;
+  font-size: var(--text-meta);
+  line-height: var(--text-meta--line-height);
+  color: var(--text-tertiary);
+}
+.dokod-account-guest-sub--error {
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.dokod-account-guest-actions {
+  padding: 0 4px 4px;
+}
+.dokod-account-menu.dokod-menu-surface--glider [role="menuitem"].dokod-account-menu__cta,
+.dokod-account-menu [role="menuitem"].dokod-account-menu__cta {
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: var(--radius-control);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-account-menu.dokod-menu-surface--glider [role="menuitem"].dokod-account-menu__cta:is(:hover, [data-highlighted]),
+.dokod-account-menu [role="menuitem"].dokod-account-menu__cta:is(:hover, [data-highlighted]) {
+  background: var(--button-primary-hover);
+  color: var(--button-primary-fg);
+}
+.dokod-account-menu [role="menuitem"].dokod-account-menu__cta:active:not([data-disabled]) {
+  transform: scale(0.98);
+}
+.dokod-account-menu [role="menuitem"].dokod-account-menu__cta[data-disabled] {
+  opacity: 0.5;
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+.dokod-account-menu [role="menuitem"].dokod-account-menu__cta > svg {
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-account-menu [role="menuitem"].dokod-account-menu__cta {
+    transition: none;
+  }
+}
+.dokod-alert { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-3) var(--space-6); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); font-size: var(--text-small); line-height: var(--text-small--line-height); }
+.dokod-auth h1 { font-size: var(--text-title); line-height: var(--text-title--line-height); }
+@media (max-width: 760px) {
+  .dokod-settings-dialog {
+    padding: 0;
+    width: min(100vw - 24px, 680px);
+    height: min(86dvh, 640px);
+    flex-direction: column;
+  }
+  .dokod-settings-nav {
+    width: auto;
+    padding: var(--space-4) 52px var(--space-3) var(--space-4);
+    gap: var(--space-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--border-1);
+  }
+  .dokod-settings-nav-title { padding: 0 var(--space-1); }
+  .dokod-settings-nav-list {
+    flex-direction: row;
+    overflow-x: auto;
+    flex: none;
+    /* Allow the first and last tabs to keep the same scroll inset. */
+    margin-inline: calc(-1 * var(--space-2));
+    padding-inline: var(--space-2);
+    scroll-padding-inline: var(--space-2);
+    gap: 4px;
+    scrollbar-width: none;
+  }
+  .dokod-settings-nav-list::-webkit-scrollbar { display: none; }
+  .dokod-settings-nav-item { width: auto; flex-shrink: 0; min-height: 30px; padding: 0 12px; }
+  .dokod-settings-nav-footer { padding-top: 0; }
+  .dokod-settings-nav-footer .dokod-settings-nav-divider { margin-block-start: 0; }
+  .dokod-settings-nav-list > .dokod-settings-nav-divider { width: 1px; height: 18px; margin: auto 2px; }
+  .dokod-settings-pane-header { padding: var(--space-4) var(--space-4) var(--space-3); }
+  .dokod-settings-pane-body { padding: var(--space-4) var(--space-4) 0; }
+  .dokod-settings-pane-body::after { height: var(--space-4); }
+  .dokod-settings-row { gap: var(--space-3); }
+}
+@media (max-width: 641px) {
+  .dokod-settings-dialog {
+    width: 100%;
+    max-width: none;
+    height: min(86dvh, calc(var(--dialog-viewport-height, 100dvh) - 12px));
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+.dokod-assistant-settings-dialog {
+  width: min(920px, calc(100vw - 48px));
+  max-width: 920px;
+  height: min(680px, calc(100dvh - 48px));
+}
+.dokod-assistant-settings-nav-header {
+  --assistant-settings-nav-header-inset: var(--space-2);
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 var(--assistant-settings-nav-header-inset);
+}
+.dokod-assistant-settings-nav-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+/* doko says a line in the persona pointed at. The delay keeps a pointer passing over the cards quiet. */
+.dokod-assistant-settings-greeting {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: calc(var(--assistant-settings-nav-header-inset) + 36px + 10px);
+  z-index: 2;
+  max-width: calc(100% - var(--assistant-settings-nav-header-inset) - 36px - 10px);
+  padding: 5px 9px;
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border-1);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  line-height: 17px;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  animation: dokod-assistant-settings-greeting 180ms 120ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.dokod-assistant-settings-greeting::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 4px);
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border: solid var(--border-1);
+  border-width: 0 0 1px 1px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+@keyframes dokod-assistant-settings-greeting {
+  from { opacity: 0; transform: translate(-4px, -50%) scale(0.96); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dokod-assistant-settings-nav-avatar[data-speaking="true"] {
+    animation: dokod-assistant-settings-nod 320ms 120ms ease-out;
+  }
+}
+@keyframes dokod-assistant-settings-nod {
+  40% { transform: translateY(-2px) rotate(-6deg); }
+}
+.dokod-assistant-settings-nav-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--transparency-block);
+  color: var(--text-tertiary);
+  font-family: var(--font-mono-system);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.dokod-settings-nav-item[data-active="true"] .dokod-assistant-settings-nav-badge {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-secondary);
+}
+@media (max-width: 760px) {
+  .dokod-assistant-settings-dialog {
+    width: min(100vw - 24px, 720px);
+    height: min(88dvh, 700px);
+  }
+  .dokod-assistant-settings-nav-header {
+    --assistant-settings-nav-header-inset: var(--space-1);
+  }
+}
+@media (max-width: 641px) {
+  .dokod-assistant-settings-dialog {
+    width: 100%;
+    max-width: none;
+    height: min(88dvh, calc(var(--dialog-viewport-height, 100dvh) - 12px));
+  }
+}
+.dokod-connector-guidance-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: min(600px, calc(100vw - 48px));
+  max-width: 600px;
+  max-height: min(80dvh, 680px);
+  overflow: hidden;
+}
+@media (max-width: 641px) {
+  .dokod-connector-guidance-dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - 12px);
+  }
+}

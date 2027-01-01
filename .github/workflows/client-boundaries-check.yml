@@ -1,0 +1,114 @@
+name: Repo / Docs and Client Boundaries Check
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - clients/**
+      - contracts/**
+      - web/**
+      - scripts/check-client-api-boundaries.py
+      - scripts/check-docs.py
+      - '**.md'
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/client-boundaries-check.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-client-boundaries-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-client-boundaries:
+    name: Docs and client boundaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Detect client boundary changes
+        id: paths
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          event_name = os.environ["EVENT_NAME"]
+          if event_name != "pull_request":
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("run_client_boundaries=true\n")
+              raise SystemExit(0)
+
+          base_sha = os.environ["BASE_SHA"]
+          head_sha = os.environ["GITHUB_SHA"]
+
+          def resolve_base() -> str:
+              header = subprocess.check_output(["git", "cat-file", "-p", head_sha], text=True)
+              parents = []
+              for line in header.splitlines():
+                  if not line:
+                      break
+                  if line.startswith("parent "):
+                      parents.append(line.split()[1])
+              if len(parents) >= 2:
+                  return parents[0]
+              return base_sha
+
+          diff_base = resolve_base()
+          if not diff_base:
+              raise SystemExit("Missing diff base")
+          subprocess.check_call(["git", "fetch", "--no-tags", "--depth=1", "origin", diff_base])
+          raw = subprocess.check_output(
+              ["git", "diff", "--no-renames", "--name-only", "-z", diff_base, head_sha]
+          )
+          changed = [os.fsdecode(p) for p in raw.split(b"\0") if p]
+
+          prefixes = ("clients/", "contracts/", "web/")
+          exact = {
+              "scripts/check-client-api-boundaries.py",
+              "package.json",
+              "pnpm-lock.yaml",
+              "pnpm-workspace.yaml",
+              ".github/workflows/client-boundaries-check.yml",
+          }
+
+          matched = [p for p in changed if p in exact or p.startswith(prefixes)]
+          should_run = "true" if matched else "false"
+          if matched:
+              print(f"Client boundaries matched ({len(matched)}): {', '.join(matched[:10])}", file=sys.stderr)
+          else:
+              print("No client boundary inputs changed; skipping pnpm install and client boundary checks", file=sys.stderr)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"run_client_boundaries={should_run}\n")
+          PY
+      - name: Run documentation quality guardrails
+        run: make verify-docs
+      - if: steps.paths.outputs.run_client_boundaries == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: package.json
+      - if: steps.paths.outputs.run_client_boundaries == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - if: steps.paths.outputs.run_client_boundaries == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts --filter @dokod/sdk
+      - name: Check client API boundaries and generated contracts
+        if: steps.paths.outputs.run_client_boundaries == 'true'
+        run: |
+          make verify-client-api-boundaries verify-sdk-generated
+          node web/scripts/export-im-copy.mjs --check
+          python3 web/scripts/generate-inline-html-theme.py --check

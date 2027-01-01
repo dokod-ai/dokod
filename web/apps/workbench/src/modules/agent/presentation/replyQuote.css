@@ -1,0 +1,137 @@
+.dokod-reply-quote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+}
+
+/* Seated inside the composer shell's accessories tray, match the shell's outer
+   radius concentrically (r_inner = r_outer - shell_padding) with no extra gap. */
+:is(.chat-input-accessories, .chat-input-reply__bar) > .dokod-reply-quote {
+  margin-bottom: 0;
+  border-radius: max(calc(var(--chat-input-radius, 4px) - 1px), 3px);
+}
+
+/* Option D (Whisper Hairline): Inside any themed user bubble, render the reply
+   quote as a single quiet eyebrow line separated by a delicate 1px hairline —
+   zero nested box, zero left vertical bar, adapting via currentColor across
+   every brand theme color and light/dark mode. */
+.thread-user-message .dokod-reply-quote {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 0 9px;
+  padding: 0 0 8px;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: color-mix(in srgb, currentColor var(--chat-user-quote-opacity, 80%), transparent);
+  font-size: 12px;
+  line-height: 1.4;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+.thread-user-message .dokod-reply-quote:has(> button.dokod-reply-quote__content):hover {
+  border-bottom-color: color-mix(in srgb, currentColor 28%, transparent);
+  background: transparent;
+  color: currentColor;
+}
+/* Consecutive quotes in the same user bubble share one hairline below the last quote. */
+.thread-user-message .dokod-reply-quote:has(+ .dokod-reply-quote),
+.thread-user-message > .dokod-reply-quote:has(+ .contents > .dokod-reply-quote) {
+  margin-bottom: 4px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+/* Quote-only user message omits the trailing separator hairline. */
+.thread-user-message .dokod-reply-quote[data-standalone="true"] {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.thread-user-message .dokod-reply-quote .dokod-reply-quote__content {
+  gap: 6px;
+}
+.thread-user-message .dokod-reply-quote .dokod-reply-quote__content > svg {
+  width: 12px;
+  height: 12px;
+  color: color-mix(in srgb, currentColor 88%, transparent);
+}
+.thread-user-message .dokod-reply-quote .dokod-reply-quote__content > span:not(.dokod-reply-quote__excerpt),
+.thread-user-message .dokod-reply-quote .dokod-reply-quote__content > strong {
+  color: color-mix(in srgb, currentColor 92%, transparent);
+  font-weight: 600;
+}
+.dokod-reply-quote__content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+}
+.dokod-reply-quote__content > svg,
+.dokod-reply-quote__content > strong {
+  flex-shrink: 0;
+}
+.dokod-reply-quote > button:not(.dokod-reply-quote__content) {
+  flex-shrink: 0;
+}
+.dokod-reply-quote__excerpt {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dokod-reply-quote__note {
+  flex-shrink: 0;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--border-2);
+  white-space: nowrap;
+}
+
+.dokod-reply-quote-preview__stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+
+.dokod-reply-quote-preview__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--border-1);
+  font-size: 11.5px;
+  line-height: 15px;
+}
+
+.dokod-reply-quote-preview__author {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dokod-reply-quote-preview__time {
+  color: var(--text-tertiary);
+}
+
+.dokod-reply-quote-preview__tag {
+  margin-left: auto;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--brand-ink);
+  font-weight: 500;
+}

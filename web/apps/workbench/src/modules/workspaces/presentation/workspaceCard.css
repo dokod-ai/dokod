@@ -1,0 +1,636 @@
+/* ============================================================================
+   Workspace card
+   ============================================================================ */
+.dokod-ws-card {
+  --ws-card-radius: 16px;
+
+  position: relative;
+  container-type: inline-size;
+  container-name: ws-card;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--ws-card-radius);
+  border: 1px solid var(--card-split-border);
+  background: var(--card);
+  color: var(--text-primary);
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--duration-tactile) var(--ease-out);
+}
+
+.dokod-ws-card:is(:hover, :focus-within, [data-menu-open="true"]) {
+  border-color: var(--card-split-border-hover);
+}
+
+.dokod-ws-card--skeleton {
+  cursor: default;
+  pointer-events: none;
+}
+
+.dokod-ws-card:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.dokod-ws-card[data-focused="true"] {
+  border-color: var(--border-focus);
+}
+
+.dokod-ws-card[data-alert="warn"] {
+  border-color: color-mix(in srgb, var(--status-warning-strong) 34%, var(--card-split-border));
+}
+
+.dokod-ws-card[data-alert="danger"] {
+  border-color: color-mix(in srgb, var(--status-danger-strong) 40%, var(--card-split-border));
+}
+
+.dokod-ws-card[data-alert="warn"]:is(:hover, :focus-within, [data-menu-open="true"]) {
+  border-color: color-mix(in srgb, var(--status-warning-strong) 54%, var(--card-split-border));
+}
+
+.dokod-ws-card[data-alert="danger"]:is(:hover, :focus-within, [data-menu-open="true"]) {
+  border-color: color-mix(in srgb, var(--status-danger-strong) 60%, var(--card-split-border));
+}
+
+.dokod-ws-card[data-optimistic="true"] {
+  cursor: default;
+}
+
+.dokod-ws-card[data-initializing="true"] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--dokod-brand) 48%, var(--border-1));
+}
+
+.dokod-ws-card[data-spotlight="true"] {
+  z-index: 2;
+  animation: dokod-ws-spotlight-glow 1.65s ease-out;
+}
+
+/* Hover-revealed left-gutter drag handle */
+.dokod-ws-card .dokod-ws-drag-btn {
+  position: absolute;
+  left: 1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: grab;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-tactile) var(--ease-mechanical),
+    background-color var(--duration-tactile) var(--ease-mechanical),
+    color var(--duration-tactile) var(--ease-mechanical);
+}
+
+.dokod-ws-card:is(:hover, :focus-within) .dokod-ws-drag-btn,
+.dokod-ws-card .dokod-ws-drag-btn:focus-visible {
+  opacity: 0.72;
+  pointer-events: auto;
+}
+
+.dokod-ws-card .dokod-ws-drag-btn:hover,
+.dokod-ws-card .dokod-ws-drag-btn:focus-visible {
+  opacity: 1;
+  color: var(--text-primary);
+}
+
+.dokod-ws-card .dokod-ws-drag-btn:active {
+  cursor: grabbing;
+}
+
+/* ============================================================================
+   Header (32px location icon + 2-row title/subtitle block + status/menu swap)
+   ============================================================================ */
+.dokod-ws-avatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--surface-glyph-border, var(--border-1));
+  background: var(--surface-glyph-bg, var(--surface-well));
+  color: var(--text-primary);
+}
+
+.dokod-ws-avatar[data-kind="cloud"] {
+  border-color: color-mix(in srgb, var(--chroma-blue) 22%, var(--border-1));
+  background: color-mix(in srgb, var(--chroma-blue) 8%, var(--card));
+  color: var(--chroma-blue-fg);
+}
+
+.dokod-ws-avatar[data-kind="local"] {
+  border-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  background: var(--surface-well);
+  color: var(--text-primary);
+}
+
+.dokod-ws-card-title {
+  margin: 0;
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: var(--text-primary);
+}
+
+.dokod-ws-task-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  height: 22px;
+  padding: 0 6px 0 8px;
+  border: 1px solid var(--status-ok-border);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--status-ok-bg);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--status-ok-fg);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    border-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    transform var(--duration-press, 150ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-ws-task-link--static {
+  height: 20px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  cursor: default;
+}
+
+.dokod-ws-task-link:not(.dokod-ws-task-link--static):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--status-ok-bg) 92%, var(--status-ok-fg) 8%);
+  border-color: color-mix(in srgb, var(--status-ok-border) 82%, var(--status-ok-fg) 18%);
+  color: var(--status-ok-fg);
+}
+
+.dokod-ws-task-link:not(.dokod-ws-task-link--static):active {
+  transform: scale(0.98);
+}
+
+.dokod-ws-task-link:focus-visible {
+  outline: 1.5px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.dokod-ws-task-link .dokod-ws-running-eq,
+.dokod-ws-status .dokod-ws-running-eq {
+  height: 11px;
+  color: currentColor;
+}
+
+.dokod-ws-task-link-chevron {
+  flex-shrink: 0;
+  margin-left: -2px;
+  opacity: 0.72;
+  transition:
+    transform var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    opacity var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-ws-task-link:not(.dokod-ws-task-link--static):is(:hover, :focus-visible)
+  .dokod-ws-task-link-chevron {
+  opacity: 1;
+  transform: translateX(1.5px);
+}
+
+.dokod-ws-status {
+  --ws-status-sleep: color-mix(in srgb, var(--status-info-strong) 36%, var(--text-tertiary));
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.dokod-ws-status--icon {
+  width: 22px;
+  height: 22px;
+  margin-right: -3px;
+  border-radius: 6px;
+}
+
+.dokod-ws-status--badge {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dokod-ws-status--badge .dokod-ws-ico,
+.dokod-ws-status--badge .dokod-ws-ico svg {
+  width: 12px;
+  height: 12px;
+}
+
+.dokod-ws-status--badge .dokod-ws-running-eq {
+  height: 7px;
+  --running-bars-gap: 1.5px;
+}
+
+.dokod-ws-status[data-tone="green"] {
+  color: var(--status-ok-fg);
+}
+
+.dokod-ws-status[data-tone="blue"] {
+  color: var(--status-info-strong, var(--brand-ink));
+}
+
+.dokod-ws-status[data-tone="sleep"] {
+  color: var(--ws-status-sleep);
+}
+
+.dokod-ws-status[data-tone="offline"] {
+  color: var(--text-tertiary);
+}
+
+.dokod-ws-status[data-tone="amber"] {
+  color: var(--status-warning-strong);
+}
+
+.dokod-ws-status[data-tone="red"] {
+  color: var(--status-danger-strong);
+}
+
+/* Semantic 15px status micro-icons & restrained micro-animations */
+.dokod-ws-ico {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.dokod-ws-ico svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+}
+
+/* Paused: minimalist crescent + still 'z' */
+.dokod-ws-ico--paused .dokod-ws-moon-body {
+  fill: var(--ws-status-sleep);
+}
+
+.dokod-ws-ico--paused .dokod-ws-sleep-z {
+  fill: none;
+  stroke: var(--ws-status-sleep);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Pausing: crescent gently fading in & settling downward */
+.dokod-ws-ico--pausing .dokod-ws-moon-settle {
+  fill: var(--ws-status-sleep);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dokod-ws-moon-settle 2.4s ease-in-out infinite;
+}
+
+.dokod-ws-ico--pausing .dokod-ws-moon-halo {
+  fill: none;
+  stroke: var(--ws-status-sleep);
+  stroke-width: 1;
+  opacity: 0.28;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dokod-ws-moon-halo 2.4s ease-in-out infinite;
+}
+
+@keyframes dokod-ws-moon-settle {
+  0%,
+  100% {
+    opacity: 0.56;
+    transform: translateY(-1px) scale(0.95);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0.8px) scale(1);
+  }
+}
+
+@keyframes dokod-ws-moon-halo {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.86);
+  }
+  55% {
+    opacity: 0.34;
+    transform: scale(1.04);
+  }
+}
+
+/* Waking / Starting / Creating: upward brightening waves + pulsing ring + soft sweep text */
+.dokod-ws-ico--waking .dokod-ws-wake-ring-base {
+  fill: none;
+  stroke: var(--status-info-strong);
+  stroke-width: 1.2;
+  opacity: 0.28;
+}
+
+.dokod-ws-ico--waking .dokod-ws-wake-ring {
+  fill: none;
+  stroke: var(--status-info-strong);
+  stroke-width: 1.35;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dokod-ws-wake-ring 1.85s ease-out infinite;
+}
+
+.dokod-ws-ico--waking .dokod-ws-wake-wave-1,
+.dokod-ws-ico--waking .dokod-ws-wake-wave-2 {
+  fill: none;
+  stroke: var(--status-info-strong);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: dokod-ws-wake-rise 1.6s ease-in-out infinite;
+}
+
+.dokod-ws-ico--waking .dokod-ws-wake-wave-1 {
+  stroke-width: 1.4;
+}
+
+.dokod-ws-ico--waking .dokod-ws-wake-wave-2 {
+  stroke-width: 1.3;
+  animation-delay: 0.32s;
+}
+
+@keyframes dokod-ws-wake-ring {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.76);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes dokod-ws-wake-rise {
+  0%,
+  100% {
+    opacity: 0.22;
+    transform: translateY(1.2px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-0.8px);
+  }
+}
+
+/* Offline: static dashed hollow ring */
+.dokod-ws-ico--offline circle {
+  fill: none;
+  stroke: var(--text-tertiary);
+  stroke-width: 1.5;
+  stroke-dasharray: 2.35 2.15;
+  stroke-linecap: round;
+}
+
+/* Error / Failed: high-contrast static red exclamation badge */
+.dokod-ws-ico--error .dokod-ws-err-bg {
+  fill: var(--status-danger-strong);
+}
+
+.dokod-ws-ico--error .dokod-ws-err-mark {
+  fill: var(--card);
+}
+
+/* Pause micro-animations while the Workspaces surface layer is inactive */
+:is(
+  .dokod-surface-layer[data-active="false"],
+  .dokod-assistant-panel-tab[data-inactive="true"],
+  .dokod-assistant-router-pane[data-pane-hidden="true"]
+) :is(
+  .dokod-ws-ico .dokod-ws-moon-settle,
+  .dokod-ws-ico .dokod-ws-moon-halo,
+  .dokod-ws-ico .dokod-ws-wake-ring,
+  .dokod-ws-ico .dokod-ws-wake-wave-1,
+  .dokod-ws-ico .dokod-ws-wake-wave-2
+) {
+  animation-play-state: paused !important;
+}
+
+/* Subtitle: plain-text platform + specs */
+.dokod-ws-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-ws-card-platform {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.dokod-ws-card-specs {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+}
+
+/* Smooth SVG telemetry sparkline (CPU / Memory / Disk) colored by usage threshold */
+.dokod-ws-spark-wrap {
+  --ws-spark-fill-top: 0.22;
+  --ws-spark-fill-bottom: 0.01;
+
+  position: relative;
+  width: 100%;
+  height: var(--ws-spark-height, 21px);
+  padding-right: 4px;
+}
+
+:root[data-theme="dark"] .dokod-ws-spark-wrap {
+  --ws-spark-fill-top: 0.28;
+  --ws-spark-fill-bottom: 0.02;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-ws-spark-wrap {
+    --ws-spark-fill-top: 0.28;
+    --ws-spark-fill-bottom: 0.02;
+  }
+}
+
+.dokod-ws-spark-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dokod-ws-spark-stop--top {
+  stop-color: var(--ws-metric-color);
+  stop-opacity: var(--ws-spark-fill-top);
+}
+
+.dokod-ws-spark-stop--bottom {
+  stop-color: var(--ws-metric-color);
+  stop-opacity: var(--ws-spark-fill-bottom);
+}
+
+.dokod-ws-spark-baseline {
+  stroke: var(--card-split-track-bg);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.dokod-ws-spark-area {
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+.dokod-ws-spark-area[data-hidden="true"] {
+  opacity: 0;
+}
+
+.dokod-ws-spark-line {
+  fill: none;
+  stroke: var(--ws-metric-color);
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition:
+    stroke 240ms ease,
+    opacity 200ms ease;
+}
+
+.dokod-ws-spark-dot-anchor {
+  position: absolute;
+  right: 4px;
+  width: 0;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  transition: transform 240ms var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.dokod-ws-spark-dot-core {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: var(--radius-pill);
+  background: var(--ws-metric-color);
+  box-shadow: 0 0 0 1.25px var(--ws-spark-surface, var(--surface-inset));
+  transform: translate(-50%, -50%);
+  transition:
+    background-color 240ms ease,
+    opacity 200ms ease;
+}
+
+.dokod-ws-spark-wrap[data-idle="true"] .dokod-ws-spark-dot-core {
+  opacity: 0.65;
+}
+
+.dokod-ws-spark-wrap[data-historical="true"] .dokod-ws-spark-line {
+  stroke: color-mix(in srgb, var(--text-tertiary) 72%, var(--ws-metric-color) 28%);
+  opacity: 0.56;
+}
+
+.dokod-ws-spark-wrap[data-historical="true"] .dokod-ws-spark-area {
+  opacity: 0.28;
+}
+
+.dokod-ws-spark-wrap[data-historical="true"] .dokod-ws-spark-dot-core {
+  background: color-mix(in srgb, var(--text-tertiary) 72%, var(--ws-metric-color) 28%);
+  opacity: 0.58;
+}
+
+/* Disk warning action */
+.dokod-ws-card .dokod-ws-disk-expand-btn {
+  color: var(--status-warning-strong);
+  background: var(--transparency-block);
+  padding-inline: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-ws-card,
+  .dokod-ws-task-link,
+  .dokod-ws-task-link-chevron,
+  .dokod-ws-spark-area,
+  .dokod-ws-spark-line,
+  .dokod-ws-spark-dot-anchor,
+  .dokod-ws-spark-dot-core,
+  .dokod-ws-disk-expand-btn {
+    transition: none;
+  }
+  .dokod-ws-task-link:not(.dokod-ws-task-link--static):active,
+  .dokod-ws-task-link:not(.dokod-ws-task-link--static):is(:hover, :focus-visible)
+    .dokod-ws-task-link-chevron {
+    transform: none;
+  }
+  .dokod-ws-card[data-spotlight="true"],
+  .dokod-ws-ico .dokod-ws-moon-settle,
+  .dokod-ws-ico .dokod-ws-moon-halo,
+  .dokod-ws-ico .dokod-ws-wake-ring,
+  .dokod-ws-ico .dokod-ws-wake-wave-1,
+  .dokod-ws-ico .dokod-ws-wake-wave-2 {
+    animation: none;
+  }
+  .dokod-ws-ico--pausing .dokod-ws-moon-settle {
+    opacity: 0.82;
+    transform: none;
+  }
+  .dokod-ws-ico--pausing .dokod-ws-moon-halo {
+    opacity: 0.26;
+    transform: none;
+  }
+  .dokod-ws-ico--waking .dokod-ws-wake-ring {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  .dokod-ws-ico--waking .dokod-ws-wake-wave-1,
+  .dokod-ws-ico--waking .dokod-ws-wake-wave-2 {
+    opacity: 0.92;
+    transform: none;
+  }
+}

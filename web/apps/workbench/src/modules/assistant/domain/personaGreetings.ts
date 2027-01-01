@@ -1,0 +1,96 @@
+import type { DokodLocale } from "../../../i18n/locale";
+
+/**
+ * What doko says in each official persona, to hear one before choosing it. These are the first
+ * voice call greetings of `prompts/persona/<name>/greetings.json`; custom personas have none.
+ */
+const PERSONA_GREETINGS: Readonly<Record<string, Readonly<Record<DokodLocale, string>>>> = {
+  "preset:balanced": {
+    en: "Hey, I'm here. What's up?",
+    "zh-CN": "喂，我在呢，怎么啦？",
+    "zh-TW": "喂，我在呢，怎麼啦？",
+    ja: "はい、いますよ。どうしました？",
+    ko: "네, 저 여기 있어요. 무슨 일이에요?",
+    de: "Hey, ich bin da. Was gibt's?",
+    es: "Hola, aquí estoy. ¿Qué tal?",
+    fr: "Allô, je suis là. Quoi de neuf ?",
+    it: "Ehi, ci sono. Che succede?",
+    "pt-BR": "Oi, estou aqui. Tudo bem?",
+    ru: "Алло, я здесь. Что случилось?",
+    tr: "Alo, buradayım. Ne var ne yok?",
+  },
+  "preset:concise": {
+    en: "Hi, I'm listening.",
+    "zh-CN": "我在，请讲。",
+    "zh-TW": "我在，請講。",
+    ja: "はい、どうぞ。",
+    ko: "네, 말씀하세요.",
+    de: "Hallo, ich höre zu.",
+    es: "Hola, te escucho.",
+    fr: "Bonjour, je t'écoute.",
+    it: "Ciao, ti ascolto.",
+    "pt-BR": "Oi, estou ouvindo.",
+    ru: "Здравствуй, слушаю.",
+    tr: "Merhaba, dinliyorum.",
+  },
+  "preset:explanatory": {
+    en: "I'm here. What shall we look into?",
+    "zh-CN": "我在，想聊哪件事？",
+    "zh-TW": "我在，想聊哪件事？",
+    ja: "はい、どの件にしましょう？",
+    ko: "네, 어떤 일부터 볼까요?",
+    de: "Ich bin da. Worum geht es?",
+    es: "Aquí estoy. ¿Qué tema vemos?",
+    fr: "Je suis là. Quel est le sujet ?",
+    it: "Ci sono. Di che si tratta?",
+    "pt-BR": "Estou aqui. Qual é o assunto?",
+    ru: "Я здесь. Что разберём?",
+    tr: "Buradayım. Hangi konuya bakalım?",
+  },
+  "preset:candid": {
+    en: "I'm here. You can be straight with me.",
+    "zh-CN": "我在呢，有什么事直接跟我说。",
+    "zh-TW": "我在呢，有什麼事直接跟我說。",
+    ja: "いますよ、遠慮なく話してください。",
+    ko: "저 여기 있어요, 편하게 말해 주세요.",
+    de: "Ich bin da. Du kannst offen reden.",
+    es: "Aquí estoy, con toda confianza.",
+    fr: "Je suis là, on peut tout se dire.",
+    it: "Ci sono, parliamo con franchezza.",
+    "pt-BR": "Estou aqui, pode falar à vontade.",
+    ru: "Я здесь, можно говорить прямо.",
+    tr: "Buradayım, açık açık konuşabiliriz.",
+  },
+  "preset:warm": {
+    en: "I'm here. Take your time.",
+    "zh-CN": "我在呢，慢慢说。",
+    "zh-TW": "我在呢，慢慢說。",
+    ja: "いますよ、ゆっくりで大丈夫です。",
+    ko: "저 여기 있어요, 천천히 말해요.",
+    de: "Ich bin da. Lass dir Zeit.",
+    es: "Aquí estoy, con calma.",
+    fr: "Je suis là, prends ton temps.",
+    it: "Sono qui, con calma.",
+    "pt-BR": "Estou aqui, com calma.",
+    ru: "Я здесь, не торопись.",
+    tr: "Buradayım, acele etme.",
+  },
+  "preset:playful": {
+    en: "Coming, coming! What's up?",
+    "zh-CN": "来啦来啦，什么事呀？",
+    "zh-TW": "來啦來啦，什麼事呀？",
+    ja: "はいはーい、どうしたの？",
+    ko: "왔어요 왔어요, 무슨 일이에요?",
+    de: "Bin schon da! Was gibt's?",
+    es: "¡Ya voy, ya voy! ¿Qué pasa?",
+    fr: "J'arrive, j'arrive ! Quoi de neuf ?",
+    it: "Arrivo, arrivo! Che succede?",
+    "pt-BR": "Cheguei, cheguei! O que foi?",
+    ru: "Бегу-бегу! Что такое?",
+    tr: "Geldim, geldim! Ne oldu?",
+  },
+};
+
+export function personaGreeting(personaId: string, locale: DokodLocale): string | undefined {
+  return PERSONA_GREETINGS[personaId]?.[locale];
+}

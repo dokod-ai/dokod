@@ -1,0 +1,56 @@
+/* This file is generated from ../tokens/renderer-theme.json. Do not edit it directly. */
+:root {
+  --renderer-accent: #3b6cc8;
+  --renderer-accent-pressed: #305db4;
+  --renderer-background: #ffffff;
+  --renderer-background-fronted: #ffffff;
+  --renderer-background-panel: #f5f5f7;
+  --renderer-border: rgb(0 0 0 / 8%);
+  --renderer-danger: #b5383c;
+  --renderer-foreground: #1d1d1f;
+  --renderer-muted: #86868b;
+  --renderer-panel: #f5f5f7;
+  --renderer-scrim: rgb(29 29 31 / 20%);
+  --renderer-scrim-strong: rgb(29 29 31 / 44%);
+  --renderer-success: #2f7249;
+  --renderer-text-primary: #1d1d1f;
+  --renderer-text-secondary: #6e6e73;
+}
+
+:root[data-theme="dark"] {
+  --renderer-accent: #3a66bd;
+  --renderer-accent-pressed: #4874c9;
+  --renderer-background: #18191b;
+  --renderer-background-fronted: #27282b;
+  --renderer-background-panel: #0f0f10;
+  --renderer-border: #27282b;
+  --renderer-danger: #c96b67;
+  --renderer-foreground: #f6f6f6;
+  --renderer-muted: #a4a5a9;
+  --renderer-panel: #0f0f10;
+  --renderer-scrim: rgb(0 0 0 / 58%);
+  --renderer-scrim-strong: rgb(0 0 0 / 76%);
+  --renderer-success: #82b890;
+  --renderer-text-primary: #f6f6f6;
+  --renderer-text-secondary: #d1d1d1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --renderer-accent: #3a66bd;
+    --renderer-accent-pressed: #4874c9;
+    --renderer-background: #18191b;
+    --renderer-background-fronted: #27282b;
+    --renderer-background-panel: #0f0f10;
+    --renderer-border: #27282b;
+    --renderer-danger: #c96b67;
+    --renderer-foreground: #f6f6f6;
+    --renderer-muted: #a4a5a9;
+    --renderer-panel: #0f0f10;
+    --renderer-scrim: rgb(0 0 0 / 58%);
+    --renderer-scrim-strong: rgb(0 0 0 / 76%);
+    --renderer-success: #82b890;
+    --renderer-text-primary: #f6f6f6;
+    --renderer-text-secondary: #d1d1d1;
+  }
+}

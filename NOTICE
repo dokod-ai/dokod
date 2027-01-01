@@ -1,0 +1,278 @@
+dokod
+Copyright (c) 2026 The dokod Authors
+
+dokod is licensed under the MIT License (see LICENSE). It includes the
+third-party work listed below. Some directories carry their own LICENSE, NOTICE
+or PROVENANCE.md file for the work they contain; those files apply as well.
+
+The images that dokod builds contain programs from the packages tsh-runtime,
+tsh-kernel and tunnel-native at ghcr.io/dokod-ai. Each package carries its own
+license and third-party notices and says where the source of its open-source
+components is.
+
+The dokod name, logos, app icons and doko artwork belong to The dokod Authors.
+Names and logos of other companies and products belong to their owners. They
+appear here only to identify those products, and the MIT License does not cover
+any of these marks or brand assets.
+
+----------------------------------------------------------------------
+T3 Code
+https://github.com/pingdotgg/t3code
+Copyright (c) 2026 T3 Tools Inc.
+MIT License, text below
+
+Parts of dokod are adapted from T3 Code. These include:
+
+- the conversation timeline minimap, the work log summary, the top scroll fade
+  and, through OpenMausBot, the message quote matching
+  (web/apps/workbench/src)
+
+----------------------------------------------------------------------
+OpenMausBot
+https://github.com/milind-soni/OpenMausBot
+Copyright 2026 Milind Soni and OpenMausBot contributors
+Apache License, Version 2.0, text in LICENSES/Apache-2.0.txt
+
+Parts of dokod are adapted from OpenMausBot and were changed for dokod. These
+include:
+
+- the message quote capture and matching
+  (web/apps/workbench/src/modules/agent/domain/messageQuoteMentions.ts)
+
+OpenMausBot's own NOTICE says about these parts:
+
+  Selected-text citation matching adapts T3 Code's assistant citation
+  selection, Copyright 2026 T3 Tools Inc., used under the MIT License.
+
+----------------------------------------------------------------------
+CT-Transformer punctuation model (punc_ct-transformer_zh-cn-common-vocab272727)
+https://modelscope.cn/models/iic/punc_ct-transformer_zh-cn-common-vocab272727-pytorch
+Published by the FunASR project, Alibaba Group
+Apache License, Version 2.0, text in LICENSES/Apache-2.0.txt
+
+The Web build of dokod includes this model for voice input, in the ONNX version
+that the sherpa-onnx project (https://github.com/k2-fsa/sherpa-onnx) converted
+from it and quantized to 8-bit integers. dokod does not change that file.
+
+----------------------------------------------------------------------
+Speech recognition models for voice input
+dokod does not contain these models. tools/voice-input/lock.json names the files
+that a user can download, as the sherpa-onnx project
+(https://github.com/k2-fsa/sherpa-onnx, Apache License, Version 2.0) converted
+them. dokod does not change the files.
+
+- en-streaming, fr-streaming, de-streaming, es-streaming: Kroko ASR community
+  models by Banafo, https://huggingface.co/Banafo/Kroko-ASR, CC-BY-SA 4.0
+  (https://creativecommons.org/licenses/by-sa/4.0/)
+- zh-en-streaming: https://huggingface.co/csukuangfj/k2fsa-zipformer-bilingual-zh-en-t,
+  Apache License, Version 2.0
+- ko-streaming, ko-offline: KsponSpeech models by johnBamma,
+  https://huggingface.co/johnBamma, Apache License, Version 2.0
+- ru-streaming, ru-offline: Vosk models by Alpha Cephei,
+  https://huggingface.co/alphacep, Apache License, Version 2.0
+- zh-offline: WSYue-ASR by ASLP-lab, https://huggingface.co/ASLP-lab/WSYue-ASR,
+  Apache License, Version 2.0
+- ja-offline: ReazonSpeech by Reazon Human Interaction Lab,
+  https://huggingface.co/reazon-research/reazonspeech-k2-v2, Apache License,
+  Version 2.0
+- vi-zipformer-offline: https://huggingface.co/zzasdf/viet_iter3_pseudo_label,
+  Apache License, Version 2.0
+- th-offline: https://huggingface.co/yfyeung/icefall-asr-gigaspeech2-th-zipformer-2024-06-20,
+  Apache License, Version 2.0
+- multi-offline: Whisper base by OpenAI, https://huggingface.co/openai/whisper-base,
+  Apache License, Version 2.0
+- europe-offline: STT European FastConformer Hybrid by NVIDIA,
+  https://catalog.ngc.nvidia.com/orgs/nvidia/teams/nemo/models/stt_multilingual_fastconformer_hybrid_large_pc_blend_eu,
+  under the terms on that page
+
+----------------------------------------------------------------------
+Skill collections
+https://github.com/mattpocock/skills
+Copyright (c) 2026 Matt Pocock
+MIT License, text below
+
+https://github.com/cursor/plugins/tree/main/pstack
+Copyright (c) 2026 Lauren Tan
+MIT License, text below
+
+https://github.com/humanlayer/skills
+Copyright (c) 2026 HumanLayer
+MIT License, text below
+
+https://github.com/emilkowalski/skills
+Copyright (c) 2026 Emil Kowalski
+MIT License, text below
+
+https://github.com/jakubkrehel/make-interfaces-feel-better
+Copyright (c) 2026 Jakub Krehel
+MIT License, text below
+
+Several built-in Skills in prompts/builtin-skills are translated, condensed or
+adapted from these collections:
+
+- dokod-tdd, dokod-debug, dokod-architect, dokod-prototype, dokod-code-review
+  and dokod-pr from Matt Pocock's skills; the pull request template in dokod-pr
+  goes back to HumanLayer's show-me Skill
+- dokod-perf and parts of dokod-tdd and dokod-architect from pstack
+- dokod-ui-visual from the skills of Emil Kowalski and Jakub Krehel
+
+----------------------------------------------------------------------
+bloub
+https://github.com/jeremy-prt/bloub
+Copyright (c) 2026 Jérémy Perret
+MIT License, text below
+
+grok-bot-characters
+https://github.com/thepeeps191/grok-bot-characters
+Copyright (c) 2026 Danny Wang
+MIT License, text below
+
+The eye projection, gaze and math of the assistant avatar are adapted from these
+two projects (web/apps/workbench/src/modules/assistant/domain/assistant-avatar).
+
+----------------------------------------------------------------------
+fflate
+https://github.com/101arrowz/fflate
+Copyright (c) 2023 Arjun Barrett
+MIT License, text below
+
+web/packages/ooxml-convert/public/fflate.js is a reformatted copy of fflate
+0.8.2.
+
+----------------------------------------------------------------------
+QR Code generator library
+https://github.com/nayuki/QR-Code-generator
+Copyright (c) Project Nayuki.
+MIT License, text below
+
+web/apps/workbench/src/modules/assistant/presentation/registration-qr.ts is a
+narrow adaptation of Project Nayuki's QR Code generator (qrcodegen.ts).
+
+----------------------------------------------------------------------
+Flyfish File Viewer (@file-viewer/*)
+https://github.com/flyfish-dev/file-viewer-core
+Copyright 2026 Flyfish Viewer
+Apache License, Version 2.0, text in LICENSES/Apache-2.0.txt
+
+dokod distributes modified copies of @file-viewer/core,
+@file-viewer/renderer-media, @file-viewer/renderer-pdf and
+@file-viewer/renderer-text (2.3.0) via the patches in patches/.
+
+----------------------------------------------------------------------
+PDF.js (pdfjs-dist)
+https://github.com/mozilla/pdf.js
+Copyright 2024 Mozilla Foundation
+Apache License, Version 2.0, text in LICENSES/Apache-2.0.txt
+
+dokod distributes a modified copy of pdfjs-dist (5.4.624) via
+patches/pdfjs-dist@5.4.624.patch.
+
+----------------------------------------------------------------------
+Lucide
+https://github.com/lucide-icons/lucide
+Copyright (c) 2026 Lucide Icons and Contributors
+ISC License, text in web/packages/ui-system/NOTICE
+
+Besides the icons that web/packages/ui-system/NOTICE names, these drawings are
+Lucide icons or are composed of them:
+
+- CloudComputerIcon in web/apps/workbench/src/shared/WorkbenchSurfaceIcons.tsx
+- the scan icon in
+  web/apps/workbench/src/modules/web-preview/presentation/WebsiteAnnotations.tsx
+
+======================================================================
+dokod Desktop
+Copyright (c) 2026 dokod
+
+This product includes or distributes third-party open-source software components.
+Full license texts for included components are maintained in
+`desktop/third_party/licenses/` and `desktop/native/licenses/`.
+
+Major Third-Party Components
+----------------------------
+
+1. Electron (MIT License)
+   https://github.com/electron/electron
+   License: desktop/third_party/licenses/electron.LICENSE
+
+2. Playwright / playwright-core (Apache License 2.0)
+   https://github.com/microsoft/playwright
+   License: desktop/third_party/licenses/playwright-core.LICENSE
+   Notice:  desktop/third_party/licenses/playwright-core.NOTICE
+
+3. electron-updater (MIT License)
+   https://github.com/electron-userland/electron-builder
+   License: desktop/third_party/licenses/electron-updater.LICENSE
+
+4. ws (MIT License)
+   https://github.com/websockets/ws
+   License: desktop/third_party/licenses/ws.LICENSE
+
+5. diff / jsdiff (BSD 3-Clause License)
+   https://github.com/kpdecker/jsdiff
+   License: desktop/third_party/licenses/diff.LICENSE
+
+6. Code-Hex/vz (MIT License)
+   https://github.com/Code-Hex/vz
+   License: desktop/third_party/licenses/vz.LICENSE
+
+7. containers/gvisor-tap-vsock (Apache License 2.0)
+   https://github.com/containers/gvisor-tap-vsock
+   License: desktop/third_party/licenses/gvisor-tap-vsock.LICENSE
+
+8. gVisor (Apache License 2.0)
+   https://github.com/google/gvisor
+   License: desktop/third_party/licenses/gvisor.LICENSE
+
+9. inetaf/tcpproxy (Apache License 2.0)
+   https://github.com/inetaf/tcpproxy
+   License: desktop/third_party/licenses/tcpproxy.LICENSE
+
+10. klauspost/compress (BSD-3-Clause / Apache-2.0 / MIT)
+    https://github.com/klauspost/compress
+    License: desktop/third_party/licenses/klauspost-compress.LICENSE
+
+11. golang.org/x/net and golang.org/x/sys (BSD 3-Clause License)
+    https://cs.opensource.google/go/x/net
+    https://cs.opensource.google/go/x/sys
+    License: desktop/third_party/licenses/golang-x.LICENSE
+
+12. vercel-labs/agent-desktop (Apache License 2.0)
+    https://github.com/vercel-labs/agent-desktop
+    License: desktop/native/licenses/agent-desktop.LICENSE
+
+13. Optional On-Demand Voice Input Runtime & Models
+    Not bundled in this repository or desktop installer; downloaded only when
+    explicitly requested by the user (pinned with SHA-256 in desktop/voice-input.json,
+    which also downloads ONNXRuntime-LICENSE.txt, ONNXRuntime-ThirdPartyNotices.txt,
+    and SherpaOnnx-LICENSE.txt alongside the runtime):
+    - sherpa-onnx (Apache License 2.0): https://github.com/k2-fsa/sherpa-onnx
+    - ONNX Runtime (MIT License): https://github.com/microsoft/onnxruntime
+
+See desktop/pnpm-lock.yaml and desktop/agent-host/go.mod for the complete list of direct and
+transitive npm and Go module dependencies.
+
+----------------------------------------------------------------------
+MIT License
+
+This text applies to T3 Code, the Skill collections, bloub, grok-bot-characters,
+fflate and Project Nayuki's QR Code generator library, each under its copyright
+line above.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

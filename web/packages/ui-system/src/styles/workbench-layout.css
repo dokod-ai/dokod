@@ -1,0 +1,20 @@
+/* PageHeader owns the leading space. Only visible body blocks take part in the gap. */
+.dokod-page-content,
+.dokod-page-sections {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dokod-page-content {
+  row-gap: var(--page-content-gap);
+}
+
+.dokod-page-sections {
+  row-gap: var(--page-section-gap);
+}
+
+/* Work and Usage share the same content axis inside the Account shell. */
+@media (width <= 640px) {
+  /* The Account shell menu occupies the first 40px on the phone viewport. */
+}

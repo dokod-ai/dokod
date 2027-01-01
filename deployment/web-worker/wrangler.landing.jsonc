@@ -1,0 +1,21 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.172.1/config-schema.json",
+  "name": "dokod-web-landing",
+  "main": "landing-worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../../output/web-landing",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    "APP_ORIGIN": "https://app.dokod.ai",
+    // Injected by release workflow / Cloudflare env (empty disables desktop/mobile download feeds).
+    "RELEASE_FEED_ORIGIN": "",
+    "DATAFINDER_APP_ID": "",
+    "DATAFINDER_CHANNEL_DOMAIN": "",
+    "DATAFINDER_ENVIRONMENT": ""
+  }
+}

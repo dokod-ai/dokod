@@ -1,0 +1,186 @@
+/* 电脑上的四个内容板块和用户反馈：文字排法、痛点贴纸、反馈配图。
+   只管横屏；手机的样子在 sections.css，这里一条都不碰。
+   三层文字：标题、痛点、正文，字号写在最前面 */
+.crew, .ob { display: none; }
+/* 还没滚到的先停在第一格，滚到了再演 */
+.wait *, .wait *::before, .wait *::after { animation-play-state: paused !important; }
+
+@media (min-width: 760.02px) and (min-aspect-ratio: 1001/1000) {
+  html[lang] {
+    /* 标题、痛点、正文三种字号；--in 是选中浅底的左右内边距 */
+    --d1: clamp(42px, 3.98vw, 54px);
+    --d2: clamp(16px, 1.33vw, 20px);
+    --d3: clamp(16px, 1.33vw, 20px);
+    --in: 18px;
+    &:not(:lang(zh)) { --d1: clamp(37px, 3.63vw, 49px); --d3: clamp(15.5px, 1.2vw, 18px); }
+    &:lang(ru) { --d1: clamp(32px, 3.05vw, 41px); }
+
+    /* 左栏一气呵成：标题、痛点、那句转折、三条说明；右栏一张画，上下和左栏齐平。各屏居中的排法在 work.css */
+    & .sec > .wrap:has(> .duo) { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 40%; column-gap: clamp(40px, 5.6vw, 84px); }
+    & .duo { display: contents; }
+    & .wrap:has(> .duo) .lede { grid-area: 1/1; }
+    & .duo .says { grid-area: 2/1; align-self: end; width: calc(100% + var(--in) * 2); margin: 26px calc(var(--in) * -1) -2px; }
+    & .duo .pic { grid-area: 1/2/3/3; aspect-ratio: 1342/1248; }
+
+    & .lede h2 { font-size: var(--d1); text-wrap: balance; }
+    /* 这句里嵌了四家标志，小一号才排得进两行 */
+    & #t-work { font-size: calc(var(--d1) * 0.85); }
+    & .lede .ache { position: relative; isolation: isolate; margin-top: 20px; font-size: var(--d2); line-height: 1.5; color: var(--sub); }
+
+    /* 三条同级：重点都是黑，说明都是灰，只靠浅底告诉你画演到哪条。
+       中文重点和说明接成一句；其他语言重点单独一行，三条的左边缘和行数才整齐 */
+    & .says strong, & .says span:not(.nb) { margin: 0; font-size: var(--d3); line-height: 1.55; }
+    & .says strong i { font: inherit; }
+    & .duo .says li { border-radius: 14px; }
+    & .says li strong, & .duo .says li:not(.now) strong { color: var(--fg); }
+    & .says li span:not(.nb), & .duo .says li:not(.now) span:not(.nb) { color: var(--sub); }
+    & .duo .says button { padding: 13px var(--in) 13px calc(var(--in) + var(--tip)); text-wrap: pretty; }
+    & .duo .says li.now { background: #f0f5ff; }
+    & .duo .says :is(strong, span:not(.nb)):lang(zh) { display: inline; }
+    & .duo .says strong:lang(zh) { margin-right: 0.14em; }
+    & .duo .says strong:not(:has(i)):lang(zh) { margin-right: 0.5em; }
+    &:not(:lang(zh)) {
+      & .duo .says button { padding-bottom: 14px; text-wrap: wrap; }
+      & .duo .says li + li { margin-top: 2px; }
+      & .says strong { font-size: calc(var(--d3) * 1.06); }
+      & .says span:not(.nb) { margin-top: 2px; }
+      & .duo .says strong { line-height: 1.5; text-wrap: balance; }
+      & .duo .says span:not(.nb) { line-height: 1.5; text-wrap: balance; }
+      & #faq details p { text-wrap: pretty; }
+      & .q1 { display: inline-block; }
+    }
+
+
+    /* 标题里四家 Agent 的标志：滚到时从一叠展开 */
+    & .crew { display: inline-block; margin: 0 0.22em 0 0.04em; line-height: 0; white-space: nowrap; vertical-align: -0.1em; }
+    & .crew svg { position: relative; z-index: calc(4 - var(--n)); display: inline-block; width: 0.9em; height: 0.9em; margin-left: 0.12em; transform: translateX(calc((1.5 - var(--n)) * 1.02em + (var(--n) - 1.5) * 0.24em)) rotate(calc((var(--n) - 1.5) * 8deg)); transition: transform 0.95s cubic-bezier(0.3, 1.28, 0.5, 1); transition-delay: calc(var(--n) * 60ms + 0.1s); }
+    & .crew svg:first-child { margin-left: 0; }
+    & .open .crew svg { transform: none; }
+
+    /* 痛点的贴纸：细墨线、白底，和右边画里的东西同一种画法 */
+    & .ache .row { display: flex; flex-wrap: wrap; align-items: center; row-gap: 14px; min-height: 40px; }
+    & .ache .row + .row { margin-top: 20px; }
+    & :is(#work, #relay) .ache .row:first-child { min-height: 0; }
+    & .bit { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 13px; border: 1.5px solid var(--fg); border-radius: 10px; background: #fff; font: 700 calc(var(--d2) * 0.95)/1 var(--head); color: var(--fg); white-space: nowrap; }
+    & .ic { overflow: visible; }
+    & .hug { display: inline-flex; align-items: center; }
+    & .sep { margin: 0 9px; }
+    & .gap { width: 12px; font-size: 0; }
+    /* 角标 */
+    & .bit u { position: absolute; right: -12px; top: -11px; display: grid; place-items: center; min-width: 25px; height: 22px; padding: 0 5px; border-radius: 14px; background: #f0503f; box-shadow: 0 0 0 2.5px #fff; color: #fff; font: 500 12px/1 var(--sans); text-decoration: none; }
+    /* 叠在后面的两层 */
+    & .sh { display: contents; }
+    & .sh i { content: ''; position: absolute; z-index: -1; inset: -1.5px; border: 1.5px solid var(--fg); border-radius: 10px; background: #eef1f7; transform: translate(5.5px, -5.5px); }
+    & .sh i:last-child { z-index: -2; background: #dbe2ee; transform: translate(11px, -11px); }
+    & .bit:has(.sh) { margin-right: 14px; }
+    & .bit:has(.sh) u { right: -20px; top: -19px; }
+    /* 重装：箱子、底边的进度条、又一次 */
+    & .load { isolation: isolate; margin-right: 12px; padding-left: 11px; }
+    & .load s { position: absolute; z-index: -1; inset: 0; overflow: hidden; border-radius: 8.5px; background: linear-gradient(#e6eaf3, #e6eaf3) 0 100% / 100% 5px no-repeat; }
+    & .load s::after { content: ''; position: absolute; left: 0; bottom: 0; width: 68%; height: 5px; border-right: 1.5px solid var(--fg); background: #ffc93c; }
+    /* 重新登录：锁，加一个嵌进去的密码框 */
+    & .pass { gap: 9px; padding-left: 12px; padding-right: 7px; }
+    & .pass b { position: relative; display: block; width: 70px; height: 24px; border-radius: 6px; background: #e9edf5; overflow: hidden; }
+    & .pass b i { position: absolute; left: 8px; top: 8px; width: 48px; height: 8px; background: radial-gradient(circle at 3px 4px, var(--fg) 2.7px, #0000 3.3px) 0 0 / 10px 8px; }
+    & .pass b::after { content: ''; position: absolute; left: 58px; top: 5px; width: 1.5px; height: 14px; background: var(--blue); }
+    & .row > .sep:last-child { margin: 0 0 0 7px; }
+    /* 问号 */
+    & .ask { position: relative; isolation: isolate; display: inline-grid; place-items: center; width: 34px; height: 31px; margin: 0 9px; color: var(--fg); font: 700 16px/1 var(--head); transform: rotate(7deg); }
+    & .ask svg { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+    /* 滚到时演一遍就停 */
+    & .go .sh i:first-child { animation: fan 0.4s 0.75s var(--ease) backwards; }
+    & .go .sh i:last-child { animation: fan 0.4s 0.95s var(--ease) backwards; }
+    & .go .remote-tool .pointer { animation: remote-click 0.9s 0.1s 2 var(--ease); }
+    & .go .load .arr { animation: fall 0.55s 0.5s 4 ease-in; }
+    & .go .load s::after { animation: load 2.6s 0.6s backwards; }
+    & .go .load u svg { animation: spin 0.87s 0.6s 3 var(--ease); }
+    & .go .pass b i { animation: dots 0.9s 0.9s 2 steps(5) backwards; }
+    & .go .pass b::after { animation: caret 0.9s 0.9s 2 steps(5) backwards, blink 0.5s 2.7s 3 steps(2, jump-none); }
+    & .go .pass .shk { animation: shackle 0.9s 0.9s 2 var(--ease) backwards; }
+    & .go .transfer .out { animation: file-out 0.9s 1.3s 2 var(--ease); }
+    & .go .transfer .back { animation: file-back 0.9s 1.3s 2 var(--ease); }
+    & .go .ask { animation: ask 0.5s 1s var(--ease) backwards; }
+
+    /* 用户反馈：每句话配一件它说到的东西，七张卡拼成一整块，四边齐。
+       宽卡（1、2、5、7）字在左、画在右；窄卡（3、4、6）画在上、字在下 */
+    & .quotes { columns: auto; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 40px; }
+    & .quotes figure { position: relative; display: grid; margin: 0; padding: 28px; border: 0; border-radius: 24px; background: #f3f7ff; }
+    & .quotes figure:is(:nth-child(-n + 2), :nth-child(5), :nth-child(7)) {
+      grid-column: span 6; grid-template: 1fr auto / minmax(0, 1fr) auto; column-gap: 24px; min-height: 236px;
+      & .ob { grid-area: 1/2; align-self: start; margin: -4px -4px 0 0; }
+      & figcaption { grid-column: 1/-1; }
+    }
+    & .quotes figure:is(:nth-child(3), :nth-child(4), :nth-child(6)) {
+      grid-column: span 4; grid-template: auto 1fr auto / minmax(0, 1fr); padding-top: 26px;
+      & .ob { width: clamp(140px, 13vw, 196px); margin: 0 auto 22px 0; }
+    }
+    & .quotes figure:nth-child(5) { order: 1; }
+    & .quotes figure:nth-child(7) { order: 2; }
+    & .quotes .ob { display: block; width: clamp(150px, 14.6vw, 220px); height: auto; overflow: visible; }
+    & .quotes blockquote { order: 1; margin: 0; font-size: clamp(17px, 1.46vw, 22px); line-height: 1.42; color: var(--sub); }
+    & .quotes blockquote:is(:lang(zh), :lang(ja), :lang(ko)) { line-height: 1.55; }
+    & .quotes blockquote b { display: block; color: var(--fg); }
+    & .quotes figcaption { order: 2; grid-template-columns: 36px minmax(0, 1fr) 16px; margin-top: 24px; font-size: 14px; line-height: 1.35; }
+    & .quotes .av { width: 36px; height: 36px; font-size: 12.5px; }
+    & .quotes .src { grid-area: 1/3; align-self: center; width: 16px; height: 16px; }
+    & .quotes time { position: absolute; right: 28px; bottom: 28px; margin: 0; font-size: 13px; line-height: 19px; }
+    & .go .ob [data-a] { animation: 0.55s calc(var(--d, 0) * 1s + 0.15s) var(--ease) backwards; }
+    & .go .ob [data-a='pop'] { animation-name: v-pop; transform-box: fill-box; transform-origin: 50% 50%; }
+    & .go .ob [data-a='drop'] { animation-name: v-drop; }
+    & .go .ob [data-a='rise'] { animation-name: v-rise; animation-duration: 0.8s; }
+    & .go .ob [data-a='fan'] { animation-name: v-fan; animation-duration: 0.8s; }
+    & .go .ob [data-a='fill'] { animation-name: v-fill; animation-duration: 1.3s; transform-box: fill-box; transform-origin: 0 50%; }
+    & .go .ob [data-a='up'] { animation-name: v-up; animation-duration: 0.9s; transform-box: fill-box; transform-origin: 50% 100%; }
+  }
+}
+/* 窄一点的横屏：整套收一号 */
+@media (min-width: 760.02px) and (max-width: 1100px) and (min-aspect-ratio: 1001/1000) {
+  html[lang] {
+    --d1: 36px;
+    --d2: 18px;
+    --in: 14px;
+    & .sec > .wrap:has(> .duo) { column-gap: 40px; }
+    & .lede .ache { margin-top: 14px; }
+    & .duo .says { margin-top: 24px; }
+    & .duo .says button { padding-block: 9px; }
+    & .duo .says button:not(:lang(zh)) { padding-block: 8px 9px; }
+    & .ache .row { min-height: 32px; }
+    & .bit { gap: 5px; height: 31px; padding: 0 8px; font-size: 15px; }
+    & .pass { gap: 9px; }
+    & .bit u { transform: scale(0.88); }
+    & .ic { margin-inline: -2px; transform: scale(0.82); }
+    & .gap { width: 7px; }
+    & .sep { margin: 0 6px; }
+    & .load, & .pass { padding-left: 7px; }
+    & .pass b { width: 52px; height: 20px; }
+    & .pass b i { left: 6px; top: 6px; width: 38px; background-size: 8px 8px; }
+    & .pass b::after { left: 45px; top: 4px; height: 12px; }
+    & .ask { width: 27px; height: 25px; margin: 0 6px; font-size: 13px; }
+    & .quotes figure { padding: 22px; }
+    & .quotes .ob { width: 140px; }
+    & .quotes time { display: none; }
+    & .quotes figure:is(:nth-child(-n + 2), :nth-child(5), :nth-child(7)) { min-height: 220px; column-gap: 14px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { html[lang] .crew svg { transform: none; } }
+
+@keyframes fan { from { opacity: 0; transform: none; } }
+@keyframes load { 0% { width: 0; } 34% { width: 96%; } 36% { width: 0; } 68% { width: 96%; } 70% { width: 0; } 100% { width: 68%; } }
+@keyframes blink { to { opacity: 0; } }
+@keyframes fall { from { transform: translateY(-5px); opacity: 0; } 40% { opacity: 1; } to { transform: translateY(3px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes dots { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes caret { from { transform: translateX(-50px); } }
+@keyframes remote-click { 35% { transform: translate(-2px, -2px); } 65% { transform: none; } }
+@keyframes file-out { 25% { transform: translateX(2px); } 50% { transform: none; } }
+@keyframes file-back { 50% { transform: none; } 75% { transform: translateX(-2px); } }
+@keyframes shackle { 0%, 70% { transform: translateY(-3px) rotate(-14deg); transform-origin: 14px 11px; } 100% { transform: none; transform-origin: 14px 11px; } }
+@keyframes wipe { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+@keyframes ask { from { transform: rotate(-10deg); } 45% { transform: rotate(16deg) scale(1.14); } }
+@keyframes v-pop { from { transform: scale(0); } 60% { transform: scale(1.14); } }
+@keyframes v-drop { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes v-rise { from { transform: translateY(34px); } }
+@keyframes v-fan { from { transform: translate(calc(var(--k) * 7px), calc(var(--k) * -5px)) rotate(calc(var(--k) * 3deg)); } }
+@keyframes v-fill { from { transform: scaleX(0); } }
+@keyframes v-up { from { transform: scaleY(0); } }

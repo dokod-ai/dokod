@@ -1,0 +1,206 @@
+import type { DeepTranslationShape } from "./schema";
+import type { enSettings } from "./en.settings";
+
+export const frSettings = {
+  workbenchEntries: {
+    title: "Accès de l’espace de travail",
+    reset: "Rétablir les valeurs par défaut",
+    listSeparator: ", ",
+    preview: {
+      ariaLabel: "Aperçu de l’accueil",
+      avatarMenu: "Menu du compte",
+      avatarMenuAria: "Aperçu du menu du compte",
+      composerPlaceholder: "Écrire à doko",
+      tabsAria: "Aperçu des onglets du panneau droit de l’accueil",
+      matters: "Sujets",
+      inbox: "Boîte de réception",
+      outputs: "Résultats",
+      sampleFile1: "notes-reunion.md",
+      sampleFile2: "synthese-projet.pdf",
+      sampleFile3: "point-hebdo.xlsx",
+      sampleFileCaption: "Fichier exemple",
+    },
+    sidebar: {
+      label: "Accès de la barre latérale",
+      defaultHint: "Les éléments décochés passent dans le menu du compte.",
+      movedHint: "Dans le menu du compte : {{items}}.",
+    },
+    composer: {
+      label: "Boutons de saisie",
+      defaultHint: "Vous pouvez toujours saisir @, $ ou /.",
+      hiddenHint: "Boutons masqués. Vous pouvez toujours saisir {{marks}}.",
+    },
+    outputs: {
+      label: "Afficher les résultats sur l’accueil",
+      description: "Ajoutez un onglet Résultats à côté de la boîte de réception pour voir les fichiers créés dans les conversations.",
+    },
+    feedback: {
+      sidebarShown: "{{name}} rétabli dans la barre latérale",
+      sidebarMoved: "{{name}} déplacé dans le menu du compte",
+      composerShown: "Bouton « {{name}} » affiché",
+      composerHidden: "Bouton « {{name}} » masqué. Vous pouvez toujours saisir {{mark}}",
+      resetEntries: "Accès par défaut rétablis",
+      undone: "Action annulée",
+    },
+  },
+  title: "Paramètres",
+  closeLabel: "Fermer les paramètres",
+  tabsAria: "Catégories de paramètres",
+  sections: {
+    features: "Fonctionnalités",
+    account: "Abonnement et crédits",
+    general: "Général",
+    appearance: "Messages",
+    faq: "FAQ",
+    developer: "Développeur",
+  },
+  mattersView: {
+    label: "Vue Sujets et progression",
+    description: "Remplace la barre latérale classique des tâches par la liste des sujets, une chronologie de progression unifiée et des vues ciblées de la conversation.",
+  },
+  billingPreview: {
+    label: "Essayer la facturation par forfait",
+    description: "Le temps d’ordinateur cloud est décompté de votre forfait. Avec le forfait gratuit, vous pouvez créer un ordinateur cloud. Il s’arrête une fois ce temps épuisé et, après 3 jours sans utilisation, est supprimé avec ses fichiers, sans récupération possible. Si vous avez dû activer cette option pour créer votre ordinateur cloud, vous devez le supprimer avant de la désactiver. Avec un forfait payant, le temps supplémentaire consomme des crédits.",
+    saveFailed: "Impossible d’enregistrer ce réglage. Réessayez.",
+    inUse: "Supprimez d’abord votre ordinateur cloud, puis désactivez cette option.",
+  },
+  unreadRecap: {
+    label: "Résumé des réponses non lues",
+    description: "Quand de nombreuses réponses vous attendent, l’Agent actuel les résume au-dessus de la première non lue. Utilise un peu de votre quota de modèle.",
+    saveFailed: "Impossible d’enregistrer ce réglage. Réessayez.",
+  },
+  promptSuggestions: {
+    label: "Suggestions de message suivant",
+    description: "Affiche une suggestion sur une ligne dans le champ vide lorsqu’un Agent compatible termine sa réponse. Appuyez sur Tab pour la remplir sans envoyer.",
+    saveFailed: "Impossible d’enregistrer ce réglage. Réessayez.",
+  },
+  language: {
+    label: "Langue",
+    description: "Langue d'affichage du Workbench, synchronisée avec votre compte.",
+  },
+
+  voice: {
+    label: "Saisie vocale",
+    description: "Choisissez la langue de saisie vocale. Les fichiers sont téléchargés à la première utilisation.",
+  },
+  callVoice: {
+    label: "Voix des appels",
+    default: "Voix par défaut",
+    vv: { name: "VV", style: "Féminine, vive" },
+    xiaohe: { name: "Xiaohe", style: "Féminine, douce" },
+    yunzhou: { name: "Yunzhou", style: "Masculine, posée" },
+    xiaotian: { name: "Xiaotian", style: "Masculine, grave" },
+    tuanzi: { name: "Tuanzi", style: "Féminine" },
+    sophie: { name: "Sophie", style: "Féminine" },
+    liufei: { name: "Liu Fei", style: "Masculine" },
+    cancan: { name: "Cancan", style: "Féminine" },
+  },
+  appearance: {
+    label: "Thème",
+    light: "Clair",
+    dark: "Sombre",
+    system: "Système",
+  },
+  transcriptSize: {
+    label: "Taille du texte",
+    small: "Petite",
+    medium: "Moyenne",
+    large: "Grande",
+  },
+  transcriptWidth: {
+    label: "Largeur des conversations",
+    narrow: "Étroite",
+    medium: "Moyenne",
+    wide: "Large",
+  },
+  featureBar: {
+    label: "Barre de fonctions",
+    description: "Les entrées masquées de la barre latérale passent dans le menu du compte. Vous pouvez toujours saisir @, $ et /.",
+    signedOutDescription: "Même masqués, vous pouvez toujours saisir @, $ et /.",
+    allShown: "Tout affiché",
+    hidden: "Masqués : {{number}}",
+    composer: "Zone de saisie",
+    sidebar: "Barre latérale",
+    mention: "Prompts rapides et skills",
+    workflow: "Workflow",
+    slash: "Choisir un ordinateur",
+  },
+  assistantMessageStyle: {
+    label: "Style des messages de doko",
+    description: "Afficher les réponses de doko en bulles ou en texte simple sans bulles.",
+    bubbles: "Bulles",
+    plain: "Sans bulles",
+  },
+  detailedUsage: {
+    label: "Afficher l’utilisation détaillée",
+    description: "Inclure les opérations de la plateforme et le temps de veille non facturé dans l’historique de l’ordinateur.",
+  },
+  assistantLastScreenCache: {
+    clearLabel: "Vider le cache d'aperçu de doko",
+    clearDescription:
+      "Supprime immédiatement l'aperçu doko enregistré localement et empêche les écritures obsolètes depuis d'autres onglets.",
+    clearAction: "Vider le cache",
+    clearedToast: "Cache d'aperçu de doko vidé.",
+    clearFailedToast: "Impossible de vider le cache d'aperçu de doko. Veuillez réessayer.",
+  },
+  desktopCache: {
+    clearLabel: "Vider le cache de l'application",
+    clearDescription: "Supprime les fichiers de page (scripts, styles, images) que l'application dokod conserve sur cet ordinateur. Ils seront téléchargés à nouveau à la prochaine ouverture. Votre connexion, vos discussions et le cache d'aperçu de doko ne sont pas affectés.",
+    clearAction: "Vider le cache de l'application",
+    clearedToast: "Cache de l'application vidé.",
+    clearFailedToast: "Impossible de vider le cache de l'application. Veuillez réessayer.",
+  },
+  uiSound: {
+    label: "Sons d'interface",
+    description:
+      "Joue de légers sons lors du basculement d'interrupteurs ou du réglage d'options.",
+  },
+  taskCompletionSound: {
+    label: "Son de fin de tâche",
+    description:
+      "Joue un carillon lorsqu'une tâche en arrière-plan se termine.",
+  },
+  notifications: {
+    label: "Notifications de bureau du navigateur",
+    description: "Recevez une alerte pour les tâches terminées, en échec ou en attente de votre intervention et les réponses dans les conversations que vous ne consultez pas.",
+    denied: "Les notifications sont bloquées. Activez d’abord cet interrupteur, puis autorisez les notifications dans les paramètres du site de votre navigateur afin qu’elles s’activent automatiquement après autorisation.",
+    deniedPending: "Les notifications sont bloquées. Dès que vous les autoriserez dans les paramètres du site, elles s’activeront automatiquement.",
+    pending: "En attente de l’autorisation de notification du navigateur. Les notifications s’activeront automatiquement une fois autorisées.",
+    cancelPending: "Annuler l’activation automatique",
+    unsupported: "Ce navigateur ne prend pas en charge les notifications de bureau.",
+    copy: "Copier l’adresse de la page des paramètres",
+    completed: "Tâche terminée",
+    failed: "Échec de la tâche",
+    waiting: "Une tâche nécessite votre intervention",
+    reply: "Nouvelle réponse de doko",
+    question: "doko attend votre confirmation",
+  },
+  errors: {
+    permissionFailed: "Impossible de demander l’autorisation d’envoyer des notifications. Réessayez.",
+    readFailed: "Impossible de charger les paramètres du navigateur. Veuillez réessayer.",
+    saveFailed: "Impossible d'enregistrer les paramètres du navigateur. Veuillez réessayer.",
+  },
+  github: {
+    title: "GitHub",
+    callback: {
+      eyebrow: "Autorisation GitHub",
+      titleConnected: "GitHub connecté",
+      titleFailed: "Autorisation GitHub incomplète",
+      titleInfo: "Vérifier la connexion GitHub",
+      titleRunning: "Vérification de l'autorisation…",
+      rightLabel: "dokod Workbench",
+      badgeOk: "✓ Autorisé",
+      badgeError: "Échec d'auth",
+      badgeRunning: "Vérification",
+      runningMessage: "Veuillez patienter, l'état de la connexion se mettra à jour automatiquement une fois terminé.",
+      missingStateMessage:
+        "Revenez dans les paramètres dokod pour vérifier votre connexion GitHub ou relancer l'autorisation.",
+      deniedError: "L'autorisation GitHub n'a pas été finalisée.",
+      successMessage:
+        "Votre compte GitHub est connecté. Vous pouvez fermer cet onglet et revenir sur dokod Workbench.",
+    },
+  },
+  assistantLink: {
+    label: "Paramètres de doko",
+  },
+} as const satisfies DeepTranslationShape<typeof enSettings>;

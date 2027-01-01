@@ -1,0 +1,57 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "currentRunState": "running",
+      "progress": {
+        "canMarkDone": true,
+        "lastActivityAt": "2026-12-02T08:00:00Z",
+        "runId": "turn-1",
+        "runSettledAt": "2026-12-02T08:00:00Z",
+        "runStartedAt": "2026-12-02T08:00:00Z",
+        "section": "working",
+        "state": "running",
+        "todoProgress": {
+          "completedSteps": 0,
+          "totalSteps": 2
+        },
+        "workStartedAt": "2026-12-02T07:50:00Z"
+      },
+      "threadId": "session-1",
+      "threadState": {
+        "agentComputerId": "computer-1",
+        "agentKey": "codex",
+        "createdAt": "2026-12-02T08:00:00Z",
+        "id": "session-1",
+        "latestRunModel": {
+          "model": "used-model",
+          "modelSourceId": "used-source",
+          "reasoningEffort": "high",
+          "reportedModel": "used-model-1",
+          "runSequence": "7"
+        },
+        "origin": "task",
+        "pinned": true,
+        "status": "open",
+        "title": "Deploy worker",
+        "workspaceComputerId": "workspace-1"
+      },
+      "version": "1"
+    },
+    {
+      "threadId": "session-1",
+      "threadState": {
+        "agentComputerId": "computer-1",
+        "agentKey": "codex",
+        "createdAt": "2026-12-02T08:00:00Z",
+        "id": "session-1",
+        "origin": "task",
+        "pinned": false,
+        "status": "open",
+        "title": "Deploy worker",
+        "workspaceComputerId": "workspace-1"
+      },
+      "version": "2"
+    }
+  ]
+}

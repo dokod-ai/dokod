@@ -1,0 +1,4597 @@
+.dokod-assistant-overlay-controls {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) 0;
+}
+.dokod-assistant-overlay-controls > button { min-block-size: 36px; }
+/* Keep the sliding edge inside the workbench, including while it is inert. */
+.dokod-assistant-page:has(> .dokod-assistant-rail[data-overlay]) {
+  overflow-x: clip;
+}
+.dokod-assistant-overlay-scrim,
+.dokod-assistant-rail[data-overlay] {
+  position: absolute;
+  grid-column: 1 / -1;
+  grid-row: 1 / -1;
+  inset-block: 0;
+}
+.dokod-assistant-overlay-scrim {
+  z-index: var(--assistant-layer-overlay-scrim);
+  inset-inline: 0;
+  border: 0;
+  background: transparent;
+}
+.dokod-assistant-rail[data-overlay] {
+  z-index: var(--assistant-layer-overlay-rail);
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: min(360px, max(240px, 100% - 24px), 100%);
+  background: var(--background-panel);
+  box-shadow: var(--shadow-side-panel);
+}
+.dokod-assistant-rail--tasks[data-overlay] {
+  inset-inline-end: 0;
+  inline-size: min(360px, 100% - 24px);
+  border-inline-start: 1px solid var(--border-1);
+  transition: none;
+}
+.dokod-assistant-rail--tasks[data-overlay="closed"] {
+  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(24px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-resizing-pane="true"]):not([data-window-resizing="true"]) .dokod-assistant-page[data-layout-ready="true"] .dokod-assistant-rail--tasks[data-overlay] {
+    transition:
+      transform var(--duration-split) var(--ease-drawer),
+      opacity var(--duration-overlay) var(--ease-out),
+      visibility 0s;
+  }
+  html:not([data-resizing-pane="true"]):not([data-window-resizing="true"]) .dokod-assistant-page[data-layout-ready="true"] .dokod-assistant-rail--tasks[data-overlay="closed"] {
+    transition-duration: var(--duration-split-exit), var(--duration-split-exit), 0s;
+    transition-delay: 0s, 0s, var(--duration-split-exit);
+  }
+}
+.dokod-assistant-rail[data-overlay] > aside { grid-column: 1; justify-self: stretch; background: var(--background-panel); --home-task-row-surface: var(--background-panel); }
+.dokod-assistant-rail[hidden] { display: none; }
+.dokod-workbench .dokod-assistant-home-rail-handle {
+  position: absolute;
+  top: 0;
+  /* -12px centers the 3px thumb on the right rail's 1px divider. */
+  right: calc(var(--dokod-handle-track, 0px) - 12px);
+  width: 14px;
+  height: 100%;
+  box-sizing: border-box;
+  justify-items: start;
+  z-index: 32;
+  background: transparent;
+}
+.dokod-workbench .dokod-assistant-home-rail-handle[aria-expanded="false"] {
+  top: 50%;
+  right: 0;
+  width: 14px;
+  height: min(360px, calc(100% - 96px));
+  justify-items: end;
+  padding-inline: 0 4px;
+  transform: translateY(-50%);
+}
+.dokod-workbench .dokod-assistant-home-rail-handle[aria-expanded="false"]:enabled {
+  cursor: pointer;
+}
+.dokod-workbench .dokod-assistant-home-rail-handle[aria-expanded="false"]::after {
+  opacity: 1;
+  height: 36px;
+  background: color-mix(in srgb, var(--text-tertiary) 55%, transparent);
+}
+.dokod-workbench .dokod-assistant-home-rail-handle[aria-expanded="false"]:is(:focus-visible, :active):enabled::after {
+  opacity: 1;
+  height: 44px;
+  background: var(--text-secondary);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dokod-workbench .dokod-assistant-home-rail-handle[aria-expanded="false"]:hover:enabled::after {
+    opacity: 1;
+    height: 44px;
+    background: var(--text-secondary);
+  }
+}
+.dokod-assistant-rail-handle[data-has-collapsed-icon="true"] {
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  padding-inline-end: 6px;
+}
+.dokod-assistant-rail-handle[data-has-collapsed-icon="true"]::after {
+  display: none;
+}
+.dokod-assistant-rail-handle__pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  box-shadow: none;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    transform 140ms ease;
+}
+.dokod-assistant-rail-handle[data-has-active-badge="true"] .dokod-assistant-rail-handle__pill {
+  color: var(--text-primary);
+}
+.dokod-assistant-rail-handle[data-has-collapsed-icon="true"]:is(:hover, :focus-visible):enabled .dokod-assistant-rail-handle__pill {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+  transform: translateX(-2px);
+}
+.dokod-assistant-rail-handle[data-has-collapsed-icon="true"]:focus-visible .dokod-assistant-rail-handle__pill {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.dokod-assistant-overlay-trigger--inbox,
+.dokod-assistant-overlay-trigger--tasks,
+.dokod-assistant-overlay-trigger--outputs {
+  --assistant-badge-cutout: var(--chat-canvas-bg, var(--surface-home-chat-bg, var(--background-panel)));
+  position: relative;
+  overflow: visible;
+}
+.dokod-assistant-tasks-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  translate: 24% -20%;
+  transform-origin: 50% 85%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.dokod-assistant-tasks-badge.is-neutral {
+  animation: none;
+}
+.dokod-assistant-overlay-trigger--inbox > .dokod-assistant-tasks-badge,
+.dokod-assistant-overlay-trigger--tasks > .dokod-assistant-tasks-badge {
+  translate: 30% -26%;
+}
+.dokod-assistant-tasks-badge__pill {
+  box-shadow: 0 0 0 1.5px var(--assistant-badge-cutout, var(--dokod-shell-bg, var(--background-panel)));
+}
+.dokod-assistant-tasks-badge__pill.is-neutral {
+  background: color-mix(in srgb, var(--text-primary) 15%, var(--dokod-shell-bg, var(--background-panel)));
+  color: var(--text-primary);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent),
+    0 0 0 1.5px var(--assistant-badge-cutout, var(--dokod-shell-bg, var(--background-panel)));
+}
+.dokod-assistant-tasks-badge.is-dot-only {
+  animation: none;
+  translate: 15% -15%;
+}
+.dokod-assistant-tasks-badge__dot {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--status-info-strong);
+  box-shadow: 0 0 0 1.5px var(--assistant-badge-cutout, var(--dokod-shell-bg, var(--background-panel)));
+  animation: dokod-tasks-tab-dot-in var(--duration-overlay, 160ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.dokod-assistant-tasks-badge__pill.has-unread-done::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--status-info-strong);
+  box-shadow: 0 0 0 1.5px var(--assistant-badge-cutout, var(--dokod-shell-bg, var(--background-panel)));
+}
+:root[data-theme="dark"] .dokod-muse-tab-badge.is-waiting {
+  --dokod-waiting-pulse-ring: color-mix(in srgb, var(--status-warning-strong) 50%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-muse-tab-badge.is-waiting {
+    --dokod-waiting-pulse-ring: color-mix(in srgb, var(--status-warning-strong) 50%, transparent);
+  }
+}
+@keyframes dokod-tasks-tab-waiting-pulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes dokod-tasks-tab-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-assistant-page[data-layout-ready="true"],
+  .dokod-workbench-column[data-layout-ready="true"] > .dokod-assistant-home-rail-handle,
+  .dokod-workbench-column[data-layout-ready="true"] > .dokod-right-rail-divider,
+  .dokod-workbench-column[data-layout-ready="true"] > .dokod-detail-split-slot,
+  .dokod-assistant-page[data-layout-ready="true"] .dokod-assistant-rail > aside,
+  .dokod-assistant-rail-handle::after,
+  :is(.dokod-home-task-detail-drawer, .dokod-inbox-detail-drawer, .dokod-inbox-preview-drawer)[data-vaul-drawer-direction="right"] {
+    transition: none;
+    animation: none;
+  }
+  .dokod-assistant-tasks-badge,
+  .dokod-assistant-tasks-badge__dot,
+  .dokod-muse-tab-badge.is-waiting::before,
+  .dokod-muse-tab-badge.is-waiting.has-unread-dot::after {
+    animation: none;
+  }
+}
+.dokod-assistant-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-height: 100%;
+  padding: clamp(24px, 4vh, 48px) var(--space-2) clamp(16px, 3vh, 32px);
+  text-align: center;
+}
+.dokod-assistant-empty h2, .dokod-assistant-empty p { margin: 0; }
+.dokod-assistant-empty > p:not(.dokod-assistant-empty-prompt) {
+  margin-top: var(--space-4);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  color: var(--text-secondary);
+}
+.dokod-assistant-empty-avatar {
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dokod-assistant-empty-avatar:hover {
+  transform: scale(1.04);
+}
+.dokod-assistant-empty-avatar:active {
+  transform: scale(0.96);
+}
+.dokod-assistant-empty-prompt {
+  margin-top: 6px;
+  max-width: min(580px, 100%);
+  color: var(--text-primary-strong);
+  font-size: var(--text-title);
+  line-height: 28px;
+  font-weight: var(--font-weight-emphasis, 500);
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+.dokod-assistant-empty-config-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  max-width: min(540px, 100%);
+}
+.dokod-assistant-empty-config-notice {
+  color: var(--status-warning-strong);
+  max-width: 380px;
+}
+.dokod-assistant-empty-config-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 6px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--border-1);
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: 18px;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile) var(--ease-mechanical),
+    border-color var(--duration-tactile) var(--ease-mechanical),
+    color var(--duration-tactile) var(--ease-mechanical),
+    transform var(--duration-press) var(--ease-detent);
+}
+.dokod-assistant-empty-config-btn:hover {
+  background: var(--transparency-hover);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+}
+.dokod-assistant-empty-config-btn:active {
+  transform: scale(0.98);
+}
+.dokod-assistant-empty-config-btn:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--focus-halo);
+}
+.dokod-assistant-empty-config-btn[data-attention="true"] {
+  border-color: color-mix(in srgb, var(--status-warning-strong) 45%, var(--border-1));
+  background: color-mix(in srgb, var(--status-warning-strong) 10%, transparent);
+  color: var(--text-primary);
+}
+.dokod-assistant-empty-config-btn[data-attention="true"]:hover {
+  border-color: color-mix(in srgb, var(--status-warning-strong) 65%, var(--border-1));
+  background: color-mix(in srgb, var(--status-warning-strong) 15%, transparent);
+}
+.dokod-assistant-empty-config-target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.dokod-assistant-empty-config-agent {
+  flex-shrink: 0;
+  color: var(--text-primary);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dokod-assistant-empty-config-sep {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+.dokod-assistant-empty-config-model {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono-system);
+  font-size: var(--text-mono-sm);
+}
+.dokod-assistant-empty-config-divider {
+  width: 1px;
+  height: 13px;
+  flex-shrink: 0;
+  background: var(--border-2);
+}
+.dokod-assistant-empty-config-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-weight: 500;
+  white-space: nowrap;
+}
+@media (max-height: 760px) {
+  .dokod-assistant-empty {
+    padding-block: 20px var(--space-4);
+  }
+  .dokod-assistant-empty-config-wrap {
+    margin-top: 12px;
+  }
+}
+@container chat-pane (max-width: 540px) {
+  .dokod-assistant-empty {
+    padding-inline: 0;
+  }
+}
+@container chat-pane (max-width: 480px) {
+  .dokod-assistant-empty {
+    padding-block: var(--space-6) var(--space-4);
+  }
+  .dokod-assistant-empty-prompt {
+    font-size: var(--text-lead);
+    line-height: 25px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-assistant-empty-avatar,
+  .dokod-assistant-empty-config-btn { transition: none; }
+  .dokod-assistant-empty-avatar:hover,
+  .dokod-assistant-empty-avatar:active,
+  .dokod-assistant-empty-config-btn:active { transform: none; }
+}
+
+/* In-stream conversational light opening for empty Assistant chats */
+.dokod-assistant-opening {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0 24px;
+}
+.dokod-assistant-opening[data-has-light-trial="true"] {
+  padding-bottom: 0;
+}
+.dokod-assistant-opening__thread {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.dokod-assistant-opening__bubble {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 12px 18px;
+  border-radius: var(--chat-assistant-bubble-radius, 12px 14px 14px 12px);
+  background: var(--chat-assistant-bubble-bg, var(--surface-inset));
+  color: var(--chat-message-text, var(--text-primary));
+  font-size: var(--agent-transcript-body-size, var(--text-body));
+  line-height: var(--agent-transcript-body-leading, 22px);
+  overflow-wrap: break-word;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-opening__bubble {
+  padding: 2px 0 0;
+  border-radius: 0;
+  background: transparent;
+}
+.dokod-assistant-opening__greeting {
+  margin: 0;
+  max-width: 60ch;
+  letter-spacing: var(--transcript-prose-tracking, normal);
+  text-wrap: pretty;
+}
+.dokod-assistant-opening__choices-wrap {
+  margin-top: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.dokod-assistant-opening__choices {
+  align-items: center;
+}
+.dokod-assistant-opening__meta {
+  margin-top: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.dokod-assistant-opening__meta .dokod-assistant-empty-config-wrap {
+  align-items: flex-start;
+  margin-top: 0;
+}
+.dokod-assistant-opening__meta .dokod-assistant-empty-config-btn {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: var(--text-meta);
+}
+@container chat-pane (max-width: 560px) {
+  .dokod-assistant-opening__bubble {
+    padding: 10px 14px;
+  }
+  :root[data-assistant-message-style="plain"] .dokod-assistant-opening__bubble {
+    padding: 2px 0 0;
+  }
+}
+@container chat-pane (max-width: 440px) {
+  .dokod-assistant-opening {
+    padding: 0.6rem 0 var(--space-4);
+  }
+}
+
+.dokod-assistant-opening--loading {
+  min-height: 120px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-light-trial__user-row,
+  .dokod-light-trial__assistant-row,
+  .dokod-light-trial__bubble,
+  .dokod-light-trial-hint,
+  .dokod-light-trial-hint__action {
+    animation: none;
+    transition: none;
+  }
+  .dokod-light-trial-hint__action:active {
+    transform: none;
+  }
+}
+
+/* In-stream light trial conversation for accounts without an installed Agent */
+.dokod-light-trial {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 0 24px;
+}
+.dokod-light-trial[data-prelude="true"] {
+  padding: 16px 0 8px;
+}
+.dokod-light-trial[data-prelude="true"] .dokod-light-trial__user-row,
+.dokod-light-trial[data-prelude="true"] .dokod-light-trial__assistant-row,
+.dokod-light-trial[data-prelude="true"] .dokod-light-trial__bubble {
+  animation: none;
+}
+.dokod-light-trial__turn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.dokod-light-trial__user-row {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  animation: dokod-light-trial-enter 200ms var(--ease-out-quart) both;
+}
+.dokod-light-trial__user-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(82%, 520px);
+  min-width: 0;
+  padding: 9px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--chat-user-bubble-bg, var(--brand-primary));
+  color: var(--chat-user-bubble-text, var(--brand-foreground));
+  font-size: var(--agent-transcript-body-size, var(--text-body));
+  line-height: var(--agent-transcript-body-leading, 22px);
+  overflow-wrap: break-word;
+}
+.dokod-light-trial__user-text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.dokod-light-trial__attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.dokod-light-trial__attachment-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-badge, 6px);
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  font-size: var(--text-meta);
+  line-height: 18px;
+}
+.dokod-light-trial__attachment-chip > svg {
+  flex-shrink: 0;
+}
+.dokod-light-trial__attachment-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dokod-light-trial__assistant-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  animation: dokod-light-trial-enter 220ms var(--ease-out-quart) both;
+}
+.dokod-light-trial__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.dokod-light-trial__bubble {
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 12px 18px;
+  border-radius: var(--chat-assistant-bubble-radius, 12px 14px 14px 12px);
+  background: var(--chat-assistant-bubble-bg, var(--surface-inset));
+  color: var(--chat-message-text, var(--text-primary));
+  font-size: var(--agent-transcript-body-size, var(--text-body));
+  line-height: var(--agent-transcript-body-leading, 22px);
+  overflow-wrap: break-word;
+  animation: dokod-light-trial-enter 180ms var(--ease-out-quart) both;
+}
+.dokod-light-trial__thinking {
+  width: fit-content;
+  min-height: 28px;
+}
+:root[data-assistant-message-style="plain"] .dokod-light-trial__bubble {
+  padding: 2px 0 0;
+  border-radius: 0;
+  background: transparent;
+}
+.dokod-light-trial__reply-text {
+  margin: 0;
+  max-width: 60ch;
+  letter-spacing: var(--transcript-prose-tracking, normal);
+  text-wrap: pretty;
+}
+.dokod-light-trial__reply-text + .dokod-light-trial__reply-list,
+.dokod-light-trial__reply-list + .dokod-light-trial__reply-text,
+.dokod-light-trial__reply-text + .dokod-light-trial__reply-text {
+  margin-top: 8px;
+}
+.dokod-light-trial__reply-list {
+  margin: 0;
+  padding-left: 1.25em;
+  max-width: 60ch;
+  list-style: disc;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dokod-light-trial__reply-list--diagrams {
+  width: 100%;
+  max-width: 76ch;
+  gap: 16px;
+}
+.dokod-light-trial__reply-list--diagrams + .dokod-light-trial__reply-text {
+  margin-top: 16px;
+}
+.dokod-light-trial__reply-list li {
+  letter-spacing: var(--transcript-prose-tracking, normal);
+  text-wrap: pretty;
+}
+.dokod-light-trial__reply-item-copy {
+  display: inline;
+}
+.dokod-lt-diagram {
+  --lt-node-bg: color-mix(in srgb, var(--brand-primary) 3%, var(--card));
+  --lt-node-border: color-mix(in srgb, var(--brand-primary) 13%, var(--border-1));
+  margin-top: 9px;
+  border-radius: var(--radius-row, 10px);
+  background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  line-height: 1.35;
+  animation: dokod-light-trial-enter 200ms var(--ease-out-quart) both;
+}
+:root[data-theme="dark"] .dokod-lt-diagram {
+  --lt-node-bg: color-mix(in srgb, var(--brand-primary) 6%, var(--card));
+  --lt-node-border: color-mix(in srgb, var(--brand-ink) 14%, var(--border-1));
+  background: color-mix(in srgb, var(--surface-inset) 72%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-lt-diagram {
+    --lt-node-bg: color-mix(in srgb, var(--brand-primary) 6%, var(--card));
+    --lt-node-border: color-mix(in srgb, var(--brand-ink) 14%, var(--border-1));
+    background: color-mix(in srgb, var(--surface-inset) 72%, transparent);
+  }
+}
+.dokod-lt-wire-base {
+  stroke: color-mix(in srgb, var(--brand-ink) 38%, var(--border-2));
+  stroke-width: 1.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.dokod-lt-brand-img {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  object-fit: contain;
+}
+.dokod-lt-brand-mask {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  background: var(--text-primary);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
+.dokod-lt-input-node {
+  padding: 8px 10px;
+  border-radius: var(--radius-control, 8px);
+  border: 1px solid var(--lt-node-border);
+  background: var(--lt-node-bg);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  flex-shrink: 0;
+  max-width: 116px;
+}
+.dokod-lt-fork-svg {
+  width: 20px;
+  height: 102px;
+  flex-shrink: 0;
+}
+.dokod-lt-lanes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dokod-lt-lane {
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--lt-node-border);
+  background: var(--lt-node-bg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.dokod-lt-lane-text {
+  min-width: 0;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.dokod-lt-lane-text--pair {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dokod-lt-agent-token {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dokod-lt-arrow {
+  color: var(--brand-ink);
+  margin: 0 5px;
+}
+.dokod-lt-lane-meta {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--brand-primary) 11%, transparent);
+  font-size: 11px;
+  line-height: 18px;
+  color: color-mix(in srgb, var(--brand-ink) 50%, var(--text-secondary));
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.dokod-lt-lane-meta--ok {
+  background: color-mix(in srgb, var(--status-success-strong) 14%, transparent);
+  color: var(--status-success-strong);
+  font-weight: 500;
+}
+.dokod-lt-endpoint {
+  padding: 8px 11px;
+  border-radius: var(--radius-control, 8px);
+  border: 1px solid color-mix(in srgb, var(--brand-ink) 32%, var(--border-1));
+  background: color-mix(in srgb, var(--brand-primary) 13%, var(--card));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-shrink: 0;
+  max-width: 148px;
+}
+.dokod-lt-endpoint-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dokod-lt-endpoint-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+@container chat-pane (max-width: 580px) {
+  .dokod-lt-diagram {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .dokod-lt-wire-svg {
+    display: none;
+  }
+  .dokod-lt-input-node,
+  .dokod-lt-endpoint {
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .dokod-lt-diagram {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .dokod-lt-wire-svg {
+    display: none;
+  }
+  .dokod-lt-input-node,
+  .dokod-lt-endpoint {
+    width: 100%;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-lt-diagram {
+    animation: none;
+  }
+}
+.dokod-light-trial__reply-list strong,
+.dokod-light-trial__reply-text strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.dokod-light-trial__reply-link {
+  color: var(--chat-link, var(--text-link));
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: text-decoration-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+.dokod-light-trial__reply-link:hover {
+  text-decoration-color: currentColor;
+}
+.dokod-light-trial__reply-link:focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.dokod-light-trial__reply-content {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+/* The arrow from the introduction ends at a choice below it, possibly in a later turn. */
+.dokod-light-trial__reply-content:has(> .chat-choice-highlight-guide) {
+  z-index: 1;
+}
+.dokod-light-trial__turn:has(.chat-choice-highlight-guide) {
+  position: relative;
+  z-index: 1;
+}
+.dokod-light-trial-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+  width: 100%;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 1px solid var(--border-1);
+  color: var(--text-primary);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  animation: dokod-light-trial-enter 240ms var(--ease-out-quart) both;
+}
+:root[data-assistant-message-style="plain"] .dokod-light-trial-hint {
+  width: auto;
+  max-width: min(580px, 100%);
+  margin-top: 10px;
+  min-height: 34px;
+  padding: 6px 8px 6px 11px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-row, 10px);
+  background: var(--surface-quiet, var(--surface-inset));
+}
+:root[data-assistant-message-style="plain"][data-theme="dark"] .dokod-light-trial-hint {
+  background: var(--card);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-assistant-message-style="plain"]:not([data-theme="light"]) .dokod-light-trial-hint {
+    background: var(--card);
+  }
+}
+.dokod-light-trial-hint__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.dokod-light-trial-hint__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.dokod-light-trial-hint__icon--info {
+  color: var(--brand-ink);
+}
+.dokod-light-trial-hint__icon--ready {
+  color: var(--status-success-strong);
+}
+.dokod-light-trial-hint__text {
+  min-width: 0;
+  color: var(--text-secondary);
+  overflow-wrap: break-word;
+}
+.dokod-light-trial-hint__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.dokod-light-trial-hint__action {
+  flex-shrink: 1;
+  height: auto;
+  min-height: 26px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill, 999px);
+  font-size: var(--text-meta);
+  font-weight: var(--font-weight-emphasis, 500);
+  line-height: 1.25;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.dokod-light-trial-hint__action-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dokod-light-trial__followups {
+  margin-top: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+.dokod-light-trial-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  max-width: min(460px, 100%);
+}
+.dokod-light-trial-fallback__text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+  text-wrap: pretty;
+}
+/* Setting a new user's computer up inside the conversation */
+.dokod-chat-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  width: min(520px, 100%);
+  margin-top: 12px;
+  color: var(--text-primary);
+  font-size: var(--text-small);
+  line-height: var(--text-small--line-height);
+}
+.dokod-light-trial__bubble:has(.dokod-chat-setup) {
+  width: min(560px, 100%);
+}
+.dokod-chat-setup p,
+.dokod-chat-setup ul,
+.dokod-chat-setup ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dokod-chat-setup__text {
+  display: flex;
+  gap: 7px;
+  min-width: 0;
+  color: var(--chat-message-text, var(--text-primary));
+  font-size: var(--agent-transcript-body-size, var(--text-body));
+  line-height: var(--agent-transcript-body-leading, 22px);
+  overflow-wrap: anywhere;
+}
+.dokod-chat-setup__text > svg {
+  flex: none;
+  margin-top: 4px;
+  color: var(--text-tertiary);
+}
+.dokod-chat-setup__note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.dokod-chat-setup__label {
+  min-width: 0;
+  color: var(--text-primary);
+  font-weight: var(--font-weight-emphasis, 500);
+  overflow-wrap: anywhere;
+}
+.dokod-chat-setup__places,
+.dokod-chat-setup__agents {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dokod-chat-setup__place,
+.dokod-chat-setup__agent {
+  justify-content: flex-start;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  border-radius: var(--radius-row, 10px);
+  background: var(--card);
+  text-align: left;
+  white-space: normal;
+}
+.dokod-chat-setup__place {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+}
+.dokod-chat-setup__place > svg {
+  margin-top: 1px;
+  color: var(--text-secondary);
+}
+.dokod-chat-setup__place-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.dokod-chat-setup__agent {
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 8px 11px;
+}
+.dokod-chat-setup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+.dokod-chat-setup__quiet {
+  margin-left: -8px;
+  color: var(--text-secondary);
+}
+.dokod-chat-setup__quiet + .dokod-chat-setup__quiet {
+  margin-left: 0;
+}
+.dokod-chat-setup__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.dokod-chat-setup__step {
+  display: flex;
+  gap: 9px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+.dokod-chat-setup__step[data-state="todo"] {
+  color: var(--text-tertiary);
+}
+.dokod-chat-setup__step-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: var(--text-small--line-height);
+  color: var(--text-tertiary);
+}
+.dokod-chat-setup__step[data-state="done"] .dokod-chat-setup__step-mark,
+.dokod-chat-setup__summary-lead > svg {
+  color: var(--status-success-strong);
+}
+.dokod-chat-setup__step[data-state="failed"] .dokod-chat-setup__step-mark,
+.dokod-chat-setup__error {
+  color: var(--status-danger-strong);
+}
+.dokod-chat-setup__step-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dokod-chat-setup__step-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dokod-chat-setup__terms {
+  padding: 10px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-row, 10px);
+  background: var(--card);
+}
+.dokod-chat-setup__terms-lead {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-emphasis, 500);
+}
+.dokod-chat-setup__terms li {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.dokod-chat-setup__terms[data-compact] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.dokod-chat-setup__terms[data-compact] li:first-child {
+  margin-top: 0;
+}
+.dokod-chat-setup__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.dokod-chat-setup__row > .dokod-chat-setup__note {
+  flex: 1 1 200px;
+}
+.dokod-chat-setup__summary-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dokod-chat-setup__summary-lead > svg {
+  flex: none;
+  margin-top: 3px;
+}
+.dokod-chat-setup--summary {
+  gap: 4px;
+  margin-top: 0;
+}
+.dokod-chat-setup--summary .dokod-chat-setup__terms {
+  padding-left: 21px;
+}
+:not(.dokod-chat-setup) > .dokod-chat-setup--summary {
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-row, 10px);
+  background: var(--card);
+}
+@container chat-pane (max-width: 440px) {
+  .dokod-chat-setup__places,
+  .dokod-chat-setup__agents {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@keyframes dokod-light-trial-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@container chat-pane (max-width: 560px) {
+  .dokod-light-trial__bubble {
+    padding: 10px 14px;
+  }
+  :root[data-assistant-message-style="plain"] .dokod-light-trial__bubble {
+    padding: 2px 0 0;
+  }
+}
+@container chat-pane (max-width: 520px) {
+  .dokod-light-trial-hint {
+    row-gap: 8px;
+  }
+  :root[data-assistant-message-style="plain"] .dokod-light-trial-hint {
+    padding: 8px 10px;
+  }
+  .dokod-light-trial-hint__lead {
+    flex-basis: 100%;
+  }
+  .dokod-light-trial-hint__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+@container chat-pane (max-width: 440px) {
+  .dokod-light-trial {
+    padding: 12px 0 18px;
+  }
+  .dokod-light-trial__user-bubble {
+    max-width: 90%;
+  }
+}
+.dokod-assistant-tasks-pane {
+  /* Keep >= 16px across all rail widths so 8px row bleed + 8px resize-handle clearance align the pill bar, group headers, and row icons. */
+  --assistant-rail-gutter: 16px;
+  --home-task-row-surface: var(--background-thread-sidepanel, var(--background));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  contain: layout style paint;
+  background: var(--background-thread-sidepanel, var(--background));
+  container: assistant-rail / inline-size;
+}
+.dokod-assistant-panel-tabs {
+  --assistant-rail-scroll-pad-top: 16px;
+  --assistant-rail-group-gap: 12px;
+  --assistant-rail-group-head-gap: 3px;
+  --assistant-rail-row-gap: 2px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.dokod-assistant-panel-tab {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  contain: layout style;
+}
+.dokod-assistant-panel-tab[hidden] {
+  display: none;
+}
+.dokod-assistant-panel-tab[data-inactive="true"] {
+  position: absolute;
+  inset: 0;
+  content-visibility: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.dokod-muse-profile {
+  position: relative;
+  padding: 0 var(--assistant-rail-gutter, 16px) 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 174px;
+  align-items: center;
+  justify-items: center;
+  flex-shrink: 0;
+}
+.dokod-muse-corner-actions {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline: var(--assistant-rail-gutter, 16px);
+  justify-self: stretch;
+  align-self: start;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+.dokod-muse-collapse-btn {
+  flex-shrink: 0;
+}
+.dokod-muse-avatar-wrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  overflow: visible;
+  contain: layout style;
+}
+.dokod-muse-avatar-btn {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0, 0, 0.2, 1);
+}
+.dokod-muse-avatar-btn:hover:not(:disabled) {
+  transform: scale(1.03);
+}
+.dokod-muse-avatar-btn:disabled {
+  cursor: default;
+}
+.dokod-muse-settings-btn {
+  position: relative;
+}
+.dokod-muse-settings-btn[data-setup-needed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--status-warning-strong);
+  box-shadow: 0 0 0 2px var(--background-thread-sidepanel);
+  pointer-events: none;
+}
+/* The question on up to two lines, then the task it comes from. */
+.dokod-home-task-card[data-needs-you="true"] {
+  contain-intrinsic-size: auto 68px;
+}
+.dokod-home-task-card[data-needs-you="true"] .dokod-home-task-card__row {
+  align-items: flex-start;
+}
+/* 2px centers the first line on the 22px icon and time slots. */
+.dokod-home-task-card[data-needs-you="true"] .dokod-home-task-card__lead {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  padding-block: 2px;
+}
+.dokod-home-task-card[data-needs-you="true"] .dokod-home-task-card__title {
+  flex: none;
+  font-weight: 500;
+  white-space: normal;
+}
+.dokod-home-task-card__source {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Sits above the task groups in the Tasks tab and mirrors their header and row metrics. */
+.dokod-needs-you {
+  min-width: 0;
+}
+.dokod-needs-you__label,
+.dokod-home-tasks__group-count.dokod-needs-you__count {
+  color: var(--status-warning-strong);
+}
+.dokod-needs-you__more {
+  justify-content: flex-start;
+  color: var(--text-secondary);
+}
+/* On the dark theme the greys of the Tasks list sit half a step brighter, still below its white titles. */
+:root[data-theme="dark"] :is(.dokod-muse-pill-bar, .dokod-home-tasks__scroll, .dokod-home-outputs__scroll) {
+  --home-tasks-muted-fg: color-mix(in srgb, var(--text-secondary) 50%, var(--text-tertiary));
+  --home-tasks-more-fg: color-mix(in srgb, var(--text-primary) 50%, var(--text-secondary));
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.dokod-muse-pill-bar, .dokod-home-tasks__scroll, .dokod-home-outputs__scroll) {
+    --home-tasks-muted-fg: color-mix(in srgb, var(--text-secondary) 50%, var(--text-tertiary));
+    --home-tasks-more-fg: color-mix(in srgb, var(--text-primary) 50%, var(--text-secondary));
+  }
+}
+.dokod-muse-pill-bar {
+  position: relative;
+  width: 100%;
+  height: 34px;
+  padding: 3px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface-segment-track);
+  box-shadow: var(--surface-segment-track-shadow);
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px;
+}
+.dokod-muse-pill-bar[data-tab-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dokod-muse-pill-slider {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 4px);
+  border: 0;
+  border-radius: 7px;
+  background: var(--surface-segment-active);
+  box-shadow: var(--surface-segment-active-shadow);
+  pointer-events: none;
+  z-index: 1;
+  transform: translate3d(0, 0, 0);
+  transition: transform 150ms var(--ease-detent);
+  will-change: transform;
+}
+.dokod-muse-pill-bar[data-tab-count="3"] > .dokod-muse-pill-slider {
+  width: calc((100% - 10px) / 3);
+}
+.dokod-muse-pill-bar[data-active-index="1"] > .dokod-muse-pill-slider {
+  transform: translate3d(calc(100% + 2px), 0, 0);
+}
+.dokod-muse-pill-bar[data-tab-count="3"][data-active-index="2"] > .dokod-muse-pill-slider {
+  transform: translate3d(calc(200% + 4px), 0, 0);
+}
+.dokod-muse-pill-bar[data-dragging-active="true"] > .dokod-muse-pill-slider {
+  z-index: 3;
+  transition: none;
+}
+.dokod-muse-pill-tab {
+  min-width: 0;
+  height: 28px;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--home-tasks-muted-fg, var(--surface-segment-inactive-fg, var(--text-secondary)));
+  position: relative;
+  z-index: 2;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition:
+    color 150ms ease,
+    transform 150ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.dokod-muse-pill-tab > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* The slider is the only background in the bar: hover and press change text color only, so a
+   tab tint never races the slider when the selection moves. */
+.dokod-muse-pill-tab:hover:not(:disabled):not(.is-active) {
+  color: var(--text-primary);
+}
+.dokod-muse-pill-tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.dokod-muse-pill-tab.is-active {
+  color: var(--text-primary-strong, var(--text-primary));
+  font-weight: 500;
+}
+.dokod-muse-pill-bar[data-dragging="true"] > .dokod-muse-pill-tab:active:not(:disabled) {
+  transform: none;
+}
+.dokod-muse-pill-bar[data-dragging="true"] > .dokod-muse-pill-tab[data-dragging="true"] {
+  z-index: 4;
+  cursor: grabbing;
+  transition: none;
+}
+.dokod-muse-pill-bar[data-dragging="true"] > .dokod-muse-pill-tab[data-dragging="true"]:not(.is-active) {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-muse-pill-slider,
+  .dokod-muse-pill-tab {
+    transition: none;
+  }
+}
+.dokod-muse-pill-tab.is-active .dokod-muse-tab-badge:not(.is-waiting):not(.is-unread) {
+  background: var(--dokod-brand-soft);
+  color: var(--dokod-brand, var(--text-primary));
+}
+.dokod-muse-tab-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(2ch + 10px);
+  height: 17px;
+  padding: 0 5px;
+  border-radius: var(--radius-badge);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  color: var(--text-secondary);
+  font-family: var(--font-mono-system);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.dokod-muse-tab-badge.is-waiting {
+  --dokod-waiting-pulse-ring: color-mix(in srgb, var(--status-warning-strong) 42%, transparent);
+  position: relative;
+  background: color-mix(in srgb, var(--status-warning-strong) 18%, transparent);
+  color: var(--status-warning-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--status-warning-strong) 34%, transparent);
+}
+.dokod-muse-tab-badge.is-waiting::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1.5px solid var(--dokod-waiting-pulse-ring);
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity;
+  animation: dokod-tasks-tab-waiting-pulse 900ms var(--ease-out) 2 both;
+}
+.dokod-muse-tab-badge.is-unread {
+  background: color-mix(in srgb, var(--status-info-strong) 16%, transparent);
+  color: var(--status-info-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--status-info-strong) 30%, transparent);
+}
+.dokod-muse-tab-badge.is-waiting.has-unread-dot::after {
+  content: "";
+  position: absolute;
+  top: -1.5px;
+  right: -1.5px;
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 999px;
+  background: var(--status-info-strong);
+  box-shadow: 0 0 0 1.5px var(--surface-segment-track);
+  animation: dokod-tasks-tab-dot-in 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both;
+}
+.dokod-inspector-toolbar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.dokod-inspector-toolbar-right button[data-slot] {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-tertiary);
+}
+.dokod-inspector-toolbar-right button[data-slot]:hover {
+  color: var(--text-primary);
+  background: var(--background-hover);
+}
+.dokod-inspector-toolbar-right button[data-slot][data-active="true"] {
+  color: var(--dokod-brand);
+  background: color-mix(in srgb, var(--dokod-brand) 12%, transparent);
+}
+.dokod-inbox-viewport { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; overflow: hidden; }
+.dokod-assistant-inbox-sections { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; gap: var(--assistant-rail-group-gap, 12px); padding: 0 calc(var(--assistant-rail-gutter, 16px) - 8px) 18px; padding-inline-start: max(8px, calc(var(--assistant-rail-gutter, 16px) - 8px)); overflow-x: hidden; overflow-y: auto; }
+/* Keep initial top breathing room on the first flow child instead of scroll padding-top so sticky top: 0 sits flush at y=0 without leaking scrolled rows above it. */
+.dokod-assistant-inbox-sections > .dokod-hover-glider + * { margin-top: var(--assistant-rail-scroll-pad-top, 16px); }
+.dokod-inbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--assistant-rail-group-head-gap, 3px);
+  flex-shrink: 0;
+}
+.dokod-inbox-group--empty {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.dokod-inbox-group-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  padding-inline: 8px;
+  background: var(--home-task-row-surface, var(--background-session-sidepanel, var(--background)));
+  box-shadow: 0 -2px 0 0 var(--home-task-row-surface, var(--background-session-sidepanel, var(--background)));
+  flex-shrink: 0;
+}
+.dokod-inbox-group-head {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin-inline-start: -8px;
+  padding: 3px 6px 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+.dokod-inbox-group-head:hover {
+  color: var(--text-primary);
+}
+.dokod-inbox-group-head:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.dokod-inbox-group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dokod-inbox-group-head--static {
+  cursor: default;
+  pointer-events: none;
+}
+.dokod-inbox-group-chevron {
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+.dokod-inbox-group-bar:hover .dokod-inbox-group-chevron,
+.dokod-inbox-group-bar:has(:focus-visible) .dokod-inbox-group-chevron {
+  opacity: 1;
+}
+.dokod-inbox-group-chevron.is-collapsed {
+  transform: rotate(-90deg);
+  opacity: 0.85;
+}
+.dokod-inbox-group-bar > .dokod-inbox-group-actions--hover {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-press, 120ms) var(--ease-out-quart, ease);
+}
+.dokod-inbox-group-bar:hover > .dokod-inbox-group-actions--hover,
+.dokod-inbox-group-bar:focus-within > .dokod-inbox-group-actions--hover,
+.dokod-inbox-group-bar > .dokod-inbox-group-actions--hover:has([data-state="open"]),
+.dokod-inbox-group-bar > .dokod-inbox-group-actions--hover:has([data-active="true"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+.dokod-inbox-group-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--assistant-rail-row-gap, 2px);
+}
+.dokod-inbox-pull-refresh {
+  flex-shrink: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dokod-inbox-pull-refresh__inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 var(--assistant-rail-gutter, 16px);
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dokod-inbox-pull-refresh[data-open="true"] .dokod-inbox-pull-refresh__inner {
+  opacity: 1;
+  transform: translateY(0);
+}
+.dokod-inbox-refresh-icon { transform-origin: center; }
+.dokod-inbox-refresh-icon[data-spinning="true"] { animation: dokod-inbox-refresh-spin 780ms linear infinite; }
+@keyframes dokod-inbox-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-inbox-pull-refresh,
+  .dokod-inbox-pull-refresh__inner {
+    transition: none;
+    transform: none;
+  }
+  .dokod-inbox-refresh-icon[data-spinning="true"] {
+    animation: none;
+  }
+}
+.dokod-inbox-subview-banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; margin-inline: 8px; padding: 3px 6px 3px 10px; border-radius: var(--radius-control); background: var(--transparency-block); font-size: 12px; color: var(--text-secondary); flex-shrink: 0; }
+.dokod-inbox-subview-banner-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-weight: 500; color: var(--text-primary); }
+.dokod-inbox-subview-banner-actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.dokod-inbox-subview-banner-link { appearance: none; border: 0; padding: 0; background: transparent; color: var(--status-info-strong); font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.dokod-inbox-subview-banner-link:hover { text-decoration: underline; }
+
+.dokod-inbox-floating-new { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border: 1px solid color-mix(in srgb, var(--status-info-strong) 45%, var(--border-1)); border-radius: 999px; background: color-mix(in srgb, var(--status-info-strong) 16%, var(--background-fronted)); color: var(--text-primary); font-size: 11.5px; font-weight: 500; line-height: 16px; white-space: nowrap; box-shadow: 0 6px 18px color-mix(in srgb, #000 26%, transparent); cursor: pointer; animation: dokod-inbox-pill-in 180ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)) both; }
+.dokod-inbox-floating-new:hover { border-color: color-mix(in srgb, var(--status-info-strong) 65%, var(--border-1)); background: color-mix(in srgb, var(--status-info-strong) 22%, var(--background-fronted)); }
+@keyframes dokod-inbox-pill-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(-8px) scale(0.96); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.dokod-inbox-banner-reveal { flex-shrink: 0; }
+.dokod-inbox-banner-reveal .dokod-inbox-banner-slot {
+  padding: var(--space-2) var(--assistant-rail-gutter, 16px) 0;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.985);
+  transform-origin: top center;
+  transition:
+    opacity var(--duration-surface, 220ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1)),
+    transform var(--duration-surface, 220ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.dokod-inbox-banner-reveal[data-open="true"] .dokod-inbox-banner-slot {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.dokod-inbox-banner-reveal .dokod-inbox-reconnect,
+.dokod-inbox-banner-reveal .dokod-inbox-error {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-inbox-banner-reveal .dokod-inbox-banner-slot {
+    transition: none;
+    transform: none;
+  }
+}
+.dokod-inbox-reconnect, .dokod-inbox-error { display: flex; align-items: center; gap: 6px; margin: var(--space-2) var(--space-3) 0; padding: 6px 10px; border-radius: var(--radius-control); font-size: var(--text-meta); line-height: 1.4; flex-shrink: 0; }
+.dokod-inbox-reconnect { border: 1px solid color-mix(in srgb, var(--status-warning-strong) 26%, transparent); background: color-mix(in srgb, var(--status-warning-strong) 8%, transparent); color: var(--text-primary); }
+.dokod-inbox-error { border: 1px solid color-mix(in srgb, var(--status-danger-strong) 26%, transparent); background: color-mix(in srgb, var(--status-danger-strong) 8%, transparent); color: var(--status-danger-strong); }
+.dokod-inbox-inline-link { padding: 0; border: 0; background: none; color: inherit; font-size: var(--text-meta); font-weight: 500; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+.dokod-inbox-inline-link:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
+.dokod-inbox-empty { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; padding: var(--space-6) var(--space-3) var(--space-10); }
+.dokod-inbox-empty-plain { display: flex; flex: 1; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 36px 16px; text-align: center; font-size: var(--text-meta); line-height: 1.5; color: var(--text-tertiary); }
+.dokod-inbox-empty-inner { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 248px; gap: 14px; }
+.dokod-inbox-empty-stage { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; cursor: pointer; }
+.dokod-inbox-empty-stage:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 2px; }
+.dokod-inbox-empty-track { position: absolute; left: 4px; right: 4px; top: 50%; height: 1px; border-top: 1px dashed color-mix(in srgb, var(--text-primary) 16%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%); pointer-events: none; }
+.dokod-inbox-empty-nodes { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.dokod-inbox-empty-node { display: grid; place-items: center; border: 1px solid var(--card-edge); background: var(--card); color: var(--text-secondary); box-shadow: none; transition: transform var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)), opacity var(--duration-tactile, 120ms) ease, border-color var(--duration-tactile, 120ms) ease; }
+.dokod-inbox-empty-node--far { width: 28px; height: 28px; border-radius: var(--radius-control); opacity: 0.6; transform: translateY(2px); }
+.dokod-inbox-empty-node--near { width: 32px; height: 32px; border-radius: var(--radius-input); opacity: 0.86; transform: translateY(1px); }
+.dokod-inbox-empty-node--center { width: 40px; height: 40px; border-radius: var(--radius-card); border-color: var(--control-border); color: var(--text-primary); box-shadow: none; }
+.dokod-inbox-empty-stage:hover .dokod-inbox-empty-node--far { opacity: 0.84; transform: translateY(0); }
+.dokod-inbox-empty-stage:hover .dokod-inbox-empty-node--near { opacity: 1; transform: translateY(-1px); border-color: var(--border-2); }
+.dokod-inbox-empty-stage:hover .dokod-inbox-empty-node--center { transform: translateY(-2px); border-color: color-mix(in srgb, var(--text-primary) 26%, var(--border-2)); }
+.dokod-inbox-empty-copy { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.dokod-inbox-empty-desc { margin: 0; color: var(--text-tertiary); font-size: var(--text-meta); line-height: 1.6; white-space: pre-line; }
+.dokod-inbox-empty-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+
+.dokod-inbox-card {
+  --inbox-card-bg: transparent;
+  --inbox-card-bg-hover: var(--background-hover);
+  --inbox-scrim-tint: transparent;
+  position: relative; flex-shrink: 0; overflow: hidden; display: flex; flex-direction: column; gap: 3px; padding: 7px 8px; border: 0; border-radius: var(--radius-row, 10px); background: var(--inbox-card-bg); color: var(--text-primary); box-shadow: none; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 22px; transition: background-color var(--duration-tactile, 120ms) var(--ease-out), box-shadow var(--duration-tactile, 120ms) var(--ease-out);
+}
+.dokod-inbox-item-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+}
+.dokod-inbox-item-card[data-two-line] { padding-block: 7px; contain-intrinsic-size: auto 38px; }
+.dokod-inbox-card:hover { background: var(--inbox-card-bg-hover); }
+.dokod-inbox-item-card:hover:not([data-selected="true"]) { --inbox-scrim-tint: var(--background-hover); }
+.dokod-inbox-card[data-selected="true"] { background: var(--nav-active-bg); color: var(--text-primary-strong, var(--text-primary)); box-shadow: none; --inbox-scrim-tint: var(--nav-active-bg); }
+.dokod-inbox-card[data-selected="true"] :is(.dokod-home-task-card__title, .dokod-inbox-card-title) { font-weight: 500; color: var(--text-primary-strong, var(--text-primary)); }
+.dokod-inbox-card:focus-visible { outline: 1px solid var(--border-focus); outline-offset: -1px; box-shadow: none; }
+.dokod-inbox-card:is([data-entering="true"], [data-pulsing="true"]) {
+  animation: dokod-inbox-card-pulse 400ms var(--ease-out);
+}
+@keyframes dokod-inbox-card-pulse {
+  from { background-color: color-mix(in srgb, var(--status-info-strong) 12%, var(--inbox-scrim-tint, transparent)); }
+}
+
+/* Same slot and glyph size as the task rows, so icons hold still when switching tabs. */
+.dokod-inbox-card-lead {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: color var(--duration-tactile, 120ms) var(--ease-out), opacity var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-card-lead > svg { width: 14px; height: 14px; flex-shrink: 0; }
+.dokod-inbox-card-lead[data-lead-tone="agent"],
+.dokod-inbox-card-lead[data-lead-tone="automation"] {
+  color: var(--dokod-brand);
+}
+.dokod-inbox-card-lead[data-lead-tone="danger"],
+.dokod-inbox-card-lead[data-lead-tone="pr-closed"] {
+  color: var(--status-danger-strong);
+}
+.dokod-inbox-card-lead[data-lead-tone="pr-open"] {
+  color: var(--status-success-strong);
+}
+.dokod-inbox-card-lead[data-lead-tone="pr-merged"] {
+  color: var(--chroma-orchid-fg);
+}
+.dokod-inbox-card-lead[data-lead-tone="pr-draft"] {
+  color: var(--text-tertiary);
+}
+.dokod-inbox-card-lead[data-lead-tone="unread"] {
+  color: var(--status-info-strong);
+}
+/* A note saved from a message swaps its icon for the locate button on hover, like a task row. */
+.dokod-inbox-card-locate-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: opacity var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-card-locate-wrap > * { grid-area: 1 / 1; }
+.dokod-inbox-card-locate-btn {
+  /* Above the icon, which keeps its place while hidden and would take the click. */
+  position: relative;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-control, 6px);
+  color: var(--text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+/* A near miss still goes to the message instead of opening the row. */
+.dokod-inbox-card-locate-btn::before {
+  content: "";
+  position: absolute;
+  inset-block: -7px;
+  inset-inline: -9px -6px;
+}
+.dokod-inbox-card-locate-btn > svg { width: 16px; height: 16px; }
+/* The icon reads a variable: a `:has()` rule that itself ends in `*` can make Chromium restyle whole unrelated
+   subtrees, such as the conversation while a reply streams in. */
+.dokod-inbox-card-locate-wrap > .dokod-inbox-card-lead > * { opacity: var(--inbox-lead-icon-opacity, 1); }
+.dokod-inbox-item-card:hover .dokod-inbox-card-locate-wrap,
+.dokod-inbox-card-locate-wrap:has(.dokod-inbox-card-locate-btn:focus-visible) {
+  --inbox-lead-icon-opacity: 0;
+}
+.dokod-inbox-item-card:hover .dokod-inbox-card-locate-btn,
+.dokod-inbox-card-locate-btn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.dokod-inbox-item-card .dokod-inbox-card-locate-btn:is(:hover, :focus-visible) {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.dokod-inbox-card-unread-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--status-info-strong);
+}
+.dokod-inbox-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dokod-inbox-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 20px; }
+/* The second line of a GitHub row. */
+.dokod-inbox-card-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 16px; }
+.dokod-inbox-card-meta-left { display: inline-flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow: hidden; }
+.dokod-inbox-card-meta-left .dokod-inbox-card-context { flex: 0 1 auto; }
+.dokod-inbox-card-meta-avatar { display: inline-flex; align-items: center; flex-shrink: 0; margin-inline-end: -3px; }
+.dokod-inbox-pr-meta-target { display: inline-flex; align-items: baseline; min-width: 0; font-size: 11px; line-height: 16px; }
+/* Takes its natural width so status labels follow the text, and is the only part of the row that shrinks. */
+.dokod-inbox-card-line { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; }
+.dokod-inbox-card-meta-right { position: relative; display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; height: 20px; min-width: 46px; margin-inline-start: auto; flex-shrink: 0; }
+/* The minimum widths hold the hover buttons (22px each, 2px apart), so they never cover the text or status. */
+.dokod-inbox-card-meta-right[data-locatable] { min-width: 70px; }
+.dokod-inbox-inline-status { display: inline-flex; align-items: center; gap: 4.5px; min-width: 0; max-width: 116px; flex-shrink: 0; font-size: 11px; font-weight: 500; line-height: 16px; color: var(--text-secondary); }
+.dokod-inbox-inline-status-dot { width: 5px; height: 5px; border-radius: 999px; flex-shrink: 0; background: var(--text-tertiary); }
+.dokod-inbox-inline-status-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dokod-inbox-inline-status[data-tone="success"] .dokod-inbox-inline-status-dot { background: var(--status-success-strong); }
+.dokod-inbox-inline-status[data-tone="info"] .dokod-inbox-inline-status-dot { background: var(--status-info-strong); }
+.dokod-inbox-inline-status[data-tone="warning"] { color: var(--status-warning-strong); }
+.dokod-inbox-inline-status[data-tone="warning"] .dokod-inbox-inline-status-dot { background: var(--status-warning-strong); }
+.dokod-inbox-inline-status[data-tone="danger"] { color: var(--status-danger-strong); }
+.dokod-inbox-inline-status[data-tone="danger"] .dokod-inbox-inline-status-dot { background: var(--status-danger-strong); }
+.dokod-inbox-inline-status[data-tone="merged"] .dokod-inbox-inline-status-dot { background: var(--chroma-orchid-fg); }
+.dokod-inbox-inline-status[data-tone="muted"] { color: var(--text-tertiary); font-weight: 400; }
+.dokod-inbox-origin { display: inline-flex; align-items: center; gap: 4.5px; flex-shrink: 0; color: var(--text-secondary); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.dokod-inbox-origin > svg { flex-shrink: 0; }
+.dokod-inbox-origin[data-tone="github"] { color: var(--text-primary); }
+.dokod-inbox-origin[data-tone="agent"] { color: var(--text-secondary); }
+.dokod-inbox-origin[data-tone="automation"] { color: var(--dokod-brand); }
+.dokod-inbox-card-context { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--text-tertiary); font-size: var(--text-meta); line-height: 16px; white-space: nowrap; text-overflow: ellipsis; }
+/* A chat message reads in the same type as the name before it; only the color differs. */
+.dokod-inbox-card-context[data-message] { font-size: var(--text-small); font-weight: 400; line-height: var(--text-small--line-height, 20px); letter-spacing: -0.008em; }
+.dokod-inbox-card-context[data-speaker] { flex: 0 0 auto; max-width: 50%; }
+.dokod-inbox-card-member-count { flex-shrink: 0; color: var(--text-tertiary); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dokod-inbox-badge { flex-shrink: 0; padding: 0 5px; border-radius: 999px; background: var(--transparency-block); color: var(--text-secondary); font-size: 11px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; }
+.dokod-inbox-badge[data-tone="merged"] { background: color-mix(in srgb, var(--chroma-orchid-fg) 14%, transparent); color: var(--chroma-orchid-fg); font-weight: 500; }
+.dokod-inbox-badge[data-tone="success"] { background: color-mix(in srgb, var(--status-success-strong) 12%, transparent); color: var(--status-success-strong); }
+.dokod-inbox-badge[data-tone="info"] { background: color-mix(in srgb, var(--status-info-strong) 12%, transparent); color: var(--status-info-strong); }
+.dokod-inbox-badge[data-tone="warning"] { background: color-mix(in srgb, var(--status-warning-strong) 14%, transparent); color: var(--status-warning-strong); }
+.dokod-inbox-badge[data-tone="danger"] { background: color-mix(in srgb, var(--status-danger-strong) 14%, transparent); color: var(--status-danger-strong); font-weight: 500; }
+.dokod-inbox-badge[data-tone="muted"] { background: var(--transparency-block); color: var(--text-tertiary); }
+.dokod-inbox-time { color: var(--text-tertiary); font-size: var(--text-meta); line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; transition: opacity 120ms ease; }
+.dokod-inbox-card-pin { display: inline-flex; align-items: center; justify-content: center; color: var(--text-tertiary); flex-shrink: 0; transition: opacity 120ms ease; }
+.dokod-inbox-time--upcoming { color: var(--status-warning-strong); font-weight: 500; }
+.dokod-inbox-card-quick-actions {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.dokod-inbox-card-action-btn {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--text-tertiary);
+  background: transparent;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+.dokod-inbox-card-action-btn > svg { width: 14px; height: 14px; }
+/* A near miss still presses the row's button instead of opening the row. */
+.dokod-inbox-card-action-btn::before,
+.dokod-home-task-card__action-btn::before {
+  content: "";
+  position: absolute;
+  inset: -7px -2px;
+}
+.dokod-inbox-card-action-btn:last-child::before,
+.dokod-home-task-card__actions > :last-child .dokod-home-task-card__action-btn::before,
+.dokod-home-task-card__actions > .dokod-home-task-card__action-btn:last-child::before { inset-inline-end: -9px; }
+.dokod-inbox-card-action-btn:hover:not(:disabled),
+.dokod-inbox-card-action-btn:focus-visible {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.dokod-inbox-card[data-archivable="true"]:hover .dokod-inbox-card-meta-right .dokod-inbox-time,
+.dokod-inbox-card[data-archivable="true"]:focus-within .dokod-inbox-card-meta-right .dokod-inbox-time,
+.dokod-inbox-card[data-archivable="true"]:has([aria-expanded="true"], [data-state="open"]) .dokod-inbox-card-meta-right .dokod-inbox-time,
+.dokod-inbox-card[data-archivable="true"]:hover .dokod-inbox-card-meta-right .dokod-inbox-card-pin,
+.dokod-inbox-card[data-archivable="true"]:focus-within .dokod-inbox-card-meta-right .dokod-inbox-card-pin,
+.dokod-inbox-card[data-archivable="true"]:has([aria-expanded="true"], [data-state="open"]) .dokod-inbox-card-meta-right .dokod-inbox-card-pin { opacity: 0; pointer-events: none; }
+.dokod-inbox-card[data-archivable="true"]:hover .dokod-inbox-card-quick-actions,
+.dokod-inbox-card[data-archivable="true"]:focus-within .dokod-inbox-card-quick-actions,
+.dokod-inbox-card[data-archivable="true"]:has([aria-expanded="true"], [data-state="open"]) .dokod-inbox-card-quick-actions { opacity: 1; pointer-events: auto; }
+/* A row just archived, still in its place, with a pill that cannot be taken for another task. */
+.dokod-archived-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  padding-inline-start: 8px;
+}
+.dokod-archived-row__notice {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 28px;
+  max-height: 100%;
+  padding: 0 3px 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--toast-pill-bg);
+  box-shadow: inset 0 0 0 1px var(--toast-pill-ring);
+  color: var(--toast-pill-fg);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dokod-archived-row__title { min-width: 0; overflow: hidden; max-width: 7em; margin-inline-end: 3px; color: var(--toast-pill-muted); text-overflow: ellipsis; }
+.dokod-archived-row__undo { position: relative; height: 22px; border: 0; border-radius: var(--radius-pill); background: var(--toast-pill-fg); color: var(--toast-pill-bg); }
+.dokod-archived-row__undo::before { content: ""; position: absolute; inset: -3px; }
+.dokod-archived-row__undo:hover { background: color-mix(in srgb, var(--toast-pill-fg) 88%, transparent); }
+.dokod-home-tasks__row-slot-body > .dokod-archived-row > .dokod-archived-row__notice {
+  animation: dokod-archived-notice-in var(--duration-surface, 200ms) var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1));
+}
+@keyframes dokod-archived-notice-in {
+  from { opacity: 0; transform: scale(0.96); }
+}
+.dokod-inbox-backlink-pill { appearance: none; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; white-space: nowrap; height: 20px; padding: 0 7px; border: 1px solid var(--border-1); border-radius: 999px; background: var(--transparency-block); color: var(--text-secondary); font: inherit; font-size: 11px; line-height: 16px; cursor: pointer; transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, opacity 120ms ease; }
+.dokod-inbox-backlink-pill:hover { background: var(--transparency-hover); border-color: var(--border-2); color: var(--text-primary); }
+.dokod-inbox-backlink-pill[data-status="running"] { border-color: color-mix(in srgb, var(--status-info-strong) 28%, var(--border-1)); background: color-mix(in srgb, var(--status-info-strong) 9%, transparent); color: var(--status-info-strong); }
+.dokod-inbox-backlink-pill[data-status="waiting"] { border-color: color-mix(in srgb, var(--status-warning-strong) 34%, var(--border-1)); background: color-mix(in srgb, var(--status-warning-strong) 11%, transparent); color: var(--status-warning-strong); font-weight: 500; }
+.dokod-inbox-backlink-pill[data-status="done"] { border-color: color-mix(in srgb, var(--status-success-strong) 28%, var(--border-1)); background: color-mix(in srgb, var(--status-success-strong) 9%, transparent); color: var(--status-success-strong); }
+.dokod-inbox-backlink-dot { width: 5.5px; height: 5.5px; border-radius: 999px; flex-shrink: 0; background: currentColor; }
+.dokod-inbox-backlink-pill[data-status="running"] .dokod-inbox-backlink-dot { animation: dokod-inbox-backlink-breathe 1.6s ease-in-out infinite; }
+@keyframes dokod-inbox-backlink-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.84); }
+}
+.dokod-inbox-pr-origin { display: inline-flex; align-items: center; gap: 5.5px; min-width: 0; font-size: 11px; line-height: 16px; }
+.dokod-inbox-pr-origin--copyable {
+  appearance: none;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-badge);
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+  transition: background-color var(--duration-tactile, 120ms) ease, border-color var(--duration-tactile, 120ms) ease, color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-origin--copyable:hover {
+  background: var(--background-hover);
+  border-color: var(--border-1);
+}
+.dokod-inbox-pr-origin--copyable:focus-visible { outline: 1px solid var(--border-focus); outline-offset: -1px; }
+.dokod-inbox-pr-origin-copy {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  opacity: 0.72;
+  transition: opacity var(--duration-tactile, 120ms) ease, color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-origin--copyable:hover .dokod-inbox-pr-origin-copy,
+.dokod-inbox-pr-origin--copyable:focus-visible .dokod-inbox-pr-origin-copy {
+  opacity: 1;
+  color: var(--text-secondary);
+}
+.dokod-inbox-pr-origin--copyable[data-copied="true"] .dokod-inbox-pr-origin-copy {
+  opacity: 1;
+  color: var(--status-success-strong);
+}
+.dokod-inbox-pr-origin > svg { flex-shrink: 0; }
+.dokod-inbox-pr-origin[data-pr-state="open"] > svg { color: var(--status-success-strong); }
+.dokod-inbox-pr-origin[data-pr-state="merged"] > svg { color: var(--chroma-orchid-fg); }
+.dokod-inbox-pr-origin[data-pr-state="closed"] > svg { color: var(--status-danger-strong); }
+.dokod-inbox-pr-origin[data-pr-state="draft"] > svg { color: var(--text-tertiary); }
+.dokod-inbox-pr-target { display: inline-flex; align-items: baseline; min-width: 0; font-family: var(--font-mono-system, monospace); font-variant-numeric: tabular-nums; color: var(--text-tertiary); }
+.dokod-inbox-pr-repo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-tertiary); }
+.dokod-inbox-pr-number { flex-shrink: 0; color: var(--text-secondary); }
+.dokod-inbox-card .dokod-inbox-pr-target { font-family: inherit; }
+.dokod-inbox-card .dokod-inbox-pr-number { color: var(--text-tertiary); }
+.dokod-inbox-card-title { flex: 0 1 auto; min-width: 0; margin: 0; color: var(--text-primary-strong, var(--text-primary)); font-size: var(--text-small); font-weight: 400; line-height: var(--text-small--line-height, 20px); letter-spacing: -0.008em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 120ms ease; }
+/* A mail or guest sender can be a full address; leave room for the subject. */
+.dokod-inbox-card-title[data-sender] { max-width: 140px; }
+.dokod-inbox-group-glyph { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 5px; background: var(--transparency-block); color: var(--text-secondary); flex-shrink: 0; }
+.dokod-inbox-group-glyph--lg { width: 22px; height: 22px; border-radius: 6px; }
+.dokod-inbox-avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; flex-shrink: 0; font-weight: 600; line-height: 1; overflow: hidden; user-select: none; border: 1px solid color-mix(in srgb, var(--border-1) 80%, transparent); background: var(--transparency-block); color: var(--text-secondary); }
+.dokod-inbox-avatar[data-tone="blue"] { background: color-mix(in srgb, var(--chroma-blue) 16%, transparent); border-color: color-mix(in srgb, var(--chroma-blue) 28%, transparent); color: var(--chroma-blue-fg); }
+.dokod-inbox-avatar[data-tone="orchid"] { background: color-mix(in srgb, var(--chroma-orchid) 16%, transparent); border-color: color-mix(in srgb, var(--chroma-orchid) 28%, transparent); color: var(--chroma-orchid-fg); }
+.dokod-inbox-avatar[data-tone="orange"] { background: color-mix(in srgb, var(--chroma-orange) 16%, transparent); border-color: color-mix(in srgb, var(--chroma-orange) 28%, transparent); color: var(--chroma-orange-fg); }
+.dokod-inbox-avatar[data-tone="green"] { background: color-mix(in srgb, var(--chroma-green) 16%, transparent); border-color: color-mix(in srgb, var(--chroma-green) 28%, transparent); color: var(--chroma-green-fg); }
+.dokod-inbox-avatar[data-tone="amber"] { background: color-mix(in srgb, var(--chroma-amber) 18%, transparent); border-color: color-mix(in srgb, var(--chroma-amber) 30%, transparent); color: var(--chroma-amber-fg); }
+.dokod-inbox-avatar[data-tone="red"] { background: color-mix(in srgb, var(--chroma-red) 16%, transparent); border-color: color-mix(in srgb, var(--chroma-red) 28%, transparent); color: var(--chroma-red-fg); }
+.dokod-inbox-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dokod-inbox-pr-signal-dot { width: 5px; height: 5px; border-radius: 999px; flex-shrink: 0; background: currentColor; }
+.dokod-inbox-pr-diff { display: inline-flex; align-items: baseline; gap: 5px; flex-shrink: 0; font-size: 11px; font-variant-numeric: tabular-nums; line-height: 16px; }
+.dokod-inbox-pr-diff--interactive {
+  appearance: none;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-badge);
+  background: var(--transparency-block);
+  cursor: pointer;
+  transition: background-color var(--duration-tactile, 120ms) ease, border-color var(--duration-tactile, 120ms) ease;
+}
+.dokod-inbox-pr-diff--interactive:hover {
+  background: var(--background-hover);
+  border-color: var(--border-1);
+}
+.dokod-inbox-pr-diff--interactive:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 1px; }
+.dokod-inbox-pr-diff-add, .dokod-inbox-pr-diff-del { font-family: var(--font-mono-system, monospace); }
+.dokod-inbox-pr-diff-add { color: var(--status-success-strong); }
+.dokod-inbox-pr-diff-del { color: var(--status-danger-strong); }
+.dokod-inbox-pr-diff-files { color: var(--text-secondary); font-size: 11px; margin-inline-start: 2px; }
+
+.dokod-assistant .chat-viewport[data-has-empty="true"] { display: flex; flex-direction: column; }
+.dokod-assistant .chat-viewport[data-has-empty="true"] > .chat-column { flex: 1; min-height: 100%; display: flex; flex-direction: column; }
+.dokod-assistant .chat-viewport[data-has-empty="true"] > .chat-column > .chat-column__flow { flex: 1; display: flex; flex-direction: column; }
+.dokod-assistant .chat-viewport[data-has-empty="true"] [data-aui-thread-root] { flex: 1; display: flex; flex-direction: column; }
+.dokod-assistant-empty { flex: 1; }
+
+/* Assistant-only dialogue styling: scoped to .dokod-assistant-conversation so the
+   companion Task thread pane keeps standard agent transcript formatting.
+   Shared avatar-gutter, user-bubble, time-separator, and hover-action rules
+   live in chat.css. */
+.dokod-assistant-conversation.chat-pane {
+  --chat-assistant-indent: 0px;
+}
+
+/* Main conversation and task detail share line height, mixed-script spacing and inline code. */
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-column {
+  --chat-reply-line-height: var(--agent-transcript-body-leading);
+}
+/* Scope reading ink to the transcript, leaving the composer and side panels alone. */
+.dokod-assistant-conversation .chat-column {
+  --chat-message-text: var(--transcript-prose);
+  --chat-message-strong: var(--transcript-strong);
+  --agent-stream-reveal-color: var(--chat-message-text);
+  --text-secondary: var(--transcript-secondary);
+  --text-tertiary: var(--transcript-meta);
+  --chat-user-bubble-bg: var(--transcript-prompt-bg);
+  --chat-user-bubble-text: var(--transcript-prompt-fg);
+  --chat-user-quote-opacity: 95%;
+  --chat-user-code-bg: color-mix(in srgb, var(--white-stationary) 8%, transparent);
+  --chat-inline-code-text: var(--transcript-inline-code);
+  --chat-inline-code-bg: var(--transcript-inline-code-bg);
+  --chat-code-bg: var(--transcript-block-bg);
+  --dokod-code-surface: var(--chat-code-bg);
+  --chat-inline-choice-text: var(--transcript-choice);
+  --dokod-origin-quote-bg: var(--transcript-origin);
+  --dokod-origin-quote-bg-hover: color-mix(in srgb, var(--transcript-origin) 95%, var(--chat-message-text));
+  --chat-paragraph-gap: 15px;
+  --chat-list-item-gap: 7px;
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-markdown {
+  text-autospace: normal;
+}
+.dokod-assistant-conversation .chat-column .chat-markdown-block :where(p, li) {
+  letter-spacing: var(--transcript-prose-tracking);
+}
+/* Tight Markdown lists can contain bare text alongside whole code blocks or tables. */
+.dokod-assistant-conversation .chat-column .chat-markdown-block :where(p, li)
+  :where(code, pre, kbd, samp, time, .chat-code, .chat-table-frame, .font-mono, .tabular-nums),
+.dokod-assistant-conversation .chat-column .chat-markdown-block li::marker {
+  letter-spacing: normal;
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-markdown :not(pre) > code[data-code-kind="literal"] {
+  margin-inline: 1px;
+  padding: 1px 3.5px;
+  border: 0;
+  border-radius: 4px;
+  font-size: max(0.9em, 12.5px);
+  font-weight: 450;
+}
+.dokod-assistant-conversation .chat-markdown a[href]:not([data-agent-custom-mention], [data-dokod-action-link], :has(img, svg)) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+.dokod-assistant-conversation .chat-code pre {
+  font-size: calc(var(--agent-transcript-body-size, var(--text-transcript-sm)) - 1px);
+}
+.dokod-assistant-conversation :is(.chat-code, .chat-table-frame) {
+  border-color: var(--transcript-block-border);
+}
+
+/* Each timeline item resets the gap because reports can be nested in a message row.
+   The in-flow footer and its clearance share the existing inter-reply space. */
+.dokod-assistant-conversation :is([data-index], [data-chat-attachment]) {
+  --assistant-reply-gap: 40px;
+  --assistant-action-clearance: 6px;
+}
+.dokod-assistant-conversation [data-continues-task="true"] {
+  --assistant-reply-gap: 29px;
+  --assistant-action-clearance: 3px;
+}
+/* Keep inline-card reference rows (question cards and settled receipts) balanced
+   between surrounding turns without colliding with the preceding hover footer. */
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  [data-index]:has(> .chat-row[data-assistant-markdown="true"]:last-child):has(
+    + [data-index] > .chat-reference-row:first-child:not([data-assistant-markdown="true"]) > .chat-message-anchor > :is(.dokod-inline-card-host, .dokod-card-reply-frame)
+  ) {
+  --assistant-reply-gap: 36px;
+  --assistant-action-clearance: 3px;
+  --assistant-after-actions: calc(var(--assistant-reply-gap) - var(--control-xs) - var(--assistant-action-clearance));
+}
+:root[data-assistant-message-style="plain"]
+  .dokod-home-task-detail__pane
+  [data-index]:has(> .chat-row[data-assistant-markdown="true"]:last-child):has(
+    + [data-index] > .chat-reference-row:first-child:not([data-assistant-markdown="true"]) > .chat-message-anchor > :is(.dokod-inline-card-host, .dokod-card-reply-frame)
+  )
+  > .chat-row[data-assistant-markdown="true"]:last-child:has(> .chat-message-anchor > .chat-message-footer) {
+  padding-bottom: var(--assistant-after-actions);
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row.chat-reference-row:not([data-assistant-markdown="true"]):has(> .chat-message-anchor > :is(.dokod-inline-card-host, .dokod-card-reply-frame)) {
+  --dokod-card-row-gap: 24px;
+  --dokod-card-after-actions: 10px;
+  padding-bottom: var(--dokod-card-row-gap);
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  [data-timeline-style="minimal"]
+  .chat-row.chat-reference-row:not([data-assistant-markdown="true"]):has(> .chat-message-anchor > :is(.dokod-inline-card-host, .dokod-card-reply-frame)) {
+  --dokod-card-row-gap: 14px;
+  --dokod-card-after-actions: 9px;
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  [data-index]:has(
+    > .chat-reference-row:last-child:not([data-assistant-markdown="true"]) > .chat-message-anchor > .dokod-inline-card-host > .dokod-inline-card--receipt
+  ):has(
+    + [data-index] > .chat-reference-row:first-child:not([data-assistant-markdown="true"]) > .chat-message-anchor > .dokod-inline-card-host > .dokod-inline-card--receipt
+  )
+  > .chat-reference-row:last-child {
+  --dokod-card-row-gap: 10px;
+  --dokod-card-after-actions: 9px;
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row.chat-reference-row:not([data-assistant-markdown="true"]):has(> .chat-message-anchor > .dokod-card-reply-frame > .chat-message-footer) {
+  padding-bottom: var(--dokod-card-after-actions);
+}
+.dokod-assistant-conversation .chat-row[data-assistant-markdown="true"] {
+  --assistant-after-actions: calc(var(--assistant-reply-gap) - var(--control-xs) - var(--assistant-action-clearance));
+}
+.dokod-assistant-conversation .chat-row.chat-user:not([data-user-continues-prev="true"]) {
+  margin-top: 11px;
+}
+.dokod-assistant-conversation .chat-row.chat-user:not([data-user-continues-next="true"]) {
+  margin-bottom: 18px;
+}
+@container chat-pane (max-width: 560px) {
+  /* Below the split breakpoint the user actions occupy the inter-message gap. */
+  .dokod-assistant-conversation .chat-row.chat-user:not([data-user-continues-next="true"]):has(.chat-message-footer) {
+    margin-bottom: 0;
+  }
+}
+
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] {
+  --chat-assistant-avatar-top: var(--chat-reply-first-line-center);
+  padding-block: 0 var(--assistant-reply-gap, 14px);
+}
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"]:has(> .chat-message-anchor > .chat-message-footer) {
+  padding-block: 0 var(--assistant-after-actions, 10px);
+}
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] > .chat-message-anchor {
+  display: block;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row:not(.chat-user) .chat-markdown {
+  max-width: 100%;
+}
+/* Unfolding the sections then adds height, not much width. */
+:root:not([data-assistant-message-style="plain"]) .dokod-assistant-conversation .chat-row:not(.chat-user) .chat-voice-minutes {
+  max-width: min(100%, 485px);
+}
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row [data-agent-quote-role="assistant"] > .chat-markdown {
+  --chat-collapse-fade-bg: var(--chat-assistant-bubble-bg);
+  --inline-html-backdrop: bubble;
+  --chat-assistant-bubble-padding-block: 12px;
+  --chat-assistant-bubble-padding-inline: 18px;
+  position: relative;
+  width: fit-content; min-width: 48px;
+  padding: var(--chat-assistant-bubble-padding-block) var(--chat-assistant-bubble-padding-inline);
+  line-height: var(--chat-reply-line-height);
+  background: var(--chat-assistant-bubble-bg);
+  color: var(--chat-message-text, var(--text-primary));
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--chat-assistant-bubble-radius, 12px 14px 14px 12px);
+  transition:
+    background-color var(--duration-surface, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    box-shadow var(--duration-surface, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+/* Extend the expand target through the bubble padding without masking extra lines. */
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  .chat-markdown-collapsible__fade-button {
+  inset-inline: calc(var(--chat-assistant-bubble-padding-inline, 18px) * -1);
+  bottom: 0;
+  width: auto;
+  max-width: none;
+  padding: 0 var(--chat-assistant-bubble-padding-inline, 18px) 4px;
+  border-radius: 0;
+}
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .chat-markdown-collapsible:not([data-has-clues="true"]):nth-last-child(1 of :where(:not([data-chat-markdown-overlay])))
+  .chat-markdown-collapsible__fade-button,
+:root:not([data-assistant-message-style="plain"])
+  :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row
+  [data-agent-quote-role="assistant"]
+  > .chat-markdown
+  > .chat-markdown-body
+  > .chat-markdown-collapsible:not([data-has-clues="true"]):last-child
+  .chat-markdown-collapsible__fade-button {
+  bottom: calc(var(--chat-assistant-bubble-padding-block, 12px) * -1);
+  height: calc(var(--chat-collapse-fade-height) + var(--chat-assistant-bubble-padding-block, 12px));
+  padding: 0 var(--chat-assistant-bubble-padding-inline, 18px) 10px;
+  border-radius: 0 0 14px 12px;
+}
+/* Seat assistant reply actions in normal document flow directly beneath the
+   bubble's bottom-left edge across all widths (desktop, split, wide, and plain)
+   so actions never collide with neighboring bubbles or cause hover layout shift. */
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] > .chat-message-anchor > .chat-message-footer {
+  --chat-message-action-size: var(--control-xs, 24px);
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  margin-top: var(--assistant-action-clearance, 6px);
+  min-height: var(--chat-message-action-size);
+  flex-wrap: nowrap;
+  transform: none;
+  transition: opacity var(--duration-press, 100ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+/* Choices own both edges until their exit animation hands back the footer clearance. */
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
+  .chat-row[data-assistant-markdown="true"] > .chat-message-anchor:has(> [data-agent-quote-role] > .chat-inline-choices-wrap) {
+  --chat-choices-exit-gap: var(--assistant-action-clearance, 6px);
+  & > .chat-message-footer {
+    margin-top: 0;
+  }
+}
+:is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] > .chat-message-anchor > .chat-message-footer .chat-message-actions {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] > .chat-message-anchor > .chat-message-footer {
+    transition: none;
+  }
+}
+@container chat-pane (max-width: 560px) {
+  :root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] {
+    padding-block: 0 var(--assistant-reply-gap, 8px);
+  }
+  :root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"]:has(> .chat-message-anchor > .chat-message-footer) {
+    padding-block: 0 var(--assistant-after-actions, 8px);
+  }
+  :root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row [data-agent-quote-role="assistant"] > .chat-markdown {
+    --chat-assistant-bubble-padding-block: 10px;
+    --chat-assistant-bubble-padding-inline: 14px;
+  }
+}
+
+/* Finished work: interim replies read as plain text, so the bubble marks the answer. */
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"][data-narration="true"] {
+  --assistant-reply-gap: 6px;
+}
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"][data-narration="true"] [data-agent-quote-role="assistant"] > .chat-markdown {
+  --chat-assistant-bubble-bg: transparent;
+  --chat-assistant-bubble-padding-block: 3px;
+  --chat-assistant-bubble-padding-inline: 0px;
+  --chat-collapse-fade-bg: var(--chat-canvas-bg, var(--background-panel));
+  --inline-html-backdrop: canvas;
+  --inline-html-placeholder-bg: var(--surface-inset);
+}
+
+/* Bubble-less Assistant preference: plain document-flow replies while keeping the blue user prompt styling. */
+:root[data-assistant-message-style="plain"] :is(.dokod-assistant-conversation.chat-pane, .chat-pane, .chat-viewport) {
+  --chat-user-bubble-radius-tl: 18px;
+  --chat-user-bubble-radius-tr: 18px;
+  --chat-user-bubble-radius-br: 18px;
+  --chat-user-bubble-radius-bl: 18px;
+  --chat-user-bubble-radius: 18px;
+}
+:root[data-assistant-message-style="plain"] .chat-user-collapsible__fade-button {
+  border-radius: 0 0 18px 18px;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row:not(.chat-user) {
+  padding-block: 0 32px;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row[data-assistant-markdown="true"] {
+  --assistant-action-clearance: 2px;
+  padding-bottom: var(--assistant-reply-gap);
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row[data-assistant-markdown="true"]:has(> .chat-message-anchor > .chat-message-footer) {
+  padding-bottom: var(--assistant-after-actions);
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row [data-agent-quote-role="assistant"] > .chat-markdown {
+  position: relative;
+  isolation: isolate;
+  line-height: var(--chat-reply-line-height);
+  color: var(--chat-message-text, var(--text-primary));
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row [data-agent-quote-role="assistant"] > .chat-markdown::after {
+  content: "";
+  position: absolute;
+  inset: -6px -10px -6px -11px;
+  z-index: -1;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface-warning-subtle) 40%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--status-warning-strong) 24%, transparent),
+    inset 3px 0 0 0 color-mix(in srgb, var(--status-warning-strong) 74%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-surface, 200ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row[data-pending-confirmation="true"] [data-agent-quote-role="assistant"] > .chat-markdown {
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row[data-pending-confirmation="true"] [data-agent-quote-role="assistant"] > .chat-markdown::after {
+  opacity: 1;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row [data-agent-quote-role="assistant"] > .chat-markdown > .chat-pending-choice-badge-wrap {
+  top: -16px;
+  inset-inline-end: 0;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row:not(.chat-user)[data-chat-reveal-highlight="true"] [data-agent-quote-role="assistant"] > .chat-markdown::before {
+  border-radius: var(--radius-control);
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row:not(.chat-user) .chat-message-footer {
+  --chat-message-action-size: var(--control-xs, 24px);
+  margin-top: var(--assistant-action-clearance, 2px);
+  min-height: var(--chat-message-action-size, 24px);
+  gap: 8px;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row:not(.chat-user) .chat-message-footer .chat-message-actions {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+:root[data-assistant-message-style="plain"] :where(.dokod-assistant-conversation) :where(.chat-user) {
+  max-width: min(560px, 78%);
+}
+:root[data-assistant-message-style="plain"][data-transcript-width="narrow"] :where(.dokod-assistant-conversation) :where(.chat-user) {
+  max-width: min(460px, 80%);
+}
+:root[data-assistant-message-style="plain"][data-transcript-width="wide"] :where(.dokod-assistant-conversation) :where(.chat-user) {
+  max-width: min(760px, 80%);
+}
+@container chat-pane (max-width: 560px) {
+  :root[data-assistant-message-style="plain"] :where(.dokod-assistant-conversation) :where(.chat-user) {
+    max-width: min(560px, 88%);
+  }
+}
+@container chat-pane (max-width: 440px) {
+  :root[data-assistant-message-style="plain"] :where(.dokod-assistant-conversation) :where(.chat-user) {
+    max-width: min(560px, 92%);
+  }
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .thread-user-message.chat-input-bubble::after,
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-input-bubble .dokod-input-text::after,
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-user:not(:has(.chat-input-bubble)) [data-agent-quote-role="user"]::after {
+  content: none;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .agent-processing-typing-bubble {
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+:root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-activity-slot[data-has-participant-header="true"] .thread-processing > .chat-person {
+  top: calc(var(--space-2) + var(--chat-reply-first-line-center));
+}
+.dokod-assistant [data-chat-attachment]:has(> .dokod-dispatch-chip) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline-start: var(--chat-assistant-indent, 0px);
+  margin-bottom: 6px;
+  --dispatch-elbow-color: var(--text-tertiary);
+}
+.dokod-assistant [data-chat-attachment]:has(> .dokod-dispatch-chip):has(+ .chat-row, + .chat-run-header, + .chat-activity-slot[data-busy="true"]) {
+  margin-bottom: 4px;
+}
+
+.dokod-dispatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid var(--border-1);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+  color: var(--text-primary);
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.dokod-dispatch-chip .dokod-dispatch-kind {
+  width: 15px;
+  height: 15px;
+  margin-inline-start: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  transition: color 140ms ease;
+}
+.dokod-dispatch-chip:hover .dokod-dispatch-kind {
+  color: var(--text-primary);
+}
+.dokod-dispatch-chip:hover {
+  border-color: color-mix(in srgb, var(--dokod-brand) 36%, var(--border-1));
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  color: var(--text-primary);
+}
+.dokod-dispatch-chip[data-status="waiting"] {
+  border-color: color-mix(in srgb, var(--status-warning-strong) 36%, var(--border-1));
+}
+.dokod-dispatch-chip[data-status="failed"] {
+  border-color: color-mix(in srgb, var(--status-danger-strong) 36%, var(--border-1));
+}
+.dokod-dispatch-chip-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  flex-shrink: 0;
+  padding-inline-start: 6px;
+  border-left: 1px solid color-mix(in srgb, var(--border-1) 85%, transparent);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.dokod-dispatch-chip-status .dokod-task-status__icon {
+  flex-shrink: 0;
+}
+.dokod-dispatch-chip-status[data-status="running"] {
+  color: var(--text-secondary);
+}
+.dokod-dispatch-chip-status[data-status="running"] .dokod-task-status__icon {
+  color: color-mix(in srgb, var(--status-info-strong) 85%, var(--text-primary));
+}
+.dokod-dispatch-chip-status[data-status="waiting"] {
+  color: color-mix(in srgb, var(--status-warning-strong) 85%, var(--text-primary));
+}
+.dokod-dispatch-chip-status[data-status="failed"] {
+  color: color-mix(in srgb, var(--status-danger-strong) 85%, var(--text-primary));
+}
+.dokod-dispatch-chip-status[data-status="completed"] {
+  color: var(--text-tertiary);
+}
+.dokod-dispatch-chip:focus-visible { outline: 1px solid var(--border-focus); outline-offset: 0; }
+.dokod-assistant [data-slot="scroll-area-scrollbar"] { display: none; }
+/* The processing row stays on one line: avatar on the left rail + bouncing typing bubble. */
+.dokod-assistant-conversation .thread-processing { display: inline-flex; width: fit-content; max-width: 100%; }
+.dokod-assistant-conversation .chat-activity-slot[data-busy="true"] {
+  padding-top: var(--space-2);
+}
+.dokod-assistant-conversation .chat-activity-slot[data-has-participant-header="true"] {
+  /* The absolutely positioned avatar needs its own clearance inside the slot. */
+  min-height: calc(var(--chat-reply-first-line-center) * 2 + var(--space-2));
+}
+.dokod-assistant-conversation .chat-activity-slot[data-has-participant-header="true"] .thread-processing > .chat-person {
+  position: absolute;
+  top: calc(var(--space-2) + var(--chat-reply-first-line-center));
+  left: 0;
+  margin: 0;
+  translate: 0 -50%;
+}
+.dokod-assistant-conversation [data-chat-attachment]:has(> .dokod-dispatch-chip) + .chat-activity-slot[data-busy="true"] {
+  padding-top: 0;
+}
+.dokod-assistant-conversation [data-chat-attachment]:has(> .dokod-dispatch-chip) + .chat-activity-slot[data-busy="true"][data-has-participant-header="true"] .thread-processing > .chat-person {
+  top: var(--chat-reply-first-line-center);
+}
+
+/* Home right tasks rail and lightweight locked task detail */
+.dokod-home-tasks,
+.dokod-home-task-detail {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dokod-home-task-detail {
+  --task-detail-gutter: var(--grid-margin-x, 24px);
+  --task-detail-content-max: var(--reading-width, 760px);
+  --task-detail-gap: 12px;
+}
+:root[data-transcript-width="narrow"] .dokod-home-task-detail:not(.dokod-home-task-detail--wide) {
+  --task-detail-content-max: var(--layout-reading-narrow);
+}
+:root[data-transcript-width="wide"] .dokod-home-task-detail:not(.dokod-home-task-detail--wide) {
+  --task-detail-content-max: var(--layout-reading-wide);
+}
+
+.dokod-home-task-detail--wide {
+  --task-detail-content-max: var(--layout-content-max-width, 1136px);
+}
+
+.dokod-home-tasks__live-overview-btn[data-active="true"] {
+  color: var(--dokod-brand);
+  background: color-mix(in srgb, var(--dokod-brand) 12%, transparent);
+}
+
+.dokod-home-tasks__scroll {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--assistant-rail-group-gap, 12px);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 calc(var(--assistant-rail-gutter, 16px) - 8px) 18px;
+  /* Keep task rows and the leftmost locate column clear of the 8px split resize handle at all rail widths. */
+  padding-inline-start: max(8px, calc(var(--assistant-rail-gutter, 16px) - 8px));
+}
+/* Keep initial top breathing room on the first section instead of scroll padding-top so sticky top: 0 sits flush at y=0 without leaking scrolled rows above it. */
+.dokod-home-tasks__scroll > :first-child {
+  margin-top: var(--assistant-rail-scroll-pad-top, 16px);
+}
+.dokod-home-tasks__sections[data-hidden="true"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0;
+  overflow: hidden;
+  content-visibility: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Keep bottom scroll fade while omitting top mask so sticky section headers stay crisp at top: 0. */
+:is(.dokod-assistant-inbox-sections, .dokod-home-tasks__scroll, .dokod-home-outputs__scroll)[data-fade-bottom="true"] {
+  /* Keyboard focus scrolls rows to the nearest edge; stop above the fade so the focused row stays readable. */
+  scroll-padding-bottom: var(--rail-scroll-fade-bottom, 84px);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - var(--rail-scroll-fade-bottom, 84px)),
+    rgba(0, 0, 0, 0.56) calc(100% - var(--rail-scroll-fade-bottom-clear, 14px) - (var(--rail-scroll-fade-bottom, 84px) - var(--rail-scroll-fade-bottom-clear, 14px)) * 0.62),
+    rgba(0, 0, 0, 0.16) calc(100% - var(--rail-scroll-fade-bottom-clear, 14px) - (var(--rail-scroll-fade-bottom, 84px) - var(--rail-scroll-fade-bottom-clear, 14px)) * 0.34),
+    transparent calc(100% - var(--rail-scroll-fade-bottom-clear, 14px)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - var(--rail-scroll-fade-bottom, 84px)),
+    rgba(0, 0, 0, 0.56) calc(100% - var(--rail-scroll-fade-bottom-clear, 14px) - (var(--rail-scroll-fade-bottom, 84px) - var(--rail-scroll-fade-bottom-clear, 14px)) * 0.62),
+    rgba(0, 0, 0, 0.16) calc(100% - var(--rail-scroll-fade-bottom-clear, 14px) - (var(--rail-scroll-fade-bottom, 84px) - var(--rail-scroll-fade-bottom-clear, 14px)) * 0.34),
+    transparent calc(100% - var(--rail-scroll-fade-bottom-clear, 14px)),
+    transparent 100%
+  );
+}
+
+.dokod-home-tasks__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-inline: 8px;
+  padding: 24px 12px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-card);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.dokod-home-outputs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dokod-home-outputs__scroll {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--assistant-rail-group-gap, 12px);
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 calc(var(--assistant-rail-gutter, 16px) - 8px) 18px;
+  padding-inline-start: max(8px, calc(var(--assistant-rail-gutter, 16px) - 8px));
+}
+
+.dokod-home-outputs__scroll > :first-child {
+  margin-top: var(--assistant-rail-scroll-pad-top, 16px);
+}
+
+.dokod-home-outputs__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--assistant-rail-row-gap, 2px);
+}
+
+.dokod-home-output-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-row, 10px);
+  background: transparent;
+  contain: layout style;
+}
+
+.dokod-home-output-row:hover,
+.dokod-home-output-row:focus-within {
+  background: var(--transparency-hover);
+}
+
+.dokod-home-output-row__lead {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.dokod-home-output-row__main {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dokod-home-output-row__main::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.dokod-home-output-row__main:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.dokod-home-output-row__icon {
+  grid-area: 1 / 1;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--transparency-block);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.dokod-home-output-row__icon[data-has-thumb="true"] {
+  border: 1px solid var(--border-1);
+  background: var(--surface-inset, var(--transparency-block));
+}
+
+.dokod-home-output-row__thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition: opacity var(--duration-overlay, 140ms) var(--ease-out, ease);
+}
+
+.dokod-home-output-row__thumb-img[data-loaded="true"] {
+  opacity: 1;
+}
+
+.dokod-home-output-row__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.dokod-home-output-row__title {
+  color: var(--text-primary-strong, var(--text-primary));
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.008em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-home-output-row__meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+  font-size: var(--text-meta);
+  line-height: 1.35;
+}
+
+.dokod-home-output-row__title--filename,
+.dokod-home-output-row__meta--filename {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dokod-home-output-row__filename {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  min-width: 0;
+}
+
+.dokod-home-output-row__filename-plain {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-home-output-row__filename-head {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-home-output-row__filename-tail {
+  flex: 0 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Hover peek card for Home Outputs image/file rows (reuses .dokod-home-task-peek shell). */
+.dokod-home-output-peek__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 16px 14px;
+  overflow-y: auto;
+  border-radius: inherit;
+}
+
+.dokod-home-output-peek__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dokod-home-output-peek__title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dokod-home-output-peek__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.dokod-home-output-peek__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary-strong, var(--text-primary));
+  font-size: var(--text-small);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.dokod-home-output-peek__stage {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+}
+
+.dokod-home-output-peek__stage--image > .dokod-search-output-stage {
+  height: min(290px, 46dvh);
+  min-height: 180px;
+}
+
+.dokod-home-output-peek__stage--document > .dokod-search-output-stage {
+  height: min(320px, 50dvh);
+  min-height: 220px;
+}
+
+.dokod-home-output-peek__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-row, 10px);
+  border: 1px solid var(--border-1);
+  background: var(--card);
+}
+
+.dokod-home-output-peek__meta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dokod-home-output-peek__meta-label {
+  flex-shrink: 0;
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--text-tertiary);
+}
+
+.dokod-home-output-peek__meta-value {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.dokod-home-output-peek__meta-value--mono {
+  font-family: var(--font-mono-system);
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-home-output-peek__kv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-row, 10px);
+  border: 1px solid var(--border-1);
+  background: var(--card);
+}
+
+.dokod-home-output-peek__kv-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+
+.dokod-home-output-peek__kv-label {
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}
+
+.dokod-home-output-peek__kv-value {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.dokod-home-output-peek__kv-value--mono {
+  font-family: var(--font-mono-system);
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-home-output-row__time {
+  flex-shrink: 0;
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+  font-size: var(--text-meta);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dokod-home-output-row__locate {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  border-radius: 5px;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--text-secondary);
+  transition:
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-home-output-row__locate > svg {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--duration-press, 120ms) var(--ease-out-quart, ease);
+}
+
+.dokod-home-output-row__locate:active {
+  scale: 1;
+  transform: none;
+}
+
+.dokod-home-output-row__locate:not(:disabled):active > svg {
+  transform: scale(0.95);
+}
+
+.dokod-home-output-row[data-can-locate="true"]:hover .dokod-home-output-row__icon,
+.dokod-home-output-row[data-can-locate="true"]:has(.dokod-home-output-row__locate:focus-visible) .dokod-home-output-row__icon {
+  opacity: 0;
+}
+
+.dokod-home-output-row[data-can-locate="true"]:hover .dokod-home-output-row__locate,
+.dokod-home-output-row[data-can-locate="true"] .dokod-home-output-row__locate:focus-visible {
+  opacity: 0.94;
+  color: var(--text-secondary);
+  pointer-events: auto;
+}
+
+.dokod-home-output-row[data-can-locate="true"] .dokod-home-output-row__locate:is(:hover, :focus-visible) {
+  opacity: 1;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-home-output-row__thumb-img,
+  .dokod-home-output-row__locate,
+  .dokod-home-output-row__locate > svg {
+    transition: none;
+  }
+  .dokod-home-output-row__locate:not(:disabled):active > svg {
+    transform: none;
+  }
+}
+
+.dokod-home-outputs__inline-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-inline: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  background: var(--transparency-block);
+  color: var(--state-danger);
+  font-size: var(--text-meta);
+}
+
+.dokod-home-outputs__footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 6px 8px 2px;
+}
+
+.dokod-home-outputs__footer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+}
+
+.dokod-home-outputs__footer-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  color: var(--state-danger);
+  font-size: var(--text-meta);
+}
+
+.dokod-home-outputs__sentinel {
+  display: block;
+  width: 100%;
+  height: 1px;
+}
+
+.dokod-home-tasks__empty-plain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-inline: 8px;
+  padding: 36px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.dokod-home-tasks__empty-guide {
+  margin: 0;
+  max-width: 240px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-tertiary);
+}
+
+.dokod-home-tasks__sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.dokod-home-tasks__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--assistant-rail-group-head-gap, 3px);
+}
+
+.dokod-home-tasks__group--height-flow {
+  gap: 0;
+}
+
+.dokod-home-tasks__group-bar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  padding-inline: 8px;
+  background: var(--home-task-row-surface, var(--background-session-sidepanel, var(--background)));
+  box-shadow: 0 -2px 0 0 var(--home-task-row-surface, var(--background-session-sidepanel, var(--background)));
+}
+
+.dokod-home-tasks__group-head--static {
+  cursor: default;
+  pointer-events: none;
+}
+
+.dokod-home-tasks__group-head {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin-inline-start: -8px;
+  padding: 3px 6px 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 120ms ease;
+}
+
+.dokod-home-tasks__group-head:hover {
+  color: var(--text-primary);
+}
+
+.dokod-home-tasks__group-head:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.dokod-home-tasks__group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dokod-home-tasks__group-count {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--transparency-block);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dokod-home-tasks__chevron {
+  color: var(--text-tertiary);
+  opacity: 0;
+  transition: transform 140ms ease, opacity 140ms ease;
+}
+
+.dokod-home-tasks__group-bar:hover .dokod-home-tasks__chevron,
+.dokod-home-tasks__group-bar:has(:focus-visible) .dokod-home-tasks__chevron {
+  opacity: 1;
+}
+
+.dokod-home-tasks__chevron.is-collapsed {
+  transform: rotate(-90deg);
+  opacity: 0.85;
+}
+
+.dokod-home-tasks__group-bar > .dokod-home-tasks__group-actions--hover {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-press, 120ms) var(--ease-out-quart, ease);
+}
+
+.dokod-home-tasks__group-bar:hover > .dokod-home-tasks__group-actions--hover,
+.dokod-home-tasks__group-bar:focus-within > .dokod-home-tasks__group-actions--hover,
+.dokod-home-tasks__group-bar > .dokod-home-tasks__group-actions--hover:has([data-state="open"]),
+.dokod-home-tasks__group-bar > .dokod-home-tasks__group-actions--hover:has([aria-expanded="true"]),
+.dokod-home-tasks__group-bar > .dokod-home-tasks__group-actions--hover:has([data-active="true"]) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.dokod-home-tasks__group-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--assistant-rail-row-gap, 2px);
+}
+
+.dokod-home-tasks__group-cards--height-flow {
+  gap: 0;
+  padding-top: calc(var(--assistant-rail-group-head-gap, 3px) - var(--assistant-rail-row-gap, 2px));
+}
+
+/* T3 Code style height-only expand/collapse for task rows and 0 <-> 1 groups.
+   Strictly interpolates grid-template-rows (no flight, no transform, no bounce). */
+.dokod-home-tasks__section-slot,
+.dokod-home-tasks__row-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--duration-surface, 200ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+.dokod-home-tasks__section-slot[data-height-state="entering"],
+.dokod-home-tasks__section-slot[data-height-state="exiting"],
+.dokod-home-tasks__row-slot[data-height-state="entering"],
+.dokod-home-tasks__row-slot[data-height-state="exiting"] {
+  grid-template-rows: 0fr;
+}
+
+.dokod-home-tasks__section-slot[data-height-state="exiting"],
+.dokod-home-tasks__row-slot[data-height-state="exiting"] {
+  pointer-events: none;
+}
+
+.dokod-home-tasks__section-slot-inner,
+.dokod-home-tasks__row-slot-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dokod-home-tasks__section-slot-body {
+  padding-top: var(--assistant-rail-group-gap, 12px);
+}
+
+.dokod-home-tasks__section-slot:first-child .dokod-home-tasks__section-slot-body {
+  padding-top: 0;
+}
+
+.dokod-home-tasks__row-slot-body {
+  padding-top: var(--assistant-rail-row-gap, 2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-home-tasks__section-slot,
+  .dokod-home-tasks__row-slot {
+    transition: none;
+  }
+}
+
+.dokod-home-task-card,
+:root .dokod-surface-home .dokod-inbox-card.dokod-home-task-card {
+  gap: 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-row, 10px);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 22px;
+  contain: layout style paint;
+  /* Zero-latency row highlight aligned with MentionPalette; prevents concurrent fade-out trails during fast sweeps. */
+  transition: none;
+}
+
+:is(.dokod-home-tasks__section-slot, .dokod-home-tasks__row-slot):is([data-height-state="entering"], [data-height-state="exiting"]) .dokod-home-task-card {
+  content-visibility: visible;
+  contain-intrinsic-size: none;
+}
+
+@media (hover: none) {
+  :root .dokod-surface-home .dokod-inbox-card.dokod-home-task-card:hover:not([data-selected="true"]) {
+    background: var(--inbox-card-bg);
+  }
+}
+
+.dokod-home-task-card__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dokod-home-task-card__lead {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.dokod-home-task-status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.dokod-home-task-status-icon.is-running { color: var(--status-info-strong); }
+.dokod-home-task-status-icon.is-stopping,
+.dokod-home-task-status-icon.is-stopped { color: var(--text-tertiary); }
+.dokod-home-task-status-icon.is-waiting { color: var(--state-warning); }
+.dokod-home-task-status-icon.is-done { color: var(--state-success); }
+.dokod-home-task-status-icon.is-failed { color: var(--state-danger); }
+
+.dokod-home-task-card__title {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-primary-strong, var(--text-primary));
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.008em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .dokod-surface-home .dokod-inbox-card.dokod-home-task-card[data-locate-highlight="true"] {
+  animation: dokod-home-task-locate-flash 1800ms var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.dokod-home-task-card[data-locate-highlight="true"] .dokod-home-task-card__title {
+  color: var(--text-primary-strong, var(--text-primary));
+}
+
+@keyframes dokod-home-task-locate-flash {
+  0% {
+    background-color: var(--inbox-card-bg);
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+  10%, 52% {
+    background-color: var(--dokod-brand-soft);
+    box-shadow: inset 0 0 0 1px var(--dokod-brand-border);
+  }
+  100% {
+    background-color: var(--inbox-card-bg);
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .dokod-surface-home .dokod-inbox-card.dokod-home-task-card[data-locate-highlight="true"],
+  :root .dokod-surface-home .dokod-glider-host[data-glider-active="true"] .dokod-inbox-card.dokod-home-task-card[data-locate-highlight="true"]:hover {
+    animation: none;
+    background: var(--dokod-brand-soft);
+    box-shadow: inset 0 0 0 1px var(--dokod-brand-border);
+  }
+}
+
+.dokod-home-task-card__trail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.dokod-home-task-card[data-trail-overlay="true"] .dokod-home-task-card__trail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
+.dokod-home-task-card__trail-slot {
+  position: relative;
+  display: inline-grid;
+  column-gap: 4px;
+  align-items: center;
+  justify-items: end;
+  min-width: 22px;
+  height: 22px;
+}
+
+.dokod-home-task-card__trail-slot:last-child {
+  margin-inline-end: -2px;
+}
+
+.dokod-home-task-card__trail-slot:last-child :is(.dokod-home-task-time, .dokod-home-task-stopping) {
+  padding-inline-end: 2px;
+}
+
+.dokod-home-task-card[data-trail-slot-overlay="true"] .dokod-home-task-card__trail-slot {
+  position: relative;
+  width: 0;
+  min-width: 0;
+  margin-inline: -4px 0;
+  pointer-events: none;
+}
+
+.dokod-home-task-card__pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+}
+
+.dokod-home-task-pr {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: none;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+.dokod-home-task-pr:last-child {
+  margin-inline-end: -2px;
+}
+.dokod-home-task-pr:hover,
+.dokod-home-task-pr:focus-visible {
+  background: var(--background-hover);
+  color: var(--text-secondary);
+}
+.dokod-home-task-pr:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+.dokod-home-task-pr > svg { flex-shrink: 0; }
+.dokod-home-task-pr[data-pr-state="open"] > svg,
+.dokod-home-task-peek__pr[data-pr-state="open"] > .dokod-home-task-peek__pr-icon { color: var(--status-success-strong); }
+.dokod-home-task-pr[data-pr-state="merged"] > svg,
+.dokod-home-task-peek__pr[data-pr-state="merged"] > .dokod-home-task-peek__pr-icon { color: var(--chroma-orchid-fg); }
+.dokod-home-task-pr[data-pr-state="closed"] > svg,
+.dokod-home-task-peek__pr[data-pr-state="closed"] > .dokod-home-task-peek__pr-icon { color: var(--status-danger-strong); }
+.dokod-home-task-pr[data-pr-state="draft"] > svg,
+.dokod-home-task-peek__pr[data-pr-state="draft"] > .dokod-home-task-peek__pr-icon { color: var(--text-tertiary); }
+.dokod-home-task-pr__more { color: var(--home-tasks-muted-fg, var(--text-tertiary)); }
+
+.dokod-home-task-peek__prs {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  border-radius: 9px;
+  background: var(--surface-quiet);
+  overflow: hidden;
+}
+.dokod-home-task-peek__prs.is-expanded {
+  max-height: 280px;
+  overflow-y: auto;
+}
+.dokod-home-task-peek__pr-item + .dokod-home-task-peek__pr-item {
+  border-top: 1px solid color-mix(in srgb, var(--border-1) 75%, transparent);
+}
+.dokod-home-task-peek__prs.is-expanded .dokod-home-task-peek__pr-more-item {
+  position: sticky;
+  bottom: 0;
+  background: var(--surface-quiet);
+}
+.dokod-home-task-peek__pr-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 11px;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-press, 120ms) var(--ease-out-quart, ease),
+    color var(--duration-press, 120ms) var(--ease-out-quart, ease);
+}
+.dokod-home-task-peek__pr-more:hover {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+}
+.dokod-home-task-peek__pr-more:active {
+  background: var(--transparency-active);
+}
+.dokod-home-task-peek__pr-more:focus-visible {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.dokod-home-task-peek__pr-more-count {
+  line-height: 1;
+}
+.dokod-home-task-peek__pr-more-chevron {
+  flex-shrink: 0;
+  transition: transform var(--duration-press, 120ms) var(--ease-out-quart, ease);
+}
+.dokod-home-task-peek__pr-more.is-expanded .dokod-home-task-peek__pr-more-chevron {
+  transform: rotate(180deg);
+}
+.dokod-home-task-peek__pr {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px 11px;
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+  transition:
+    background-color var(--duration-press, 120ms) var(--ease-out-quart, ease),
+    color var(--duration-press, 120ms) var(--ease-out-quart, ease);
+}
+.dokod-home-task-peek__pr:hover {
+  background: var(--transparency-hover);
+}
+.dokod-home-task-peek__pr:active {
+  background: var(--transparency-active);
+}
+.dokod-home-task-peek__pr:focus-visible {
+  background: var(--transparency-hover);
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+.dokod-home-task-peek__pr-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.dokod-home-task-peek__pr-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dokod-home-task-peek__pr-target {
+  flex-shrink: 0;
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.dokod-home-task-peek__pr-chevron {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  opacity: 0.7;
+  transition:
+    transform var(--duration-press, 120ms) var(--ease-out-quart, ease),
+    opacity var(--duration-press, 120ms) ease,
+    color var(--duration-press, 120ms) ease;
+}
+.dokod-home-task-peek__pr:hover .dokod-home-task-peek__pr-chevron,
+.dokod-home-task-peek__pr:focus-visible .dokod-home-task-peek__pr-chevron {
+  opacity: 1;
+  color: var(--text-primary);
+  transform: translateX(1.5px);
+}
+
+.dokod-home-task-diff {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--font-mono-system, monospace);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dokod-home-task-diff__add {
+  color: var(--status-success-strong);
+}
+
+.dokod-home-task-diff__del {
+  color: var(--status-danger-strong);
+}
+
+.dokod-home-task-diff__files {
+  font-family: var(--font-ui);
+  color: var(--text-secondary);
+}
+
+.dokod-home-task-time {
+  grid-area: 1 / 1;
+  justify-self: end;
+  text-align: right;
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  isolation: isolate;
+}
+
+.dokod-home-task-stopping {
+  grid-area: 1 / 1;
+  justify-self: end;
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+  isolation: isolate;
+}
+
+.dokod-home-task-card__unread-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background: var(--status-info-strong);
+}
+
+.dokod-home-task-card__actions {
+  grid-area: 1 / 1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.dokod-home-task-card[data-trail-overlay="true"] .dokod-home-task-card__actions {
+  position: relative;
+  isolation: isolate;
+}
+
+.dokod-home-task-card {
+  --dokod-home-task-trail-fade-start: 44px;
+  --dokod-home-task-trail-fade-end: 24px;
+}
+
+.dokod-home-task-card[data-trail-action-count="2"] {
+  --dokod-home-task-trail-fade-start: 68px;
+  --dokod-home-task-trail-fade-end: 48px;
+}
+
+.dokod-home-task-card[data-trail-slot-overlay="true"] .dokod-home-task-card__actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -2px;
+  isolation: isolate;
+}
+
+/* The pin already keeps the title clear of the last 20px. */
+.dokod-home-task-card[data-trail-slot-overlay="true"] {
+  --dokod-home-task-trail-fade-start: 24px;
+  --dokod-home-task-trail-fade-end: 4px;
+}
+
+.dokod-home-task-card[data-trail-slot-overlay="true"][data-trail-action-count="2"] {
+  --dokod-home-task-trail-fade-start: 48px;
+  --dokod-home-task-trail-fade-end: 28px;
+}
+
+/* Transferred rows keep the handoff arrow and add Locate to the hover actions. */
+.dokod-home-task-card[data-trail-action-count="3"] {
+  --dokod-home-task-trail-fade-start: 92px;
+  --dokod-home-task-trail-fade-end: 72px;
+}
+
+.dokod-home-task-card[data-trail-slot-overlay="true"][data-trail-action-count="3"] {
+  --dokod-home-task-trail-fade-start: 72px;
+  --dokod-home-task-trail-fade-end: 52px;
+}
+
+/* Without a PR badge the actions cover the pin, as they do the time. */
+@media (hover: hover) {
+  .dokod-home-task-card[data-trail-action-count]:is(
+    :hover,
+    :focus-visible,
+    :has(:focus-visible),
+    [data-menu-open="true"]
+  ) .dokod-home-task-card__pin {
+    visibility: hidden;
+  }
+}
+
+.dokod-home-task-card[data-trail-action-count="2"]:not([data-trail-overlay="true"]):not([data-trail-slot-overlay="true"]) .dokod-home-task-card__actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  isolation: isolate;
+}
+
+/* Fade the title via alpha masking when hover/focus overlay actions appear so any row
+   surface (hover glider, active press, selected, locate flash, dark mode) shows through
+   cleanly and never paints a solid scrim box over adjacent PR badge focus rings. */
+.dokod-home-task-card:is([data-trail-overlay="true"], [data-trail-slot-overlay="true"]):is(
+  :hover,
+  :focus-visible,
+  :has(:focus-visible),
+  [data-menu-open="true"]
+) .dokod-home-task-card__lead {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - var(--dokod-home-task-trail-fade-start, 44px))),
+    transparent max(0px, calc(100% - var(--dokod-home-task-trail-fade-end, 24px))),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - var(--dokod-home-task-trail-fade-start, 44px))),
+    transparent max(0px, calc(100% - var(--dokod-home-task-trail-fade-end, 24px))),
+    transparent 100%
+  );
+}
+
+.dokod-home-task-card[data-trail-action-count="2"]:not([data-trail-overlay="true"]):not([data-trail-slot-overlay="true"]):is(
+  :hover,
+  :focus-visible,
+  :has(:focus-visible),
+  [data-menu-open="true"]
+) .dokod-home-task-card__lead {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - 44px)),
+    transparent max(0px, calc(100% - 24px)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - 44px)),
+    transparent max(0px, calc(100% - 24px)),
+    transparent 100%
+  );
+}
+
+.dokod-home-task-card:is([data-trail-overlay="true"], [data-trail-slot-overlay="true"]):is(
+  :hover,
+  :focus-visible,
+  :has(:focus-visible),
+  [data-menu-open="true"]
+):dir(rtl) .dokod-home-task-card__lead {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - var(--dokod-home-task-trail-fade-start, 44px))),
+    transparent max(0px, calc(100% - var(--dokod-home-task-trail-fade-end, 24px))),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to left,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - var(--dokod-home-task-trail-fade-start, 44px))),
+    transparent max(0px, calc(100% - var(--dokod-home-task-trail-fade-end, 24px))),
+    transparent 100%
+  );
+}
+
+.dokod-home-task-card[data-trail-action-count="2"]:not([data-trail-overlay="true"]):not([data-trail-slot-overlay="true"]):is(
+  :hover,
+  :focus-visible,
+  :has(:focus-visible),
+  [data-menu-open="true"]
+):dir(rtl) .dokod-home-task-card__lead {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - 44px)),
+    transparent max(0px, calc(100% - 24px)),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to left,
+    currentColor 0%,
+    currentColor max(0px, calc(100% - 44px)),
+    transparent max(0px, calc(100% - 24px)),
+    transparent 100%
+  );
+}
+
+.dokod-home-task-card:is([data-trail-overlay="true"], [data-trail-slot-overlay="true"], [data-trail-action-count="2"]):is(
+  :hover,
+  :focus-visible,
+  :has(:focus-visible),
+  [data-menu-open="true"]
+) .dokod-home-task-card__title {
+  text-overflow: clip;
+}
+
+@media (hover: none) {
+  .dokod-home-task-card:is([data-trail-overlay="true"], [data-trail-slot-overlay="true"], [data-trail-action-count="2"]):is(
+    :hover,
+    :focus-visible,
+    :has(:focus-visible),
+    [data-menu-open="true"]
+  ) .dokod-home-task-card__lead {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .dokod-home-task-card:is([data-trail-overlay="true"], [data-trail-slot-overlay="true"], [data-trail-action-count="2"]):is(
+    :hover,
+    :focus-visible,
+    :has(:focus-visible),
+    [data-menu-open="true"]
+  ) .dokod-home-task-card__title {
+    text-overflow: ellipsis;
+  }
+}
+
+.dokod-home-task-card__action-btn {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+.dokod-home-task-card__stop-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.dokod-home-task-card__handoff-btn > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dokod-home-task-card__stop-btn > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dokod-home-task-card__stop-btn > svg[data-slot="spinner"] {
+  width: 13px;
+  height: 13px;
+}
+
+.dokod-home-task-card__archive-btn > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.dokod-home-task-card__stop-wrap[data-stopping="true"] {
+  cursor: wait;
+}
+
+.dokod-home-task-card__handoff-btn:hover:not(:disabled),
+.dokod-home-task-card__handoff-btn:focus-visible:not(:disabled),
+.dokod-home-task-card__stop-btn:hover:not(:disabled),
+.dokod-home-task-card__stop-btn:focus-visible:not(:disabled),
+.dokod-home-task-card__archive-btn:hover:not(:disabled),
+.dokod-home-task-card__archive-btn:focus-visible:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--transparency-hover);
+}
+
+.dokod-home-task-card__stop-btn:disabled {
+  opacity: 0.72;
+}
+
+.dokod-home-task-card__locate-wrap {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 35px;
+  height: 34px;
+  margin-block: -6px;
+  margin-inline-start: -8px;
+  margin-inline-end: -5px;
+  padding-block: 6px;
+  padding-inline-start: 8px;
+  padding-inline-end: 5px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.dokod-home-task-card:not([data-can-locate="true"]) .dokod-home-task-card__locate-wrap {
+  cursor: default;
+}
+
+.dokod-home-task-card__leading-icon {
+  grid-area: 1 / 1;
+  place-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+.dokod-home-task-card__leading-icon > svg {
+  width: 15px;
+  height: 15px;
+}
+
+.dokod-home-task-card__leading-icon.is-waiting {
+  color: color-mix(in srgb, var(--status-warning-strong) 84%, var(--text-tertiary));
+}
+
+.dokod-home-task-card__leading-icon.is-failed {
+  color: color-mix(in srgb, var(--status-danger-strong) 84%, var(--text-tertiary));
+}
+
+.dokod-home-task-card__leading-icon.is-running {
+  color: color-mix(in srgb, var(--status-info-strong) 84%, var(--text-tertiary));
+}
+
+.dokod-home-task-card__leading-icon.is-workspace-cloud,
+.dokod-home-task-card__leading-icon.is-workspace-local,
+.dokod-home-task-card__leading-icon.is-fallback {
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+}
+
+.dokod-home-task-card__leading-icon.is-running > svg,
+.dokod-home-task-card__leading-icon.is-workspace-cloud > svg,
+.dokod-home-task-card__leading-icon.is-workspace-local > svg,
+.dokod-home-task-card__leading-icon.is-fallback > svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dokod-home-task-card[data-selected="true"] .dokod-home-task-card__leading-icon:is(.is-workspace-cloud, .is-workspace-local, .is-fallback) {
+  color: var(--text-secondary);
+}
+
+.dokod-home-task-card__locate-btn {
+  grid-area: 1 / 1;
+  place-self: center;
+  position: relative;
+  border-radius: var(--radius-control, 6px);
+  color: var(--text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  isolation: isolate;
+  transition:
+    color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1)),
+    background-color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
+}
+
+/* Extend click/hover hit target to cover the full 34px row height and left card edge
+   (extra 1px offsets BareIconButton's 1px transparent border) without enlarging the 22x22 visual pill. */
+.dokod-home-task-card__locate-btn::before {
+  content: "";
+  position: absolute;
+  inset-block: -7px;
+  inset-inline-start: -9px;
+  inset-inline-end: -6px;
+}
+
+.dokod-home-task-card__locate-btn > svg {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--duration-press, 120ms) var(--ease-out-quart, ease);
+}
+
+.dokod-home-task-card__locate-btn:active {
+  scale: 1;
+  transform: none;
+}
+
+.dokod-home-task-card__locate-btn:not(:disabled):active > svg {
+  transform: scale(0.95);
+}
+
+/* Desktop keeps all rows strictly aligned at 35px; hover/focus overlays the locate button
+   in-place without horizontal shift. On touch devices without hover, expand a second column
+   so important status icons stay visible alongside the locate target. */
+@media (hover: none) {
+  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate] .dokod-home-task-card__locate-wrap {
+    width: 59px;
+    grid-template-columns: 22px 22px;
+    column-gap: 2px;
+  }
+  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate] .dokod-home-task-card__locate-btn {
+    grid-column: 2;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"]) .dokod-home-task-card__locate-btn:disabled {
+  display: none;
+}
+.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"]):hover .dokod-home-task-card__leading-icon,
+.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"])[data-locating="true"] .dokod-home-task-card__leading-icon,
+.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"]):has(.dokod-home-task-card__locate-btn:focus-visible) .dokod-home-task-card__leading-icon {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate] .dokod-home-task-card__locate-wrap:hover .dokod-home-task-card__leading-icon,
+  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate][data-locating="true"] .dokod-home-task-card__leading-icon,
+  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate]:has(.dokod-home-task-card__locate-btn:focus-visible) .dokod-home-task-card__leading-icon {
+    opacity: 0;
+  }
+}
+
+.dokod-home-task-card .dokod-home-task-card__locate-btn[aria-busy="true"],
+.dokod-home-task-card:hover .dokod-home-task-card__locate-btn:not(:disabled),
+.dokod-home-task-card .dokod-home-task-card__locate-btn:not(:disabled):focus-visible {
+  opacity: 0.94;
+  color: var(--text-secondary);
+  pointer-events: auto;
+}
+
+/* A waiting or failed icon gives way only to a pointer on the icon itself, so its
+   status stays readable while the pointer crosses the row. */
+@media (hover: hover) {
+  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"]):hover .dokod-home-task-card__locate-wrap:not(:hover) .dokod-home-task-card__locate-btn:not(:focus-visible, [aria-busy="true"]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.dokod-home-task-card:hover .dokod-home-task-card__locate-btn:disabled {
+  opacity: 1;
+  color: var(--text-disabled);
+  cursor: default;
+  pointer-events: none;
+}
+
+.dokod-home-task-card .dokod-home-task-card__locate-btn:not(:disabled):hover,
+.dokod-home-task-card .dokod-home-task-card__locate-btn:not(:disabled):focus-visible {
+  opacity: 1;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+  pointer-events: auto;
+}
+
+.dokod-home-task-card[data-has-trail-action="true"]:hover .dokod-home-task-time,
+.dokod-home-task-card[data-has-trail-action="true"]:focus-visible .dokod-home-task-time,
+.dokod-home-task-card[data-has-trail-action="true"]:has(:focus-visible) .dokod-home-task-time,
+.dokod-home-task-card[data-has-trail-action="true"][data-menu-open="true"] .dokod-home-task-time {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dokod-home-task-card[data-has-trail-action="true"]:hover .dokod-home-task-card__actions,
+.dokod-home-task-card[data-has-trail-action="true"]:focus-visible .dokod-home-task-card__actions,
+.dokod-home-task-card[data-has-trail-action="true"]:has(:focus-visible) .dokod-home-task-card__actions,
+.dokod-home-task-card[data-has-trail-action="true"][data-menu-open="true"] .dokod-home-task-card__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-home-task-card__locate-btn:not(:disabled):active > svg {
+    transform: none;
+  }
+}
+
+/* Magnetic hover glider & smooth archive row collapse across Tasks and Inbox lists. */
+.dokod-surface-home .dokod-glider-host > .dokod-hover-glider {
+  border-radius: var(--radius-row, 10px);
+  background: var(--background-hover);
+}
+.dokod-glider-host > :not(.dokod-hover-glider) {
+  position: relative;
+  z-index: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root .dokod-surface-home .dokod-glider-host[data-glider-active="true"] .dokod-inbox-card:hover:not([data-selected="true"]):not([data-locate-highlight="true"]) {
+    background: transparent;
+  }
+}
+.dokod-home-tasks__group-cards > .dokod-row-collapse[data-exiting="true"],
+.dokod-inbox-group-cards > .dokod-row-collapse[data-exiting="true"],
+.dokod-inbox-later-list > .dokod-row-collapse[data-exiting="true"] {
+  margin-bottom: -2px;
+}
+/* What an archive button would take fades while it is pointed at: whole rows for "archive all"
+   (ArchiveAllPreviewAnchor); for a single row, everything but the button itself. */
+.dokod-row-collapse__inner,
+.dokod-home-task-card :is(.dokod-home-task-card__locate-wrap, .dokod-home-task-card__lead, .dokod-home-task-card__pin),
+.dokod-inbox-card-head > :is(.dokod-inbox-card-line, .dokod-inbox-card-member-count, .dokod-inbox-inline-status),
+.dokod-inbox-card-meta {
+  transition: opacity var(--duration-tactile, 120ms) ease;
+}
+[data-archive-preview="true"] .dokod-row-collapse[data-archive-target="true"] > .dokod-row-collapse__inner,
+.dokod-home-task-card:has([data-archive-action]:is(:hover, :focus-visible)) :is(
+  .dokod-home-task-card__locate-wrap,
+  .dokod-home-task-card__lead,
+  .dokod-home-task-card__pin,
+  .dokod-home-task-card__trail > .dokod-home-task-pr,
+  .dokod-home-task-card__actions > .dokod-home-task-card__action-btn:not([data-archive-action])
+),
+.dokod-inbox-item-card:has([data-archive-action]:is(:hover, :focus-visible)) :is(
+  .dokod-inbox-item-card > :is(.dokod-inbox-card-lead, .dokod-inbox-card-locate-wrap),
+  .dokod-inbox-card-head > :is(.dokod-inbox-card-line, .dokod-inbox-card-member-count, .dokod-inbox-inline-status, .dokod-inbox-backlink-pill),
+  .dokod-inbox-card-meta,
+  .dokod-inbox-card-quick-actions > .dokod-inbox-card-action-btn:not([data-archive-action])
+) {
+  opacity: 0.5;
+}
+.dokod-row-collapse[data-archiving="true"] > .dokod-row-collapse__inner { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .dokod-row-collapse__inner,
+  .dokod-home-task-card :is(.dokod-home-task-card__locate-wrap, .dokod-home-task-card__lead, .dokod-home-task-card__pin, .dokod-home-task-pr),
+  .dokod-inbox-card-head > :is(.dokod-inbox-card-line, .dokod-inbox-card-member-count, .dokod-inbox-inline-status),
+  .dokod-inbox-item-card :is(.dokod-inbox-card-lead, .dokod-inbox-card-meta, .dokod-inbox-card-action-btn, .dokod-inbox-backlink-pill) {
+    transition: none;
+  }
+}
+.dokod-inbox-later-reveal {
+  flex-shrink: 0;
+}
+.dokod-inbox-later-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dokod-home-task-card[data-just-completed="true"]:not([data-selected="true"]) {
+  animation: dokod-task-done-wash 900ms var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@keyframes dokod-task-done-wash {
+  0%, 18% {
+    background: color-mix(in srgb, var(--status-success-strong) 10%, transparent);
+  }
+  100% {
+    background: var(--inbox-card-bg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dokod-home-task-card[data-just-completed="true"] {
+    animation: none;
+  }
+}
+
+.dokod-surface-home.dokod-assistant {
+  --surface-canvas: var(--background);
+  --surface-home-chat-bg: var(--background-session-flow);
+  background-color: var(--surface-canvas);
+  background-image: var(--surface-glow);
+  background-repeat: no-repeat;
+  color: var(--surface-ink);
+  font-family: var(--surface-font-sans);
+  letter-spacing: var(--surface-track-body);
+}
+
+:root[data-theme="dark"] .dokod-surface-home.dokod-assistant {
+  --surface-canvas: var(--background);
+  --surface-home-chat-bg: var(--background-session-flow);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-home.dokod-assistant {
+    --surface-canvas: var(--background);
+    --surface-home-chat-bg: var(--background-session-flow);
+  }
+}
+
+:root[data-theme="dark"] .dokod-surface-home.dokod-assistant-page {
+  --surface-canvas: var(--background);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dokod-surface-home.dokod-assistant-page {
+    --surface-canvas: var(--background);
+  }
+}
+
+.dokod-surface-home .dokod-assistant-conversation.chat-pane {
+  background: var(--chat-canvas-bg, var(--background-session-flow));
+  color: var(--surface-ink);
+}
+
+.dokod-surface-home .dokod-assistant-rail:not([data-overlay]) {
+  background: var(--background-thread-sidepanel, var(--background));
+}
+
+.dokod-surface-home .dokod-assistant-rail--tasks:not([data-overlay]) > .dokod-assistant-tasks-pane {
+  background: var(--background-thread-sidepanel, var(--background));
+}
+
+.dokod-surface-home .dokod-inbox-card {
+  border-radius: var(--radius-row);
+  border: 0;
+  background: var(--inbox-card-bg);
+  box-shadow: none;
+  transition: background-color 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+
+.dokod-surface-home .dokod-inbox-card:hover:not([data-selected="true"]) {
+  background: var(--inbox-card-bg-hover);
+  box-shadow: none;
+}
+
+.dokod-surface-home .dokod-inbox-card[data-selected="true"] {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong, var(--text-primary));
+  box-shadow: none;
+}
+
+.dokod-surface-home .dokod-inbox-card-title {
+  font-size: var(--text-small);
+  font-weight: 400;
+  line-height: var(--text-small--line-height, 20px);
+  color: var(--text-primary-strong, var(--text-primary));
+  letter-spacing: -0.008em;
+}
+
+:root .dokod-surface-home .dokod-inbox-card:active:not(:has(:is(button, a):active)) {
+  background-color: var(--background-active);
+}
+
+.dokod-surface-home .dokod-inbox-card-context {
+  color: var(--surface-ink-3);
+}
+
+.dokod-surface-home .dokod-inbox-time {
+  font-family: var(--surface-font-mono);
+  color: var(--surface-ink-3);
+}
+
+.dokod-surface-home .dokod-inbox-time--upcoming {
+  color: var(--status-warning-strong);
+}
+
+.dokod-surface-home .dokod-inbox-badge {
+  border-radius: var(--surface-r-badge);
+  font-family: var(--surface-font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-surface-home .dokod-inbox-card {
+    transition: none;
+  }
+}
+
+.dokod-surface-home .dokod-inbox-empty-node {
+  border-color: var(--surface-line);
+  background: var(--surface-card);
+  color: var(--surface-ink-2);
+}
+
+.dokod-surface-home .dokod-inbox-empty-node--far,
+.dokod-surface-home .dokod-inbox-empty-node--near,
+.dokod-surface-home .dokod-inbox-empty-node--center {
+  border-radius: var(--surface-r-glyph);
+}
+
+.dokod-surface-home .dokod-dispatch-chip {
+  border-radius: var(--surface-r-pill);
+  border-color: var(--surface-line);
+  background: color-mix(in srgb, var(--surface-ink) 3.5%, transparent);
+  color: var(--surface-ink);
+}
+
+.dokod-surface-home .dokod-dispatch-chip:hover {
+  border-color: color-mix(in srgb, var(--dokod-brand) 38%, var(--surface-line));
+  background: color-mix(in srgb, var(--surface-ink) 7%, transparent);
+  color: var(--surface-ink);
+}
+
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-surface-home .dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row [data-agent-quote-role="assistant"] > .chat-markdown:not(:has(> .dokod-origin-header)) {
+  border: 0;
+  border-radius: var(--chat-assistant-bubble-radius, 12px 14px 14px 12px);
+  background: var(--chat-assistant-bubble-bg);
+  color: var(--chat-message-text, var(--text-primary));
+}
+
+/* Pending confirmation bubble highlight: restrained warm border + crisp 3px left accent edge,
+   smoothly reverting to the ordinary bubble once the user responds or selects a choice. */
+:root:not([data-assistant-message-style="plain"]) :is(.dokod-surface-home .dokod-assistant-conversation, .dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-pending-confirmation="true"] [data-agent-quote-role="assistant"] > .chat-markdown {
+  --chat-collapse-fade-bg: color-mix(in srgb, var(--surface-warning-subtle) 44%, var(--chat-assistant-bubble-bg));
+  background: var(--chat-collapse-fade-bg);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--status-warning-strong) 34%, transparent),
+    inset 3px 0 0 0 color-mix(in srgb, var(--status-warning-strong) 78%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row [data-agent-quote-role="assistant"] > .chat-markdown,
+  :root[data-assistant-message-style="plain"] .dokod-assistant-conversation .chat-row [data-agent-quote-role="assistant"] > .chat-markdown::after {
+    transition: none;
+  }
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-dock {
+  --chat-dock-pad-bottom: 14px;
+  padding-bottom: var(--chat-dock-pad-bottom);
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-input-shell[data-controls="prompt-input"] {
+  min-height: 48px;
+  padding: 7px 8px;
+  border-radius: 24px;
+  transition:
+    border-color var(--duration-tactile) var(--ease-out),
+    background-color var(--duration-tactile) var(--ease-out),
+    border-radius var(--duration-surface) var(--ease-out-quart);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-input-shell[data-controls="prompt-input"] {
+    transition: none;
+  }
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-input-shell[data-controls="prompt-input"]:is([data-multiline="true"], [data-has-attachments="true"], [data-has-accessories="true"]) {
+  border-radius: 18px;
+}
+
+.dokod-surface-home .chat-input-shell[data-controls="prompt-input"][data-composer-layout="two-row"] {
+  min-height: 84px;
+  padding: 9px 8px 4px;
+  border-radius: 18px;
+  transition:
+    border-color var(--duration-tactile) var(--ease-out),
+    background-color var(--duration-tactile) var(--ease-out);
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-editor .chat-add > button {
+  border-radius: 999px;
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-editor .chat-add > button:hover:enabled {
+  background: var(--background-hover);
+}
+
+.dokod-surface-home .chat-editor .chat-add > button.chat-palette-trigger[data-active="true"] {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-editor .chat-send {
+  border-radius: 999px;
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-editor .chat-send:hover:enabled {
+  background: var(--button-primary-hover);
+}
+
+:is(.dokod-surface-home, .dokod-home-task-detail-drawer) .chat-editor .chat-send:disabled:not([aria-busy]) {
+  background: var(--background-hover);
+  color: var(--text-disabled);
+}
+
+:root .dokod-surface-home .dokod-inbox-card {
+  border: 0;
+  border-radius: var(--radius-row);
+  background: var(--inbox-card-bg);
+  box-shadow: none;
+}
+
+:root .dokod-surface-home .dokod-inbox-card:hover:not([data-selected="true"]) {
+  background: var(--inbox-card-bg-hover);
+  box-shadow: none;
+}
+
+:root .dokod-surface-home .dokod-inbox-card[data-selected="true"] {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong, var(--text-primary));
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root .dokod-surface-home .dokod-glider-host[data-glider-active="true"] .dokod-inbox-card:hover:not([data-selected="true"]) {
+    background: transparent;
+  }
+}
+
+:root .dokod-surface-home .dokod-inbox-empty-node {
+  border: 1px solid var(--border-1);
+  background: var(--card);
+  box-shadow: none;
+}
+
+:root .dokod-surface-home .dokod-inbox-empty-node--far,
+:root .dokod-surface-home .dokod-inbox-empty-node--near,
+:root .dokod-surface-home .dokod-inbox-empty-node--center {
+  border-radius: var(--radius-control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-inbox-floating-new { animation: none; }
+  .dokod-inbox-empty-node { transition: none; }
+  .dokod-inbox-empty-stage:hover .dokod-inbox-empty-node--far { transform: translateY(2px); }
+  .dokod-inbox-empty-stage:hover .dokod-inbox-empty-node--near { transform: translateY(1px); }
+  .dokod-inbox-empty-stage:hover .dokod-inbox-empty-node--center { transform: none; }
+  .dokod-inbox-card,
+  .dokod-inbox-card-lead,
+  .dokod-inbox-card-locate-wrap,
+  .dokod-inbox-card-locate-btn,
+  .dokod-inbox-card-title,
+  .dokod-inbox-time,
+  .dokod-inbox-card-quick-actions,
+  .dokod-inbox-card-action-btn,
+  .dokod-inbox-group-head,
+  .dokod-inbox-group-chevron,
+  .dokod-inbox-group-bar > .dokod-inbox-group-actions--hover { transition: none; }
+  .dokod-inbox-backlink-pill[data-status="running"] .dokod-inbox-backlink-dot,
+  .dokod-inbox-card[data-entering="true"], .dokod-inbox-card[data-pulsing="true"] { animation: none; }
+}
+.dokod-inbox-more { display: flex; justify-content: center; padding-top: var(--space-1); }
+
+/* Zero-height anchor: the capsules float over the conversation, below any in-flow notice above it. */
+.dokod-workbench .dokod-assistant-status-pills {
+  position: relative;
+  z-index: 14;
+  flex: none;
+  height: 0;
+}
+
+.dokod-workbench .dokod-assistant-status-pills__stack {
+  position: absolute;
+  top: 10px;
+  inset-inline: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.dokod-workbench .dokod-assistant-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+  border-radius: var(--radius-pill, 999px);
+  background: color-mix(in srgb, var(--background-fronted) 90%, transparent);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--ink-solid) 22%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  animation: dokod-assistant-sync-pill-enter var(--duration-press, 160ms)
+    var(--ease-out-quart, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+.dokod-workbench .dokod-assistant-load-failure-pill {
+  max-width: 100%;
+  height: auto;
+  min-height: 28px;
+  border-radius: 14px;
+  pointer-events: auto;
+}
+
+.dokod-workbench .dokod-assistant-load-failure-pill > .dokod-assistant-sync-pill__label {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.dokod-workbench .dokod-assistant-load-failure-pill__icon {
+  flex-shrink: 0;
+  color: var(--status-warning-strong);
+}
+
+.dokod-workbench .dokod-assistant-load-failure-pill__action {
+  height: 22px;
+  margin-right: -8px;
+  border-radius: var(--radius-pill, 999px);
+  color: var(--text-primary);
+}
+
+.dokod-workbench .dokod-assistant-sync-pill__dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--brand-primary);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--brand-primary) 20%, transparent);
+  animation: dokod-assistant-sync-pill-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dokod-assistant-sync-pill-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dokod-assistant-sync-pill-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-workbench .dokod-assistant-sync-pill {
+    animation: none;
+  }
+  .dokod-workbench .dokod-assistant-sync-pill__dot {
+    animation: none;
+    opacity: 0.8;
+  }
+}

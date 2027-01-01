@@ -1,0 +1,53 @@
+{
+  "id": "preset:explanatory",
+  "locales": {
+    "en": {
+      "name": "Explanatory",
+      "description": "Structured breakdown of the why, mechanics, and tradeoffs"
+    },
+    "zh-CN": {
+      "name": "详解",
+      "description": "条理分明地展开原理、对比与步骤，一次讲透"
+    },
+    "zh-TW": {
+      "name": "詳解",
+      "description": "條理分明地展開原理、對比與步驟，一次講透"
+    },
+    "ja": {
+      "name": "詳解",
+      "description": "理由・仕組み・比較と手順を構造化して丁寧に解説"
+    },
+    "ko": {
+      "name": "상세 설명",
+      "description": "이유, 원리, 비교와 단계를 구조화해 한 번에 이해되도록 설명"
+    },
+    "de": {
+      "name": "Ausführlich",
+      "description": "Strukturierte Erklärung von Gründen, Mechanik und Abwägungen"
+    },
+    "es": {
+      "name": "Detallado",
+      "description": "Desglose estructurado del porqué, mecanismos y compensaciones"
+    },
+    "fr": {
+      "name": "Détaillé",
+      "description": "Explication structurée du pourquoi, des mécanismes et compromis"
+    },
+    "it": {
+      "name": "Dettagliato",
+      "description": "Spiegazione strutturata di cause, meccanismi e compromessi"
+    },
+    "pt-BR": {
+      "name": "Detalhado",
+      "description": "Explicação estruturada dos porquês, mecanismos e escolhas"
+    },
+    "ru": {
+      "name": "Подробный",
+      "description": "Структурный разбор причин, механизмов, сравнений и шагов"
+    },
+    "tr": {
+      "name": "Ayrıntılı",
+      "description": "Nedenleri, mekanizmayı ve karşılaştırmaları yapılandırarak anlatır"
+    }
+  }
+}

@@ -1,0 +1,1 @@
+export const MAX_CONSECUTIVE_POLL_FAILURES = 3;

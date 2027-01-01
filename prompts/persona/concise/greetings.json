@@ -1,0 +1,14 @@
+{
+  "en": ["Hi, I'm listening.", "Hello, I'm here.", "Hi, how can I help?"],
+  "zh-CN": ["我在，请讲。", "你好，我在听。", "嗯，我在。"],
+  "zh-TW": ["我在，請講。", "你好，我在聽。", "嗯，我在。"],
+  "ja": ["はい、どうぞ。", "はい、聞いています。", "はい、います。"],
+  "ko": ["네, 말씀하세요.", "네, 듣고 있어요.", "네, 저 여기 있어요."],
+  "de": ["Hallo, ich höre zu.", "Hallo, ich bin da.", "Ja, gern."],
+  "es": ["Hola, te escucho.", "Hola, aquí estoy.", "Hola, dime."],
+  "fr": ["Bonjour, je t'écoute.", "Allô, je suis là.", "Oui, je t'écoute."],
+  "it": ["Ciao, ti ascolto.", "Ciao, ci sono.", "Sì, ti ascolto."],
+  "pt-BR": ["Oi, estou ouvindo.", "Oi, estou aqui.", "Olá, pode falar."],
+  "ru": ["Здравствуй, слушаю.", "Привет, я здесь.", "Да, я слушаю."],
+  "tr": ["Merhaba, dinliyorum.", "Merhaba, buradayım.", "Evet, seni dinliyorum."]
+}

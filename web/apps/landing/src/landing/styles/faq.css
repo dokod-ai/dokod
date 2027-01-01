@@ -1,0 +1,72 @@
+/* 常见问题：左边是标题和黑猫扒着的索引小窗，小窗跟着页面停在顶栏下面；右边分四组，一问一条细线，打开的那条变成描边卡片 */
+#faq > .wrap { --top: calc(var(--nav) + 32px); display: grid; grid-template-columns: 312px minmax(0, 1fr); column-gap: 64px; }
+#faq h2 { text-wrap: balance; }
+#faq h2:is(:lang(ja), :lang(ko)) { font-size: min(var(--t2), 48px); }
+
+/* 多让出的 44 是探出来的猫头 */
+#faq .q-win { position: sticky; top: calc(var(--top) + 44px); margin-top: 56px; border: 2px solid var(--fg); border-radius: 18px; background: var(--bg); box-shadow: 0 6px 0 color-mix(in srgb, var(--blue) 18%, var(--bg)); }
+/* 头搭在窗口上沿，下巴压住标题栏一点 */
+#faq .q-cat { position: absolute; right: 46px; top: -46px; width: 62px; height: 67px; pointer-events: none; }
+#faq .q-huh { position: absolute; right: 14px; top: -40px; width: 34px; height: 31px; pointer-events: none; }
+#faq .q-huh text { font: 760 16px/1 var(--sans); fill: var(--fg); }
+#faq .q-bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-bottom: 1.5px solid var(--fg); border-radius: 16px 16px 0 0; background: color-mix(in srgb, var(--blue) 11%, var(--bg)); font-size: 12px; font-weight: 500; letter-spacing: 0.03em; color: var(--sub); }
+#faq .q-bar i { width: 9px; height: 9px; border: 1.2px solid var(--fg); border-radius: 50%; background: var(--c-red-dot); }
+#faq .q-bar i:nth-child(2) { background: var(--c-yellow); }
+#faq .q-bar i:nth-child(3) { margin-right: 4px; background: var(--c-green-dot); }
+#faq nav { display: grid; gap: 4px; padding: 8px; }
+#faq nav a { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 14px; border-radius: 11px; font-size: 16px; line-height: 1.4; font-weight: 500; color: var(--sub); }
+#faq nav span { flex: 1; min-width: 0; }
+#faq nav b { display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--blue) 6%, var(--bg)); font-size: 13px; font-weight: 500; color: var(--mute); }
+#faq nav [aria-current] { background: color-mix(in srgb, var(--blue) 8%, var(--bg)); color: var(--fg); }
+#faq nav [aria-current]::before { content: ''; position: absolute; left: 5px; top: 10px; bottom: 10px; width: 3.5px; border-radius: 3px; background: var(--blue); }
+#faq nav [aria-current] b { background: color-mix(in srgb, var(--blue) 18%, var(--bg)); color: var(--blue); }
+#faq :is(nav, h3) svg { width: 20px; height: 20px; fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+
+.qs, .qs details { scroll-margin-top: var(--top); }
+.qs + .qs { margin-top: 40px; }
+/* 末组全收起时也给左边的小窗留够高度，猫头不会被推到顶栏底下 */
+.qs:last-child { min-height: 300px; }
+.qs h3 { display: flex; align-items: center; gap: 8px; padding-bottom: 12px; border-bottom: 1.5px solid var(--fg); font-size: 16px; line-height: 1.5; font-weight: 500; }
+.qs details { border: 1.5px solid transparent; border-bottom: 1px solid var(--hair); }
+.qs [open] { margin: 12px 0 14px; border: 1.5px solid var(--fg); border-radius: 16px; background: var(--bg); overflow: clip; }
+.qs summary { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 18px 16px; font-size: 19px; line-height: 1.5; font-weight: 500; list-style: none; cursor: pointer; text-wrap: pretty; }
+.qs summary::-webkit-details-marker { display: none; }
+.qs summary:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; border-radius: 14px; }
+.qs [open] summary { background: color-mix(in srgb, var(--blue) 8%, var(--bg)); box-shadow: inset 0 -1px color-mix(in srgb, var(--blue) 18%, var(--bg)); }
+/* 加号：打开时竖的那笔躺平，变成减号 */
+.qs summary i { position: relative; flex: none; width: 30px; height: 30px; margin: -1px 0; border-radius: 9px; background: linear-gradient(currentColor, currentColor) 50% / 12px 2px no-repeat var(--pale); }
+.qs summary i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(currentColor, currentColor) 50% / 2px 12px no-repeat; transition: transform 0.28s var(--ease); }
+.qs [open] summary i { background-color: var(--blue); color: var(--bg); }
+.qs [open] summary i::after { transform: rotate(90deg); }
+.answer { max-width: 720px; padding: 20px 18px 24px; font-size: 17px; line-height: 1.7; color: var(--sub); }
+.answer > * + * { margin-top: 12px; }
+.answer li { position: relative; padding-left: 18px; }
+.answer li::before { content: ''; position: absolute; left: 0; top: calc(0.85em - 3px); width: 6px; height: 6px; border-radius: 1.5px; background: var(--blue); }
+.answer li + li { margin-top: 10px; }
+.answer strong { font-weight: 500; color: var(--fg); }
+.answer code { padding: 1px 5px; border-radius: 4px; background: var(--pale); font: 0.86em/1.4 ui-monospace, SFMono-Regular, Menlo, var(--cjk), monospace; color: var(--fg); }
+@supports (interpolate-size: allow-keywords) {
+  .qs { interpolate-size: allow-keywords; }
+  .qs details::details-content { height: 0; overflow: clip; transition: height 0.32s var(--ease), content-visibility 0.32s allow-discrete; }
+  .qs [open]::details-content { height: auto; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #faq nav a:not([aria-current]):hover { background: color-mix(in srgb, var(--blue) 5%, var(--bg)); color: var(--fg); }
+  .qs details:not([open]) summary:hover { border-radius: 12px; background: color-mix(in srgb, var(--blue) 4%, var(--bg)); }
+  .qs details:not([open]) summary:hover i { background-color: color-mix(in srgb, var(--blue) 7%, var(--pale)); }
+}
+@media (max-width: 1120px) {
+  #faq > .wrap { grid-template-columns: 256px minmax(0, 1fr); column-gap: 32px; }
+  #faq h2:is(:lang(ja), :lang(ko)) { font-size: 40px; }
+  #faq nav a { padding: 9px 10px 9px 13px; font-size: 15px; }
+  .qs summary { font-size: 18px; }
+}
+/* 窗口比高度还窄时放不下两栏：小窗横过来，四组排成两行 */
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  #faq > .wrap { display: block; }
+  #faq .q-rail { margin-bottom: 40px; }
+  #faq .q-win { position: relative; top: 0; }
+  #faq h2:is(:lang(ja), :lang(ko)) { font-size: var(--t2); }
+  #faq nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

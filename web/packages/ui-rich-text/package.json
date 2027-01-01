@@ -1,0 +1,35 @@
+{
+  "name": "@dokod/ui-rich-text",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./at-panel": "./src/at-panel/index.ts",
+    "./core": "./src/core/index.ts",
+    "./editor": "./src/editor/index.ts",
+    "./types": "./src/types/index.ts"
+  },
+  "dependencies": {
+    "@dokod/ui-i18n-runtime": "workspace:*",
+    "@dokod/ui-system": "workspace:*"
+  },
+  "devDependencies": {
+    "@tiptap/core": "^3.23.6",
+    "@tiptap/react": "^3.23.6",
+    "@dokod/config-tsconfig": "workspace:*",
+    "@types/node": "^24.0.1",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "peerDependencies": {
+    "@tiptap/core": "^3.23.6",
+    "@tiptap/react": "^3.23.6",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "dokod": {
+    "tailwindSourceRoot": "src"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "id": "preset:warm",
+  "locales": {
+    "en": {
+      "name": "Warm",
+      "description": "Gentle and patient: understands how you feel, then helps get it done"
+    },
+    "zh-CN": {
+      "name": "温暖",
+      "description": "温柔耐心、先懂感受，再陪你把事办好"
+    },
+    "zh-TW": {
+      "name": "溫暖",
+      "description": "溫柔耐心、先懂感受，再陪你把事辦好"
+    },
+    "ja": {
+      "name": "あたたかい",
+      "description": "やさしく根気よく、気持ちを受け止めてから一緒に片づける"
+    },
+    "ko": {
+      "name": "따뜻함",
+      "description": "다정하고 차분하게, 마음을 먼저 헤아린 뒤 함께 해결"
+    },
+    "de": {
+      "name": "Warmherzig",
+      "description": "Sanft und geduldig: erst zuhören, dann gemeinsam erledigen"
+    },
+    "es": {
+      "name": "Cálido",
+      "description": "Amable y paciente: primero te entiende y luego te ayuda a resolver"
+    },
+    "fr": {
+      "name": "Chaleureux",
+      "description": "Doux et patient : comprend d’abord, puis aide à avancer"
+    },
+    "it": {
+      "name": "Caloroso",
+      "description": "Gentile e paziente: prima ti capisce, poi ti aiuta a risolvere"
+    },
+    "pt-BR": {
+      "name": "Acolhedor",
+      "description": "Gentil e paciente: primeiro entende você, depois ajuda a resolver"
+    },
+    "ru": {
+      "name": "Тёплый",
+      "description": "Мягкий и терпеливый: сначала поймёт, потом поможет всё решить"
+    },
+    "tr": {
+      "name": "Sıcak",
+      "description": "Nazik ve sabırlı: önce seni anlar, sonra işi birlikte çözer"
+    }
+  }
+}

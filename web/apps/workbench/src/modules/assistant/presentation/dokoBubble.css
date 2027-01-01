@@ -1,0 +1,157 @@
+/* Both sides of the conversation follow the confirmed portrait. */
+.dokod-doko-bubble { --coat-ink: var(--pricing-eye); }
+.dokod-doko-bubble {
+  --paw-ink: light-dark(var(--coat-ink), color-mix(in srgb, var(--coat-ink) 80%, var(--text-primary)));
+  --tint: light-dark(
+    color-mix(in srgb, var(--coat-ink) 14%, var(--background-thread-sidepanel)),
+    color-mix(in srgb, var(--coat-ink) 27%, var(--background-thread-sidepanel))
+  );
+  position: absolute;
+  left: var(--doko-x, -4px);
+  top: var(--doko-y, 42px);
+  width: max-content;
+  max-width: min(var(--doko-room, 112px), 184px);
+  translate: -100% -55%;
+  transform-origin: calc(100% + 6px) 55%;
+  user-select: none;
+  -webkit-app-region: no-drag;
+  /* The words are fully visible on entry. Closing hands the frame to the next control. */
+  transition: transform var(--duration-overlay) var(--ease-out);
+}
+.dokod-doko-bubble[data-cat="02"] { --coat-ink: var(--chroma-amber); }
+.dokod-doko-bubble[data-cat="03"] {
+  --coat-ink: color-mix(in oklch, var(--chroma-blue) 56%, var(--chroma-red));
+}
+.dokod-doko-bubble[data-cat="04"] { --coat-ink: var(--chroma-orange); }
+.dokod-doko-bubble[data-cat="07"] {
+  --coat-ink: color-mix(in oklch, var(--chroma-green) 70%, var(--pricing-eye));
+}
+.dokod-doko-bubble[data-cat="08"] {
+  --coat-ink: color-mix(in srgb, var(--chroma-red) 78%, var(--chroma-orange));
+}
+.dokod-doko-bubble[data-side="crown"] {
+  translate: 0 -100%;
+  transform-origin: var(--doko-tail, 50%) calc(100% + 6px);
+}
+.dokod-doko-bubble[data-open="false"] {
+  visibility: hidden;
+  transform: scale(0.94);
+  pointer-events: none;
+  transition: none;
+}
+.dokod-doko-bubble > button {
+  position: relative;
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 8px 12px;
+  gap: 6px;
+  border: 0;
+  border-radius: 13px;
+  background: var(--tint);
+  color: var(--text-primary);
+  box-shadow: none;
+  font-size: var(--text-body);
+  font-weight: 550;
+  line-height: 20px;
+  text-align: center;
+  white-space: nowrap;
+}
+.dokod-doko-bubble > button::after {
+  content: "";
+  position: absolute;
+  top: calc(55% - 5px);
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 0 2px 0 0;
+  background: inherit;
+  transform: rotate(45deg);
+}
+.dokod-doko-bubble[data-side="crown"] > button::after {
+  top: auto;
+  right: auto;
+  bottom: -4px;
+  left: calc(var(--doko-tail, 50%) - 5px);
+  transform: rotate(135deg);
+}
+.dokod-doko-bubble__label {
+  min-width: 0;
+}
+.dokod-doko-bubble:lang(zh) .dokod-doko-bubble__label {
+  /* The last full-width mark has a half-em of trailing space. */
+  margin-inline-end: -0.35em;
+}
+.dokod-doko-bubble > button > .dokod-doko-bubble__paw {
+  width: 16px;
+  height: 16px;
+  color: var(--paw-ink);
+  transform: rotate(-22deg);
+  transition: transform var(--duration-overlay) var(--ease-out);
+}
+.dokod-doko-bubble > button > .dokod-doko-bubble__accent {
+  position: absolute;
+  left: -4px;
+  top: -10px;
+  width: 14px;
+  height: 14px;
+  color: var(--paw-ink);
+}
+.dokod-doko-bubble > button:hover {
+  background: color-mix(in srgb, var(--coat-ink) 9%, var(--tint));
+}
+.dokod-doko-bubble > button:hover > .dokod-doko-bubble__paw {
+  transform: translateY(-1px) rotate(-9deg);
+}
+.dokod-doko-bubble > button:active {
+  background: color-mix(in srgb, var(--coat-ink) 15%, var(--tint));
+}
+.dokod-doko-bubble > button:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+@container assistant-rail (max-width: 331px) {
+  .dokod-doko-bubble > button {
+    padding-inline: 10px;
+    gap: 4px;
+    font-size: var(--text-small);
+  }
+}
+/* The smallest native rail still has room at cheek height. */
+.dokod-doko-bubble[data-tight] > button {
+  padding-inline: 7px;
+  gap: 3px;
+  font-size: var(--text-meta);
+  min-height: 32px;
+  padding-block: 6px;
+}
+.dokod-doko-bubble[data-tight] > button > .dokod-doko-bubble__paw {
+  width: 13px;
+  height: 13px;
+}
+/* Only an explicit yes leaves a falling paw. Hover transfers have no exit frames. */
+.dokod-doko-bubble[data-accepted] {
+  transform: none;
+  animation: dokod-accept-play 190ms var(--ease-out);
+}
+.dokod-doko-bubble[data-accepted] > button {
+  background: transparent;
+  transition: background-color 110ms var(--ease-out);
+}
+.dokod-doko-bubble[data-accepted] :is(.dokod-doko-bubble__label, .dokod-doko-bubble__accent) {
+  opacity: 0;
+  transition: opacity 110ms var(--ease-out);
+}
+.dokod-doko-bubble[data-accepted] > button > .dokod-doko-bubble__paw {
+  opacity: 0;
+  transform: translate(-8px, 13px) rotate(-50deg);
+  transition: transform 190ms var(--ease-out), opacity 145ms var(--ease-out);
+}
+@keyframes dokod-accept-play {
+  from, to { visibility: visible; }
+}
+.dokod-muse-avatar-wrap[data-activity]:not([data-activity="idle"]) .dokod-muse-avatar-btn:hover:not(:disabled),
+.dokod-muse-avatar-wrap[data-activity]:not([data-activity="idle"]):has(.dokod-muse-avatar-btn:hover:not(:disabled)) ~ .dokod-browser-desk {
+  transform: none;
+}

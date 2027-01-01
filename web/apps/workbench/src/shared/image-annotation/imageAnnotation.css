@@ -1,0 +1,324 @@
+.image-annotation-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: visible;
+  user-select: none;
+  container-type: inline-size;
+  container-name: image-annotation-stage;
+}
+
+.image-annotation-canvas-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.image-annotation-canvas {
+  position: absolute;
+  display: block;
+  touch-action: none;
+  border-radius: 6px;
+}
+
+.image-annotation-canvas[data-tool="pen"],
+.image-annotation-canvas[data-tool="arrow"],
+.image-annotation-canvas[data-tool="rect"] {
+  cursor: crosshair;
+}
+
+.image-annotation-canvas[data-tool="text"] {
+  cursor: text;
+}
+
+.image-annotation-text-editor {
+  position: absolute;
+  z-index: 25;
+  min-width: 88px;
+  max-width: min(320px, calc(100% - 24px));
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--border-2) 78%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--popover) 42%, transparent);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  line-height: 1.28;
+  outline: none;
+  box-shadow: var(--shadow-popover);
+}
+
+.image-annotation-text-editor::placeholder {
+  color: var(--text-tertiary);
+  font-weight: 500;
+  text-shadow: none;
+}
+
+.image-annotation-dock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 32;
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.image-annotation-dock[data-variant="sidebar"] {
+  bottom: 12px;
+}
+
+.image-annotation-dock[data-variant="lightbox"] {
+  bottom: -46px;
+}
+
+.image-annotation-toolbar {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  max-width: 100%;
+  padding: 4px 5px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-1);
+  background: color-mix(in srgb, var(--popover) 94%, transparent);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-popover);
+  backdrop-filter: blur(12px);
+  animation: image-annotation-bar-in 150ms var(--ease-out-quart);
+}
+
+@keyframes image-annotation-bar-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-annotation-toolbar {
+    animation: none;
+  }
+}
+
+.image-annotation-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.image-annotation-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  flex-shrink: 0;
+  background: var(--border-1);
+}
+
+.image-annotation-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile) var(--ease-mechanical),
+    color var(--duration-tactile) var(--ease-mechanical),
+    transform var(--duration-press) var(--ease-detent),
+    opacity var(--duration-tactile) var(--ease-mechanical);
+}
+
+.image-annotation-tool-btn:hover:not(:disabled) {
+  background: var(--background-hover);
+  color: var(--text-primary);
+}
+
+.image-annotation-tool-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.image-annotation-tool-btn[aria-pressed="true"] {
+  background: var(--nav-active-bg);
+  color: var(--text-primary-strong);
+}
+
+.image-annotation-tool-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+.image-annotation-tool-btn:focus-visible,
+.image-annotation-swatch:focus-visible,
+.image-annotation-palette-trigger:focus-visible,
+.image-annotation-send-btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.image-annotation-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 5px;
+}
+
+.image-annotation-swatch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 22%, transparent);
+  transition:
+    transform var(--duration-press) var(--ease-detent),
+    box-shadow var(--duration-tactile) var(--ease-mechanical);
+}
+
+.image-annotation-swatch:hover {
+  transform: scale(1.14);
+}
+
+.image-annotation-swatch[aria-checked="true"] {
+  transform: scale(1.06);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent),
+    0 0 0 2px var(--popover),
+    0 0 0 3.5px var(--text-primary);
+}
+
+.image-annotation-palette-compact {
+  display: none;
+  position: relative;
+}
+
+.image-annotation-palette-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-tactile) var(--ease-mechanical),
+    transform var(--duration-press) var(--ease-detent);
+}
+
+.image-annotation-palette-trigger:hover {
+  background: var(--background-hover);
+}
+
+.image-annotation-palette-trigger:active {
+  transform: scale(0.94);
+}
+
+.image-annotation-palette-dot {
+  width: 15px;
+  height: 15px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 24%, transparent);
+}
+
+.image-annotation-palette-popover {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-1);
+  background: color-mix(in srgb, var(--popover) 96%, transparent);
+  box-shadow: var(--shadow-popover);
+  backdrop-filter: blur(12px);
+}
+
+.image-annotation-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--button-primary-bg);
+  color: var(--button-primary-fg);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    opacity var(--duration-tactile) var(--ease-mechanical),
+    transform var(--duration-press) var(--ease-detent);
+}
+
+.image-annotation-send-btn:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.image-annotation-send-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.image-annotation-send-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+/* Compact docked companion sidebar: fold swatches into one swatch button so the bar stays single-row. */
+@container image-annotation-stage (max-width: 560px) {
+  .image-annotation-swatches {
+    display: none;
+  }
+
+  .image-annotation-palette-compact {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .image-annotation-divider {
+    margin: 0 2px;
+  }
+
+  .image-annotation-send-btn {
+    padding: 0 10px;
+  }
+}
+
+@container image-annotation-stage (max-width: 400px) {
+  .image-annotation-send-label {
+    display: none;
+  }
+
+  .image-annotation-send-btn {
+    width: 30px;
+    padding: 0;
+  }
+}

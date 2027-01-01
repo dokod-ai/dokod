@@ -1,0 +1,17 @@
+.code-viewer,
+.code-area,
+.code-area pre,
+.code-area code {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.code-area {
+  overflow-x: hidden !important;
+}
+.code-area pre,
+.code-area code {
+  width: 100% !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}

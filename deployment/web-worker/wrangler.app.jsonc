@@ -1,0 +1,30 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.172.1/config-schema.json",
+  "name": "dokod-web-app",
+  "main": "app-worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../../output/web-app",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "vars": {
+    "ACCOUNT_LOGIN_URL": "https://app.dokod.ai/auth/login",
+    "ACCOUNT_APP_ID": "dokod",
+    "PUBLIC_ORIGIN": "https://app.dokod.ai",
+    "REALTIME_CONNECT_ORIGIN": "wss://ws.dokod.ai",
+    "RESOURCE_STORAGE_ORIGIN": "https://storage.googleapis.com",
+    "INLINE_RESOURCE_ORIGIN": "https://static.dokod.ai",
+    "IMAGE_DELIVERY_ORIGIN": "https://static.dokod.ai",
+    "WORKBENCH_ASSET_CACHE": "on",
+    "WEBSITE_URL": "https://dokod.ai/",
+    // Injected by release workflow / Cloudflare env (empty disables upstream voice-input CDN proxy).
+    "RELEASE_FEED_ORIGIN": "",
+    // Injected by release workflow / Cloudflare env (empty disables analytics).
+    "DATAFINDER_APP_ID": "",
+    "DATAFINDER_CHANNEL_DOMAIN": "",
+    "DATAFINDER_ENVIRONMENT": "production"
+  }
+}

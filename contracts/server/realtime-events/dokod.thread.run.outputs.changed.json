@@ -1,0 +1,9 @@
+{
+  "scope": "user",
+  "payloads": [
+    {
+      "runId": "turn-1",
+      "threadId": "session-1"
+    }
+  ]
+}
