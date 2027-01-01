@@ -103,6 +103,10 @@ const fixtures: Record<string, string> = {
     export const usePaneVisibility = () => useContext(VisCtx);
     export const usePaneSnapshot = (store) => useSnapshot(store);
     export const useVisibleSnapshot = (store) => useSnapshot(store);
+    export const useRetainedStoreFields = (store, _fields, _visible, derive) => {
+      useSnapshot(store);
+      return derive();
+    };
     export const useVisibleDerivedStoreFields = (store, _fields, _visible, selector) => {
       const fn = typeof _visible === "function" ? _visible : selector;
       const snap = store ? useSnapshot(store) : null;
@@ -644,7 +648,7 @@ function setupServices(opts: {
     store: proxy({ preview: null, checking: false }),
   });
   services.set(IAssistantMatters, {
-    store: proxy({ selectedMatterId: "", sliceById: {}, sliceLoading: false, sliceError: "" }),
+    store: proxy({ active: [], recent: [], archived: [], selectedMatterId: "", sliceById: {}, sliceLoading: false, sliceError: "" }),
     controller: null,
     exitMatter: () => {},
     deactivate: () => {},

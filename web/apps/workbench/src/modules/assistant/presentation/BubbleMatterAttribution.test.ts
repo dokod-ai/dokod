@@ -211,3 +211,19 @@ it("keeps up to 2 inline matter chips on assistant run footers", () => {
     view.cleanup();
   }
 });
+
+it("accepts a pre-built live title map without scanning summary lists", () => {
+  const attribution = createBubbleMatterAttribution(
+    sampleAttribution,
+    new Map([["mat_1", "Renamed matter"]]),
+    () => {},
+    "",
+  );
+  const view = renderNode(attribution.renderInputMatters({ id: "msg_1", inputId: "in_2" }));
+  try {
+    const chip = view.host.querySelector<HTMLButtonElement>("button.dokod-bubble-matter-chip");
+    assert.equal(chip?.textContent?.trim(), "Renamed matter");
+  } finally {
+    view.cleanup();
+  }
+});

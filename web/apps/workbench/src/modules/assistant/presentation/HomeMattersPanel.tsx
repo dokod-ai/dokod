@@ -35,6 +35,7 @@ import { accountPlanStore } from "../../../shared/planUpgrade";
 import { errorMessage } from "../../../shared/errors";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { RunningBars } from "../../../shared/RunningBars";
+import { observeDocumentVisibility } from "../../../shared/useVisibleInterval";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { computerDisplayName } from "../../../shared/chat/mentions";
 import { runFailureMessage } from "../../../shared/chat/failure";
@@ -264,6 +265,7 @@ function MatterSection({
 }
 
 export const HomeMattersPanel = memo(function HomeMattersPanel({
+  pageVisible,
   progressHost,
   actionsHost,
   locatingMatterId = "",
@@ -273,6 +275,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   onLocateFailed,
   locateTaskRef,
 }: {
+  /** Whether the home page shows, also with this panel folded away or behind another tab. */
+  readonly pageVisible: boolean;
   readonly progressHost: HTMLDivElement | null;
   readonly actionsHost: HTMLDivElement | null;
   readonly locatingMatterId?: string;
@@ -299,17 +303,19 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const computerDirectory = useService(IComputerDirectory);
   const accountPlan = useSnapshot(accountPlanStore);
 
-  const mattersState = useVisibleSnapshot(matters.store, homeVisible);
+  /** An open Matter shows this panel's progress in its dialog, also while the rail is folded away. */
+  const panelActive = homeVisible && (panelVisible || Boolean(progressHost));
+  const mattersState = useVisibleSnapshot(matters.store, panelActive);
   /** The list stands still while an open Matter covers it. */
-  const listVisible = homeVisible && !mattersState.selectedMatterId;
+  const listVisible = panelActive && !mattersState.selectedMatterId;
   const listState = useVisibleSnapshot(matters.store, listVisible);
   const handoffsState = useVisibleSnapshot(assistant.handoffs.store, listVisible);
   const { threadsById, stoppingThreadIds } = useVisibleSnapshot(workbench.store, listVisible);
   const stoppingThreadIdSet = useMemo(() => new Set(stoppingThreadIds), [stoppingThreadIds]);
-  const liveOverviewOpen = useVisibleSnapshot(liveThreads.store, homeVisible).open;
+  const liveOverviewOpen = useVisibleSnapshot(liveThreads.store, panelActive).open;
   const { computers: directoryComputers } = useVisibleSnapshot(
     computerDirectory.store.directory,
-    homeVisible,
+    panelActive,
   );
   const workspaceEnvByComputerId = useMemo(() => {
     const cloudComputers = directoryComputers.filter((computer) => isCloudComputer(computer.kind));
@@ -543,12 +549,19 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const lastMatterUndoKeyRef = useRef("");
 
   useEffect(() => {
-    if (homeVisible && panelVisible) {
-      matters.activate();
+    if (panelActive) matters.activate();
+  }, [matters, panelActive]);
+  useEffect(() => {
+    if (!pageVisible) {
+      matters.setPageVisible(false);
+      return;
     }
-  }, [homeVisible, matters, panelVisible]);
+    const sync = (documentVisible: boolean) => matters.setPageVisible(documentVisible);
+    sync(document.visibilityState === "visible");
+    return observeDocumentVisibility(sync);
+  }, [matters, pageVisible]);
 
-  const needsYouItems = useNeedsYouItems({ visible: homeVisible && (panelVisible || Boolean(progressHost)) });
+  const needsYouItems = useNeedsYouItems({ visible: panelActive });
   const [needsYouExpanded, setNeedsYouExpanded] = useState(false);
   const needsYouFolded = useMemo(
     () => foldNeedsYouItems(needsYouItems, { expanded: needsYouExpanded }),

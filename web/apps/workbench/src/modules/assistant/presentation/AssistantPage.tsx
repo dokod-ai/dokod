@@ -117,7 +117,7 @@ import { assistantLoadFailure, useAssistantLoadRetry } from "./useAssistantLoadF
 import { VoiceCall, useVoiceCallAvatar } from "../../voice-call/presentation";
 import { useAssistantDispatchPreferencesDialog } from "../../../shared/AssistantRoutingInlineLink";
 import { useDetachedCallback } from "../../../shared/useDetachedCallback";
-import { PaneVisibilityProvider, usePaneSnapshot, usePaneVisibility, useVisibleDerivedStoreFields, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
+import { PaneVisibilityProvider, usePaneSnapshot, usePaneVisibility, useRetainedStoreFields, useVisibleDerivedStoreFields, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { HomeInboxBackgroundDriver, InboxPanel } from "./InboxPanel";
 import type { OpenRouterThread } from "./inboxQuoteSource";
 import { preloadTaskDetailDrawers } from "./WorkbenchTaskDetailDrawersGate";
@@ -304,6 +304,22 @@ const matterFocusOverlay = preloadableLazy(async () => {
   const { MatterFocusOverlay } = await import("./MatterFocusBar");
   return { default: MatterFocusOverlay };
 });
+const MATTERS_SELECTED_FIELDS = ["selectedMatterId"] as const;
+const MATTERS_SLICE_FIELDS = ["selectedMatterId", "sliceById"] as const;
+const MATTERS_DETAIL_TASK_FIELDS = ["detailTaskThreadId"] as const;
+const MATTERS_TITLE_FIELDS = ["active", "recent", "archived"] as const;
+const EMPTY_MATTER_TITLES: ReadonlyMap<string, string> = new Map();
+
+function matterTitleMapsEqual(
+  prev: ReadonlyMap<string, string>,
+  next: ReadonlyMap<string, string>,
+): boolean {
+  if (prev.size !== next.size) return false;
+  for (const [id, title] of next) {
+    if (prev.get(id) !== title) return false;
+  }
+  return true;
+}
 const guestConversationDialog = preloadableLazy(async () => {
   const [{ GuestConversationDialog }] = await Promise.all([
     import("./GuestConversation"),
@@ -2506,6 +2522,7 @@ export function AssistantPage({
         <SurfaceErrorBoundary>
           <Suspense fallback={<ListLoadingSkeleton label={t("assistant.matters.loading")} className="px-1 pt-1" rows={4} />}>
             <homeMattersPanel.Component
+              pageVisible={homeVisible}
               progressHost={matterProgressHost}
               actionsHost={matterActionsHost}
               locatingMatterId={locatingMatterId}
@@ -3020,8 +3037,15 @@ const AssistantConversation = memo(function AssistantConversation({
   const isMainConversation = state.agent?.mainRouterConversationId === routerConversationId;
   const matters = useService(IAssistantMatters);
   const mattersEnabledInPane = useVisibleSnapshot(useService(ISettings).store, visible).preferences.mattersEnabled;
-  const mattersState = useVisibleSnapshot(matters.store, visible);
-  const focusedMatterId = isMainConversation && mattersEnabledInPane ? mattersState.selectedMatterId : "";
+  const showsMatters = isMainConversation && mattersEnabledInPane;
+  const mattersActiveInPane = visible && showsMatters;
+  const selectedMatterId = useRetainedStoreFields(
+    matters.store,
+    MATTERS_SELECTED_FIELDS,
+    mattersActiveInPane,
+    () => matters.store.selectedMatterId,
+  );
+  const focusedMatterId = showsMatters ? selectedMatterId : "";
   useEffect(() => {
     if (isMainConversation) thread.focusMatter?.(focusedMatterId);
   }, [focusedMatterId, isMainConversation, thread]);
@@ -3030,7 +3054,38 @@ const AssistantConversation = memo(function AssistantConversation({
     return () => thread.focusMatter?.("");
   }, [isMainConversation, thread]);
   const isMatterOverlayOpen = visible && Boolean(focusedMatterId);
-  const storedSlice = focusedMatterId ? mattersState.sliceById[focusedMatterId] : null;
+  const retainedSlice = useRetainedStoreFields(
+    matters.store,
+    MATTERS_SLICE_FIELDS,
+    mattersActiveInPane && Boolean(focusedMatterId),
+    () => {
+      const { selectedMatterId, sliceById } = snapshot(matters.store);
+      return sliceById[selectedMatterId] ?? null;
+    },
+  );
+  const storedSlice = focusedMatterId ? retainedSlice : null;
+  const detailTaskThreadId = useRetainedStoreFields(
+    matters.store,
+    MATTERS_DETAIL_TASK_FIELDS,
+    mattersActiveInPane && Boolean(focusedMatterId),
+    () => matters.store.detailTaskThreadId,
+  );
+  const matterLiveTitlesRef = useRef<ReadonlyMap<string, string>>(EMPTY_MATTER_TITLES);
+  const matterLiveTitles = useRetainedStoreFields(
+    matters.store,
+    MATTERS_TITLE_FIELDS,
+    mattersActiveInPane,
+    () => {
+      const next = new Map<string, string>();
+      for (const m of matters.store.active) next.set(m.id, m.title);
+      for (const m of matters.store.recent) next.set(m.id, m.title);
+      for (const m of matters.store.archived) next.set(m.id, m.title);
+      if (!matterTitleMapsEqual(matterLiveTitlesRef.current, next)) {
+        matterLiveTitlesRef.current = next;
+      }
+      return matterLiveTitlesRef.current;
+    },
+  );
   const entrance = useMatterEntrance(isMatterOverlayOpen && !storedSlice);
   const matterContentActive = isMatterOverlayOpen && (Boolean(storedSlice) || entrance.ready);
   const focusedMatterSlice = matterContentActive ? storedSlice : null;
@@ -4295,27 +4350,25 @@ const AssistantConversation = memo(function AssistantConversation({
     };
   }, [buildAttribution, isMainConversation, mattersEnabledInPane]);
   // Selecting a Matter does not change the titles on the messages behind it.
-  const { active, recent, archived } = mattersState;
-  const matterLists = useMemo(() => ({ active, recent, archived }), [active, recent, archived]);
   const fullBubbleMatterAttribution = useMemo(
     () =>
       buildAttribution && mattersEnabledInPane && isMainConversation && onOpenMatter
-        ? buildAttribution(matterAttribution, matterLists, onOpenMatter, "")
+        ? buildAttribution(matterAttribution, matterLiveTitles, onOpenMatter, "")
         : null,
-    [buildAttribution, isMainConversation, matterAttribution, mattersEnabledInPane, matterLists, onOpenMatter],
+    [buildAttribution, isMainConversation, matterAttribution, mattersEnabledInPane, matterLiveTitles, onOpenMatter],
   );
   const focusedBubbleMatterAttribution = useMemo(
     () =>
       buildAttribution && overlayMatterId && mattersEnabledInPane && isMainConversation && onOpenMatter
-        ? buildAttribution(matterAttribution, matterLists, onOpenMatter, overlayMatterId)
+        ? buildAttribution(matterAttribution, matterLiveTitles, onOpenMatter, overlayMatterId)
         : null,
-    [buildAttribution, overlayMatterId, isMainConversation, matterAttribution, mattersEnabledInPane, matterLists, onOpenMatter],
+    [buildAttribution, overlayMatterId, isMainConversation, matterAttribution, mattersEnabledInPane, matterLiveTitles, onOpenMatter],
   );
   const renderComposer = (reserveDock = false) => (state.command !== "initialize" ||
       routerConversationId !== (state.initialTargetRouterConversationId || state.agent?.mainRouterConversationId)) ? (
       <ThreadComposer
         reserveDock={reserveDock}
-        visibleTaskThreadId={isMatterOverlayOpen ? mattersState.detailTaskThreadId ?? null : visibleTaskThreadId}
+        visibleTaskThreadId={isMatterOverlayOpen ? detailTaskThreadId ?? null : visibleTaskThreadId}
         controlsPlacement="prompt-input"
         composerLayout="two-row"
         showPaletteTriggers

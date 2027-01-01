@@ -1475,7 +1475,7 @@ html[data-desktop-window="true"]
   pointer-events: none;
 }
 /* Raise the fade behind the status line, so messages scrolled under it do not run through its text. */
-.dokod-workbench .chat-pane:not(:has([data-run-confirming])) > .chat-viewport ~ .chat-dock:has(.chat-run-confirming)::before {
+.dokod-workbench .chat-pane:not([data-conversation-run-confirming="true"]) > .chat-viewport ~ .chat-dock:has(.chat-run-confirming)::before {
   height: calc(100% + 40px);
 }
 .dokod-auth-surface {

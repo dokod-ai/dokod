@@ -240,6 +240,8 @@ export class AssistantMattersController {
   private selectedLoad: Promise<void> | null = null;
   private releaseRealtime?: () => void;
   private activated = false;
+  private pageVisible = true;
+  private hiddenRefreshDirty = false;
 
   constructor(
     state: MutableMattersStore,
@@ -468,6 +470,10 @@ export class AssistantMattersController {
 
   private scheduleSelectedDetailReload(matterId: string): void {
     if (this.lifetime.signal.aborted || !this.activated) return;
+    if (!this.canRefresh()) {
+      this.hiddenRefreshDirty = true;
+      return;
+    }
     if (this.realtimeDebounceMs <= 0) {
       void this.reloadSelectedDetail(matterId);
       return;
@@ -475,9 +481,12 @@ export class AssistantMattersController {
     if (this.detailReloadTimer !== null) clearTimeout(this.detailReloadTimer);
     this.detailReloadTimer = setTimeout(() => {
       this.detailReloadTimer = null;
-      if (!this.lifetime.signal.aborted && this.activated && this.state.selectedMatterId === matterId) {
-        void this.reloadSelectedDetail(matterId);
+      if (this.lifetime.signal.aborted || !this.activated || this.state.selectedMatterId !== matterId) return;
+      if (!this.canRefresh()) {
+        this.hiddenRefreshDirty = true;
+        return;
       }
+      void this.reloadSelectedDetail(matterId);
     }, this.realtimeDebounceMs);
   }
 
@@ -498,6 +507,10 @@ export class AssistantMattersController {
 
   private scheduleRefresh(includeSelected = true): void {
     if (this.lifetime.signal.aborted || !this.activated) return;
+    if (!this.canRefresh()) {
+      this.hiddenRefreshDirty = true;
+      return;
+    }
     if (this.refreshInFlight) {
       this.refreshDirty = true;
       if (includeSelected) this.refreshSelectedDirty = true;
@@ -513,10 +526,30 @@ export class AssistantMattersController {
       this.refreshDebounceTimer = null;
       const shouldReloadSelected = this.pendingDebounceSelected;
       this.pendingDebounceSelected = false;
-      if (!this.lifetime.signal.aborted && this.activated) {
-        void this.refresh({ includeSelected: shouldReloadSelected });
+      if (this.lifetime.signal.aborted || !this.activated) return;
+      if (!this.canRefresh()) {
+        this.hiddenRefreshDirty = true;
+        return;
       }
+      void this.refresh({ includeSelected: shouldReloadSelected });
     }, this.realtimeDebounceMs);
+  }
+
+  private canRefresh(): boolean {
+    return this.pageVisible && !(typeof document !== "undefined" && document.hidden);
+  }
+
+  /**
+   * Holds back realtime refreshes while nobody sees the page, and catches up once on return.
+   * A folded rail still counts as visible: the conversation shows the titles from these lists.
+   */
+  setPageVisible(visible: boolean): void {
+    if (this.lifetime.signal.aborted) return;
+    this.pageVisible = visible;
+    if (visible && this.activated && this.hiddenRefreshDirty) {
+      this.hiddenRefreshDirty = false;
+      void this.refresh();
+    }
   }
 
   activate(): void {
@@ -531,6 +564,7 @@ export class AssistantMattersController {
 
   deactivate(): void {
     this.activated = false;
+    this.hiddenRefreshDirty = false;
     this.refreshDirty = false;
     this.refreshSelectedDirty = false;
     this.pendingDebounceSelected = false;
@@ -619,7 +653,8 @@ export class AssistantMattersController {
         const nextIncludeSelected = this.refreshSelectedDirty;
         this.refreshDirty = false;
         this.refreshSelectedDirty = false;
-        void this.refresh({ includeSelected: nextIncludeSelected });
+        if (this.activated && !this.canRefresh()) this.hiddenRefreshDirty = true;
+        else void this.refresh({ includeSelected: nextIncludeSelected });
       }
     });
     this.refreshInFlight = p;
@@ -1318,16 +1353,19 @@ export class AssistantMattersController {
   }
 
   private upsertSummary(summary: MatterSummary): void {
-    const replaceIn = (list: MatterSummary[]) => {
+    const replaceIn = (list: MatterSummary[]): MatterSummary[] | null => {
       const idx = list.findIndex((item) => item.id === summary.id);
-      if (idx < 0) return list;
+      if (idx < 0) return null;
       const next = [...list];
       next[idx] = summary;
       return next;
     };
-    this.state.active = replaceIn(this.state.active);
-    this.state.recent = replaceIn(this.state.recent);
-    this.state.archived = replaceIn(this.state.archived);
+    const nextActive = replaceIn(this.state.active);
+    if (nextActive) this.state.active = nextActive;
+    const nextRecent = replaceIn(this.state.recent);
+    if (nextRecent) this.state.recent = nextRecent;
+    const nextArchived = replaceIn(this.state.archived);
+    if (nextArchived) this.state.archived = nextArchived;
   }
 
   private removeSummary(matterId: string): void {
@@ -1404,6 +1442,7 @@ export class AssistantMattersController {
     this.inFlightOlderSlice.clear();
     this.inFlightTaskFiles.clear();
     this.taskFilesCache.clear();
+    this.taskLooks.clear();
     this.releaseRealtime?.();
     this.releaseRealtime = undefined;
   }

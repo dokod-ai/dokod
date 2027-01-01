@@ -1413,4 +1413,103 @@ describe("AssistantMattersController", () => {
     assert.ok(state.sliceById["mat_half"]);
     svc.dispose();
   });
+
+  it("holds back list refreshes while the page is hidden, and catches up once on return", async () => {
+    let listCalls = 0;
+    let release: (() => void) | undefined;
+    let hold: Promise<void> | undefined;
+    const api: AssistantMattersClient = {
+      list: async () => {
+        listCalls += 1;
+        await hold;
+        return { matters: [makeSummary({ id: "mat_1" })], nextCursor: "", activeCount: 1, recentCount: 0 };
+      },
+      get: async (id) => ({ matter: makeSummary({ id }), milestones: [], tasks: [] }),
+      conversation: async (id) => ({ matterId: id, segments: [makeRun("r_1", "hi")], nextCursor: "" }),
+      update: async () => makeSummary(),
+      merge: async () => makeSummary(),
+      remove: async () => {},
+    };
+    const { realtime, push } = makeRealtime();
+    const state = createMattersState();
+    const svc = new AssistantMattersController(state, api, realtime, undefined, 0);
+    const reply = () => push("dokod.router.state.changed", { resource: "replies", routerConversationId: "rc_main" });
+
+    svc.activate();
+    await wait(10);
+    assert.equal(listCalls, 2);
+    svc.selectMatter("mat_1");
+    await wait(10);
+
+    svc.setPageVisible(false);
+    reply();
+    reply();
+    await wait(10);
+    assert.equal(listCalls, 2, "a hidden page must not refresh the lists");
+    assert.equal(state.selectedMatterId, "mat_1");
+
+    svc.setPageVisible(true);
+    await wait(10);
+    assert.equal(listCalls, 4);
+
+    // A push during a refresh asks for another one, which waits when the page hides meanwhile.
+    hold = new Promise((resolve) => { release = resolve; });
+    reply();
+    reply();
+    assert.equal(listCalls, 6);
+    svc.setPageVisible(false);
+    release?.();
+    await wait(10);
+    assert.equal(listCalls, 6);
+    svc.setPageVisible(true);
+    await wait(10);
+    assert.equal(listCalls, 8);
+    svc.dispose();
+  });
+
+  it("reloads the open Matter on return when the page hides before a pending detail reload fires", async () => {
+    let getCalls = 0;
+    const api: AssistantMattersClient = {
+      list: async () => ({
+        matters: [makeSummary({ id: "mat_1", taskThreadIds: ["task_1"] })], nextCursor: "", activeCount: 1, recentCount: 0,
+      }),
+      get: async (id) => {
+        getCalls += 1;
+        return {
+          matter: makeSummary({ id, taskThreadIds: ["task_1"] }), milestones: [], tasks: [{ id: "task_1" } as never],
+        };
+      },
+      conversation: async (id) => ({ matterId: id, segments: [makeRun("r_1", "hi")], nextCursor: "" }),
+      update: async () => makeSummary(),
+      merge: async () => makeSummary(),
+      remove: async () => {},
+    };
+    const { realtime, push } = makeRealtime();
+    const svc = new AssistantMattersController(createMattersState(), api, realtime, undefined, 20);
+    const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const page = { hidden: false };
+    Object.defineProperty(globalThis, "document", { configurable: true, value: page });
+    try {
+      svc.activate();
+      await wait(10);
+      svc.selectMatter("mat_1");
+      await wait(10);
+      const before = getCalls;
+
+      push("dokod.thread.run.outputs.changed", { threadId: "task_1", runId: "r_1" });
+      page.hidden = true;
+      svc.setPageVisible(false);
+      await wait(40);
+      assert.equal(getCalls, before, "a hidden page must not reload the detail");
+
+      page.hidden = false;
+      svc.setPageVisible(true);
+      await wait(20);
+      assert.equal(getCalls, before + 1, "the missed reload must run on return");
+    } finally {
+      svc.dispose();
+      if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+      else Reflect.deleteProperty(globalThis, "document");
+    }
+  });
 });
