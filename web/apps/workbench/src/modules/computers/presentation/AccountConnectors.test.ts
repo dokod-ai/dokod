@@ -257,6 +257,7 @@ const stubServices = {
       store: proxy({
         phase: "ready",
         skills: [] as Record<string, unknown>[],
+        error: "",
         imports: [],
         deleting: [] as string[],
         detail: { skillId: "" },
@@ -268,7 +269,10 @@ const stubServices = {
           installErrors: {} as Record<string, string>,
         },
       }),
-      open() {},
+      forcedReads: 0,
+      open(options?: { force?: boolean }) {
+        if (options?.force) this.forcedReads++;
+      },
       marketReads: 0,
       openMarket() {
         this.marketReads++;
@@ -683,6 +687,45 @@ describe("ConnectorsPage navigation & underline preservation", () => {
       await page.unmount();
       skills.store.skills = [];
       Object.assign(market, { skills: [], installing: [], installErrors: {} });
+    }
+  });
+
+  it("offers no market install until the account list has loaded, and retries that list", async () => {
+    const skills = stubServices.computers.accountSkills;
+    const { market } = skills.store;
+    market.skills = [{ id: "m-new", dir: "new", name: "New", description: "" }];
+    Object.assign(skills.store, { phase: "error", error: "list failed" });
+    const page = await mountConnectorsPage(["/workbench/extensions/skills"]);
+    const install = () => page.container.querySelector<HTMLButtonElement>("li button");
+    const alert = () => page.container.querySelector('[role="alert"]');
+    try {
+      const marketTab = page.getTabButton("market");
+      assert.ok(marketTab);
+      await act(async () => marketTab.click());
+      assert.equal(install()?.textContent, "computers.skills.market.install");
+      assert.equal(install()?.disabled, true);
+      assert.equal(alert()?.querySelector("span")?.textContent, "list failed");
+
+      // Another action can clear the message while the list is still missing.
+      await act(async () => {
+        skills.store.error = "";
+      });
+      assert.equal(install()?.disabled, true);
+      assert.equal(alert()?.querySelector("span")?.textContent, "common.requestErrors.defaultFallback");
+      const retry = alert()?.querySelector<HTMLButtonElement>("button");
+      assert.ok(retry);
+      await act(async () => retry.click());
+      assert.equal(skills.forcedReads, 1);
+
+      await act(async () => {
+        skills.store.phase = "ready";
+      });
+      assert.equal(install()?.disabled, false);
+      assert.equal(alert(), null);
+    } finally {
+      await page.unmount();
+      Object.assign(skills.store, { phase: "ready", error: "" });
+      market.skills = [];
     }
   });
 

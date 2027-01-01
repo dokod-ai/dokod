@@ -282,6 +282,11 @@ export function AccountSkillsTab({
   ).length;
   const listLoading = state.phase === "idle" || state.phase === "loading";
   const showListLoading = useDelayedLoading(listLoading, 120);
+  // The market needs the account list to tell what is installed, so a failed
+  // read always shows there, even after another action cleared its message.
+  const marketListError =
+    state.phase === "error" ? state.error || t("common.requestErrors.defaultFallback") : "";
+  const listError = view === "mine" ? state.error : marketListError;
   const detailLoading =
     state.detail.skillId !== "" &&
     state.detail.phase === "loading" &&
@@ -343,9 +348,9 @@ export function AccountSkillsTab({
           </div>
         </div>
       ) : null}
-      {state.error && (view === "mine" || state.phase === "error") ? (
+      {listError ? (
         <div role="alert" className="flex items-center gap-2 type-small text-[var(--state-danger)]">
-          <span>{state.error}</span>
+          <span>{listError}</span>
           <Button variant="ghost" size="xs" onClick={() => service.open({ force: true })}>
             {t("common.actions.retry")}
           </Button>
@@ -534,6 +539,7 @@ export function AccountSkillsTab({
           market={state.market}
           accountSkills={state.skills}
           accountLoading={listLoading}
+          accountReady={state.phase === "ready"}
         />
       ) : (
       <section aria-label={t("computers.skills.tab.mySkillsHeading")} className="flex flex-col">
@@ -823,11 +829,13 @@ function SkillMarket({
   market,
   accountSkills,
   accountLoading,
+  accountReady,
 }: {
   service: AccountSkills;
   market: AccountSkills["store"]["market"];
   accountSkills: AccountSkills["store"]["skills"];
   accountLoading: boolean;
+  accountReady: boolean;
 }) {
   const { t } = useDokodI18n();
   const idPrefix = useId();
@@ -905,7 +913,7 @@ function SkillMarket({
                   size="sm"
                   className="shrink-0"
                   aria-labelledby={`${actionId} ${labelId}`}
-                  disabled={installed || installing}
+                  disabled={!accountReady || installed || installing}
                   onClick={() => void service.installFromMarket(skill.id)}
                 >
                   {installed ? (
