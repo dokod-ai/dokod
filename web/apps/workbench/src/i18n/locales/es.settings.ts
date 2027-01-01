@@ -198,4 +198,8 @@ export const esSettings = {
   assistantLink: {
     label: "Ajustes de doko",
   },
+  githubStarPreview: {
+    label: "Vista previa de la tarjeta de estrella de GitHub",
+    description: "Muestra al instante la tarjeta de la esquina inferior izquierda para probarla varias veces, sin cambiar las condiciones ni el estado guardado.",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

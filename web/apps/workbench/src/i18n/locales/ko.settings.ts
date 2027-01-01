@@ -198,4 +198,8 @@ export const koSettings = {
   assistantLink: {
     label: "doko 설정",
   },
+  githubStarPreview: {
+    label: "GitHub Star 카드 미리보기",
+    description: "왼쪽 아래 카드를 바로 표시해 반복해서 시험할 수 있습니다. 표시 조건이나 저장된 상태에는 영향을 주지 않습니다.",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

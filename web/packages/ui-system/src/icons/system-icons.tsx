@@ -118,6 +118,7 @@ import {
   SquareMousePointer,
   SquarePen,
   SquareSlash,
+  Star,
   SquareTerminal,
   Trash2,
   Upload,
@@ -617,6 +618,8 @@ export const ZoomInIcon = /*#__PURE__*/ createLineIcon(ZoomIn, "ZoomInIcon");
 export const ZoomOutIcon = /*#__PURE__*/ createLineIcon(ZoomOut, "ZoomOutIcon");
 
 export const CopyIcon = /*#__PURE__*/ createLineIcon(Copy, "CopyIcon");
+
+export const StarIcon = /*#__PURE__*/ createLineIcon(Star, "StarIcon");
 
 export const EyeIcon = /*#__PURE__*/ createLineIcon(Eye, "EyeIcon");
 

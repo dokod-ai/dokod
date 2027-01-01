@@ -202,4 +202,8 @@ export const ruSettings = {
   assistantLink: {
     label: "Настройки doko",
   },
+  githubStarPreview: {
+    label: "Предпросмотр карточки со звездой GitHub",
+    description: "Сразу показывает карточку слева внизу для повторной проверки, не меняя условия показа и сохранённое состояние.",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

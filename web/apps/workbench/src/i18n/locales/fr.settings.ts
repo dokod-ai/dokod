@@ -203,4 +203,8 @@ export const frSettings = {
   assistantLink: {
     label: "Paramètres de doko",
   },
+  githubStarPreview: {
+    label: "Aperçu de la carte d’étoile GitHub",
+    description: "Affiche aussitôt la carte en bas à gauche pour la tester plusieurs fois, sans modifier les conditions d’affichage ni l’état enregistré.",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

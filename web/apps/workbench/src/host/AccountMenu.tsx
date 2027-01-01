@@ -55,6 +55,7 @@ import { websiteUrl } from "../shared/webConfig";
 import { useCopyFeedback } from "../shared/useCopyFeedback";
 import { AccountProfileAvatar, AccountProfileHeader, AccountAvatarEditor } from "../modules/account-profile/presentation";
 import { useDokodI18n } from "../i18n";
+import { markGitHubStarred, resolveGitHubStarRepoUrl } from "../shared/githubStarPrompt";
 
 const ACCOUNT_MENU_COMMUNITY_LINKS = [
   { id: "github", label: "GitHub", href: "https://github.com/dokod-ai", Icon: GitHubBrandIcon },
@@ -426,15 +427,26 @@ export function AccountMenu({
                 onPreloadSurface={onPreloadSurface}
               />
             ) : null}
-            {ACCOUNT_MENU_COMMUNITY_LINKS.map(({ id, label, href, Icon }) => (
-              <DropdownMenuItem key={id} asChild>
-                <a href={href} target="_blank" rel="noopener noreferrer" data-open-external>
-                  <Icon aria-hidden="true" size={18} />
-                  {label}
-                  <ArrowUpRightIcon aria-hidden="true" size={16} className="ml-auto text-[var(--text-tertiary)]" />
-                </a>
-              </DropdownMenuItem>
-            ))}
+            {ACCOUNT_MENU_COMMUNITY_LINKS.map(({ id, label, href, Icon }) => {
+              const starRepoUrl = id === "github" ? resolveGitHubStarRepoUrl() : null;
+              const resolvedHref = starRepoUrl ?? href;
+              const resolvedLabel = starRepoUrl ? t("common.githubStarPrompt.menuAction") : label;
+              return (
+                <DropdownMenuItem key={id} asChild>
+                  <a
+                    href={resolvedHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-open-external
+                    onClick={starRepoUrl ? () => { markGitHubStarred(account.id); } : undefined}
+                  >
+                    <Icon aria-hidden="true" size={18} />
+                    {resolvedLabel}
+                    <ArrowUpRightIcon aria-hidden="true" size={16} className="ml-auto text-[var(--text-tertiary)]" />
+                  </a>
+                </DropdownMenuItem>
+              );
+            })}
             <DropdownMenuItem asChild>
               <a href={websiteUrl()} target="_blank" rel="noopener noreferrer" data-open-external>
                 <WebIcon aria-hidden="true" size={18} />

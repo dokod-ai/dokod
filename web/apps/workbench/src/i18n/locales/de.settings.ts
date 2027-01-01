@@ -202,4 +202,8 @@ export const deSettings = {
   assistantLink: {
     label: "doko-Einstellungen",
   },
+  githubStarPreview: {
+    label: "GitHub-Stern-Karte anzeigen",
+    description: "Zeigt die Karte unten links sofort zum wiederholten Testen an, ohne die Anzeigebedingungen oder den gespeicherten Status zu ändern.",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

@@ -198,4 +198,8 @@ export const jaSettings = {
   assistantLink: {
     label: "doko 設定",
   },
+  githubStarPreview: {
+    label: "GitHub Star カードをプレビュー",
+    description: "左下のカードをすぐに表示し、繰り返し試せます。表示条件や保存済みの状態には影響しません。",
+  },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

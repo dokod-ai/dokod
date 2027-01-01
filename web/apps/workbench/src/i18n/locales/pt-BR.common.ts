@@ -34,6 +34,13 @@ export const ptBRCommon = {
     connectAction: "Conectar canal de chat",
     dismiss: "Agora não",
   },
+  githubStarPrompt: {
+    title: "Gostando do dokod?",
+    description: "Se o dokod economizou seu tempo, dê uma estrela no GitHub para que mais gente o conheça.",
+    starAction: "Dar uma estrela no GitHub",
+    laterAction: "Talvez depois",
+    menuAction: "Dar uma estrela no GitHub",
+  },
   computer: {
     defaultName: "Computador",
     label: "Computador ({{shortId}})",

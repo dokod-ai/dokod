@@ -34,6 +34,13 @@ export const zhCNCommon = {
     connectAction: "去连接聊天渠道",
     dismiss: "暂不需要",
   },
+  githubStarPrompt: {
+    title: "喜欢 dokod 吗？",
+    description: "如果 dokod 帮你省下了一些时间，欢迎给我们一颗 Star，让更多人发现它。",
+    starAction: "去 GitHub 点个 Star",
+    laterAction: "稍后再说",
+    menuAction: "去 GitHub 点个 Star",
+  },
   computer: {
     defaultName: "电脑",
     label: "云电脑（{{shortId}}）",

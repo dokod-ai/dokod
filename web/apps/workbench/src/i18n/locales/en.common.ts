@@ -31,6 +31,13 @@ export const enCommon = {
     connectAction: "Connect Chat Channel",
     dismiss: "Not now",
   },
+  githubStarPrompt: {
+    title: "Enjoying dokod?",
+    description: "If dokod has saved you some time, give us a Star on GitHub so more people can find it.",
+    starAction: "Star on GitHub",
+    laterAction: "Maybe later",
+    menuAction: "Star on GitHub",
+  },
   computer: {
     defaultName: "Computer",
     label: "Computer ({{shortId}})",
