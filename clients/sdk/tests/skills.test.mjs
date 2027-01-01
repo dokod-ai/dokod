@@ -185,3 +185,30 @@ test("account skills preserve SKILL_ALREADY_EXISTS errors", async () => {
       error.reason === "SKILL_ALREADY_EXISTS",
   );
 });
+
+test("the market lists Skills and installs one into the account", async () => {
+  const calls = [];
+  const listed = { id: "m-1", dir: "review", name: "Review", description: "Review pull requests" };
+  const client = createDokodClient({
+    baseUrl: "https://dokod.example",
+    fetch: async (url, init) => {
+      calls.push({ url, method: init?.method ?? "GET" });
+      return Response.json({
+        code: "OK",
+        errmsg: "",
+        data: url.endsWith("/install")
+          ? { id: "s-1", dir: "review", name: "Review", enabled: true, marketSkillId: "m-1" }
+          : { skills: [listed] },
+      });
+    },
+  });
+  const signal = new AbortController().signal;
+  assert.deepEqual(await client.skill.listMarket(signal), [listed]);
+  const installed = await client.skill.installFromMarket("m-1", signal);
+  assert.equal(installed.id, "s-1");
+  assert.equal(installed.marketSkillId, "m-1");
+  assert.deepEqual(calls, [
+    { url: "https://dokod.example/v1/skills/market", method: "GET" },
+    { url: "https://dokod.example/v1/skills/market/m-1/install", method: "POST" },
+  ]);
+});

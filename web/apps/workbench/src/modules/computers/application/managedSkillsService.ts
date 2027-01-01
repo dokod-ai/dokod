@@ -10,10 +10,11 @@ import type {
 } from "../domain/managedSkill";
 import { errorMessage } from "../../../shared/errors";
 
-function skillErrorMessage(error: unknown, scope: "import" | "item" | "list" = "item"): string {
+function skillErrorMessage(error: unknown, scope: "import" | "item" | "list" | "market" = "item"): string {
   if (error instanceof DokodServerError) {
     switch (error.reason) {
       case "SKILL_ALREADY_EXISTS":
+        if (scope === "market") return t("computers.skills.market.alreadyExists");
         return t("computers.skills.errors.SKILL_ALREADY_EXISTS");
       case "SKILL_DIRECTORY_INVALID":
         return t("computers.skills.errors.SKILL_DIRECTORY_INVALID");
@@ -23,7 +24,7 @@ function skillErrorMessage(error: unknown, scope: "import" | "item" | "list" = "
         if (scope === "import") return t("computers.skills.errors.INVALID_ARGUMENT");
         break;
       case "NOT_FOUND":
-        if (scope === "item") return t("computers.skills.errors.NOT_FOUND");
+        if (scope === "item" || scope === "market") return t("computers.skills.errors.NOT_FOUND");
         break;
     }
   }
@@ -55,6 +56,13 @@ export class AccountSkillsService {
       data: null,
       error: "",
     },
+    market: {
+      phase: "idle",
+      skills: [],
+      error: "",
+      installing: [],
+      installErrors: {},
+    },
   });
   private readonly archives = new Map<string, SkillArchive>();
   private readonly detailCache = new Map<string, AccountSkillDetail>();
@@ -62,6 +70,7 @@ export class AccountSkillsService {
   private readonly skillMutationChains = new Map<string, Promise<unknown>>();
   private readonly pendingDeletes = new Set<string>();
   private reading: Promise<void> | null = null;
+  private marketReading: Promise<void> | null = null;
   private queuedRead: ListRead | undefined;
   private listReadGeneration = 0;
   private listWriteGeneration = 0;
@@ -313,6 +322,57 @@ export class AccountSkillsService {
         this.pendingDeletes.delete(id);
       }
     });
+  }
+
+  /** Reads the market again on every visit; a list already on screen stays while it does. */
+  openMarket(): Promise<void> {
+    if (this.lifetime.aborted) return Promise.resolve();
+    this.store.market.installErrors = {};
+    this.marketReading ??= this.readMarket().finally(() => {
+      this.marketReading = null;
+    });
+    return this.marketReading;
+  }
+
+  private async readMarket(): Promise<void> {
+    const { market } = this.store;
+    if (market.phase !== "ready") market.phase = "loading";
+    try {
+      const skills = await this.port.listMarket(this.lifetime);
+      if (this.lifetime.aborted) return;
+      market.skills = skills;
+      market.error = "";
+      market.phase = "ready";
+    } catch (error) {
+      if (this.lifetime.aborted) return;
+      market.error = skillErrorMessage(error, "list");
+      if (market.phase !== "ready") market.phase = "error";
+    }
+  }
+
+  async installFromMarket(id: string): Promise<void> {
+    const { market } = this.store;
+    if (this.lifetime.aborted || market.installing.includes(id)) return;
+    market.installing = [...market.installing, id];
+    delete market.installErrors[id];
+    try {
+      const installed = await this.port.installFromMarket(id, this.lifetime);
+      if (this.lifetime.aborted) return;
+      this.listWriteGeneration++;
+      this.store.skills = [
+        installed,
+        ...this.store.skills.filter((item) => item.id !== installed.id),
+      ];
+      if (this.reading || this.store.phase !== "ready") void this.refreshList();
+    } catch (error) {
+      if (this.lifetime.aborted) return;
+      // The Server may have installed it even though the reply was lost.
+      await this.refreshList("preserve-error");
+      if (this.lifetime.aborted || this.store.skills.some((item) => item.marketSkillId === id)) return;
+      market.installErrors[id] = skillErrorMessage(error, "market");
+    } finally {
+      market.installing = market.installing.filter((item) => item !== id);
+    }
   }
 
   private skillGeneration(id: string): number {

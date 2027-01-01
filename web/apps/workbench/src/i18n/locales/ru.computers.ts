@@ -802,6 +802,17 @@ export const ruComputers = {
       loadingDetail: "Загрузка содержимого Skill…",
       moreActionsAria: "Другие действия для {{name}}",
     },
+    market: {
+      heading: "Маркет Skill",
+      goTo: "Перейти в маркет Skill",
+      loading: "Загрузка маркета Skill…",
+      empty: "В маркете пока нет Skill.",
+      badge: "Маркет",
+      install: "Установить",
+      installing: "Установка…",
+      installed: "Установлен",
+      alreadyExists: "Skill с таким именем папки уже есть. Удалите его в разделе «Мои Skill» перед установкой.",
+    },
   },
   ux: {
     askAssistantToCreate: "Попросить doko создать Skill",

@@ -1,4 +1,4 @@
-import type { AccountSkill, AccountSkillDetail, AccountSkillsList, BuiltinSkill } from "@dokod/sdk";
+import type { AccountSkill, AccountSkillDetail, AccountSkillsList, BuiltinSkill, MarketSkill } from "@dokod/sdk";
 
 export interface SkillArchive {
   id: string;
@@ -21,6 +21,14 @@ export interface AccountSkillDetailState {
   error: string;
 }
 
+export interface SkillMarketState {
+  phase: "idle" | "loading" | "ready" | "error";
+  skills: MarketSkill[];
+  error: string;
+  installing: string[];
+  installErrors: Record<string, string>;
+}
+
 export interface AccountSkillsState {
   phase: "idle" | "loading" | "ready" | "error";
   skills: AccountSkill[];
@@ -31,6 +39,7 @@ export interface AccountSkillsState {
   toggling: string[];
   deleting: string[];
   detail: AccountSkillDetailState;
+  market: SkillMarketState;
 }
 
 export interface AccountSkillsPort {
@@ -40,4 +49,6 @@ export interface AccountSkillsPort {
   detail(id: string, signal: AbortSignal): Promise<AccountSkillDetail>;
   setEnabled(id: string, enabled: boolean, signal: AbortSignal): Promise<AccountSkill>;
   remove(id: string, signal: AbortSignal): Promise<void>;
+  listMarket(signal: AbortSignal): Promise<MarketSkill[]>;
+  installFromMarket(id: string, signal: AbortSignal): Promise<AccountSkill>;
 }

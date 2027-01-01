@@ -739,6 +739,17 @@ export const esComputers = {
       loadingDetail: "Cargando contenido de la Skill…",
       moreActionsAria: "Más acciones para {{name}}",
     },
+    market: {
+      heading: "Mercado de Skills",
+      goTo: "Ir al mercado de Skills",
+      loading: "Cargando mercado de Skills…",
+      empty: "Aún no hay Skills en el mercado.",
+      badge: "Mercado",
+      install: "Instalar",
+      installing: "Instalando…",
+      installed: "Instalada",
+      alreadyExists: "Ya tienes una Skill con ese nombre de carpeta. Elimínala en Mis Skills antes de instalar.",
+    },
   },
   ux: {
     askAssistantToCreate: "Pedir a doko que cree una Skill",

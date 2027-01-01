@@ -58,6 +58,13 @@ installed Skill loads for both the assistant (router) and ordinary threads
 (task). Computers align their local copies themselves (aligned by each computer runtime); the page never reads a computer's
 files, and Skills an Agent writes into its Home are not shown.
 
+The Skill Market tab beside My Skills lists what operators offer
+(`/v1/skills/market`), read when the tab is opened. Installing copies the Skill
+into the account, enabled. `marketSkillId` on an account Skill records that
+install: it puts the market mark in My Skills and the installed state on the
+market card, and is never inferred from a directory name. Skills are turned off
+and deleted only in My Skills.
+
 ## Activation
 
 Every read and every Connector or authorization intent stays on dokod's API.

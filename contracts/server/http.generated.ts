@@ -55,7 +55,7 @@ export interface Schemas {
   "dokod.v1.AccountPlanTier": { "plan"?: string; "monthlyMinutes"?: number; "signupMinutes"?: number; "maxRunning"?: number; "maxRetained"?: number; "diskCapGib"?: number; "maxWeight"?: number; "macos"?: boolean; "defaultSizeHours"?: number; "trialDays"?: number; "idleDeletionDays"?: number; "diskTotalGib"?: number; "paidTrialDiskTotalGib"?: number };
   "dokod.v1.AccountPlans": { "unitMemoryGib"?: number; "overageUsdPerUnitHour"?: string; "tiers"?: ReadonlyArray<Schemas["dokod.v1.AccountPlanTier"]>; "computerSizes"?: ReadonlyArray<Schemas["dokod.v1.AccountComputerSize"]> };
   "dokod.v1.AccountSettings": { "billingPreviewOffered"?: boolean; "billingPreview"?: boolean; "promptSuggestionsEnabled"?: boolean; "aiDataConsentVersion"?: number; "accountType"?: string; "canCreateCloudComputer"?: boolean; "unreadRecapEnabled"?: boolean };
-  "dokod.v1.AccountSkill": { "id"?: string; "dir"?: string; "name"?: string; "description"?: string; "sha256"?: string; "sizeBytes"?: string; "createdAt"?: string; "updatedAt"?: string; "enabled"?: boolean };
+  "dokod.v1.AccountSkill": { "id"?: string; "dir"?: string; "name"?: string; "description"?: string; "sha256"?: string; "sizeBytes"?: string; "createdAt"?: string; "updatedAt"?: string; "enabled"?: boolean; "marketSkillId"?: string };
   "dokod.v1.AccountSkillDetail": { "skill"?: Schemas["dokod.v1.AccountSkill"] | null; "content"?: string; "files"?: ReadonlyArray<string> };
   "dokod.v1.AccountSkills": { "skills"?: ReadonlyArray<Schemas["dokod.v1.AccountSkill"]>; "builtinSkills"?: ReadonlyArray<Schemas["dokod.v1.BuiltinSkill"]> };
   "dokod.v1.AccountTokenUsage": { "firstDate"?: string; "lastDate"?: string; "entries"?: ReadonlyArray<Schemas["dokod.v1.AccountTokenUsageEntry"]>; "conversations"?: ReadonlyArray<Schemas["dokod.v1.AccountTokenUsageConversation"]>; "calendar"?: Schemas["dokod.v1.TokenUsageCalendar"] | null };
@@ -95,7 +95,7 @@ export interface Schemas {
   "dokod.v1.ArchiveInboxItemsRequest": { "itemIds"?: ReadonlyArray<string>; "groupKeys"?: ReadonlyArray<string> };
   "dokod.v1.ArchiveRouterConversationRequest": { "routerConversationId"?: string };
   "dokod.v1.Assistant": { "routers"?: ReadonlyArray<Schemas["dokod.v1.RouterSummary"]>; "mainRouterConversationId"?: string; "setupState"?: string; "bindings"?: ReadonlyArray<Schemas["dokod.v1.AssistantBinding"]>; "setupAvailable"?: boolean; "routersNextAfter"?: string; "pendingReports"?: ReadonlyArray<Schemas["dokod.v1.PendingRouterReport"]>; "routerProfile"?: Schemas["dokod.v1.AssistantRouterProfile"] | null; "routerProfileState"?: string };
-  "dokod.v1.AssistantAgentPreferenceReply": { "note"?: string; "resolved"?: Schemas["dokod.v1.ResolvedAgentRouting"] | null };
+  "dokod.v1.AssistantAgentPreferenceReply": { "note"?: string; "resolved"?: Schemas["dokod.v1.ResolvedAgentRouting"] | null; "usageLimitRelayPolicy"?: string };
   "dokod.v1.AssistantBinding": { "connectionId"?: string; "brand"?: string; "appId"?: string; "botOpenId"?: string; "listenerConnected"?: boolean; "lastConnectedAt"?: string; "lastError"?: string; "createdAt"?: string; "displayName"?: string; "resourceStatus"?: string; "bindingStatus"?: string; "channel"?: string; "sharedApp"?: boolean; "installationStatus"?: string; "teamName"?: string };
   "dokod.v1.AssistantComputerPreferenceReply": { "note"?: string };
   "dokod.v1.AssistantCustomPersona": { "id"?: string; "name"?: string; "prompt"?: string; "updatedAt"?: string };
@@ -368,6 +368,9 @@ export interface Schemas {
   "dokod.v1.MarkInboxItemsReadReply": { "markedCount"?: number };
   "dokod.v1.MarkInboxItemsReadRequest": { "itemIds"?: ReadonlyArray<string>; "groupKeys"?: ReadonlyArray<string>; "all"?: boolean; "section"?: string };
   "dokod.v1.MarkThreadDoneRequest": { "id"?: string; "runId"?: string; "done"?: boolean };
+  "dokod.v1.MarketSkill": { "id"?: string; "dir"?: string; "name"?: string; "description"?: string };
+  "dokod.v1.MarketSkillRequest": { "id"?: string };
+  "dokod.v1.MarketSkills": { "skills"?: ReadonlyArray<Schemas["dokod.v1.MarketSkill"]> };
   "dokod.v1.MatterAcknowledged": { "accepted"?: boolean };
   "dokod.v1.MatterConversationReply": { "matterId"?: string; "currentRouterConversationId"?: string; "segments"?: ReadonlyArray<Schemas["dokod.v1.MatterConversationSegment"]>; "nextCursor"?: string };
   "dokod.v1.MatterConversationSegment": { "routerConversationId"?: string; "isCurrentMain"?: boolean; "messages"?: ReadonlyArray<Schemas["dokod.v1.ConversationMessage"]>; "context"?: Schemas["dokod.v1.RouterConversationContext"] | null; "runs"?: ReadonlyArray<Schemas["dokod.v1.RunResult"]>; "interactions"?: ReadonlyArray<Schemas["dokod.v1.Interaction"]> };
@@ -474,7 +477,7 @@ export interface Schemas {
   "dokod.v1.SaveAccountBillingPreviewRequest": { "enabled"?: boolean };
   "dokod.v1.SaveAccountPromptSuggestionsRequest": { "enabled"?: boolean };
   "dokod.v1.SaveAccountUnreadRecapRequest": { "enabled"?: boolean };
-  "dokod.v1.SaveAssistantAgentPreferenceRequest": { "note"?: string };
+  "dokod.v1.SaveAssistantAgentPreferenceRequest": { "note"?: string; "usageLimitRelayPolicy"?: string };
   "dokod.v1.SaveAssistantComputerPreferenceRequest": { "note"?: string };
   "dokod.v1.SaveAssistantLocaleRequest": { "locale"?: string };
   "dokod.v1.SaveAssistantRouterProfileRequest": { "computerId"?: string; "agentKey"?: string; "modelSourceId"?: string; "model"?: string; "reasoningEffort"?: string; "speed"?: string; "compactThreshold"?: string; "backup"?: Schemas["dokod.v1.AssistantRouterBackupExecution"] | null };
@@ -952,6 +955,8 @@ export const httpServices = {
   skill: (bind: BindOperation) => ({
     listAccountSkills: bind<{}, Schemas["dokod.v1.AccountSkills"]>("GET", "/v1/skills"),
     createAccountSkill: bind<{ body: Schemas["dokod.v1.CreateAccountSkillRequest"] }, Schemas["dokod.v1.AccountSkill"]>("POST", "/v1/skills"),
+    listMarketSkills: bind<{}, Schemas["dokod.v1.MarketSkills"]>("GET", "/v1/skills/market"),
+    installMarketSkill: bind<{ path: { "id": string }; body: Schemas["dokod.v1.MarketSkillRequest"] }, Schemas["dokod.v1.AccountSkill"]>("POST", "/v1/skills/market/{id}/install"),
     deleteAccountSkill: bind<{ path: { "id": string } }, Schemas["dokod.v1.DeleteAccountSkillReply"]>("DELETE", "/v1/skills/{id}"),
     getAccountSkill: bind<{ path: { "id": string } }, Schemas["dokod.v1.AccountSkillDetail"]>("GET", "/v1/skills/{id}"),
     replaceAccountSkill: bind<{ path: { "id": string }; body: Schemas["dokod.v1.ReplaceAccountSkillRequest"] }, Schemas["dokod.v1.AccountSkill"]>("PUT", "/v1/skills/{id}"),

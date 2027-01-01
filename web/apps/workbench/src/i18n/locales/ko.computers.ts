@@ -734,6 +734,17 @@ export const koComputers = {
       loadingDetail: "Skill 내용 불러오는 중…",
       moreActionsAria: "{{name}} 추가 작업",
     },
+    market: {
+      heading: "Skill 마켓",
+      goTo: "Skill 마켓으로 이동",
+      loading: "Skill 마켓 불러오는 중…",
+      empty: "아직 마켓에 Skill이 없습니다.",
+      badge: "마켓",
+      install: "설치",
+      installing: "설치 중…",
+      installed: "설치됨",
+      alreadyExists: "같은 디렉터리 이름의 Skill이 이미 존재합니다. 내 Skill에서 삭제한 뒤 설치하세요.",
+    },
   },
   ux: {
     askAssistantToCreate: "doko에게 Skill 작성 요청",

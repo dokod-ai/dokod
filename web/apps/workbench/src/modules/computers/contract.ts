@@ -247,6 +247,8 @@ export interface AccountSkills {
   preloadDetail(id: string): void;
   openDetail(id: string): void;
   closeDetail(): void;
+  openMarket(): Promise<void>;
+  installFromMarket(id: string): Promise<void>;
 }
 
 export {

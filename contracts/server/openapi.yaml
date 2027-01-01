@@ -6509,6 +6509,44 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dokod.v1.Envelope.AccountSkill'
+    /v1/skills/market:
+        get:
+            tags:
+                - SkillService
+            description: The Skills the market lists now.
+            operationId: SkillService_ListMarketSkills
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dokod.v1.Envelope.MarketSkills'
+    /v1/skills/market/{id}/install:
+        post:
+            tags:
+                - SkillService
+            description: Copies a listed Skill into the account, enabled. SKILL_ALREADY_EXISTS when the account already has its directory name; NOT_FOUND when it is no longer listed.
+            operationId: SkillService_InstallMarketSkill
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/dokod.v1.MarketSkillRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dokod.v1.Envelope.AccountSkill'
     /v1/skills/{id}:
         get:
             tags:
@@ -9072,6 +9110,9 @@ components:
                     format: date-time
                 enabled:
                     type: boolean
+                marketSkillId:
+                    type: string
+                    description: The market Skill this one was installed from; empty for a Skill the user imported or an Agent wrote.
         dokod.v1.AccountSkillDetail:
             type: object
             properties:
@@ -9675,6 +9716,8 @@ components:
                     type: string
                 resolved:
                     $ref: '#/components/schemas/dokod.v1.ResolvedAgentRouting'
+                usageLimitRelayPolicy:
+                    type: string
         dokod.v1.AssistantBinding:
             type: object
             properties:
@@ -13972,6 +14015,29 @@ components:
                     type: string
                 done:
                     type: boolean
+        dokod.v1.MarketSkill:
+            type: object
+            properties:
+                id:
+                    type: string
+                dir:
+                    type: string
+                name:
+                    type: string
+                description:
+                    type: string
+        dokod.v1.MarketSkillRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+        dokod.v1.MarketSkills:
+            type: object
+            properties:
+                skills:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/dokod.v1.MarketSkill'
         dokod.v1.MatterAcknowledged:
             type: object
             properties:
@@ -15813,6 +15879,9 @@ components:
             properties:
                 note:
                     type: string
+                usageLimitRelayPolicy:
+                    type: string
+                    description: 'Task quota-limit relay policy: "ask" (default) or "auto_same_agent".'
         dokod.v1.SaveAssistantComputerPreferenceRequest:
             type: object
             properties:
@@ -22093,6 +22162,27 @@ components:
                 - data
                 - errmsg
             type: object
+        dokod.v1.Envelope.MarketSkills:
+            properties:
+                code:
+                    description: OK, or a code of the error catalog; clients branch on it.
+                    example: OK
+                    type: string
+                data:
+                    anyOf:
+                        - $ref: '#/components/schemas/dokod.v1.MarketSkills'
+                        - enum:
+                            - null
+                          nullable: true
+                          type: object
+                    description: The RPC response when code is OK. Null on errors.
+                errmsg:
+                    type: string
+            required:
+                - code
+                - data
+                - errmsg
+            type: object
         dokod.v1.Envelope.AccountSkillDetail:
             properties:
                 code:
@@ -22936,7 +23026,7 @@ tags:
          Uses the {code,data,errmsg} envelope. Reads dokod-persisted metadata only;
          never wakes a sandbox, renews a lease, or probes external upstream APIs.
     - name: SkillService
-      description: Account-installed Skills and read-only platform built-in task Skills.
+      description: Account-installed Skills, the Skill market they can be installed from, and read-only platform built-in task Skills.
     - name: TaskActivityService
       description: Owner-only task status. A lock screen gets counts, never a question's text.
     - name: ThreadService

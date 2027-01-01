@@ -774,6 +774,17 @@ export const trComputers = {
       loadingDetail: "Skill içeriği yükleniyor…",
       moreActionsAria: "{{name}} için diğer işlemler",
     },
+    market: {
+      heading: "Skill Pazarı",
+      goTo: "Skill Pazarı'na git",
+      loading: "Skill Pazarı yükleniyor…",
+      empty: "Pazarda henüz Skill yok.",
+      badge: "Pazar",
+      install: "Kur",
+      installing: "Kuruluyor…",
+      installed: "Kuruldu",
+      alreadyExists: "Bu klasör adına sahip bir Skill zaten var. Kurmadan önce Skill'lerim bölümünden silin.",
+    },
   },
   ux: {
     askAssistantToCreate: "doko'dan bir Skill oluşturmasını iste",
