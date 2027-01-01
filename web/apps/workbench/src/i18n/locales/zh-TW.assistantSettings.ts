@@ -22,16 +22,16 @@ export const zhTWAssistantSettings = {
     presetSaveHint: "會另存為自訂性格，原版不變",
     emptyCustomDescription: "還沒有自訂性格，可以新增，或點上方預設的「編輯」修改。",
     deleteConfirmTitle: "刪除自訂性格？",
-    deleteConfirmDescription: "將刪除「{{name}}」。若目前正在使用，系統會自動切回「均衡」預設。",
+    deleteConfirmDescription: "將刪除「{{name}}」。若目前正在使用，系統會自動切回「沉穩」預設。",
     editor: {
       createTitle: "新增自訂性格",
-      description: "助理名字與安全底線不隨性格改變，僅調整篇幅、結構與表達風格。",
+      description: "性格影響 doko 的說話方式和思考角度，名字、能力與安全界線保持不變。",
     },
     fields: {
       nameLabel: "名稱",
       namePlaceholder: "例如：犀利架構評審",
       promptLabel: "性格詳細指令",
-      promptPlaceholder: "描述你希望的篇幅節奏、結構習慣、語氣與判斷風格…",
+      promptPlaceholder: "說說你喜歡的語氣，以及希望 doko 怎麼表達不同意見…",
     },
     validation: {
       required: "此項為必填項。",

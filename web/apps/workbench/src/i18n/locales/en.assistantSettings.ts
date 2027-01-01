@@ -6,9 +6,9 @@ export const enAssistantSettings = {
     preview: {
       draft: "Previewing {{name}}. Not applied yet.",
       applying: "Applying {{name}}…",
-      applied: "{{name}} is now current.",
-      failed: "Couldn't apply {{name}}. {{current}} is still current.",
-      uncertain: "Couldn't confirm whether {{name}} was applied. Please retry.",
+      applied: "Switched to {{name}}. Takes effect on your next reply.",
+      failed: "Couldn't switch to {{name}}. Still using {{current}}.",
+      uncertain: "Couldn't switch to {{name}}. Please try again.",
       apply: "Apply",
     },
     presetsTitle: "Official presets",
@@ -19,16 +19,16 @@ export const enAssistantSettings = {
     presetSaveHint: "Saves as a custom copy, the preset stays unchanged",
     emptyCustomDescription: "None yet. Create one, or click “Edit” on a preset above to change it.",
     deleteConfirmTitle: "Delete custom personality?",
-    deleteConfirmDescription: "Remove \"{{name}}\". If it is currently active, doko will switch back to Balanced.",
+    deleteConfirmDescription: "Remove \"{{name}}\". If it is currently active, doko will switch back to Steady.",
     editor: {
       createTitle: "New custom personality",
-      description: "Assistant name and safety baselines stay unchanged across personalities. Only the length, structure, and style of replies change.",
+      description: "Personality shapes how doko talks and approaches a topic. Its name, abilities, and safety rules stay the same.",
     },
     fields: {
       nameLabel: "Name",
       namePlaceholder: "e.g. Architecture reviewer",
       promptLabel: "Personality instructions",
-      promptPlaceholder: "Describe the length, structure, tone, and communication habits you want…",
+      promptPlaceholder: "Describe the tone you like and how you want doko to offer a different view…",
     },
     validation: {
       required: "This field is required.",
