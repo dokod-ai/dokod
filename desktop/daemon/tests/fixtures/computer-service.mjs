@@ -49,7 +49,7 @@ const server = createServer(async (req, res) => {
 server.listen(socket);
 process.once("SIGTERM", () => {
   record("closed");
-  if (vmReady) vmLine({ msg: "vm.stopped", cause: "shutdown", duration_ms: 5900, uptime_ms: 5000, memory_mb: 538, memory_limit_mb: 8192 });
+  if (vmReady) vmLine({ msg: "vm.stopped", cause: "shutdown", duration_ms: 5900, uptime_ms: 5000 });
   process.stdin.destroy();
   server.close();
   server.closeAllConnections();

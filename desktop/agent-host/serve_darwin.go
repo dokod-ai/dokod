@@ -109,7 +109,6 @@ func (h *host) activity(now time.Time, busy bool) {
 		h.lastUse = now
 	}
 	h.lastSample = now
-	h.vm.facts.sample()
 	if now.Sub(h.lastUse) >= idleWindow {
 		h.state = "STATE_STOPPING"
 		h.vm.stopReason = "idle"
@@ -158,9 +157,9 @@ func (h *host) start(ctx context.Context) bool {
 func (h *host) run(active context.Context, r *run) {
 	defer r.cancel()
 	started := time.Now()
-	r.facts = &runFacts{started: started}
+	r.facts = &runFacts{ends: []time.Time{started}}
 	// The guest still holds its memory when it is asked to stop.
-	defer context.AfterFunc(active, r.facts.sample)()
+	defer context.AfterFunc(active, r.facts.readMemory)()
 	slog.Info("vm.starting", "version", h.version)
 	err := h.launch(active, func(p *httputil.ReverseProxy) {
 		h.mu.Lock()
@@ -172,7 +171,8 @@ func (h *host) run(active context.Context, r *run) {
 		h.lastUse = time.Now()
 		h.lastSample = h.lastUse
 		h.state = "STATE_RUNNING"
-		slog.Info("vm.ready", append([]any{"duration_ms", elapsed(started)}, r.facts.ready()...)...)
+		r.facts.stepDone()
+		slog.Info("vm.ready", append([]any{"duration_ms", elapsed(started)}, r.facts.steps()...)...)
 		close(r.ready)
 	})
 	h.mu.Lock()

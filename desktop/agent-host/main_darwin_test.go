@@ -79,7 +79,7 @@ func TestBootExchange(t *testing.T) {
 	defer host.Close()
 	defer guest.Close()
 	result := make(chan error, 1)
-	go func() { result <- manage(host, json.RawMessage(`{"computer_id":"mac"}`), true, nil) }()
+	go func() { result <- manage(host, json.RawMessage(`{"computer_id":"mac"}`), true, &runFacts{}) }()
 	fmt.Fprintln(guest, `{"type":"booted"}`)
 	var reply struct {
 		Type     string

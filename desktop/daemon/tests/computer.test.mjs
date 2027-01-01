@@ -3617,10 +3617,11 @@ test("telemetry reports only the breaks of an open channel over 15 seconds, once
   const {trace, clock, connect, take} = telemetryHarness(t);
   trace.hostEvent("initial v4 off");
   trace.begin();
-  trace.lost("request");
+  trace.received(false);
+  trace.lost("snapshot");
   clock.wall += 60_000;
   connect();
-  assert.deepEqual(take(), [], "the first stream of a run is no return");
+  assert.deepEqual(take(), [], "the first connection of a run is no return");
 
   const broken = (reason, gap, retry) => {
     clock.wall += 5000;
@@ -3689,7 +3690,7 @@ test("telemetry turns VM lines into one start or one stop", t => {
   assert.deepEqual(line({msg: "vm.stopped", cause: "failure", step: "/Users/secret", duration_ms: 900}), []);
 });
 
-test("Computer sends each VM start and stop to dokod once, the last one while it stops", {timeout: 15_000}, async t => {
+test("Computer sends each VM start to dokod once and nothing while it stops", {timeout: 15_000}, async t => {
   const { f, start, d } = await computerFixture(t);
   await start();
   const sent = () => f.requests.filter(r => r.path.endsWith("/report") && (r.body.vm_start || r.body.vm_stop)).map(r => r.body);
@@ -3708,8 +3709,7 @@ test("Computer sends each VM start and stop to dokod once, the last one while it
   assert.ok(app_version);
   assert.deepEqual(started, {vm_start: {total_ms: 900, prepare_ms: 100, boot_ms: 500, agent_ready_ms: 300}});
   await d.call("POST /components/computer/stop");
-  await waitFor(() => sent().length === 2);
-  assert.deepEqual(sent()[1], {app_version, vm_stop: {reason: "shutdown", uptime_ms: 5000, memory_mb: 538, memory_limit_mb: 8192}});
+  assert.equal(sent().length, 1);
 });
 
 test("RPC diagnostics distinguish execution failures, expired calls and lost results without logging payloads", async t => {

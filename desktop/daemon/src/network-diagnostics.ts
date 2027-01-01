@@ -110,19 +110,15 @@ export class NetworkDiagnostics {
 
   hostEvent(line: string) {
     if (this.closed) return;
-    if (line === "sleep" || line === "wake") {
-      this.power = line;
-      this.telemetry.power(line === "sleep" ? line : "awake");
-    } else if (line === "unavailable") {
-      this.host = this.proxy = this.power = unknown;
-      this.telemetry.power("unknown");
-    } else {
+    this.telemetry.power(line);
+    if (line === "sleep" || line === "wake") this.power = line;
+    else if (line === "unavailable") this.host = this.proxy = this.power = unknown;
+    else {
       const match = /^(initial|interface|route|proxy) (v4|v6|dual|none|unknown) (configured|off|unknown)$/.exec(line);
       if (!match) return;
       this.host = match[2];
       this.proxy = match[3];
       line = match[1];
-      if (line === "initial") this.telemetry.power("awake");
     }
     this.emit(line, { host: this.host, proxy: this.proxy, power: this.power });
   }

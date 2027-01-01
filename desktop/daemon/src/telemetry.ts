@@ -8,14 +8,12 @@ const causes: Record<string, "server" | "network"> = {
   request: "network", open_timeout: "network", idle: "network", read: "network", eof: "network", content_type: "network",
 };
 
-/** What this Mac observed, as `POST /v1/local-computers/{id}/report` takes it. */
-export type Fact = { vm_start: object } | { vm_stop: object } | { offline: { offline_ms: number; reason: string } };
-
-// Hands out the facts dokod counts about local Computers. Nothing keeps them:
-// whoever listens sends each one once.
+// Hands out what dokod counts about a local Computer, in the form
+// `POST /v1/local-computers/{id}/report` takes. Nothing is kept or sent again.
 export class Telemetry {
-  report?: (fact: Fact) => void;
-  private lastFrame?: number;
+  report?: (fact: object) => void;
+  private open = false;
+  private lastFrame = 0;
   private outage?: { since: number; reason?: string; slept: boolean };
   // Undefined until the power monitor says anything.
   private asleep?: boolean;
@@ -23,11 +21,14 @@ export class Telemetry {
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  power(state: "sleep" | "awake" | "unknown") {
-    this.asleep = state === "unknown" ? undefined : state === "sleep";
-    if (!this.asleep) return;
-    this.slept = true;
-    if (this.outage) this.outage.slept = true;
+  // Other lines also arrive while the Mac sleeps with its network up.
+  power(line: string) {
+    if (line === "unavailable") this.asleep = undefined;
+    else if (line === "wake" || line.startsWith("initial ")) this.asleep = false;
+    else if (line === "sleep") {
+      this.asleep = this.slept = true;
+      if (this.outage) this.outage.slept = true;
+    }
   }
 
   received() {
@@ -36,8 +37,8 @@ export class Telemetry {
   }
 
   lost(reason: string) {
-    // The first stream of this run never opened: there is nothing to come back from.
-    if (this.lastFrame === undefined) return;
+    // Before the first connection of this run there is nothing to come back from.
+    if (!this.open) return;
     // A sleeping Mac and a silent stream notice the break long after it happened.
     this.outage ??= { since: this.slept || reason === "idle" ? this.lastFrame : this.now(), slept: this.slept };
     // A rotation opens the next stream at once. Only its failure is a break.
@@ -47,6 +48,7 @@ export class Telemetry {
   connected() {
     const outage = this.outage;
     this.outage = undefined;
+    this.open = true;
     if (!outage) return;
     const offline_ms = this.now() - outage.since;
     if (offline_ms <= offlineAfterMs) return;

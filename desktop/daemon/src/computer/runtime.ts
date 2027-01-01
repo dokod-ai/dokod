@@ -59,10 +59,10 @@ export async function runComputer(options: Options, signal: AbortSignal) {
   await mkdir(cliBin, { mode: 0o700 });
   const tunnel = join(sockets, "owner");
   const channel = nodeTransport(() => keeper.current, release, options.diagnostics).channel(node);
-  // Sent once. A run that is ending stops its VM last and must not wait for the network.
+  // Sent once. An ending run sends nothing, so that it never waits for the network.
   if (options.diagnostics) options.diagnostics.telemetry.report = fact => {
-    void channel.report({ ...fact, app_version: release }, active.aborted ? AbortSignal.timeout(2000)
-      : AbortSignal.any([active, AbortSignal.timeout(10_000)])).catch(() => {});
+    void channel.report({ ...fact, app_version: release }, AbortSignal.any([active, AbortSignal.timeout(10_000)]))
+      .catch(() => {});
   };
   const workspace = new WorkspaceService(join(sockets, "workspace"), log, active, () => {
     void channel.report({ gateway_listening: true }, AbortSignal.any([active, AbortSignal.timeout(10_000)]))

@@ -12,7 +12,7 @@ import (
 )
 
 func TestOnlyASingleNewProcessIsThisVM(t *testing.T) {
-	others := map[int]bool{10: true, 11: true}
+	others := []int{10, 11}
 	for _, tc := range []struct {
 		now  []int
 		want int
@@ -54,9 +54,9 @@ func has(line map[string]any, keys ...string) bool {
 func TestReadyVMReportsItsStepsAndItsMemory(t *testing.T) {
 	lines := vmLines(t, func(h *host, ctx context.Context, ready func(*httputil.ReverseProxy)) error {
 		f := h.vm.facts
-		f.mark(&f.running)
-		f.guestBooted()
-		f.memory, f.limit = 3<<30, 8<<30
+		f.stepDone()
+		f.stepDone()
+		f.memory = 3 << 30
 		ready(proxy("", nil))
 		<-ctx.Done()
 		return nil
@@ -65,7 +65,7 @@ func TestReadyVMReportsItsStepsAndItsMemory(t *testing.T) {
 		t.Fatal(lines)
 	}
 	stopped := lines["vm.stopped"]
-	if !has(stopped, "uptime_ms") || stopped["step"] != nil || stopped["memory_mb"] != float64(3072) || stopped["memory_limit_mb"] != float64(8192) {
+	if !has(stopped, "uptime_ms") || stopped["step"] != nil || stopped["memory_mb"] != float64(3072) || !has(stopped, "memory_limit_mb") {
 		t.Fatal(stopped)
 	}
 }
@@ -87,8 +87,8 @@ func TestFailedStartNamesItsStep(t *testing.T) {
 		keys     []string
 	}{
 		{"prepare", func(*runFacts) {}, nil},
-		{"boot", func(f *runFacts) { f.mark(&f.running) }, []string{"prepare_ms"}},
-		{"agent_ready", func(f *runFacts) { f.mark(&f.running); f.guestBooted() }, []string{"prepare_ms", "boot_ms"}},
+		{"boot", func(f *runFacts) { f.stepDone() }, []string{"prepare_ms"}},
+		{"agent_ready", func(f *runFacts) { f.stepDone(); f.stepDone() }, []string{"prepare_ms", "boot_ms"}},
 	} {
 		stopped := vmLines(t, func(h *host, _ context.Context, _ func(*httputil.ReverseProxy)) error {
 			tc.finished(h.vm.facts)
@@ -123,9 +123,9 @@ func TestCancelledStartIsNoFailure(t *testing.T) {
 	}
 }
 
-func TestStepsLeaveOutWhatDidNotEnd(t *testing.T) {
+func TestEachStepStartsWhereTheLastOneEnded(t *testing.T) {
 	start := time.Now()
-	f := &runFacts{started: start, running: start.Add(300 * time.Millisecond), booted: start.Add(2700 * time.Millisecond), serving: start.Add(4200 * time.Millisecond)}
+	f := &runFacts{ends: []time.Time{start, start.Add(300 * time.Millisecond), start.Add(2700 * time.Millisecond), start.Add(4200 * time.Millisecond)}}
 	if got := f.steps(); len(got) != 6 || got[1] != int64(300) || got[3] != int64(2400) || got[5] != int64(1500) {
 		t.Fatal(got)
 	}

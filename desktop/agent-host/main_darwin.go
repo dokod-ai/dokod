@@ -35,7 +35,7 @@ func vmResources(hostCPUs int, hostMemory uint64) (uint, uint64) {
 	return 4, 8 << 30
 }
 
-func machine(image, root, data, console string, nic *vz.VirtioNetworkDeviceConfiguration, cpus uint, memory uint64) (*vz.VirtualMachine, error) {
+func machine(image, root, data, console string, nic *vz.VirtioNetworkDeviceConfiguration) (*vz.VirtualMachine, error) {
 	m, err := readManifest(image, "")
 	if err != nil {
 		return nil, err
@@ -48,6 +48,11 @@ func machine(image, root, data, console string, nic *vz.VirtioNetworkDeviceConfi
 	if err != nil {
 		return nil, err
 	}
+	hostMemory, err := unix.SysctlUint64("hw.memsize")
+	if err != nil {
+		return nil, fmt.Errorf("read hw.memsize: %w", err)
+	}
+	cpus, memory := vmResources(runtime.NumCPU(), hostMemory)
 	config, err := vz.NewVirtualMachineConfiguration(loader, cpus, memory)
 	if err != nil {
 		return nil, err
@@ -119,7 +124,7 @@ func manage(c net.Conn, boot json.RawMessage, hostDial bool, facts *runFacts) er
 	if msg.Type != "booted" {
 		return errors.New("expected booted")
 	}
-	facts.guestBooted()
+	facts.stepDone()
 	roots, err := trustedRoots()
 	if err != nil {
 		return err
@@ -181,13 +186,8 @@ func launch(ctx context.Context, image, data, tunnel string, boot json.RawMessag
 		return vmFailure("clone", err)
 	}
 
-	hostMemory, err := unix.SysctlUint64("hw.memsize")
-	if err != nil {
-		return vmFailure("configure", fmt.Errorf("read hw.memsize: %w", err))
-	}
-	cpus, memory := vmResources(runtime.NumCPU(), hostMemory)
-	facts.prepared()
-	vm, err := machine(image, root, data, filepath.Join(dir, "console.log"), link.nic, cpus, memory)
+	others := vmProcesses()
+	vm, err := machine(image, root, data, filepath.Join(dir, "console.log"), link.nic)
 	if err != nil {
 		return vmFailure("configure", err)
 	}
@@ -215,7 +215,8 @@ func launch(ctx context.Context, image, data, tunnel string, boot json.RawMessag
 	if err = vm.Start(); err != nil {
 		return vmFailure("start", err)
 	}
-	facts.launched(memory)
+	facts.stepDone()
+	facts.findProcess(others)
 	defer func() {
 		if vm.CanStop() {
 			if err := vm.Stop(); err != nil {
@@ -332,7 +333,7 @@ func main() {
 	}
 
 	begin := time.Now()
-	if err := start(ctx, *image, *data, *tunnel, boot, &workspaceGateway{}, nil, func(*vz.VirtioSocketDevice) { fmt.Printf("ready %d ms\n", time.Since(begin).Milliseconds()) }); err != nil {
+	if err := start(ctx, *image, *data, *tunnel, boot, &workspaceGateway{}, &runFacts{}, func(*vz.VirtioSocketDevice) { fmt.Printf("ready %d ms\n", time.Since(begin).Milliseconds()) }); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
