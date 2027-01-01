@@ -30,7 +30,7 @@ interface Portrait {
 const MASK_EARS = "M0 47C16 42.5 30 33 34.4 18.6L20 0H0ZM100 47C84 42.5 70 33 65.6 18.6L80 0H100Z";
 const CALICO_EAR = "M57.6 8C60.4 28 54 35.2 63.4 41.6C73 48 82 39 100 60V0H60Z";
 const PORTRAITS: Readonly<Record<Exclude<PersonaCat, "01">, Portrait>> = {
-  // Concise: dense round head, short round ears. One unbroken deep slate from ears to eyes, dark
+  // Curious: dense round head, short round ears. One unbroken deep slate from ears to eyes, dark
   // enough for the honey eyes to read at 16px, and a pale blue underside that starts just below them
   // and climbs higher on the viewer's right.
   "02": {
@@ -40,7 +40,7 @@ const PORTRAITS: Readonly<Record<Exclude<PersonaCat, "01">, Portrait>> = {
       + '<path d="M0 71C16 77 34 78 50 76.5C66 75 84 74 100 66V100H0Z" fill="#A9C7F1"/>',
     light: { strength: .47 },
   },
-  // Explanatory: large wide-set pointed ears and a tapered jaw. Cream coat, plum ears and mask.
+  // Imaginative: large wide-set pointed ears and a tapered jaw. Cream coat, plum ears and mask.
   "03": {
     head: "M50 96C30 96 9.4 81 7 60C6.2 51 8 43.5 11.6 36L10.6 7.4C10.5 3.4 13.6 2 16.8 4.6L35.6 19.8C37.8 21.6 39.4 22 42.4 21.6Q50 20.8 57.6 21.6C60.6 22 62.2 21.6 64.4 19.8L83.2 4.6C86.4 2 89.5 3.4 89.4 7.4L88.4 36C92 43.5 93.8 51 93 60C90.6 81 70 96 50 96Z",
     fur: "#FFDEA1",

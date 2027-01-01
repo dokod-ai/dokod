@@ -58,7 +58,7 @@ const one = (d, fill, extra) => cut(d, extra).map(points => ({ points, fill, ...
 const EAR = { ear: true };
 
 export const CAT_COATS = Object.freeze({
-  // Concise: one unbroken deep slate, dark enough for the honey eyes, over a pale blue underside that
+  // Curious: one unbroken deep slate, dark enough for the honey eyes, over a pale blue underside that
   // starts just below them.
   "02": {
     fur: "#2E4366", line: "#1B2945", rim: null, toe: "#3F5F94", pad: "#162440",
@@ -72,7 +72,7 @@ export const CAT_COATS = Object.freeze({
       tail: ["#23344F"],
     },
   },
-  // Explanatory: cream coat with plum mask, ears, paws and tail.
+  // Imaginative: cream coat with plum mask, ears, paws and tail.
   "03": {
     fur: "#FFDEA1", line: "#C98F5C", rim: "#E7BC7C", toe: "#8A5A6B", pad: "#B77C86",
     marks: [
