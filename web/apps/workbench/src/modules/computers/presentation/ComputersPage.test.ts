@@ -1849,7 +1849,7 @@ describe("ComputersPage install flow and in-place router switch", () => {
     }
   });
 
-  it("counts shared Agents by kind, keeps sleeping Cloud Computers, and leaves out an offline Mac and signed-out Agents", () => {
+  it("counts shared Agents by instance while deduplicating kinds, keeps sleeping Cloud Computers, and leaves out an offline Mac and signed-out Agents", () => {
     const byKey = (left: string, right: string) => left.localeCompare(right);
     const agents = {
       "cloud-1": { codex: makeAgentEntry("installed"), "claude-code": makeAgentEntry("installed") },
@@ -1867,16 +1867,19 @@ describe("ComputersPage install flow and in-place router switch", () => {
 
     const online = sharedAgents(computers("ready"), agents, byKey);
     assert.deepEqual(online.agentKeys, ["antigravity", "claude-code", "codex"]);
+    assert.equal(online.count, 4);
     assert.equal(online.someOffline, false);
 
     const offline = sharedAgents(computers("offline"), agents, byKey);
     assert.deepEqual(offline.agentKeys, ["claude-code", "codex"]);
+    assert.equal(offline.count, 3);
     assert.deepEqual(offline.hosts, [
       { computerId: "cloud-1", agentKeys: ["claude-code", "codex"] },
       { computerId: "cloud-2", agentKeys: ["codex"] },
     ]);
     assert.equal(offline.someOffline, true);
     assert.deepEqual(sharedAgents(computers("ready"), {}, byKey).agentKeys, []);
+    assert.equal(sharedAgents(computers("ready"), {}, byKey).count, 0);
   });
 
   it("counts a sleeping computer's unobserved official account, and leaves out Agents on a lost or failed computer", () => {

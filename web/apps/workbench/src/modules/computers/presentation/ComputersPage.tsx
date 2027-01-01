@@ -1127,6 +1127,12 @@ export function ComputersPage({
             const host = computers.find((computer) => computer.computerId === computerId)!;
             return { name: computerTitleOf(host), local: isLocalComputer(host.kind) };
           }}
+          planOf={(computerId, agentKey) => {
+            const entry = state.agentsByComputer[computerId]?.[agentKey];
+            return entry?.management.account === "signed_in"
+              ? (entry.management.accountPlan ?? "")
+              : "";
+          }}
         />
       ) : null}
       {state.directory.error ? (

@@ -175,6 +175,7 @@ export class ManagedAgent implements Contract {
       availableVersion: value.availableVersion ?? "",
       availableAgentVersion: value.availableAgentVersion ?? "",
       account: value.officialAccount?.state ?? "unknown",
+      accountPlan: value.officialAccount?.state === "signed_in" ? (value.officialAccount.plan ?? "") : "",
       promptSuggestions: value.promptSuggestions === true,
     };
   }
