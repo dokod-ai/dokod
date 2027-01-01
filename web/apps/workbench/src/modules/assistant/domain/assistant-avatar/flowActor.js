@@ -111,7 +111,7 @@ export class FlowActor {
       queueMicrotask(()=>{if(predecessor===last)predecessor=null;});
     }
     this.unobserve?.();
-    this.stage?.remove();this.stage=null;this.parkedDesk=null;
+    this.stage?.remove();this.stage=null;this.parkedDesk=null;this.parkedAt=null;this.parkedPaint=null;
   }
   // Drawn joints and props are stored in canvas pixels.
   inherit(){
@@ -119,6 +119,7 @@ export class FlowActor {
     this.before=null;
     if(!before||before.width!==canvas.width||before.height!==canvas.height)return;
     this.rig=before.rig;this.now=before.now;this.stamp=before.stamp;
+    this.grid={width:before.width,height:before.height};
   }
   /** One tag is one take. Inside it nothing blends unless its clock jumps. */
   follow(key,at,dt){
@@ -139,6 +140,14 @@ export class FlowActor {
   }
   recallFromEscape(){
     this.recall(true);
+  }
+  // The parked computer is kept in the pixels of the canvas it left from. Rescale it to the
+  // current backing store when another screen or page zoom resizes the canvas.
+  parked(canvas){
+    const v=this.parkedDesk,at=this.parkedAt;
+    if(!v||!at||!at.width||!at.height||at.width===canvas.width&&at.height===canvas.height)return v;
+    const r=canvas.width/at.width,q=canvas.height/at.height;
+    return {...v,a:v.a*r,b:v.b*q,c:v.c*r,d:v.d*q,e:v.e*r,f:v.f*q};
   }
   /** Moves the clock on by time that passed without a drawing, and counts on from here. */
   advance(seconds){
@@ -208,14 +217,19 @@ export class FlowActor {
     const opt={full,dark,dx:scene.dx,dy:scene.dy,foldOnly:scene.foldOnly,attention:0};
     const g=canvas.getContext("2d",{willReadFrequently:true});
     const d=canvas.width/286;
+    const drewAt=this.grid;
+    this.grid={width:canvas.width,height:canvas.height};
+    const resized=!!(drewAt&&(drewAt.width!==canvas.width||drewAt.height!==canvas.height));
     const play=f.playing&&!f.still&&f.active;
     if(!play)this.departAt=null;
     if((!f.active||f.still)&&this.stage){
-      this.stage.remove();this.stage=null;this.parkedDesk=null;this.onTrip(false);this.recall();
+      this.stage.remove();this.stage=null;this.parkedDesk=null;this.parkedAt=null;this.parkedPaint=null;this.onTrip(false);this.recall();
     }
     // Keep the laptop stationary at home while doko leaves to play.
     if(play&&!this.stage&&this.departAt==null){
       this.parkedDesk=Flow.station;
+      this.parkedAt=drewAt??this.grid;
+      this.parkedPaint=null;
       this.departAt=this.now+Flow.depart;
     }
     const leaving=play&&!this.stage&&this.now<this.departAt;
@@ -225,7 +239,7 @@ export class FlowActor {
       !f.wearing&&signal?.ready!==false);
     this.fast=!!(play||away||key!=="idle"||Flow.moving||clicked);
     this.settled=false;
-    if(f.reduced)Flow.reset();
+    if(f.reduced||resized&&!away&&!leaving)Flow.reset();
     const frameName=away?"play":leaving?"depart":key;
     if(canvas.dataset.flowScene!==frameName)canvas.dataset.flowScene=frameName;
     const tag=leaving?"play/stand":key+"/"+(typing.has(key)?0:scene.cycle??0)+(this.browsing?"/browser":"");
@@ -273,18 +287,34 @@ export class FlowActor {
         this.play??=rig.createPlay();
         if(!this.stage)this.onTrip(true);
         if(!playFrame(this,canvas,dt,dark,play)){
-          if(this.parkedDesk)Flow.drawStation(g,this.parkedDesk);
+          // The home canvas stays put while the stage is up. Draw the parked computer once,
+          // and repaint only if the backing store or theme changes, clearing first so soft edges
+          // never accumulate into jagged outlines.
+          if(this.parkedDesk){
+            const painted=this.parkedPaint;
+            if(!painted||painted.desk!==this.parkedDesk||painted.width!==canvas.width||
+                painted.height!==canvas.height||painted.dark!==dark){
+              g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.restore();
+              Flow.drawStation(g,this.parked(canvas));
+              this.parkedPaint={desk:this.parkedDesk,width:canvas.width,height:canvas.height,dark};
+            }
+          }else{
+            this.parkedPaint=null;
+          }
           return;
         }
-        this.stage.remove();this.stage=null;this.departAt=null;this.returning=false;
+        this.stage.remove();this.stage=null;this.departAt=null;this.returning=false;this.parkedPaint=null;
         this.onTrip(false);
+        // The top clear was skipped while the stage was up. Clear once before painting landing.
+        g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.restore();
         // A new request during landing belongs to the next trip. Finishing
         // an old animation must not switch off the new one.
         Flow.begin(g,time,mode,false);Flow.scene("played-return");
         if(this.parkedDesk){
-          Flow.drawStation(g,this.parkedDesk);
-          Flow.keepStation(this.parkedDesk);
-          this.parkedDesk=null;
+          const desk=this.parked(canvas);
+          Flow.drawStation(g,desk);
+          Flow.keepStation(desk);
+          this.parkedDesk=null;this.parkedAt=null;
         }
         this.hits=rig.Still.rest(g,full,dark);
         return;

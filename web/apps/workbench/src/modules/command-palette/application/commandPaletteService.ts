@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import { proxy, ref } from "valtio/vanilla";
 import { t } from "../../../i18n";
 import { errorMessage } from "../../../shared/errors";
@@ -22,7 +23,6 @@ import type {
 
 const DEBOUNCE_MS = 250;
 const SOURCES_DEBOUNCE_MS = 250;
-const HOVER_DWELL_MS = 100;
 const PREVIEW_CACHE_TTL_MS = 60_000;
 const PREVIEW_CACHE_MAX_ENTRIES = 24;
 const MAX_EMPTY_DEDUP_PAGES = 2;
@@ -502,7 +502,7 @@ export class CommandPalette implements CommandPaletteService {
     clearTimeout(this.dwellTimer);
     if (item.kind === "thread" && this.isServiceThreadPreviewAllowed()) {
       if (via === "keyboard") this.showPreview();
-      else this.dwellTimer = setTimeout(() => this.showPreview(), HOVER_DWELL_MS);
+      else this.dwellTimer = setTimeout(() => this.showPreview(), HOVER_OPEN_DELAY_MS);
     } else if (!this.isServiceThreadPreviewAllowed()) {
       this.clearPreview();
     }
@@ -536,7 +536,7 @@ export class CommandPalette implements CommandPaletteService {
     if (via === "keyboard") {
       this.showPreview();
     } else {
-      this.dwellTimer = setTimeout(() => this.showPreview(), HOVER_DWELL_MS);
+      this.dwellTimer = setTimeout(() => this.showPreview(), HOVER_OPEN_DELAY_MS);
     }
   }
 

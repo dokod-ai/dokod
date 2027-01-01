@@ -3,6 +3,7 @@ import { Tooltip as TooltipPrimitive } from "radix-ui";
 
 import { cn } from "#lib/utils";
 import { useMobileSheetViewport } from "../../lib/mobile-sheet";
+import { HOVER_OPEN_DELAY_MS } from "../../lib/hover-timing";
 
 const HasTooltipProviderContext = React.createContext(false);
 const TooltipMobileContext = React.createContext<boolean | null>(null);
@@ -61,7 +62,7 @@ const TOOLTIP_CONTENT_TEXT_CLASS = cn(
 );
 const TOOLTIP_CONTENT_CARD_CLASS = cn(
   TOOLTIP_CONTENT_BASE_CLASS,
-  "type-meta min-w-0 max-w-xs gap-[var(--space-2)] rounded-[var(--radius-card)] bg-[var(--background-fronted)] px-[var(--space-2)] py-[var(--space-1)] text-[var(--text-primary)] [overflow-wrap:anywhere] shadow-[var(--shadow-panel)] ring-1 ring-[var(--floating-edge)]"
+  "type-meta min-w-0 max-w-xs gap-[var(--space-2)] rounded-[var(--radius-card)] bg-[var(--background-fronted)] px-[var(--space-2)] py-[var(--space-1)] text-[var(--text-primary)] [overflow-wrap:anywhere] shadow-[var(--shadow-panel)] ring-1 ring-[var(--floating-edge)] duration-100"
 );
 const DEFAULT_TOOLTIP_STYLE: React.CSSProperties = {
   zIndex: "var(--z-tooltip, 100700)"
@@ -72,7 +73,7 @@ function useHasTooltipProvider(): boolean {
 }
 
 function TooltipProvider({
-  delayDuration = 420,
+  delayDuration = HOVER_OPEN_DELAY_MS,
   skipDelayDuration = 350,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
@@ -115,7 +116,7 @@ function Tooltip({
     root
   ) : (
     <HasTooltipProviderContext.Provider value={true}>
-      <TooltipPrimitive.Provider delayDuration={420} skipDelayDuration={350}>
+      <TooltipPrimitive.Provider delayDuration={HOVER_OPEN_DELAY_MS} skipDelayDuration={350}>
         {root}
       </TooltipPrimitive.Provider>
     </HasTooltipProviderContext.Provider>

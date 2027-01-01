@@ -506,7 +506,7 @@ export function PromptSlashPalette({
     : t("common.chat.composer.slash.listboxAria");
 
   return (
-    <TooltipProvider delayDuration={220} skipDelayDuration={100}>
+    <TooltipProvider skipDelayDuration={100}>
       <div
         ref={paletteInnerRef}
         className={

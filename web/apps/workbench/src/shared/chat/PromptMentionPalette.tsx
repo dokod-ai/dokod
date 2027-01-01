@@ -167,7 +167,7 @@ export function PromptMentionPalette({
   };
 
   return (
-    <TooltipProvider delayDuration={220} skipDelayDuration={100}>
+    <TooltipProvider skipDelayDuration={100}>
       <MentionPalette
         scrollLeftLabel={t("common.actions.scrollLeft")}
         scrollRightLabel={t("common.actions.scrollRight")}

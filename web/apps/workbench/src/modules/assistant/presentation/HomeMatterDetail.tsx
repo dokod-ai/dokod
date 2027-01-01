@@ -183,6 +183,7 @@ export interface MatterDetailView {
   >[];
 }
 
+/** The card loads a text excerpt, so it keeps its earlier rest. */
 const MATTER_FILE_HOVER_OPEN_DELAY_MS = 160;
 const MATTER_FILE_HOVER_CLOSE_DELAY_MS = 180;
 const EMPTY_DRIVE_ENTRIES: Parameters<typeof resolveDeliverableVisual>[2] = {};

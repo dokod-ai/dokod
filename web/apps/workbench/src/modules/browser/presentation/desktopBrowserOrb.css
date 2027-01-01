@@ -193,7 +193,7 @@
   border: 1px solid var(--border-1);
   box-shadow: var(--shadow-panel);
   overflow: visible;
-  animation: dokod-browser-orb-popover-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dokod-browser-orb-popover-in 100ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Invisible pointer bridge between the orb and popover so moving down into the

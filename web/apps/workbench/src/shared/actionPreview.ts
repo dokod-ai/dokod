@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent, type RefObject } from "react";
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 
 /** Shows what clicking `trigger` would do and returns how to take it back; undefined when there is nothing to show. */
 export type ShowActionPreview = (trigger: HTMLElement) => (() => void) | undefined;
 
-const POINTER_DELAY_MS = 150;
 /** Long enough to read what the click brought before the next preview covers it. */
 const AFTER_CLICK_DELAY_MS = 1000;
 /** Words are on their way into a composer: nothing may appear next to them. */
@@ -105,7 +105,7 @@ function createTrigger(show: RefObject<ShowActionPreview | null>) {
       onPointerEnter(event: PointerEvent<HTMLElement>) {
         if (!show.current || event.pointerType !== "mouse" || event.buttons !== 0) return;
         element = event.currentTarget;
-        start(element, show, POINTER_DELAY_MS);
+        start(element, show, HOVER_OPEN_DELAY_MS);
       },
       onPointerLeave(event: PointerEvent<HTMLElement>) {
         dismissActionPreview(event.currentTarget);

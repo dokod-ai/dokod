@@ -71,7 +71,7 @@ export function ReplyQuote({
   return (
     <ReplyQuoteBar quote={quote} note={note} onClear={onClear}>
       {previewMarkdown ? (
-        <Tooltip delayDuration={240}>
+        <Tooltip>
           <TooltipTrigger asChild>{triggerNode}</TooltipTrigger>
           <TooltipContent
             side="top"

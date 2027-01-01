@@ -102,7 +102,6 @@ function WebsiteCommentMentionChip({
   return createElement(
     TooltipProvider,
     {
-      delayDuration: 120,
       children: createElement(
         Tooltip,
         { open, onOpenChange: setOpen },

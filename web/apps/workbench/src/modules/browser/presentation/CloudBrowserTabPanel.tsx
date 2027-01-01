@@ -44,16 +44,14 @@ import { useDocumentDarkTheme } from "../../../shared/useDocumentDarkTheme";
 import { sleepingDokoIcon } from "../../assistant/contract";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
 import { PanelWindowControls } from "../../companion-sidebar/presentation/PanelWindowControls";
-import { IWebPreview, previewTabKey } from "../../web-preview/contract";
 import { useOpenedTabs } from "../../web-preview/presentation/useOpenedTabs";
 import { closeCloudTab } from "../application/closeCloudTab";
 import { openBrowserTab } from "../application/openPanel";
 import { reportFrom } from "../application/reportBrowserOperation";
-import { moveBrowserStripTab } from "../application/stripTabOrder";
+import { moveBrowserStripTab, stripTabKey } from "../application/stripTabOrder";
 import { shownCloudBrowserTab, visibleDesktopBrowserTabs } from "../application/tabs";
 import {
   createCloudBrowserTabContent,
-  createDesktopBrowserSidebarContent,
   desktopBrowserBridge,
   ICloudBrowser,
   type CloudBrowserTab,
@@ -258,8 +256,6 @@ export function CloudBrowserTabPanel({
   const browser = useService(ICloudBrowser);
   const { running, tabs: listed, wantedTab } = useSnapshot(browser.store);
   const cloudTabs = useCloudBrowserTabs();
-  const previews = useService(IWebPreview);
-  const opened = useOpenedTabs();
   const localTabs = visibleDesktopBrowserTabs(useDesktopBrowserTabs());
 
   const stage = useRef<HTMLDivElement>(null);
@@ -460,6 +456,7 @@ export function CloudBrowserTabPanel({
     [cloudTabs, tab],
   );
   const tabs = useOrderedBrowserStripTabs(localTabs, effectiveCloudTabs);
+  const opened = useOpenedTabs(tabs, visible ? tab : undefined);
   const { badgeOf } = useBrowserTabAgents(tabs);
   const activeAgentBadge = tab.ownerKind === "agent" ? badgeOf(tab) : null;
   useEffect(() => {
@@ -496,13 +493,11 @@ export function CloudBrowserTabPanel({
     view.current?.act({ type });
   };
   const showNext = () => {
+    if (opened.tabs.length && opened.selectNeighbor(stripTabKey(tab), select)) return;
     const others = tabs.filter((other) => other.tabId !== tab.tabId);
     const position = tabs.findIndex((other) => other.tabId === tab.tabId);
     const next = others[position] ?? others[position - 1];
-    const beside = opened.tabs.at(-1);
-    const { scopeKey } = sidebar.store;
     if (next) select(next);
-    else if (beside && scopeKey) previews.openTab(scopeKey, previewTabKey(beside));
     else if (bridge) close();
     else sidebar.showHome();
   };
@@ -633,16 +628,8 @@ export function CloudBrowserTabPanel({
             setError(cause);
           });
         }}
-        newTab={() => {
-          // What the user opens stays on this computer.
-          if (!bridge) sidebar.showHome();
-          else
-            void bridge.newTab?.().then(() => {
-              const { scopeKey } = sidebar.store;
-              if (scopeKey) sidebar.open(scopeKey, createDesktopBrowserSidebarContent());
-            });
-        }}
-        before={opened.row}
+        newTab={opened.newTab}
+        previews={opened.rows}
         after={
           <PanelWindowControls
             label={t("workspaces.preview.layout.websiteSidebarLabel")}

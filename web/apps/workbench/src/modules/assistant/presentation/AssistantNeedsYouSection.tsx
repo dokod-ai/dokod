@@ -1,9 +1,12 @@
 import { memo, type ReactNode } from "react";
+import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
-import { usePaneVisibility } from "../../../shared/useVisibleSnapshot";
+import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
+import { IAssistantMatters } from "../contract";
+import { computeActiveMattersCount } from "../domain/matterPeek";
 import type { NeedsYouFoldResult, NeedsYouItem } from "../domain/needsYouItems";
 import { formatTabBadgeCount, useAssistantPanelVisible } from "./AssistantHomeLayout";
 import { useNeedsYouItems } from "./useNeedsYouItems";
@@ -17,23 +20,45 @@ export interface AssistantNeedsYouSectionProps {
 }
 
 /**
- * Pending count next to the Tasks tab label, or `fallback` when nothing is pending.
- * Mounted only while another tab is active.
+ * Pending count next to the Matters/Tasks tab label, or the active-Matter / unread-done
+ * badge when nothing is pending. Mounted only while another tab is active.
  */
 export const AssistantNeedsYouTabBadge = memo(function AssistantNeedsYouTabBadge({
   fallback,
+  mattersEnabled = false,
+  unreadDoneCount = 0,
 }: {
   readonly fallback: ReactNode;
+  readonly mattersEnabled?: boolean;
+  readonly unreadDoneCount?: number;
 }) {
   const homeVisible = usePaneVisibility();
   const panelVisible = useAssistantPanelVisible();
-  const items = useNeedsYouItems({ visible: homeVisible && panelVisible });
-  if (items.length === 0) return fallback;
-  return (
-    <span className="dokod-muse-tab-badge is-waiting" aria-hidden="true">
-      <RollingNumber value={items.length} format={formatTabBadgeCount} />
-    </span>
-  );
+  const visible = homeVisible && panelVisible;
+  const items = useNeedsYouItems({ visible });
+  const matters = useService(IAssistantMatters);
+  const mattersState = useVisibleSnapshot(matters.store, visible && mattersEnabled);
+  if (items.length > 0) {
+    return (
+      <span className="dokod-muse-tab-badge is-waiting" aria-hidden="true">
+        <RollingNumber value={items.length} format={formatTabBadgeCount} />
+      </span>
+    );
+  }
+  if (mattersEnabled && mattersState.loaded) {
+    const activeMattersCount = computeActiveMattersCount({
+      active: mattersState.active,
+      activeTotalCount: mattersState.activeTotalCount,
+    });
+    const badgeCount = activeMattersCount > 0 ? activeMattersCount : unreadDoneCount;
+    if (badgeCount <= 0) return null;
+    return (
+      <span className="dokod-muse-tab-badge is-unread" aria-hidden="true">
+        <RollingNumber value={badgeCount} format={formatTabBadgeCount} />
+      </span>
+    );
+  }
+  return fallback;
 });
 
 export function AssistantNeedsYouSection({

@@ -53,7 +53,7 @@ function OpenedWindowIcon() {
 /** Switches the right side of Home between the tasks and what is open in this conversation: files,
  * pages and the tabs of the browser. While an Agent works in the browser it counts those tabs, and
  * leads to them first. Without opened content it is hidden but keeps its place. */
-export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds: readonly string[] }) {
+export function OpenedContentToggle() {
   const { t } = useDokodI18n();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const sidebar = useService(ICompanionSidebar);
@@ -66,7 +66,7 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
   const localTabs = visibleDesktopBrowserTabs(desktop);
   const cloudTabs = useCloudBrowserTabs();
   const activity = useOrbProjection();
-  const work = agentBrowserWork(activity, idleThreadIds);
+  const work = agentBrowserWork(activity);
   const running = work.state === "running" ? work.tabs.length : 0;
   // The number stays while it fades out after the last Agent stops.
   const [count, setCount] = useState(running);

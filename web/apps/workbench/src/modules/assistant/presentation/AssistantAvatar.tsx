@@ -624,6 +624,52 @@ function usePrefersReducedMotion(): boolean {
   );
 }
 
+let sharedDprQuery: MediaQueryList | null = null;
+const dprListeners = new Set<() => void>();
+
+function attachDprQuery() {
+  if (sharedDprQuery) {
+    sharedDprQuery.removeEventListener("change", notifyDprChange);
+    sharedDprQuery = null;
+  }
+  if (dprListeners.size === 0 || typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return;
+  }
+  const dpr = window.devicePixelRatio || 1;
+  sharedDprQuery = window.matchMedia(`(resolution: ${dpr}dppx)`);
+  sharedDprQuery.addEventListener("change", notifyDprChange);
+}
+
+function notifyDprChange() {
+  attachDprQuery();
+  for (const listener of dprListeners) listener();
+}
+
+function subscribeDevicePixelRatio(listener: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const first = dprListeners.size === 0;
+  dprListeners.add(listener);
+  if (first) attachDprQuery();
+  return () => {
+    dprListeners.delete(listener);
+    if (dprListeners.size === 0) attachDprQuery();
+  };
+}
+
+function getDevicePixelRatioSnapshot(): number {
+  return typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+}
+
+function useDevicePixelRatio(): number {
+  return useSyncExternalStore(
+    subscribeDevicePixelRatio,
+    getDevicePixelRatioSnapshot,
+    () => 1,
+  );
+}
+
 /* ---------------- Compact head-only SVG renderer (size < 40px) ---------------- */
 
 const CompactCatSvgAvatar = memo(function CompactCatSvgAvatar({
@@ -737,6 +783,7 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
 }: AssistantAvatarProps) {
   const darkTheme = useDocumentDarkTheme();
   const reducedMotion = usePrefersReducedMotion();
+  const devicePixelRatio = useDevicePixelRatio();
   const [hovered, setHovered] = useState(false);
   const [isVisible, setIsVisible] = useState(true);
   const [hasAnimationLease, setHasAnimationLease] = useState(false);
@@ -1287,6 +1334,7 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
     cat,
     colorId,
     darkTheme,
+    devicePixelRatio,
     hasEffectiveActivity,
     headset,
     nameCard,

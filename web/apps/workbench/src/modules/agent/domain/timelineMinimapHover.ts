@@ -1,7 +1,8 @@
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
 import type { TimelineMinimapImageSource } from "./timelineMinimapRange";
 
-export const TIMELINE_MINIMAP_OPEN_DELAY_MS = 200;
+export const TIMELINE_MINIMAP_OPEN_DELAY_MS = HOVER_OPEN_DELAY_MS;
 export const TIMELINE_MINIMAP_CLOSE_DELAY_MS = 180;
 export const TIMELINE_MINIMAP_SWITCH_INTENT_DELAY_MS = 140;
 export const TIMELINE_MINIMAP_PERSISTENT_GUTTER = 48;

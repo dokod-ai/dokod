@@ -83,7 +83,7 @@ async function mount(dokod: DokodClient) {
     <StrictMode>
       <DokodMotionProvider>
         <DokodI18nProvider>
-          <TooltipProvider delayDuration={420} skipDelayDuration={350}>
+          <TooltipProvider skipDelayDuration={350}>
             <InstantiationContext instantiationService={root}>
               <AppErrorBoundary>
                 <RouterProvider router={router} />

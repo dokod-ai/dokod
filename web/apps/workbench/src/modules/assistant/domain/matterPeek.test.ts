@@ -31,6 +31,7 @@ registerHooks({
 });
 
 const {
+  computeActiveMattersCount,
   hasUnreadFailure,
   matterLocationToLocateTarget,
   resolveMatterLatestMessage,
@@ -41,6 +42,18 @@ const {
   withKnownFailure,
   withMilestoneFailure,
 } = await import("./matterPeek.ts");
+
+describe("computeActiveMattersCount", () => {
+  it("counts all pages, excludes Needs you, and never undercounts visible rows", () => {
+    const active = [{ id: "first" }, { id: "second" }];
+    assert.equal(computeActiveMattersCount({ active, activeTotalCount: 4 }), 4);
+    assert.equal(computeActiveMattersCount({ active, activeTotalCount: 0 }), 2);
+    assert.equal(computeActiveMattersCount({ active, activeTotalCount: 4, excludedNeedsYouCount: 1 }), 3);
+    assert.equal(computeActiveMattersCount({
+      active, activeTotalCount: 2, excludedNeedsYouCount: 1, visibleActiveCount: 2,
+    }), 2);
+  });
+});
 
 type Segment = MatterConversationReply["segments"][number];
 

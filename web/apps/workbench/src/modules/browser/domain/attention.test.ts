@@ -7,6 +7,7 @@ import {
   desktopBrowserOrbState,
   formatDesktopBrowserHost,
   agentBrowserWork,
+  keepWorkingOrb,
   projectDesktopBrowserOrb,
 } from "./attention.ts";
 
@@ -84,7 +85,7 @@ describe("projectDesktopBrowserOrb", () => {
 
   it("leads to a working Agent, then to a tab that waits for the user, and never to a taken-over tab", () => {
     const target = (...tabs: DesktopBrowserTabSummary[]) =>
-      agentBrowserWork(projectDesktopBrowserOrb(makeSnapshot(tabs), null), []).target?.tabId;
+      agentBrowserWork(projectDesktopBrowserOrb(makeSnapshot(tabs), null)).target?.tabId;
     const taken = makeTab({ tabId: "taken", ownerKind: "human" });
     const run = makeTab({ tabId: "run" });
     assert.equal(target(taken), undefined);
@@ -95,18 +96,20 @@ describe("projectDesktopBrowserOrb", () => {
     assert.equal(target(makeTab({ tabId: "private", isEphemeral: true })), undefined);
   });
 
-  it("does not count the tabs that an Agent kept after its Run", () => {
-    const work = (idle: readonly string[], ...tabs: DesktopBrowserTabSummary[]) => {
-      const { state, tabs: counted } = agentBrowserWork(projectDesktopBrowserOrb(makeSnapshot(tabs), null), idle);
-      return [state, ...counted.map((tab) => tab.tabId)];
+  it("keeps only the tabs of a Thread at work, and what waits for the user", () => {
+    const work = (working: readonly string[], ...tabs: DesktopBrowserTabSummary[]) => {
+      const orb = keepWorkingOrb(projectDesktopBrowserOrb(makeSnapshot(tabs), null), working);
+      const { state, tabs: counted } = agentBrowserWork(orb);
+      return [state, orb.totalCount, ...counted.map((tab) => tab.tabId)];
     };
     const one = makeTab({ tabId: "one", threadId: "thread-1" });
     const two = makeTab({ tabId: "two", threadId: "thread-2", cloudContextId: "context-1" });
+    const unknown = makeTab({ tabId: "unknown" });
     const waits = makeTab({ tabId: "waits", threadId: "thread-1", ownerKind: "human", handoffReason: "Sign in" });
-    assert.deepEqual(work([], one, two), ["running", "one", "two"]);
-    assert.deepEqual(work(["thread-1"], one, two), ["running", "two"]);
-    assert.deepEqual(work(["thread-1", "thread-2"], one, two), ["none"]);
-    assert.deepEqual(work(["thread-1"], one, waits), ["waiting", "waits"]);
+    assert.deepEqual(work(["thread-1", "thread-2"], one, two), ["running", 2, "one", "two"]);
+    assert.deepEqual(work(["thread-2"], one, two), ["running", 1, "two"]);
+    assert.deepEqual(work([], one, two, unknown), ["none", 0]);
+    assert.deepEqual(work([], one, waits), ["waiting", 1, "waits"]);
   });
 
   it("asks for the user in a crashed tab, whether or not the client also sends a sentence", () => {

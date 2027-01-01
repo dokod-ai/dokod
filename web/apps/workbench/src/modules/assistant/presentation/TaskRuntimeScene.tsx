@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS, HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import { useEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from "react";
 import { Button } from "@dokod/ui-system/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@dokod/ui-system/components/popover";
@@ -9,7 +10,6 @@ import { useRepeatableActionPreview, type ShowActionPreview } from "../../../sha
 import { AgentAvatar } from "../../../shared/chat/ChatLayout";
 import type { HomeTaskAgentMeta } from "./TaskPeekCard";
 
-const CARD_OPEN_DELAY_MS = 160;
 const CARD_CLOSE_DELAY_MS = 200;
 
 /**
@@ -93,7 +93,7 @@ export function TaskSwitchComputerCard({ meta, label, onSwitch, onPreview, child
           timer.current = window.setTimeout(() => {
             byPointer.current = true;
             setOpen(true);
-          }, CARD_OPEN_DELAY_MS);
+          }, HOVER_OPEN_DELAY_MS);
         }}
         onPointerLeave={closeSoon}
         onClick={(event) => {
@@ -116,6 +116,7 @@ export function TaskSwitchComputerCard({ meta, label, onSwitch, onPreview, child
         collisionPadding={8}
         mobilePresentation="anchored"
         className="dokod-task-runtime-scene dokod-task-runtime-scene--card"
+        style={HOVER_OPEN_STYLE}
         onPointerEnter={stopTimer}
         onPointerLeave={closeSoon}
         onOpenAutoFocus={(event) => {

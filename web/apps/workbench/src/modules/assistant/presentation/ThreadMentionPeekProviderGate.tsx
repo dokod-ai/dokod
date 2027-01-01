@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import {
   Suspense,
   useCallback,
@@ -43,6 +44,8 @@ interface ActiveTaskPeekTarget {
   readonly fallbackAnchorElement?: HTMLElement | null;
   readonly placementMode: TaskPeekPlacementMode;
   readonly openNonce: number;
+  /** Whether the card may refresh and subscribe; until then it shows what the page holds. */
+  readonly syncEnabled: boolean;
   readonly pointerX?: number;
   readonly onDismissPalette?: () => void;
 }
@@ -56,8 +59,8 @@ interface SuspendedTaskPeekState {
   openedDrawer: boolean;
 }
 
-const TASK_PEEK_INITIAL_OPEN_DELAY_MS = 130;
-const TASK_PEEK_CONVERSATION_OPEN_DELAY_MS = 500;
+/** A card opened from a conversation shows the page's data at once and refreshes after this rest. */
+const TASK_PEEK_CONVERSATION_SYNC_DELAY_MS = 500;
 const TASK_PEEK_SCROLL_COOLDOWN_MS = 220;
 const TASK_PEEK_SWITCH_DELAY_MS = 45;
 const TASK_PEEK_CLOSE_DELAY_MS = 190;
@@ -111,6 +114,7 @@ function ActiveTaskPeekHost({
             anchorElement={target.anchorElement}
             placementMode={target.placementMode}
             openNonce={target.openNonce}
+            syncEnabled={target.syncEnabled}
             pointerX={target.pointerX}
             open={open}
             onCancelClose={onCancelClose}
@@ -180,6 +184,7 @@ export function ThreadMentionPeekProvider({
   anyRightDrawerOpenRef.current = anyRightDrawerOpen;
 
   const openTimerRef = useRef<number | null>(null);
+  const syncTimerRef = useRef<number | null>(null);
   const pendingPlacementModeRef = useRef<TaskPeekPlacementMode | null>(null);
   const lastScrollAtRef = useRef(0);
   const closeTimerRef = useRef<number | null>(null);
@@ -207,6 +212,10 @@ export function ThreadMentionPeekProvider({
       openTimerRef.current = null;
     }
     pendingPlacementModeRef.current = null;
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current);
       closeTimerRef.current = null;
@@ -215,6 +224,18 @@ export function ThreadMentionPeekProvider({
       window.clearTimeout(unmountTimerRef.current);
       unmountTimerRef.current = null;
     }
+  }, []);
+
+  const enableSync = useCallback((openNonce?: number) => {
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    setActiveTarget((prev) =>
+      prev && !prev.syncEnabled && (openNonce === undefined || prev.openNonce === openNonce)
+        ? { ...prev, syncEnabled: true }
+        : prev,
+    );
   }, []);
 
   useEffect(() => {
@@ -508,13 +529,20 @@ export function ThreadMentionPeekProvider({
           window.clearTimeout(closeTimerRef.current);
           closeTimerRef.current = null;
         }
-        const initialDelayMs =
-          placementMode === "conversation"
-            ? TASK_PEEK_CONVERSATION_OPEN_DELAY_MS
-            : TASK_PEEK_INITIAL_OPEN_DELAY_MS;
+        // A conversation card with nothing on the page to show waits until it can load its own data.
+        const holdsData =
+          placementMode !== "conversation" ||
+          Boolean(
+            workbench.store.threadsById[threadId] ||
+              workbench.peekLoadedThread(threadId) ||
+              workbench.taskProgress.peekThreadMetadata(threadId),
+          );
         const delayMs = switchingFromOpen
           ? TASK_PEEK_SWITCH_DELAY_MS
-          : initialDelayMs;
+          : holdsData
+            ? HOVER_OPEN_DELAY_MS
+            : TASK_PEEK_CONVERSATION_SYNC_DELAY_MS;
+        const deferSync = placementMode === "conversation" && holdsData;
         pendingPlacementModeRef.current = placementMode;
         void taskPeekOverlay.preload().catch(() => undefined);
         openTimerRef.current = window.setTimeout(() => {
@@ -541,9 +569,22 @@ export function ThreadMentionPeekProvider({
             unmountTimerRef.current = null;
           }
           openNonceRef.current += 1;
+          const nonce = openNonceRef.current;
+          if (syncTimerRef.current !== null) {
+            window.clearTimeout(syncTimerRef.current);
+            syncTimerRef.current = null;
+          }
+          if (deferSync) {
+            // Counted from the pointer entering the row: a pointer that has gone by then starts nothing.
+            syncTimerRef.current = window.setTimeout(() => {
+              syncTimerRef.current = null;
+              if (rowElement.matches(":hover")) enableSync(nonce);
+            }, Math.max(0, TASK_PEEK_CONVERSATION_SYNC_DELAY_MS - delayMs));
+          }
           setActiveTarget({
             threadId,
             anchorElement: rowElement,
+            syncEnabled: !deferSync,
             fallbackAnchorElement: options?.fallbackAnchorElement ?? null,
             placementMode,
             openNonce: openNonceRef.current,
@@ -588,10 +629,12 @@ export function ThreadMentionPeekProvider({
       clearSuspended,
       closeImmediately,
       dismissExternalPeekHosts,
+      enableSync,
       isAnyExternalPeekHostHeldOpen,
       keepOpen,
       registerExternalPeekHost,
       scheduleClose,
+      workbench,
     ],
   );
 
@@ -603,7 +646,11 @@ export function ThreadMentionPeekProvider({
           target={activeTarget}
           open={isOpen}
           getInstantiationService={getInstantiationService}
-          onCancelClose={keepOpen}
+          onCancelClose={() => {
+            keepOpen();
+            // The pointer is on the card itself: it wants the live view.
+            enableSync();
+          }}
           onRequestClose={scheduleClose}
           onDismissImmediate={closeImmediately}
           onDismissAll={dismissAll}

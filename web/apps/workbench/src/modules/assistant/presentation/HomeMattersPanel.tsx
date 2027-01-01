@@ -73,6 +73,7 @@ import {
   selectMatterCurrentTask,
   selectMatterSeenTasks,
   selectNewestTask,
+  computeActiveMattersCount,
   withKnownFailure,
   withMilestoneFailure,
 } from "../domain/matterPeek";
@@ -1731,10 +1732,12 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
               {activeRows.length > 0 ? (
                 <MatterSection
                   label={t("assistant.matters.sections.active")}
-                  count={Math.max(
-                    activeRows.length,
-                    (mattersState.activeTotalCount || mattersState.active.length) - needsYouByMatterId.size,
-                  )}
+                  count={computeActiveMattersCount({
+                    active: mattersState.active,
+                    activeTotalCount: mattersState.activeTotalCount,
+                    visibleActiveCount: activeRows.length,
+                    excludedNeedsYouCount: needsYouByMatterId.size,
+                  })}
                   running={hasAnyRunning}
                   variant="active"
                   open={!activeCollapsed}

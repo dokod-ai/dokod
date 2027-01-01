@@ -743,10 +743,6 @@ function renderAssistantInboxUnreadBadge(variant: "pill" | "overlay"): ReactNode
   return <AssistantInboxUnreadBadge variant={variant} />;
 }
 
-function renderAssistantTasksTabBadge(fallback: ReactNode): ReactNode {
-  return <AssistantNeedsYouTabBadge fallback={fallback} />;
-}
-
 // Activity and completion effects update only the avatar, never the conversation panes.
 function AssistantRailHero({ hero, renderButton, ...props }: AssistantRailAvatarProps & {
   hero: Parameters<typeof useAssistantHeroActivity>[0];
@@ -1055,6 +1051,16 @@ export function AssistantPage({
     waitingThreadId: null,
     unreadDoneCount: 0,
   });
+  const renderAssistantTasksTabBadge = useCallback(
+    (fallback: ReactNode) => (
+      <AssistantNeedsYouTabBadge
+        fallback={fallback}
+        mattersEnabled={mattersEnabled}
+        unreadDoneCount={tasksSummary.unreadDoneCount}
+      />
+    ),
+    [mattersEnabled, tasksSummary.unreadDoneCount],
+  );
   const [rightRailVisible, setRightRailVisible] = useState(true);
   const computerScopeKey = workbenchSidebarScopeKey({ surface, assistantThreadId });
   const sidebarOpen = Boolean(sidebarExpanded && computerScopeKey && sidebarScopeKey === computerScopeKey);

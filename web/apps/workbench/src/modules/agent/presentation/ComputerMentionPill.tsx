@@ -75,7 +75,7 @@ export function ComputerMentionPill({
 
   if (!offlineTooltip) return pill;
   return (
-    <TooltipProvider delayDuration={220} skipDelayDuration={100}>
+    <TooltipProvider skipDelayDuration={100}>
       <QuickTooltip label={offlineTooltip} side="top" onceKey={false}>
         <span className="inline-flex min-w-0 max-w-full align-baseline">{pill}</span>
       </QuickTooltip>

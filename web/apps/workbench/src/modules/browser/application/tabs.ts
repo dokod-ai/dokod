@@ -68,6 +68,12 @@ export function activeVisibleDesktopBrowserTab(
   return visible.find((tab) => tab.tabId === snapshot.activeTabId) ?? null;
 }
 
+/** The desktop host leaves a user's blank page to the workbench. */
+export function isBlankUserTab(tab: DesktopBrowserTabSummary | null | undefined): boolean {
+  return Boolean(tab && !tab.cloudContextId && tab.createdBy === "user" && tab.ownerKind !== "agent" &&
+    !tab.url && !tab.loading && !tab.failure);
+}
+
 /** Compact label for a tab button: title first, then host/address, then fallback. */
 export function desktopBrowserTabLabel(
   tab: Pick<DesktopBrowserTabSummary, "title" | "url">,

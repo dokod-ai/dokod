@@ -1,10 +1,10 @@
+import { HOVER_OPEN_DELAY_MS, HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Button } from "@dokod/ui-system/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@dokod/ui-system/components/popover";
 import { InfoLinedIcon } from "@dokod/ui-system/icons";
 import { useRestingPointer } from "../../../shared/restingPointer";
 
-const OPEN_MS = 80;
 /** Long enough to cross from the line to its details at an angle; straight across, the line itself reaches them. */
 const CLOSE_MS = 300;
 /** The widest details, their gap and the page margin. */
@@ -30,7 +30,7 @@ export function DetailHover({ label, highlight, onClick, compact, planDetails, c
   const settle = (next: boolean) => (event: PointerEvent) => {
     if (event.pointerType === "touch") return;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => change(next), next ? OPEN_MS : CLOSE_MS);
+    timer.current = setTimeout(() => change(next), next ? HOVER_OPEN_DELAY_MS : CLOSE_MS);
   };
   const change = (next: boolean) => {
     clearTimeout(timer.current);
@@ -89,6 +89,7 @@ export function DetailHover({ label, highlight, onClick, compact, planDetails, c
         mobileNesting="floating"
         collisionPadding={12}
         className={compact ? "ac-credit-tooltip" : "dokod-center-pop ac-size-pop" + (planDetails ? " ac-plan-details" : "")}
+        style={HOVER_OPEN_STYLE}
         onPointerEnter={settle(true)}
         onPointerLeave={settle(false)}
         onOpenAutoFocus={event => event.preventDefault()}

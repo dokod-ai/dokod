@@ -111,7 +111,6 @@ export function PaletteRowHoverPreview({
 
   return (
     <Tooltip
-      delayDuration={220}
       disableHoverableContent={overlapsRows}
       open={open}
       onOpenChange={handleOpenChange}

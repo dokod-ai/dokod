@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useService } from "@dokod/infra/di";
 import { useSnapshot } from "valtio";
 
+import { agentWorkStore } from "../application/agentWorkStore";
 import { getDesktopBrowserMonitorStore, retainDesktopBrowserMonitor } from "../application/desktopBrowserMonitor";
 import { desktopBrowserBridge, ICloudBrowser } from "../contract";
-import { projectDesktopBrowserOrb, type DesktopBrowserOrbProjection } from "../domain/attention";
+import { keepWorkingOrb, projectDesktopBrowserOrb, type DesktopBrowserOrbProjection } from "../domain/attention";
 
 /** An Agent often closes a tab right before it opens the next one, and the cloud Browser reports changes once a second at most. */
 const EMPTY_DELAY_MS = 1_500;
@@ -29,7 +30,8 @@ function useWithoutFlicker(projection: DesktopBrowserOrbProjection): DesktopBrow
 
 /**
  * What the orb shows of the tabs of this computer, which the shell reports, and of the cloud
- * Browser. It also counts the private tabs that the desktop client cannot open.
+ * Browser. It also counts the private tabs that the desktop client cannot open. Of the tabs that
+ * Agents control it keeps those of a Thread at work, see `BrowserWorkTracker`.
  */
 export function useOrbProjection(): DesktopBrowserOrbProjection {
   const hasBridge = Boolean(desktopBrowserBridge());
@@ -51,5 +53,7 @@ export function useOrbProjection(): DesktopBrowserOrbProjection {
       ),
     [cloudTabs, hasBridge, monitor.snapshot, monitor.activity],
   );
-  return useWithoutFlicker(projection);
+  const { threadIds } = useSnapshot(agentWorkStore);
+  const working = useMemo(() => keepWorkingOrb(projection, threadIds), [projection, threadIds]);
+  return useWithoutFlicker(working);
 }

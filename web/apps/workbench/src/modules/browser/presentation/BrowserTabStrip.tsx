@@ -251,7 +251,7 @@ export function StripTab({
       }}
       className={`@container/tab group relative flex h-7 ${
         selected ? "min-w-[72px]" : "min-w-[36px]"
-      } max-w-[240px] flex-[1_1_0px] items-center gap-1.5 rounded-[var(--radius-control)] px-2 type-meta transition-colors ${surfaceClass}${className}`}
+      } max-w-[240px] flex-[1_1_0px] items-center rounded-[var(--radius-control)] type-meta transition-colors ${surfaceClass}${className}`}
     >
       <TabTooltip title={title} detail={detail}>
         <button
@@ -259,9 +259,9 @@ export function StripTab({
           role="tab"
           aria-selected={selected}
           tabIndex={tabIndex}
-          className={`flex min-w-0 flex-1 items-center gap-1.5 bg-transparent p-0 text-left text-inherit outline-none before:absolute before:inset-0 @max-[52px]/tab:justify-center @max-[52px]/tab:gap-0${
+          className={`flex h-full min-w-0 flex-1 items-center gap-1.5 bg-transparent px-2 py-0 text-left text-inherit outline-none before:absolute before:inset-0 @max-[52px]/tab:justify-center @max-[52px]/tab:gap-0${
             onClose
-              ? " @min-[52px]/tab:group-hover:pr-[20px] @min-[52px]/tab:group-has-[:focus-visible]:pr-[20px]"
+              ? " @min-[72px]/tab:group-hover:pr-7 @min-[72px]/tab:group-has-[:focus-visible]:pr-7"
               : ""
           }`}
           onClick={onSelect}
@@ -274,7 +274,7 @@ export function StripTab({
           type="button"
           data-slot="desktop-browser-tab-close"
           aria-label={closeLabel}
-          className="pointer-events-none absolute right-2 flex size-4 shrink-0 items-center justify-center rounded opacity-0 transition-opacity before:absolute before:-top-1.5 before:-right-2 before:-bottom-1.5 before:-left-1 text-[var(--text-tertiary)] hover:bg-[color-mix(in_srgb,var(--text-primary)_10%,transparent)] hover:text-[var(--text-primary)] group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 @max-[52px]/tab:hidden"
+          className="pointer-events-none absolute right-2 flex size-4 shrink-0 items-center justify-center rounded opacity-0 transition-opacity before:absolute before:-top-1.5 before:-right-2 before:-bottom-1.5 before:-left-1 text-[var(--text-tertiary)] hover:bg-[color-mix(in_srgb,var(--text-primary)_10%,transparent)] hover:text-[var(--text-primary)] group-hover:pointer-events-auto group-hover:opacity-100 group-has-[:focus-visible]:pointer-events-auto group-has-[:focus-visible]:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 @max-[72px]/tab:hidden"
           onClick={closeUnderPointer}
         >
           <CloseIcon aria-hidden size={11} />
@@ -298,7 +298,7 @@ export function BrowserTabStrip({
   canClose,
   close,
   newTab,
-  before,
+  previews,
   after,
 }: {
   readonly visible?: boolean;
@@ -315,8 +315,8 @@ export function BrowserTabStrip({
   readonly canClose: (tab: DesktopBrowserTabSummary) => boolean;
   readonly close: (tab: DesktopBrowserTabSummary, task?: BrowserTabTask) => void;
   readonly newTab?: () => void;
-  /** Tabs of files and pages that precede those of the browser. */
-  readonly before?: ReactNode;
+  /** Preview tabs grouped by preceding browser tab key, with the initial group under "". */
+  readonly previews?: ReadonlyMap<string, ReactNode>;
   readonly after?: ReactNode;
 }) {
   const { t } = useDokodI18n();
@@ -549,8 +549,8 @@ export function BrowserTabStrip({
           onKeyDown={handleKeyDown}
           className="dokod-desktop-browser-tabs-strip flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
         >
-          {before}
-          {tabs.map((tab, index) => {
+          {previews?.get("")}
+          {tabs.flatMap((tab, index) => {
             const selected = tab.tabId === selectedId;
             const download = downloadOf?.(tab);
             const site = desktopBrowserTabSite(tab.url);
@@ -586,7 +586,7 @@ export function BrowserTabStrip({
             const canDrag = tabs.length > 1 && Boolean(onReorderTabs);
             const isDropTarget = dragOverTabKey === tabKey && draggedTabKey !== tabKey;
 
-            return (
+            return [
               <StripTab
                 key={tabKey}
                 data-slot="desktop-browser-tab"
@@ -645,14 +645,14 @@ export function BrowserTabStrip({
                   <>
                     <span
                       data-slot="desktop-browser-tab-waiting"
-                      className="shrink-0 rounded px-1 text-[11px] font-medium text-[var(--status-warning-strong)] bg-[var(--surface-warning-subtle)] @max-[68px]/tab:hidden"
+                      className="shrink-0 rounded px-1 text-[11px] font-medium text-[var(--status-warning-strong)] bg-[var(--surface-warning-subtle)] @max-[96px]/tab:hidden"
                     >
                       {t("workspaces.preview.desktopBrowserTabWaiting")}
                     </span>
                     <span
                       data-slot="desktop-browser-tab-waiting-compact"
                       aria-hidden
-                      className="relative hidden shrink-0 items-center @max-[68px]/tab:inline-flex"
+                      className="relative hidden shrink-0 items-center @max-[96px]/tab:inline-flex"
                     >
                       <BrowserTabIcon src={!tab.isEphemeral && !tab.cloudContextId ? tab.favicon : undefined} />
                       <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-[var(--status-warning-strong)] ring-1 ring-[var(--background)]" />
@@ -679,8 +679,9 @@ export function BrowserTabStrip({
                 )}
 
                 <StripTabLabel>{labels[index]}</StripTabLabel>
-              </StripTab>
-            );
+              </StripTab>,
+              previews?.get(tabKey),
+            ];
           })}
           {newTab ? (
             <BareIconButton
