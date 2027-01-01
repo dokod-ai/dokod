@@ -4,6 +4,7 @@ import type { BrowserTabTask } from "@dokod/sdk";
 import { Button } from "@dokod/ui-system/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@dokod/ui-system/components/dialog";
 import { toast } from "@dokod/ui-system/components/sonner";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 
 import { useDokodI18n } from "../../../i18n";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
@@ -65,9 +66,24 @@ export function AgentTabCloseDialog({
           <DialogTitle>{t("workspaces.preview.desktopBrowserAgentTitle")}</DialogTitle>
           <DialogDescription>{t("workspaces.preview.desktopBrowserAgentQuestion")}</DialogDescription>
         </DialogHeader>
-        <div className="truncate type-small text-text-secondary" title={task?.title}>
-          {task?.taskThreadId ? task.title || tab.title : task ? t("workspaces.preview.desktopBrowserAgentUnavailable") : tab.title}
-        </div>
+        {(() => {
+          const displayedTitle = task?.taskThreadId
+            ? task.title || tab.title
+            : task
+              ? t("workspaces.preview.desktopBrowserAgentUnavailable")
+              : tab.title;
+          const tooltipLabel = task?.title || displayedTitle;
+          return (
+            <OverflowTooltip
+              label={tooltipLabel}
+              alwaysShow={Boolean(tooltipLabel && tooltipLabel !== displayedTitle)}
+            >
+              <div className="truncate type-small text-text-secondary">
+                {displayedTitle}
+              </div>
+            </OverflowTooltip>
+          );
+        })()}
         <DialogFooter>
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => { onActionStart?.(); dismiss(false); sidebar.close(); }}>
             {t("workspaces.preview.desktopBrowserAgentHide")}

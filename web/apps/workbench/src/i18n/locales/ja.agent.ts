@@ -81,6 +81,7 @@ export const jaAgent = {
     liveOverview: "タスクリアルタイム概要",
     trailing: {
       waiting: "確認待ち",
+      later: "あなたの対応待ち",
       failed: "失敗",
       pinned: "ピン留め済み",
     },
@@ -425,6 +426,8 @@ export const jaAgent = {
     downloadAria: "{{name}} をダウンロード",
     openInSidePanel: "サイドパネルで開く",
     openInSidePanelAria: "{{name}} をサイドパネルで開く",
+    globalPreview: "全体プレビュー",
+    globalPreviewAria: "{{name}} を全体プレビューで開く",
     cite: "引用",
     cited: "入力欄に引用しました",
     citeAria: "{{name}} を入力欄に引用",

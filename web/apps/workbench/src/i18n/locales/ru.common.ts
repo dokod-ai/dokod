@@ -34,6 +34,13 @@ export const ruCommon = {
     connectAction: "Подключить чат-канал",
     dismiss: "Не сейчас",
   },
+  githubStarPrompt: {
+    title: "Нравится dokod?",
+    description: "Если dokod сэкономил вам время, поставьте нам звезду на GitHub, чтобы о нём узнали другие.",
+    starAction: "Поставить звезду на GitHub",
+    laterAction: "Может, позже",
+    menuAction: "Поставить звезду на GitHub",
+  },
   computer: {
     defaultName: "Компьютер",
     label: "Компьютер ({{shortId}})",

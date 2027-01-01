@@ -397,7 +397,7 @@ test("wakes a paused Browser only when the user says so, and returns once it run
     });
     // The tab keeps its last title and address.
     assert.deepEqual([panel.tabs(), panel.address()], [["one"], "https://one.example/"]);
-    assert.match(panel.text("cloud-browser-connection"), /pausedpausedAtpausedDetailresume/);
+    assert.match(panel.text("cloud-browser-connection"), /pausedpausedAtresume/);
     assert.deepEqual(panel.view.calls, [["connect", false]]);
     await panel.press("resume");
     assert.deepEqual(panel.view.calls.at(-1), ["connect", true]);

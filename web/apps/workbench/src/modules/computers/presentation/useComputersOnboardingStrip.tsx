@@ -2,6 +2,7 @@ import { NoticeBanner } from "../../../shared/NoticeBanner";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Snapshot } from "valtio";
 import { Button } from "@dokod/ui-system/components/button";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -75,11 +76,13 @@ export function useComputersOnboardingStrip({
     if (returnsToChat) {
       return (
         <NoticeBanner tone="info" onDismiss={() => setDismissedStep(currentStep)} role="status" data-testid="computers-chat-setup-return">
-          <span className="dokod-computer-onboarding-strip__request" title={chatRequest || undefined}>
-            {chatRequest
-              ? t("assistant.chatSetup.returnStrip", { request: chatRequest })
-              : t("assistant.chatSetup.returnStripPlain")}
-          </span>
+          <OverflowTooltip label={chatRequest || undefined}>
+            <span className="dokod-computer-onboarding-strip__request">
+              {chatRequest
+                ? t("assistant.chatSetup.returnStrip", { request: chatRequest })
+                : t("assistant.chatSetup.returnStripPlain")}
+            </span>
+          </OverflowTooltip>
           <Button
             type="button"
             variant="link"

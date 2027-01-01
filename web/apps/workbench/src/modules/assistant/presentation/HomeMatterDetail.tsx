@@ -1,4 +1,5 @@
 import {
+  Fragment,
   memo,
   useCallback,
   useContext,
@@ -10,13 +11,18 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { useSnapshot } from "valtio";
+import { createPortal } from "react-dom";
+import "./taskPeekCard.css";
 import { useService } from "@dokod/infra/di";
+import type { Snapshot } from "valtio/vanilla";
 import { accountPlanStore } from "../../../shared/planUpgrade";
 import { errorMessage } from "../../../shared/errors";
 import { getHoverPrefetcher, isMouseHoverPointer } from "../../../shared/hoverPrefetch";
 import type {
+  MatterConversationReply,
   MatterMilestone,
   MatterSummary,
   TaskPullRequest,
@@ -24,6 +30,7 @@ import type {
   ThreadPublishedFilePreview,
   ThreadWebPreview,
 } from "@dokod/sdk";
+import { Avatar } from "@dokod/ui-system/components/avatar";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Button } from "@dokod/ui-system/components/button";
 import {
@@ -43,13 +50,16 @@ import { Input } from "@dokod/ui-system/components/input";
 import { SoftWrapText } from "@dokod/ui-system/components/soft-wrap-text";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { OverflowTooltip, QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   ArchiveBoxLinedIcon,
   ArchiveRestoreLinedIcon,
-  ArrowLeftIcon,
   AskLinedIcon,
   CheckIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
+  ClockPlusLinedIcon,
+  CopyIcon,
   GitMergeIcon,
   LocateCrosshairLinedIcon,
   MoreHorizontalIcon,
@@ -58,19 +68,21 @@ import {
   WebIcon,
 } from "@dokod/ui-system/icons";
 import { bootstrapArtifactIconUrls } from "@dokod/ui-system/icons/icon-assets";
-import {
-  CloudRuntimeLinedIcon,
-  LocalRuntimeLinedIcon,
-} from "@dokod/ui-system/icons/runtime-location-icons";
+import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTasks";
+import { FloatingHoverPopover } from "../../../shared/FloatingHoverPopover";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
-import { AgentAvatar } from "../../../shared/chat/agentArtwork";
+import { AgentAvatar, normalizeAgentKey, resolveAgentArtwork } from "../../../shared/chat/agentArtwork";
+import { AgentMonoIcon } from "../../../shared/chat/AgentMonoIcon";
 import { runFailureMessage } from "../../../shared/chat/failure";
 import { MarkdownPullRequestContext } from "../../../shared/chat/MarkdownPullRequestContext";
-import { usePromptThreadPeek } from "../../../shared/chat/promptThreadPeekContext";
+import { useCopyFeedback } from "../../../shared/useCopyFeedback";
+import { useVisibleInterval } from "../../../shared/useVisibleInterval";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
+import { IAccountProfile } from "../../account-profile/contract";
 import { IAgentWorkbench } from "../../agent/contract";
 import { openDesktopBrowserPanel } from "../../browser/application/openPanel";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
@@ -80,18 +92,61 @@ import {
   type DriveViewerEntry,
 } from "../../drive/contract";
 import { preloadDriveItemViewerDialog } from "../../drive/presentation";
-import { stripMarkdownForPeek, type HomeTaskStatus } from "../domain/homeTaskPeek";
+import {
+  stripMarkdownForPeek,
+  type HomeTaskDeliverable,
+  type HomeTaskStatus,
+} from "../domain/homeTaskPeek";
+import {
+  DeliverableHoverPreviewCard,
+  resolveDeliverableVisual,
+} from "./HomeTaskPeekDeliverables";
 import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import {
   filterStepPublishedFiles,
   mergeStepPullRequests,
 } from "../domain/matterLocalFastPath";
+import {
+  resolveMilestoneOrigins,
+  type MilestoneOrigin,
+  type MilestoneOwnerEntry,
+  type MilestoneOwnerPrompt,
+} from "../domain/matterMilestonePrompt";
+import { groupMatterTimelineMilestones } from "../domain/matterTimelineGroups";
 import { formatMatterTimelineTime } from "../domain/matterTimelineTime";
+import type { NeedsYouItem } from "../domain/needsYouItems";
 import { taskPullRequestGlyph } from "../domain/taskPullRequests";
 import { AssistantProfileAvatar } from "./AssistantAvatar";
-import { recordTaskListPointerY, TaskStatusIcon } from "./homeTaskRailShared";
+import { TaskStatusIcon, waitingLaterLabel } from "./homeTaskRailShared";
 import { pullRequestGlyphIcon } from "./inboxOrigin";
+import { MatterCardLiveProgress } from "./MatterCardLiveProgress";
+import { MatterOthersWaiting } from "./MatterOthersWaiting";
 import "./assistantMatters.css";
+
+function handleTaskCardClick(event: MouseEvent<HTMLDivElement>) {
+  const { target, currentTarget: card } = event;
+  if (
+    event.defaultPrevented ||
+    !(target instanceof Element) ||
+    !card.contains(target) ||
+    target.closest("button, a, details, [role='button']")
+  ) return;
+
+  const selection = window.getSelection();
+  if (selection && !selection.isCollapsed && selection.containsNode(card, true)) return;
+
+  // A single prompt can group several tasks. Resolve clicks in the card padding by row.
+  let entry = target.closest(".dokod-matter-tl-card__entry");
+  if (!entry) {
+    for (const row of card.querySelectorAll(".dokod-matter-tl-card__entry")) {
+      entry = row;
+      if (event.clientY <= row.getBoundingClientRect().bottom) break;
+    }
+  }
+  const button = entry?.querySelector<HTMLButtonElement>("[data-open-task]");
+  button?.focus({ preventScroll: true });
+  button?.click();
+}
 
 function resolveMilestoneStatus(status: MatterMilestone["status"]): HomeTaskStatus {
   switch (status) {
@@ -128,22 +183,116 @@ export interface MatterDetailView {
   >[];
 }
 
+const MATTER_FILE_HOVER_OPEN_DELAY_MS = 160;
+const MATTER_FILE_HOVER_CLOSE_DELAY_MS = 180;
+const EMPTY_DRIVE_ENTRIES: Parameters<typeof resolveDeliverableVisual>[2] = {};
+const EMPTY_DRIVE_PREVIEWS: Parameters<typeof resolveDeliverableVisual>[3] = {};
+
+interface HoveredMatterFile {
+  readonly file: ThreadPublishedFilePreview;
+  readonly files: readonly ThreadPublishedFilePreview[];
+  readonly index: number;
+  readonly anchor: HTMLElement;
+}
+
+const MatterFileHoverPreviewPopover = memo(function MatterFileHoverPreviewPopover({
+  hoveredFile,
+  attachments,
+  onClearHoverTimers,
+  onScheduleHoverClose,
+  onDismiss,
+  onOpenFile,
+}: {
+  readonly hoveredFile: HoveredMatterFile;
+  readonly attachments: Parameters<typeof resolveDeliverableVisual>[1];
+  readonly onClearHoverTimers: () => void;
+  readonly onScheduleHoverClose: (event?: ReactPointerEvent<HTMLElement>) => void;
+  readonly onDismiss: () => void;
+  readonly onOpenFile: (files: readonly ThreadPublishedFilePreview[], index: number) => void;
+}) {
+  const attachmentState = useVisibleSnapshot(attachments.store, usePaneVisibility());
+  void attachmentState.items;
+
+  const { file, files, index, anchor } = hoveredFile;
+  const item = useMemo<HomeTaskDeliverable>(
+    () => ({
+      kind: "attachment",
+      key: `file:${file.attachmentId}`,
+      attachmentId: file.attachmentId,
+      label: file.name || file.attachmentId,
+      mimeType: file.mimeType || undefined,
+    }),
+    [file.attachmentId, file.mimeType, file.name],
+  );
+
+  useEffect(() => {
+    if (!attachments.peekContent(file.attachmentId)?.url) {
+      void attachments.prepare(file.attachmentId).catch(() => {});
+    }
+  }, [attachments, file.attachmentId]);
+
+  const visual = resolveDeliverableVisual(
+    item,
+    attachments,
+    EMPTY_DRIVE_ENTRIES,
+    EMPTY_DRIVE_PREVIEWS,
+  );
+
+  return (
+    <FloatingHoverPopover
+      open
+      anchorElement={anchor}
+      side="left"
+      align="center"
+      sideOffset={10}
+      collisionPadding={12}
+      className="dokod-home-task-peek__deliverable-preview"
+      onDismiss={onDismiss}
+      onPointerEnter={(event) => {
+        if (!isMouseHoverPointer(event)) return;
+        onClearHoverTimers();
+      }}
+      onPointerLeave={(event) => {
+        if (!isMouseHoverPointer(event)) return;
+        onScheduleHoverClose(event);
+      }}
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
+      <DeliverableHoverPreviewCard
+        item={item}
+        visual={visual}
+        hovered
+        videoFrame={null}
+        onOpen={() => {
+          onDismiss();
+          onOpenFile(files, index);
+        }}
+        onPreviewFailed={(attachmentId) => attachments.markPreviewFailed(attachmentId)}
+      />
+    </FloatingHoverPopover>
+  );
+});
+
 export const HomeMatterDetail = memo(function HomeMatterDetail({
   matterId,
+  actionsHost,
   summary,
   detail,
+  slice,
   loading,
   error,
   busy,
-  autoFocusBack = false,
   highlightedTaskId,
   highlightedMilestoneId,
   mergeCandidates,
   workspaceEnvByComputerId,
-  onBack,
+  othersWaiting,
+  onOpenNeedsYou,
   onRetry,
   onSelectThread,
   onLocateMilestone,
+  onLocateMessage,
   onReadTaskPublishedFiles,
   onRename,
   onTogglePin,
@@ -151,22 +300,29 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   onMerge,
 }: {
   readonly matterId: string;
+  readonly actionsHost: HTMLDivElement | null;
   readonly summary: MatterSummary | null;
   readonly detail: MatterDetailView | null;
+  readonly slice?: MatterConversationReply | Snapshot<MatterConversationReply> | null;
   readonly loading: boolean;
   readonly error: string;
   readonly busy: boolean;
-  readonly autoFocusBack?: boolean;
   readonly highlightedTaskId?: string;
   readonly highlightedMilestoneId?: string;
   readonly mergeCandidates: readonly MatterSummary[];
   readonly workspaceEnvByComputerId?: ReadonlyMap<string, MatterTaskWorkspaceEnv>;
-  readonly onBack: () => void;
+  /** What waits for the owner outside this Matter, which covers the list that shows it. */
+  readonly othersWaiting: readonly NeedsYouItem[];
+  readonly onOpenNeedsYou: (item: NeedsYouItem) => void;
   readonly onRetry: () => void;
-  readonly onSelectThread: (threadId: string) => void;
+  readonly onSelectThread: (
+    threadId: string,
+    locate?: { readonly taskRunIds?: readonly string[]; readonly followLive?: boolean },
+  ) => void;
   readonly onLocateMilestone?: (
     milestone: MatterMilestone,
   ) => Promise<"located" | "missing" | "canceled">;
+  readonly onLocateMessage?: (messageId: string) => void;
   readonly onReadTaskPublishedFiles?: (
     taskThreadId: string,
   ) => Promise<readonly ThreadPublishedFilePreview[]>;
@@ -176,13 +332,22 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   readonly onMerge: (targetId: string, sourceId: string) => Promise<boolean>;
 }) {
   const { t } = useDokodI18n();
+  const needsYou = useNeedsYouTasks();
   const visible = usePaneVisibility();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useVisibleInterval(() => setNowMs(Date.now()), 60_000, {
+    enabled: visible,
+    immediateOnResume: true,
+  });
+  const accountProfile = useService(IAccountProfile);
   const workbench = useService(IAgentWorkbench);
   const driveViewer = useService(IDriveItemViewer);
   const sidebar = useService(ICompanionSidebar);
   const accountPlan = useSnapshot(accountPlanStore);
   const pullRequestBridge = useContext(MarkdownPullRequestContext);
-  const threadPeek = usePromptThreadPeek();
+  const { account: ownerAccount } = useVisibleSnapshot(accountProfile.store, visible);
+  const ownerName = ownerAccount.displayName || t("common.account.defaultName");
+  const ownerAvatarUrl = ownerAccount.avatarUrl || undefined;
   const liveThreadsById = useVisibleSnapshot(workbench.store, visible).threadsById as Readonly<
     Record<string, Thread | undefined>
   >;
@@ -194,10 +359,6 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
 
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState("");
-  const detailRef = useRef<HTMLDivElement | null>(null);
-  const backButtonRef = useRef<HTMLButtonElement | null>(null);
-  const autoFocusBackRef = useRef(autoFocusBack);
-  autoFocusBackRef.current = autoFocusBack;
   const moreActionsButtonRef = useRef<HTMLButtonElement | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const renameSubmittingRef = useRef(false);
@@ -246,11 +407,6 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
     setExpandedStepIds({});
     setExpandingStepIds({});
     setLoadedTaskFiles({});
-    if (autoFocusBackRef.current) {
-      backButtonRef.current?.focus();
-    } else {
-      detailRef.current?.focus({ preventScroll: true });
-    }
   }, [clearRenameBlurTimer, matterId]);
 
   const focusRenameInput = useCallback(() => {
@@ -278,11 +434,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
     ) {
       return;
     }
-    const target =
-      moreActionsButtonRef.current && !moreActionsButtonRef.current.disabled
-        ? moreActionsButtonRef.current
-        : backButtonRef.current;
-    target?.focus();
+    moreActionsButtonRef.current?.focus();
   }, [busy, renaming]);
 
   const startRename = useCallback(() => {
@@ -308,6 +460,17 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
     },
     [clearRenameBlurTimer],
   );
+
+  const { copy: copyMatterLink } = useCopyFeedback({
+    copiedLabel: t("assistant.matters.linkCopied"),
+    failedLabel: t("assistant.matters.copyLinkFailed"),
+  });
+
+  const handleCopyMatterLink = useCallback(() => {
+    if (!matterId || typeof window === "undefined") return;
+    const url = `${window.location.origin}/tasks?matter=${encodeURIComponent(matterId)}`;
+    void copyMatterLink(url, { playSound: true });
+  }, [copyMatterLink, matterId]);
 
   const act = useCallback(
     async (change: () => Promise<boolean>, done?: () => void) => {
@@ -396,7 +559,10 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   );
 
   const tasksById = useMemo(() => {
-    const map = new Map<string, MatterDetailView["tasks"][number]>();
+    const map = new Map<
+      string,
+      MatterDetailView["tasks"][number] & Partial<Pick<Thread, "activity" | "backgroundTasks">>
+    >();
     for (const task of detail?.tasks ?? []) {
       const live = liveThreadsById[task.id];
       map.set(
@@ -427,26 +593,81 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
     }
     return map;
   }, [displayMilestones]);
-
-  // Steps that share a time label show it once, on the newest of them.
-  const timeLabelByStepId = new Map<string, { readonly label: string; readonly repeated: boolean }>();
-  let previousTimeLabel = "";
-  for (const item of displayMilestones) {
-    const label = item.createdAt ? formatMatterTimelineTime(item.createdAt, t) : "";
-    timeLabelByStepId.set(item.id, { label, repeated: Boolean(label) && label === previousTimeLabel });
-    if (label) previousTimeLabel = label;
-  }
-  const hasAgentSlot = displayMilestones.some(
-    (item) =>
-      item.kind === "owner_decision" ||
-      Boolean(item.taskThreadId && tasksById.get(item.taskThreadId)?.agentKey?.trim()),
+  const resolvedOriginByMilestoneId = useMemo(
+    () => resolveMilestoneOrigins(displayMilestones, slice, tasksById),
+    [displayMilestones, slice, tasksById],
   );
-  useEffect(() => {
-    return () => {
-      threadPeek?.onDismiss();
-    };
-  }, [matterId, threadPeek]);
+  const lastOriginRef = useRef<{
+    matterId: string;
+    byMilestoneId: Map<string, MilestoneOrigin>;
+  }>({
+    matterId: "",
+    byMilestoneId: new Map(),
+  });
+  const originByMilestoneId = useMemo(() => {
+    const cache = lastOriginRef.current;
+    if (cache.matterId !== matterId) {
+      cache.matterId = matterId;
+      cache.byMilestoneId.clear();
+    }
+    const stable = new Map<string, MilestoneOrigin>();
+    for (const item of displayMilestones) {
+      const fresh = resolvedOriginByMilestoneId.get(item.id);
+      if (fresh) {
+        cache.byMilestoneId.set(item.id, fresh);
+        stable.set(item.id, fresh);
+      } else {
+        const previous = cache.byMilestoneId.get(item.id);
+        if (previous) stable.set(item.id, previous);
+      }
+    }
+    return stable;
+  }, [displayMilestones, matterId, resolvedOriginByMilestoneId]);
+  const formatOwnerPromptLabel = useCallback(
+    (prompt: MilestoneOwnerPrompt): string => {
+      if (prompt.kind === "text") return prompt.text;
+      if (prompt.kind === "image") {
+        return prompt.imageCount > 1
+          ? `[${t("agent.conversation.minimap.imageCount", { count: prompt.imageCount })}]`
+          : `[${t("common.chat.markdown.imageFallback")}]`;
+      }
+      return `[${t("agent.conversation.minimap.fileCount", { count: prompt.fileCount })}]`;
+    },
+    [t],
+  );
+  const formatOriginLabel = useCallback(
+    (origin: MilestoneOrigin): string => {
+      switch (origin.kind) {
+        case "owner_prompt":
+          return formatOwnerPromptLabel(origin.prompts[0]!);
+        case "after_task":
+          return t("assistant.matters.originAfterTask", { title: origin.taskTitle });
+        case "continue_previous":
+          return t("assistant.matters.originContinuePrevious");
+        case "automation":
+          return origin.title
+            ? t("assistant.matters.originAutomation", { title: origin.title })
+            : t("assistant.matters.originAutomationFallback");
+      }
+    },
+    [formatOwnerPromptLabel, t],
+  );
 
+  const timelineGroups = useMemo(
+    () =>
+      groupMatterTimelineMilestones(displayMilestones, originByMilestoneId, (milestone) => {
+        if (milestone.status === "failed") return true;
+        if (milestone.kind !== "task_step" || !milestone.taskThreadId) return false;
+        const isLatest = latestStepIdByTask.get(milestone.taskThreadId) === milestone.id;
+        if (!isLatest) return false;
+        const liveTask = tasksById.get(milestone.taskThreadId);
+        return Boolean(liveTask && resolveHomeTaskStatus(liveTask as Thread) === "failed");
+      }),
+    [displayMilestones, latestStepIdByTask, originByMilestoneId, tasksById],
+  );
+  const highlightedOrigin = originByMilestoneId.get(highlightedMilestoneId ?? "");
+  const shownHighlightId =
+    (highlightedOrigin?.kind === "owner_prompt" && highlightedOrigin.absorbedBy) || highlightedMilestoneId;
   // The progress timeline runs newest first, so opening a Matter resets scroll
   // to the top and authoritative older history appends cleanly below without jumping.
   const bodyRef = useRef<HTMLDivElement | null>(null);
@@ -461,10 +682,27 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
     }
   }, [detail, matterId]);
 
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    if (!body || (!shownHighlightId && !highlightedTaskId)) return;
+    const selector = shownHighlightId
+      ? `.dokod-matter-tl-item[data-milestone-id="${CSS.escape(shownHighlightId)}"]`
+      : `[data-task-thread-id="${CSS.escape(highlightedTaskId ?? "")}"]`;
+    const target = body.querySelector<HTMLElement>(selector);
+    if (!target) return;
+    const parentDetails = target.closest("details");
+    if (parentDetails && !parentDetails.open) {
+      parentDetails.open = true;
+    }
+    target.scrollIntoView({
+      block: "nearest",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
+    });
+  }, [shownHighlightId, highlightedTaskId]);
+
   const handleOpenFile = useCallback(
     (files: readonly ThreadPublishedFilePreview[], targetIndex: number) => {
       playUiSound("tick");
-      threadPeek?.onDismiss();
       const entries: DriveViewerEntry[] = files.map((file) => {
         const cached = workbench.previewAttachments.peekContent(file.attachmentId);
         return {
@@ -483,18 +721,92 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
         driveViewer.openGallery(entries, targetIndex);
       }
     },
-    [driveViewer, threadPeek, workbench.previewAttachments],
+    [driveViewer, workbench.previewAttachments],
   );
+
+  const [hoveredFile, setHoveredFile] = useState<HoveredMatterFile | null>(null);
+  const fileHoverOpenTimerRef = useRef<number | null>(null);
+  const fileHoverCloseTimerRef = useRef<number | null>(null);
+
+  const clearFileHoverTimers = useCallback(() => {
+    if (fileHoverOpenTimerRef.current !== null) {
+      window.clearTimeout(fileHoverOpenTimerRef.current);
+      fileHoverOpenTimerRef.current = null;
+    }
+    if (fileHoverCloseTimerRef.current !== null) {
+      window.clearTimeout(fileHoverCloseTimerRef.current);
+      fileHoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const dismissFileHover = useCallback(() => {
+    clearFileHoverTimers();
+    setHoveredFile(null);
+  }, [clearFileHoverTimers]);
+
+  const scheduleFileHoverOpen = useCallback(
+    (
+      file: ThreadPublishedFilePreview,
+      files: readonly ThreadPublishedFilePreview[],
+      index: number,
+      anchor: HTMLElement,
+    ) => {
+      if (fileHoverCloseTimerRef.current !== null) {
+        window.clearTimeout(fileHoverCloseTimerRef.current);
+        fileHoverCloseTimerRef.current = null;
+      }
+      preloadDriveItemViewerDialog({ includeDocumentViewer: true });
+      if (!workbench.previewAttachments.peekContent(file.attachmentId)?.url) {
+        void workbench.previewAttachments.prepare(file.attachmentId).catch(() => {});
+      }
+      if (fileHoverOpenTimerRef.current !== null) {
+        window.clearTimeout(fileHoverOpenTimerRef.current);
+        fileHoverOpenTimerRef.current = null;
+      }
+      if (hoveredFile?.file.attachmentId === file.attachmentId && hoveredFile.anchor === anchor) {
+        return;
+      }
+      fileHoverOpenTimerRef.current = window.setTimeout(() => {
+        fileHoverOpenTimerRef.current = null;
+        if (!anchor.isConnected) return;
+        setHoveredFile({ file, files, index, anchor });
+      }, MATTER_FILE_HOVER_OPEN_DELAY_MS);
+    },
+    [hoveredFile, workbench.previewAttachments],
+  );
+
+  const scheduleFileHoverClose = useCallback((event?: ReactPointerEvent<HTMLElement>) => {
+    const relatedEl = event?.relatedTarget instanceof Element ? event.relatedTarget : null;
+    if (relatedEl?.closest(".dokod-home-task-peek__deliverable-preview")) {
+      return;
+    }
+    if (fileHoverOpenTimerRef.current !== null) {
+      window.clearTimeout(fileHoverOpenTimerRef.current);
+      fileHoverOpenTimerRef.current = null;
+    }
+    if (fileHoverCloseTimerRef.current !== null) {
+      window.clearTimeout(fileHoverCloseTimerRef.current);
+    }
+    fileHoverCloseTimerRef.current = window.setTimeout(() => {
+      fileHoverCloseTimerRef.current = null;
+      setHoveredFile(null);
+    }, MATTER_FILE_HOVER_CLOSE_DELAY_MS);
+  }, []);
+
+  useEffect(() => {
+    dismissFileHover();
+  }, [dismissFileHover, matterId]);
+
+  useEffect(() => clearFileHoverTimers, [clearFileHoverTimers]);
 
   const handleOpenWebPreview = useCallback(
     (preview: ThreadWebPreview) => {
       playUiSound("tick");
-      threadPeek?.onDismiss();
       if (!openDesktopBrowserPanel(sidebar, sidebar.store.scopeKey, preview.url)) {
         window.open(preview.url, "_blank", "noopener,noreferrer");
       }
     },
-    [sidebar, threadPeek],
+    [sidebar],
   );
 
   const handleOpenPullRequest = useCallback(
@@ -516,10 +828,9 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
         );
       if (openedInDrawer) {
         event.preventDefault();
-        threadPeek?.onDismiss();
       }
     },
-    [pullRequestBridge, threadPeek],
+    [pullRequestBridge],
   );
 
   const handleLocateMilestone = useCallback(
@@ -527,7 +838,6 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
       if (!onLocateMilestone) return;
       const seq = ++locateMilestoneSeqRef.current;
       playUiSound("tick");
-      threadPeek?.onDismiss();
       setLocatingMilestoneId(milestone.id);
       try {
         const result = await onLocateMilestone(milestone);
@@ -545,7 +855,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
         }
       }
     },
-    [onLocateMilestone, t, threadPeek],
+    [onLocateMilestone, t],
   );
 
   const handleToggleStepFiles = useCallback(
@@ -578,30 +888,31 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   );
 
   return (
-    <div ref={detailRef} tabIndex={-1} className="dokod-matter-detail">
+    <div className="dokod-matter-detail">
       <div className="dokod-matter-detail__header">
-        <BareIconButton
-          ref={backButtonRef}
-          type="button"
-          size="md"
-          className="dokod-matter-detail__back"
-          aria-label={t("assistant.matters.backToList")}
-          title={t("assistant.matters.backToList")}
-          onClick={onBack}
-        >
-          <ArrowLeftIcon size={16} aria-hidden />
-        </BareIconButton>
-
         <div className="dokod-matter-detail__title-row">
-          <span className="dokod-matter-detail__avatar" aria-hidden="true">
-            <AssistantProfileAvatar
-              size={18}
-              viewBoxMode="tight"
-              animated={false}
-              followPointer={false}
-            />
-          </span>
+          <svg
+            aria-hidden
+            width={15}
+            height={15}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.65}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="dokod-matter-detail__title-icon"
+          >
+            <path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2" />
+          </svg>
+          <h2 className="dokod-matter-detail__title">
+            {t("assistant.matters.milestones")}
+          </h2>
+        </div>
+      </div>
 
+      {actionsHost && createPortal(
+        <>
           {renaming ? (
             <form
               className="dokod-matter-detail__rename-form"
@@ -654,14 +965,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                 className="h-7 text-sm"
               />
             </form>
-          ) : (
-            <h2 className="dokod-matter-detail__title" title={displayTitle}>
-              {displayTitle}
-            </h2>
-          )}
-        </div>
-
-        <div className="dokod-matter-detail__actions">
+          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <BareIconButton
@@ -676,6 +980,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
               </BareIconButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent
+              style={{ zIndex: "var(--z-dialog-popover)" }}
               align="end"
               className="w-max max-w-[calc(100vw-24px)] whitespace-nowrap"
               onCloseAutoFocus={(event) => {
@@ -696,6 +1001,10 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
               <DropdownMenuItem onSelect={() => void handlePinToggle()}>
                 <PinIcon size={14} aria-hidden />
                 <span>{isPinned ? t("assistant.matters.unpin") : t("assistant.matters.pin")}</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={handleCopyMatterLink}>
+                <CopyIcon size={14} aria-hidden />
+                <span>{t("assistant.matters.copyLink")}</span>
               </DropdownMenuItem>
               {availableMergeTargets.length > 0 ? (
                 <DropdownMenuItem
@@ -719,16 +1028,15 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        </>,
+        actionsHost,
+      )}
 
-      <div
-        ref={bodyRef}
-        className="dokod-matter-detail__body"
-        onScroll={() => threadPeek?.onDismiss(undefined, { respectHoldOpen: true })}
-      >
+      <MatterOthersWaiting items={othersWaiting} onOpen={onOpenNeedsYou} />
+
+      <div ref={bodyRef} className="dokod-matter-detail__body">
         {loading && !detail ? (
-          <ListLoadingSkeleton label={t("assistant.matters.loading")} rows={3} />
+          <ListLoadingSkeleton label={t("assistant.matters.loading")} rows={3} delayMs={0} />
         ) : error && !detail ? (
           <div className="dokod-home-tasks__empty">
             <p className="m-0">{error}</p>
@@ -738,147 +1046,477 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
           </div>
         ) : (
           <>
-            {displayMilestones.length > 0 ? (
+            {timelineGroups.length > 0 ? (
               <section className="dokod-matter-detail__section">
-                <div className="dokod-matter-detail__section-head">
-                  <span>{t("assistant.matters.milestones")}</span>
-                </div>
-                <div className="dokod-matter-timeline">
-                  {displayMilestones.map((item, index) => {
-                    const isDecision = item.kind === "owner_decision";
-                    const taskId = item.taskThreadId;
-                    const isLatestForTask =
-                      !isDecision &&
-                      Boolean(taskId) &&
-                      latestStepIdByTask.get(taskId) === item.id;
-                    const isLatestStep = index === 0;
-                    const isHistoryStep = !isLatestStep;
-                    const task = !isDecision && taskId ? tasksById.get(taskId) : undefined;
-                    const liveTask = isLatestForTask ? task : undefined;
-                    const agentKey = task?.agentKey?.trim() || "";
-                    const isPastTaskStep = !isDecision && Boolean(taskId) && !isLatestForTask;
-                    const visualStatus: HomeTaskStatus = isDecision
-                      ? resolveMilestoneStatus(item.status)
-                      : liveTask
-                        ? resolveHomeTaskStatus(liveTask as Thread)
-                        : isPastTaskStep
-                          ? item.status === "failed"
-                            ? "failed"
-                            : "done"
-                          : resolveMilestoneStatus(item.status);
+                <div className="dokod-matter-timeline dokod-matter-timeline--prompt-first">
+                  {timelineGroups.map((group, groupIndex) => {
+                    const describeMilestone = (item: MatterMilestone) => {
+                      const isDecision = item.kind === "owner_decision";
+                      const taskId = item.taskThreadId;
+                      const isLatestForTask =
+                        !isDecision &&
+                        Boolean(taskId) &&
+                        latestStepIdByTask.get(taskId) === item.id;
+                      const task = !isDecision && taskId ? tasksById.get(taskId) : undefined;
+                      const liveTask = isLatestForTask ? task : undefined;
+                      const agentKey = task?.agentKey?.trim() || "";
+                      const isPastTaskStep = !isDecision && Boolean(taskId) && !isLatestForTask;
+                      const visualStatus = isDecision
+                        ? resolveMilestoneStatus(item.status)
+                        : splitWaitingStatus<HomeTaskStatus>(
+                            liveTask
+                              ? resolveHomeTaskStatus(liveTask as Thread)
+                              : isPastTaskStep
+                                ? item.status === "failed"
+                                  ? "failed"
+                                  : "done"
+                                : resolveMilestoneStatus(item.status),
+                            taskId,
+                            needsYou,
+                          );
 
-                    const liveReplyFallback =
-                      isLatestForTask && !item.replyExcerpt && liveTask?.preview?.currentRun?.reply?.excerpt
-                        ? stripMarkdownForPeek(liveTask.preview.currentRun.reply.excerpt)
+                      const liveCurrentRunId =
+                        liveTask?.progress?.runId || liveTask?.activity?.activeRun?.runId || "";
+                      const livePreviewMatchesRun = Boolean(
+                        liveTask?.preview?.currentRun &&
+                          (!liveCurrentRunId ||
+                            liveTask.preview.currentRun.runId === liveCurrentRunId),
+                      );
+                      const liveReplyFallback =
+                        isLatestForTask &&
+                        !item.replyExcerpt &&
+                        livePreviewMatchesRun &&
+                        liveTask?.preview?.currentRun?.reply?.excerpt
+                          ? stripMarkdownForPeek(liveTask.preview.currentRun.reply.excerpt)
+                          : "";
+                      const replyLine = item.replyExcerpt || liveReplyFallback;
+
+                      let statusLine = "";
+                      let statusTone: "waiting" | "failed" | "reply" | "" = "";
+                      if (!isDecision && isLatestForTask && liveTask && visualStatus === "waiting") {
+                        statusLine = liveTask.progress?.waitingSummary?.trim() || "";
+                        statusTone = statusLine ? "waiting" : "";
+                      } else if (visualStatus === "later") {
+                        statusLine = waitingLaterLabel(liveTask?.progress, t);
+                        statusTone = "reply";
+                      } else if (
+                        !isDecision &&
+                        isLatestForTask &&
+                        liveTask &&
+                        visualStatus === "failed"
+                      ) {
+                        const failure = liveTask.preview?.currentRun?.failure;
+                        statusLine = failure
+                          ? runFailureMessage(failure.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, {
+                              ...accountPlan,
+                              noLocal:
+                                workspaceEnvByComputerId?.get(liveTask.workspaceComputerId ?? "")
+                                  ?.location !== "local",
+                            })
+                          : "";
+                        statusTone = statusLine ? "failed" : "";
+                      } else if (!isDecision && visualStatus === "failed" && replyLine) {
+                        statusLine = replyLine;
+                        statusTone = "failed";
+                      } else if (!isDecision && replyLine) {
+                        statusLine = replyLine;
+                        statusTone = "reply";
+                      }
+
+                      const stepPullRequests = isLatestForTask
+                        ? mergeStepPullRequests(item.pullRequests, liveTask?.pullRequests)
+                        : item.pullRequests;
+                      const stepWebPreviews: readonly ThreadWebPreview[] =
+                        item.webPreviews.length > 0
+                          ? item.webPreviews
+                          : isLatestForTask && !detail
+                            ? (liveTask?.preview?.webPreviews ?? [])
+                            : [];
+                      const isExpanded = Boolean(expandedStepIds[item.id]);
+                      const isExpanding = Boolean(expandingStepIds[item.id]);
+                      const baseFiles =
+                        item.files.length > 0
+                          ? item.files
+                          : isLatestForTask && !detail
+                            ? (liveTask?.preview?.files ?? []).slice(0, 3)
+                            : [];
+                      const shownFiles = isExpanded
+                        ? filterStepPublishedFiles(item, loadedTaskFiles[taskId])
+                        : baseFiles;
+                      const totalFiles = Math.max(item.fileCount, shownFiles.length);
+                      const overflowFiles = isExpanded
+                        ? 0
+                        : Math.max(0, totalFiles - shownFiles.length);
+                      const canCollapseFiles = isExpanded && shownFiles.length > baseFiles.length;
+                      const hasDeliverables =
+                        stepPullRequests.length > 0 ||
+                        stepWebPreviews.length > 0 ||
+                        shownFiles.length > 0 ||
+                        overflowFiles > 0;
+                      const canLocate =
+                        Boolean(onLocateMilestone) &&
+                        Boolean(isDecision || item.sourceInputId || item.sourceRunId || taskId);
+                      const isLocatingStep = locatingMilestoneId === item.id;
+                      const clickable = Boolean(taskId) || (isDecision && canLocate);
+                      const timeLabel = item.createdAt
+                        ? formatMatterTimelineTime(item.createdAt, t, nowMs)
                         : "";
-                    const replyLine = item.replyExcerpt || liveReplyFallback;
+                      const isHighlighted =
+                        Boolean(shownHighlightId && shownHighlightId === item.id) ||
+                        Boolean(isLatestForTask && highlightedTaskId && highlightedTaskId === taskId);
 
-                    let statusLine = "";
-                    let statusTone: "running" | "waiting" | "failed" | "reply" | "" = "";
-                    if (!isDecision && isLatestForTask && liveTask && visualStatus === "waiting") {
-                      statusLine = liveTask.progress?.waitingSummary?.trim() || "";
-                      statusTone = statusLine ? "waiting" : "";
-                    } else if (!isDecision && isLatestForTask && liveTask && visualStatus === "failed") {
-                      const failure = liveTask.preview?.currentRun?.failure;
-                      statusLine = failure
-                        ? runFailureMessage(failure.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, {
-                            ...accountPlan,
-                            noLocal:
-                              workspaceEnvByComputerId?.get(liveTask.workspaceComputerId ?? "")?.location !== "local",
-                          })
+                      return {
+                        item,
+                        isDecision,
+                        taskId,
+                        isLatestForTask,
+                        agentKey,
+                        visualStatus,
+                        statusLine,
+                        statusTone,
+                        stepPullRequests,
+                        stepWebPreviews,
+                        shownFiles,
+                        overflowFiles,
+                        canCollapseFiles,
+                        isExpanding,
+                        hasDeliverables,
+                        canLocate,
+                        isLocatingStep,
+                        clickable,
+                        timeLabel,
+                        isHighlighted,
+                      };
+                    };
+
+                    const renderDeliverables = (row: ReturnType<typeof describeMilestone>) => {
+                      if (!row.hasDeliverables) return null;
+                      return (
+                        <div className="dokod-matter-tl-deliverables" role="list">
+                          {row.stepPullRequests.map((pr) => {
+                            const glyph = taskPullRequestGlyph(pr);
+                            const target = `#${pr.number}`;
+                            const label = pr.title || `${pr.repository}${target}`;
+                            return (
+                              <QuickTooltip
+                                key={`pr:${pr.repository}#${pr.number}`}
+                                label={`${pr.repository}${target} ${pr.title || ""}`.trim()}
+                                side="top"
+                              >
+                                <a
+                                  href={pr.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  role="listitem"
+                                  className="dokod-matter-tl-chip dokod-matter-tl-chip--pr"
+                                  data-pr-state={glyph}
+                                  onClick={(event) =>
+                                    handleOpenPullRequest(event, pr, row.stepPullRequests)
+                                  }
+                                >
+                                  <span className="dokod-matter-tl-chip__icon" aria-hidden="true">
+                                    {pullRequestGlyphIcon(glyph, 12)}
+                                  </span>
+                                  <span className="dokod-matter-tl-chip__pr-num">{target}</span>
+                                  <span className="dokod-matter-tl-chip__label">{label}</span>
+                                </a>
+                              </QuickTooltip>
+                            );
+                          })}
+
+                          {row.stepWebPreviews.map((wp) => {
+                            const label = wp.title || webPreviewHostLabel(wp.url);
+                            return (
+                              <QuickTooltip key={`wp:${wp.url}`} label={wp.url} side="top">
+                                <button
+                                  type="button"
+                                  role="listitem"
+                                  className="dokod-matter-tl-chip"
+                                  onClick={() => handleOpenWebPreview(wp)}
+                                >
+                                  <WebIcon
+                                    aria-hidden
+                                    size={12}
+                                    className="dokod-matter-tl-chip__icon"
+                                  />
+                                  <span className="dokod-matter-tl-chip__label">{label}</span>
+                                </button>
+                              </QuickTooltip>
+                            );
+                          })}
+
+                          {row.shownFiles.map((file, fileIndex) => {
+                            const iconKey = resolveDriveFileIconKey(file.name, file.mimeType);
+                            const label = file.name || file.attachmentId;
+                            return (
+                              <button
+                                key={`file:${file.attachmentId}`}
+                                type="button"
+                                role="listitem"
+                                className="dokod-matter-tl-chip"
+                                aria-label={label}
+                                onPointerEnter={(event) => {
+                                  preloadDriveItemViewerDialog({ includeDocumentViewer: true });
+                                  if (!isMouseHoverPointer(event)) return;
+                                  scheduleFileHoverOpen(
+                                    file,
+                                    row.shownFiles,
+                                    fileIndex,
+                                    event.currentTarget,
+                                  );
+                                }}
+                                onPointerLeave={(event) => {
+                                  if (!isMouseHoverPointer(event)) return;
+                                  scheduleFileHoverClose(event);
+                                }}
+                                onFocus={() => preloadDriveItemViewerDialog()}
+                                onClick={() => {
+                                  dismissFileHover();
+                                  handleOpenFile(row.shownFiles, fileIndex);
+                                }}
+                              >
+                                <img
+                                  src={bootstrapArtifactIconUrls[iconKey]}
+                                  alt=""
+                                  aria-hidden="true"
+                                  className="dokod-matter-tl-chip__file-icon"
+                                  draggable={false}
+                                />
+                                <span className="dokod-matter-tl-chip__label">{label}</span>
+                              </button>
+                            );
+                          })}
+
+                          {row.overflowFiles > 0 ? (
+                            <button
+                              type="button"
+                              className="dokod-matter-tl-chip dokod-matter-tl-chip--more"
+                              disabled={row.isExpanding}
+                              aria-label={t("assistant.tasksRail.peek.moreDeliverables", {
+                                count: row.overflowFiles,
+                              })}
+                              onClick={() => void handleToggleStepFiles(row.item.id, row.taskId)}
+                            >
+                              {row.isExpanding ? (
+                                <Spinner size={11} />
+                              ) : (
+                                <span>+{row.overflowFiles}</span>
+                              )}
+                            </button>
+                          ) : row.canCollapseFiles ? (
+                            <button
+                              type="button"
+                              className="dokod-matter-tl-chip dokod-matter-tl-chip--more"
+                              onClick={() => void handleToggleStepFiles(row.item.id, row.taskId)}
+                            >
+                              <span>{t("assistant.tasksRail.peek.collapseDeliverables")}</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      );
+                    };
+
+                    const selectTaskMilestone = (row: ReturnType<typeof describeMilestone>) => {
+                      const isRunningLatest =
+                        row.isLatestForTask &&
+                        (row.visualStatus === "running" || row.visualStatus === "stopping");
+                      if (isRunningLatest) {
+                        onSelectThread(row.taskId, { followLive: true });
+                        return;
+                      }
+                      const taskRunIds = row.item.taskRunIds.filter(Boolean);
+                      onSelectThread(
+                        row.taskId,
+                        taskRunIds.length > 0 ? { taskRunIds } : undefined,
+                      );
+                    };
+
+                    const primaryRows = group.primaryItems.map(describeMilestone);
+                    const leadRow = primaryRows[0]!;
+                    // The live line shows its own elapsed time, so a second time next to it only confuses.
+                    const showsLiveProgress = (row: (typeof primaryRows)[number]) => {
+                      const task = liveThreadsById[row.taskId] ?? tasksById.get(row.taskId);
+                      return (
+                        row.isLatestForTask &&
+                        row.visualStatus === "running" &&
+                        !row.statusLine.trim() &&
+                        (!task || task.status === "open") &&
+                        task?.progress?.state !== "waiting" &&
+                        // The task can still show as working while an ended run awaits reporting.
+                        (!task?.currentRunState ||
+                          task.currentRunState === "pending" ||
+                          task.currentRunState === "running")
+                      );
+                    };
+                    const trailRows = group.trail.map(describeMilestone);
+                    const isLatestGroup = groupIndex === 0;
+                    const origin = group.origin;
+                    // Sentences handled together stack up; the last one sits right above the result they share.
+                    const stackedPrompts = group.ownerPrompts.slice(0, -1);
+                    const leadPrompt = group.ownerPrompts.at(-1);
+                    const originLabel = leadPrompt
+                      ? formatOwnerPromptLabel(leadPrompt)
+                      : origin
+                        ? formatOriginLabel(origin)
                         : "";
-                      statusTone = statusLine ? "failed" : "";
-                    } else if (!isDecision && isLatestForTask && liveTask && visualStatus === "running") {
-                      const todo = liveTask.progress?.todoProgress;
-                      const activeLabel = t("assistant.matters.sections.active");
-                      statusLine =
-                        todo && todo.totalSteps > 0
-                          ? `${activeLabel} ${todo.completedSteps}/${todo.totalSteps}`
-                          : activeLabel;
-                      statusTone = "running";
-                    } else if (!isDecision && replyLine) {
-                      statusLine = replyLine;
-                      statusTone = "reply";
-                    }
-
-                    const workspaceEnv =
-                      statusTone === "running" && liveTask?.workspaceComputerId
-                        ? workspaceEnvByComputerId?.get(liveTask.workspaceComputerId)
-                        : undefined;
-
-                    const stepPullRequests = isLatestForTask
-                      ? mergeStepPullRequests(item.pullRequests, liveTask?.pullRequests)
-                      : item.pullRequests;
-
-                    const stepWebPreviews: readonly ThreadWebPreview[] =
-                      item.webPreviews.length > 0
-                        ? item.webPreviews
-                        : isLatestForTask && !detail
-                          ? (liveTask?.preview?.webPreviews ?? [])
-                          : [];
-
-                    const isExpanded = Boolean(expandedStepIds[item.id]);
-                    const isExpanding = Boolean(expandingStepIds[item.id]);
-                    const baseFiles =
-                      item.files.length > 0
-                        ? item.files
-                        : isLatestForTask && !detail
-                          ? (liveTask?.preview?.files ?? []).slice(0, 3)
-                          : [];
-                    const shownFiles = isExpanded
-                      ? filterStepPublishedFiles(item, loadedTaskFiles[taskId])
-                      : baseFiles;
-                    const totalFiles = Math.max(item.fileCount, shownFiles.length);
-                    const overflowFiles = isExpanded ? 0 : Math.max(0, totalFiles - shownFiles.length);
-                    const canCollapseFiles = isExpanded && shownFiles.length > baseFiles.length;
-                    const hasDeliverables =
-                      stepPullRequests.length > 0 ||
-                      stepWebPreviews.length > 0 ||
-                      shownFiles.length > 0 ||
-                      overflowFiles > 0;
-
-                    const canLocate =
-                      Boolean(onLocateMilestone) &&
-                      Boolean(isDecision || item.sourceInputId || item.sourceRunId || taskId);
-                    const isLocatingStep = locatingMilestoneId === item.id;
-                    const locateLabel = isLocatingStep
+                    const promptTimeLabel = (prompt: MilestoneOwnerEntry) =>
+                      prompt.saidAtMs > 0
+                        ? formatMatterTimelineTime(new Date(prompt.saidAtMs).toISOString(), t, nowMs)
+                        : leadRow.timeLabel;
+                    const leadTimeLabel = leadPrompt ? promptTimeLabel(leadPrompt) : leadRow.timeLabel;
+                    const locateLabel = leadRow.isLocatingStep
                       ? t("assistant.tasksRail.actions.locating")
                       : t("assistant.tasksRail.actions.locateInChat");
-                    const clickable = Boolean(taskId) || (isDecision && canLocate);
-                    const time = timeLabelByStepId.get(item.id);
-                    const railGlyph = isLatestStep ? (
-                      <TaskStatusIcon status={visualStatus} size={14} />
-                    ) : (
-                      <span className="dokod-matter-tl-dot" />
+                    const hasHighlightedTrail = trailRows.some((row) => row.isHighlighted);
+                    const hasMultiplePrimary = primaryRows.length > 1;
+
+                    const hasFailedTrailStep = trailRows.some(
+                      (row) => row.visualStatus === "failed" || row.visualStatus === "stopped",
+                    );
+                    const handoffAgents: string[] = [];
+                    if (hasFailedTrailStep) {
+                      for (const row of [...trailRows, leadRow]) {
+                        if (!row.agentKey) continue;
+                        const name = resolveAgentArtwork(row.agentKey, "providerRail").displayName;
+                        if (name && handoffAgents.at(-1) !== name) {
+                          handoffAgents.push(name);
+                        }
+                      }
+                    }
+                    const isHandoff = hasFailedTrailStep && handoffAgents.length > 1;
+
+                    const groupStatus: HomeTaskStatus | "later" = primaryRows.some(
+                      (row) => row.visualStatus === "waiting",
+                    )
+                      ? "waiting"
+                      : primaryRows.some((row) => row.visualStatus === "running")
+                        ? "running"
+                        : primaryRows.some((row) => row.visualStatus === "failed")
+                          ? "failed"
+                          : leadRow.visualStatus;
+
+                    const showPromptInlineStatus =
+                      Boolean(origin) &&
+                      (groupStatus === "waiting" || groupStatus === "later" || groupStatus === "failed");
+
+                    const ownerGlyph = (
+                      <Avatar
+                        label={ownerName}
+                        src={ownerAvatarUrl}
+                        size={18}
+                        surfaceClassName="text-[9px]"
+                      />
+                    );
+                    const railGlyph =
+                      origin?.kind === "owner_prompt" ? (
+                        ownerGlyph
+                      ) : origin?.kind === "after_task" || origin?.kind === "continue_previous" ? (
+                        <AssistantProfileAvatar size={18} />
+                      ) : origin?.kind === "automation" ? (
+                        <span className="dokod-matter-tl-origin-badge" data-origin="automation">
+                          <ClockPlusLinedIcon size={11} aria-hidden />
+                        </span>
+                      ) : groupStatus === "running" ||
+                        groupStatus === "waiting" ||
+                        groupStatus === "later" ||
+                        groupStatus === "failed" ||
+                        isLatestGroup ? (
+                        <TaskStatusIcon status={groupStatus} size={14} />
+                      ) : (
+                        <span className="dokod-matter-tl-dot" />
+                      );
+
+                    const originClickable = Boolean(
+                      origin &&
+                        ((origin.kind === "owner_prompt" && onLocateMessage && leadPrompt?.locateMessageId) ||
+                          origin.kind === "after_task" ||
+                          (origin.kind === "automation" && onLocateMessage) ||
+                          (origin.kind === "continue_previous" && leadRow.canLocate)),
                     );
 
-                    return (
-                      <div
-                        key={item.id}
-                        className="dokod-matter-tl-item"
-                        data-milestone-id={item.id}
-                        data-task-thread-id={isLatestForTask ? taskId : undefined}
-                        data-can-locate={canLocate ? "true" : undefined}
-                        data-locating-step={isLocatingStep ? "true" : undefined}
-                        data-locating={
-                          (highlightedMilestoneId && highlightedMilestoneId === item.id) ||
-                          (isLatestForTask && highlightedTaskId === taskId)
-                            ? "true"
-                            : undefined
-                        }
-                        data-past={isPastTaskStep ? "true" : undefined}
-                        data-latest={isLatestStep ? "true" : undefined}
-                        data-history={isHistoryStep ? "true" : undefined}
-                        data-dot={isHistoryStep ? "true" : undefined}
+                    const locatePrompt = (prompt: MilestoneOwnerEntry | undefined) => {
+                      if (!onLocateMessage || !prompt?.locateMessageId) return;
+                      playUiSound("tick");
+                      onLocateMessage(prompt.locateMessageId);
+                    };
+
+                    const handleOriginClick = () => {
+                      if (!origin) return;
+                      if (origin.kind === "owner_prompt") {
+                        locatePrompt(leadPrompt);
+                      } else if (origin.kind === "after_task") {
+                        playUiSound("tick");
+                        onSelectThread(origin.taskThreadId);
+                      } else if (origin.kind === "automation") {
+                        if (!onLocateMessage) return;
+                        playUiSound("tick");
+                        onLocateMessage(origin.messageId);
+                      } else if (origin.kind === "continue_previous" && leadRow.canLocate) {
+                        void handleLocateMilestone(leadRow.item);
+                      }
+                    };
+
+                    const showRailLocate = !origin && leadRow.canLocate;
+
+                    const stackedRows = stackedPrompts.map((prompt) => {
+                      const label = formatOwnerPromptLabel(prompt);
+                      const canLocatePrompt = Boolean(onLocateMessage && prompt.locateMessageId);
+                      const timeLabel = promptTimeLabel(prompt);
+                      return (
+                        <div
+                          key={prompt.messageId}
+                          className="dokod-matter-tl-group"
+                          data-stacked="true"
+                        >
+                          <span className="dokod-matter-tl-group__rail" aria-hidden="true">
+                            <span className="dokod-matter-tl-group__line" />
+                          </span>
+                          <div className="dokod-matter-tl-group__body">
+                            <div className="dokod-matter-tl-group__top">
+                              <OverflowTooltip
+                                label={label}
+                                targetSelector=".dokod-matter-tl-group__prompt-text"
+                              >
+                                <button
+                                  type="button"
+                                  disabled={!canLocatePrompt}
+                                  className="dokod-matter-tl-group__prompt"
+                                  aria-label={
+                                    canLocatePrompt
+                                      ? t("agent.conversation.minimap.jumpAria", { text: label })
+                                      : undefined
+                                  }
+                                  onClick={() => locatePrompt(prompt)}
+                                >
+                                  <span className="dokod-matter-tl-icon" aria-hidden="true">
+                                    {ownerGlyph}
+                                  </span>
+                                  <span className="dokod-matter-tl-group__prompt-text dokod-clamp-text">
+                                    <SoftWrapText text={label} />
+                                  </span>
+                                </button>
+                              </OverflowTooltip>
+                              {timeLabel ? (
+                                <span className="dokod-matter-tl-group__top-meta">
+                                  <time className="dokod-matter-tl-time">{timeLabel}</time>
+                                </span>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    });
+
+                    const groupArticle = (
+                      <article
+                        className="dokod-matter-tl-group"
+                        data-latest={isLatestGroup ? "true" : undefined}
+                        data-can-locate={showRailLocate ? "true" : undefined}
+                        data-locating-step={showRailLocate && leadRow.isLocatingStep ? "true" : undefined}
                       >
-                        <span className="dokod-matter-tl-rail">
-                          {canLocate ? (
-                            <span
-                              className="dokod-matter-tl-icon"
-                              onPointerDown={() => {
-                                if (taskId && !isDecision) threadPeek?.onDismiss(taskId);
-                              }}
-                            >
+                        <span className="dokod-matter-tl-group__rail">
+                          {origin ? null : showRailLocate ? (
+                            <span className="dokod-matter-tl-icon">
                               <span className="dokod-matter-tl-status-glyph" aria-hidden="true">
                                 {railGlyph}
                               </span>
@@ -886,16 +1524,15 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                 type="button"
                                 size="sm"
                                 sound={false}
-                                aria-busy={isLocatingStep}
+                                aria-busy={leadRow.isLocatingStep}
                                 aria-label={locateLabel}
-                                title={locateLabel}
                                 className="dokod-matter-tl-locate-btn"
                                 onClick={(event) => {
                                   event.stopPropagation();
-                                  void handleLocateMilestone(item);
+                                  void handleLocateMilestone(leadRow.item);
                                 }}
                               >
-                                {isLocatingStep ? (
+                                {leadRow.isLocatingStep ? (
                                   <Spinner size={14} />
                                 ) : (
                                   <LocateCrosshairLinedIcon size={16} aria-hidden />
@@ -907,234 +1544,449 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                               {railGlyph}
                             </span>
                           )}
-                          <span className="dokod-matter-tl-line" aria-hidden="true" />
+                          <span className="dokod-matter-tl-group__line" aria-hidden="true" />
                         </span>
 
-                        <div
-                          className="dokod-matter-tl-main"
-                          data-agent-slot={hasAgentSlot ? "true" : undefined}
-                          onPointerEnter={(event) => {
-                            if (!taskId) return;
-                            if (isMouseHoverPointer(event) && !isDecision) {
-                              recordTaskListPointerY(event.clientY);
-                              getHoverPrefetcher().schedule(`thread:${taskId}`, () =>
-                                workbench.prefetchThread(taskId),
-                              );
-                              const anchor =
-                                event.currentTarget.closest<HTMLElement>(".dokod-matter-tl-item") ??
-                                event.currentTarget;
-                              threadPeek?.onRowPointerEnter(taskId, anchor, {
-                                placementMode: "rail",
-                              });
-                            }
-                          }}
-                          onPointerLeave={(event) => {
-                            if (event.pointerType === "mouse" && taskId && !isDecision) {
-                              getHoverPrefetcher().cancel(`thread:${taskId}`);
-                              threadPeek?.onRowPointerLeave(taskId, event.relatedTarget);
-                            }
-                          }}
-                          onPointerDown={(event) => {
-                            if (taskId && !isDecision) {
-                              if (event.button === 0) {
-                                getHoverPrefetcher().now(`thread:${taskId}`, () =>
-                                  workbench.prefetchThread(taskId),
-                                );
-                              }
-                              threadPeek?.onDismiss(taskId);
-                            }
-                          }}
-                        >
-                          <button
-                            type="button"
-                            disabled={!clickable}
-                            className="dokod-matter-tl-head"
-                            onFocus={() => {
-                              if (taskId && !isDecision) {
-                                getHoverPrefetcher().now(`thread:${taskId}`, () =>
-                                  workbench.prefetchThread(taskId),
-                                );
-                              }
-                            }}
-                            onClick={() => {
-                              if (taskId) {
-                                threadPeek?.onDismiss(taskId);
-                                onSelectThread(taskId);
-                              } else if (isDecision && canLocate) {
-                                void handleLocateMilestone(item);
-                              }
-                            }}
-                          >
-                            <span className="dokod-matter-tl-lead">
-                              {hasAgentSlot ? (
-                                <span className="dokod-matter-tl-agent" aria-hidden="true">
-                                  {isDecision ? (
-                                    <AskLinedIcon size={14} className="dokod-matter-tl-ask-icon" />
-                                  ) : agentKey ? (
-                                    <AgentAvatar agentKey={agentKey} label="" size={14} />
+                        <div className="dokod-matter-tl-group__body">
+                          {origin ? (
+                            <div className="dokod-matter-tl-group__top">
+                              <OverflowTooltip
+                                label={originLabel}
+                                targetSelector=".dokod-matter-tl-group__prompt-text"
+                              >
+                                <button
+                                  type="button"
+                                  disabled={!originClickable}
+                                  className="dokod-matter-tl-group__prompt"
+                                  aria-label={
+                                    originClickable
+                                      ? origin.kind === "after_task"
+                                        ? originLabel
+                                        : t("agent.conversation.minimap.jumpAria", {
+                                            text: originLabel,
+                                          })
+                                      : undefined
+                                  }
+                                  onClick={handleOriginClick}
+                                >
+                                  <span className="dokod-matter-tl-icon" aria-hidden="true">
+                                    {railGlyph}
+                                  </span>
+                                  <span className="dokod-matter-tl-group__prompt-text dokod-clamp-text">
+                                    <SoftWrapText text={originLabel} />
+                                  </span>
+                                </button>
+                              </OverflowTooltip>
+                              {showPromptInlineStatus || leadTimeLabel ? (
+                                <span className="dokod-matter-tl-group__top-meta">
+                                  {showPromptInlineStatus ? (
+                                    <span
+                                      className="dokod-matter-tl-group__status"
+                                      aria-hidden="true"
+                                    >
+                                      <TaskStatusIcon status={groupStatus} size={13} />
+                                    </span>
+                                  ) : null}
+                                  {leadTimeLabel ? (
+                                    <time className="dokod-matter-tl-time">{leadTimeLabel}</time>
                                   ) : null}
                                 </span>
                               ) : null}
-                              <span className="dokod-matter-tl-content">
-                                <span className="dokod-matter-tl-title dokod-clamp-text" title={item.title}>
-                                  <SoftWrapText text={item.title} />
-                                </span>
-                                {statusLine ? (
-                                  <span
-                                    className="dokod-matter-tl-status"
-                                    data-tone={statusTone || undefined}
-                                    title={workspaceEnv ? `${statusLine} (${workspaceEnv.label})` : statusLine}
-                                  >
-                                    <span className="dokod-matter-tl-status__text">{statusLine}</span>
-                                    {workspaceEnv ? (
-                                      <span className="dokod-matter-tl-status__env">
-                                        {workspaceEnv.location === "local" ? (
-                                          <LocalRuntimeLinedIcon
-                                            aria-hidden
-                                            size={11}
-                                            className="dokod-matter-tl-env-icon"
-                                          />
-                                        ) : (
-                                          <CloudRuntimeLinedIcon
-                                            aria-hidden
-                                            size={11}
-                                            className="dokod-matter-tl-env-icon"
-                                          />
-                                        )}
-                                        <span className="dokod-matter-tl-status__env-label">
-                                          {workspaceEnv.label}
-                                        </span>
-                                      </span>
-                                    ) : null}
-                                  </span>
-                                ) : null}
-                              </span>
-                            </span>
-                            <span className="dokod-matter-tl-trail">
-                              {time?.label ? (
-                                <span
-                                  className="dokod-matter-tl-time"
-                                  data-hidden={time.repeated ? "true" : undefined}
-                                  aria-hidden={time.repeated ? "true" : undefined}
-                                >
-                                  {time.label}
-                                </span>
-                              ) : null}
-                              {clickable ? (
-                                <ChevronRightIcon
-                                  size={13}
-                                  aria-hidden
-                                  className="dokod-matter-tl-chevron"
-                                />
-                              ) : null}
-                            </span>
-                          </button>
-
-                          {hasDeliverables ? (
-                            <div className="dokod-matter-tl-deliverables" role="list">
-                              {stepPullRequests.map((pr) => {
-                                const glyph = taskPullRequestGlyph(pr);
-                                const target = `#${pr.number}`;
-                                const label = pr.title || `${pr.repository}${target}`;
-                                return (
-                                  <a
-                                    key={`pr:${pr.repository}#${pr.number}`}
-                                    href={pr.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    role="listitem"
-                                    className="dokod-matter-tl-chip dokod-matter-tl-chip--pr"
-                                    data-pr-state={glyph}
-                                    title={`${pr.repository}${target} ${pr.title || ""}`.trim()}
-                                    onClick={(event) =>
-                                      handleOpenPullRequest(event, pr, stepPullRequests)
-                                    }
-                                  >
-                                    <span className="dokod-matter-tl-chip__icon" aria-hidden="true">
-                                      {pullRequestGlyphIcon(glyph, 12)}
-                                    </span>
-                                    <span className="dokod-matter-tl-chip__pr-num">{target}</span>
-                                    <span className="dokod-matter-tl-chip__label">{label}</span>
-                                  </a>
-                                );
-                              })}
-
-                              {stepWebPreviews.map((wp) => {
-                                const label = wp.title || webPreviewHostLabel(wp.url);
-                                return (
-                                  <button
-                                    key={`wp:${wp.url}`}
-                                    type="button"
-                                    role="listitem"
-                                    className="dokod-matter-tl-chip"
-                                    title={wp.url}
-                                    onClick={() => handleOpenWebPreview(wp)}
-                                  >
-                                    <WebIcon
-                                      aria-hidden
-                                      size={12}
-                                      className="dokod-matter-tl-chip__icon"
-                                    />
-                                    <span className="dokod-matter-tl-chip__label">{label}</span>
-                                  </button>
-                                );
-                              })}
-
-                              {shownFiles.map((file, fileIndex) => {
-                                const iconKey = resolveDriveFileIconKey(file.name, file.mimeType);
-                                const label = file.name || file.attachmentId;
-                                return (
-                                  <button
-                                    key={`file:${file.attachmentId}`}
-                                    type="button"
-                                    role="listitem"
-                                    className="dokod-matter-tl-chip"
-                                    title={label}
-                                    onPointerEnter={() => preloadDriveItemViewerDialog()}
-                                    onFocus={() => preloadDriveItemViewerDialog()}
-                                    onClick={() => handleOpenFile(shownFiles, fileIndex)}
-                                  >
-                                    <img
-                                      src={bootstrapArtifactIconUrls[iconKey]}
-                                      alt=""
-                                      aria-hidden="true"
-                                      className="dokod-matter-tl-chip__file-icon"
-                                      draggable={false}
-                                    />
-                                    <span className="dokod-matter-tl-chip__label">{label}</span>
-                                  </button>
-                                );
-                              })}
-
-                              {overflowFiles > 0 ? (
-                                <button
-                                  type="button"
-                                  className="dokod-matter-tl-chip dokod-matter-tl-chip--more"
-                                  disabled={isExpanding}
-                                  aria-label={t("assistant.tasksRail.peek.moreDeliverables", {
-                                    count: overflowFiles,
-                                  })}
-                                  onClick={() => void handleToggleStepFiles(item.id, taskId)}
-                                >
-                                  {isExpanding ? (
-                                    <Spinner size={11} />
-                                  ) : (
-                                    <span>+{overflowFiles}</span>
-                                  )}
-                                </button>
-                              ) : canCollapseFiles ? (
-                                <button
-                                  type="button"
-                                  className="dokod-matter-tl-chip dokod-matter-tl-chip--more"
-                                  onClick={() => void handleToggleStepFiles(item.id, taskId)}
-                                >
-                                  <span>{t("assistant.tasksRail.peek.collapseDeliverables")}</span>
-                                </button>
-                              ) : null}
                             </div>
                           ) : null}
+
+                          <div className="dokod-matter-tl-card" onClick={handleTaskCardClick}>
+                            {primaryRows.map((primary, primaryIndex) => {
+                              const task = liveThreadsById[primary.taskId] ?? tasksById.get(primary.taskId);
+                              const showThinking = showsLiveProgress(primary);
+                              const summaryLine = primary.statusLine;
+                              const rowLocateLabel = primary.isLocatingStep
+                                ? t("assistant.tasksRail.actions.locating")
+                                : t("assistant.tasksRail.actions.locateInChat");
+                              return (
+                                <div
+                                  key={primary.item.id}
+                                  className="dokod-matter-tl-item dokod-matter-tl-card__entry"
+                                  data-milestone-id={primary.item.id}
+                                  data-task-thread-id={
+                                    primary.isLatestForTask ? primary.taskId : undefined
+                                  }
+                                  data-locating={primary.isHighlighted ? "true" : undefined}
+                                  onPointerEnter={(event) => {
+                                    if (!primary.taskId) return;
+                                    if (isMouseHoverPointer(event) && !primary.isDecision) {
+                                      getHoverPrefetcher().schedule(`thread:${primary.taskId}`, () =>
+                                        workbench.prefetchThread(primary.taskId),
+                                      );
+                                    }
+                                  }}
+                                  onPointerLeave={(event) => {
+                                    if (
+                                      event.pointerType === "mouse" &&
+                                      primary.taskId &&
+                                      !primary.isDecision
+                                    ) {
+                                      getHoverPrefetcher().cancel(`thread:${primary.taskId}`);
+                                    }
+                                  }}
+                                  onPointerDown={(event) => {
+                                    if (
+                                      primary.taskId &&
+                                      !primary.isDecision &&
+                                      event.button === 0
+                                    ) {
+                                      getHoverPrefetcher().now(`thread:${primary.taskId}`, () =>
+                                        workbench.prefetchThread(primary.taskId),
+                                      );
+                                    }
+                                  }}
+                                >
+                                  <div className="dokod-matter-tl-card__task-row">
+                                    <OverflowTooltip
+                                      label={primary.item.title}
+                                      targetSelector=".dokod-matter-tl-card__title"
+                                    >
+                                      <button
+                                        type="button"
+                                        disabled={!primary.clickable}
+                                        className="dokod-matter-tl-card__task"
+                                        data-open-task={primary.taskId && !primary.isDecision ? "" : undefined}
+                                        onFocus={() => {
+                                          if (primary.taskId && !primary.isDecision) {
+                                            getHoverPrefetcher().now(`thread:${primary.taskId}`, () =>
+                                              workbench.prefetchThread(primary.taskId),
+                                            );
+                                          }
+                                        }}
+                                        onClick={() => {
+                                          if (primary.taskId) {
+                                            selectTaskMilestone(primary);
+                                          } else if (primary.isDecision && primary.canLocate) {
+                                            void handleLocateMilestone(primary.item);
+                                          }
+                                        }}
+                                      >
+                                        <span className="dokod-matter-tl-card__lead">
+                                          {primary.isDecision &&
+                                          hasMultiplePrimary &&
+                                          (primary.visualStatus === "running" ||
+                                            primary.visualStatus === "waiting" ||
+                                            primary.visualStatus === "failed") ? (
+                                            <span
+                                              className="dokod-matter-tl-card__status-icon"
+                                              aria-hidden="true"
+                                            >
+                                              <TaskStatusIcon
+                                                status={primary.visualStatus}
+                                                size={13}
+                                              />
+                                            </span>
+                                          ) : null}
+                                          <span className="dokod-matter-tl-agent" aria-hidden="true">
+                                            {primary.isDecision ? (
+                                              <AskLinedIcon
+                                                size={14}
+                                                className="dokod-matter-tl-ask-icon"
+                                              />
+                                            ) : (
+                                              <AssistantProfileAvatar size={14} />
+                                            )}
+                                          </span>
+                                          <span className="dokod-matter-tl-card__title dokod-clamp-text">
+                                            <SoftWrapText text={primary.item.title} />
+                                          </span>
+                                          {!primary.isDecision ? (
+                                            <span
+                                              className="dokod-matter-tl-card__status-icon"
+                                              aria-hidden="true"
+                                            >
+                                              <TaskStatusIcon
+                                                status={primary.visualStatus}
+                                                size={14}
+                                              />
+                                            </span>
+                                          ) : null}
+                                        </span>
+                                        <span className="dokod-matter-tl-card__meta">
+                                          {(!origin || primaryIndex > 0) &&
+                                          primary.timeLabel ? (
+                                            <time className="dokod-matter-tl-time">
+                                              {primary.timeLabel}
+                                            </time>
+                                          ) : null}
+                                          {primary.clickable ? (
+                                            <ChevronRightIcon
+                                              size={13}
+                                              aria-hidden
+                                              className="dokod-matter-tl-card__chevron"
+                                            />
+                                          ) : null}
+                                        </span>
+                                      </button>
+                                    </OverflowTooltip>
+                                    {hasMultiplePrimary && primary.canLocate ? (
+                                      <BareIconButton
+                                        type="button"
+                                        size="sm"
+                                        sound={false}
+                                        aria-busy={primary.isLocatingStep}
+                                        aria-label={rowLocateLabel}
+                                        className="dokod-matter-tl-inline-locate"
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          void handleLocateMilestone(primary.item);
+                                        }}
+                                      >
+                                        {primary.isLocatingStep ? (
+                                          <Spinner size={12} />
+                                        ) : (
+                                          <LocateCrosshairLinedIcon size={13} aria-hidden />
+                                        )}
+                                      </BareIconButton>
+                                    ) : null}
+                                  </div>
+
+                                  {summaryLine || showThinking ? (
+                                    <div
+                                      className="dokod-matter-tl-card__summary"
+                                      data-tone={primary.statusTone || undefined}
+                                    >
+                                      {primary.agentKey || showThinking ? (() => {
+                                        const summaryAgentKey = primary.agentKey || task?.agentKey || "";
+                                        const normalizedSummaryAgent = normalizeAgentKey(summaryAgentKey);
+                                        return (
+                                          <span
+                                            className="dokod-matter-tl-card__summary-avatar mt-0.5 shrink-0"
+                                            data-agent={normalizedSummaryAgent || undefined}
+                                            aria-hidden="true"
+                                          >
+                                            {normalizedSummaryAgent === "codex" ? (
+                                              <AgentMonoIcon
+                                                agentKey={summaryAgentKey}
+                                                label=""
+                                                size={14}
+                                              />
+                                            ) : (
+                                              <AgentAvatar
+                                                agentKey={summaryAgentKey}
+                                                label=""
+                                                size={14}
+                                              />
+                                            )}
+                                          </span>
+                                        );
+                                      })() : null}
+                                      {showThinking ? (
+                                        <MatterCardLiveProgress
+                                          threadId={primary.taskId}
+                                          runId={
+                                            task?.progress?.runId ||
+                                            task?.activity?.activeRun?.runId ||
+                                            ""
+                                          }
+                                          startedAt={
+                                            task?.progress?.runStartedAt ||
+                                            task?.activity?.activeRun?.createdAt ||
+                                            task?.progress?.workStartedAt ||
+                                            primary.item.createdAt ||
+                                            ""
+                                          }
+                                          lastActivityAt={task?.progress?.lastActivityAt || ""}
+                                          waitingOnSubagent={task?.backgroundTasks?.some(
+                                            (item) => item.kind === "subagent",
+                                          )}
+                                          active={visible}
+                                        />
+                                      ) : (
+                                        <OverflowTooltip label={summaryLine}>
+                                          <span className="dokod-clamp-text min-w-0">
+                                            <SoftWrapText text={summaryLine} />
+                                          </span>
+                                        </OverflowTooltip>
+                                      )}
+                                    </div>
+                                  ) : null}
+
+                                  {renderDeliverables(primary)}
+                                </div>
+                              );
+                            })}
+
+                            {trailRows.length > 0 ? (
+                              <details
+                                className="dokod-matter-tl-trail-box"
+                                open={hasHighlightedTrail ? true : undefined}
+                              >
+                                <summary className="dokod-matter-tl-trail-box__summary">
+                                  <span className="dokod-matter-tl-trail-box__label">
+                                    {isHandoff
+                                      ? t("assistant.matters.timelineHandoff")
+                                      : t("assistant.matters.timelineTrail")}
+                                  </span>
+                                  <span className="dokod-matter-tl-trail-box__detail">
+                                    {isHandoff
+                                      ? handoffAgents.join(" → ")
+                                      : t("assistant.matters.timelineTrailCount", {
+                                          count: trailRows.length,
+                                        })}
+                                  </span>
+                                  <ChevronDownIcon
+                                    size={13}
+                                    aria-hidden
+                                    className="dokod-matter-tl-trail-box__chevron"
+                                  />
+                                </summary>
+                                <div className="dokod-matter-tl-trail-box__steps">
+                                  {trailRows.map((step) => {
+                                    const stepLocateLabel = step.isLocatingStep
+                                      ? t("assistant.tasksRail.actions.locating")
+                                      : t("assistant.tasksRail.actions.locateInChat");
+                                    return (
+                                      <div
+                                        key={step.item.id}
+                                        className="dokod-matter-tl-item dokod-matter-tl-trail-step"
+                                        data-milestone-id={step.item.id}
+                                        data-task-thread-id={
+                                          step.isLatestForTask ? step.taskId : undefined
+                                        }
+                                        data-locating={step.isHighlighted ? "true" : undefined}
+                                      >
+                                        <div className="dokod-matter-tl-trail-step__row">
+                                          <OverflowTooltip
+                                            label={step.item.title}
+                                            targetSelector=".dokod-matter-tl-trail-step__title"
+                                          >
+                                            <button
+                                              type="button"
+                                              disabled={!step.clickable}
+                                              className="dokod-matter-tl-trail-step__head"
+                                              onPointerEnter={(event) => {
+                                                if (!step.taskId) return;
+                                                if (isMouseHoverPointer(event) && !step.isDecision) {
+                                                  getHoverPrefetcher().schedule(
+                                                    `thread:${step.taskId}`,
+                                                    () => workbench.prefetchThread(step.taskId),
+                                                  );
+                                                }
+                                              }}
+                                              onPointerLeave={(event) => {
+                                                if (
+                                                  event.pointerType === "mouse" &&
+                                                  step.taskId &&
+                                                  !step.isDecision
+                                                ) {
+                                                  getHoverPrefetcher().cancel(`thread:${step.taskId}`);
+                                                }
+                                              }}
+                                              onClick={() => {
+                                                if (step.taskId) {
+                                                  selectTaskMilestone(step);
+                                                } else if (step.isDecision && step.canLocate) {
+                                                  void handleLocateMilestone(step.item);
+                                                }
+                                              }}
+                                            >
+                                              {step.visualStatus === "running" ||
+                                              step.visualStatus === "waiting" ||
+                                              step.visualStatus === "later" ||
+                                              step.visualStatus === "failed" ? (
+                                                <span
+                                                  className="dokod-matter-tl-trail-step__status"
+                                                  aria-hidden="true"
+                                                >
+                                                  <TaskStatusIcon
+                                                    status={step.visualStatus}
+                                                    size={12}
+                                                  />
+                                                </span>
+                                              ) : null}
+                                              {step.isDecision || step.agentKey ? (
+                                                <span
+                                                  className="dokod-matter-tl-trail-step__agent"
+                                                  data-agent={
+                                                    step.isDecision
+                                                      ? undefined
+                                                      : normalizeAgentKey(step.agentKey) || undefined
+                                                  }
+                                                  aria-hidden="true"
+                                                >
+                                                  {step.isDecision ? (
+                                                    <AskLinedIcon
+                                                      size={13}
+                                                      className="dokod-matter-tl-ask-icon"
+                                                    />
+                                                  ) : normalizeAgentKey(step.agentKey) === "codex" ? (
+                                                    <AgentMonoIcon
+                                                      agentKey={step.agentKey}
+                                                      label=""
+                                                      size={13}
+                                                    />
+                                                  ) : (
+                                                    <AgentAvatar
+                                                      agentKey={step.agentKey}
+                                                      label=""
+                                                      size={13}
+                                                    />
+                                                  )}
+                                                </span>
+                                              ) : null}
+                                              <span className="dokod-matter-tl-trail-step__title dokod-clamp-text">
+                                                <SoftWrapText text={step.item.title} />
+                                              </span>
+                                              {step.timeLabel ? (
+                                                <time className="dokod-matter-tl-trail-step__time">
+                                                  {step.timeLabel}
+                                                </time>
+                                              ) : null}
+                                            </button>
+                                          </OverflowTooltip>
+                                          {step.canLocate ? (
+                                            <BareIconButton
+                                              type="button"
+                                              size="sm"
+                                              sound={false}
+                                              aria-busy={step.isLocatingStep}
+                                              aria-label={stepLocateLabel}
+                                              className="dokod-matter-tl-inline-locate"
+                                              onClick={(event) => {
+                                                event.stopPropagation();
+                                                void handleLocateMilestone(step.item);
+                                              }}
+                                            >
+                                              {step.isLocatingStep ? (
+                                                <Spinner size={12} />
+                                              ) : (
+                                                <LocateCrosshairLinedIcon size={13} aria-hidden />
+                                              )}
+                                            </BareIconButton>
+                                          ) : null}
+                                        </div>
+                                        {step.statusLine ? (
+                                          <OverflowTooltip label={step.statusLine}>
+                                            <div
+                                              className="dokod-matter-tl-trail-step__summary dokod-clamp-text"
+                                              data-tone={step.statusTone || undefined}
+                                            >
+                                              <SoftWrapText text={step.statusLine} />
+                                            </div>
+                                          </OverflowTooltip>
+                                        ) : null}
+                                        {renderDeliverables(step)}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </details>
+                            ) : null}
+                          </div>
                         </div>
-                      </div>
+                      </article>
+                    );
+                    return (
+                      <Fragment key={group.id}>
+                        {stackedRows}
+                        {groupArticle}
+                      </Fragment>
                     );
                   })}
                 </div>
@@ -1152,6 +2004,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
         }}
       >
         <DialogContent
+          layer="nested"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             moreActionsButtonRef.current?.focus();
@@ -1170,28 +2023,32 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
               const isTabStop = selected || (!selectedMergeTarget && index === 0);
               const candidateTitle = candidate.title || t("assistant.matters.untitled");
               return (
-                <button
+                <OverflowTooltip
                   key={candidate.id}
-                  ref={(node) => {
-                    if (node) {
-                      mergeOptionRefs.current.set(candidate.id, node);
-                    } else {
-                      mergeOptionRefs.current.delete(candidate.id);
-                    }
-                  }}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  tabIndex={isTabStop ? 0 : -1}
-                  className="dokod-matter-merge-option"
-                  data-selected={selected ? "true" : undefined}
-                  title={candidateTitle}
-                  onKeyDown={(event) => handleMergeOptionKeyDown(index, event)}
-                  onClick={() => setMergeTargetId(candidate.id)}
+                  label={candidateTitle}
+                  targetSelector=".dokod-matter-merge-option__title"
                 >
-                  <span className="dokod-matter-merge-option__title">{candidateTitle}</span>
-                  {selected ? <CheckIcon size={14} aria-hidden /> : null}
-                </button>
+                  <button
+                    ref={(node) => {
+                      if (node) {
+                        mergeOptionRefs.current.set(candidate.id, node);
+                      } else {
+                        mergeOptionRefs.current.delete(candidate.id);
+                      }
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={isTabStop ? 0 : -1}
+                    className="dokod-matter-merge-option"
+                    data-selected={selected ? "true" : undefined}
+                    onKeyDown={(event) => handleMergeOptionKeyDown(index, event)}
+                    onClick={() => setMergeTargetId(candidate.id)}
+                  >
+                    <span className="dokod-matter-merge-option__title">{candidateTitle}</span>
+                    {selected ? <CheckIcon size={14} aria-hidden /> : null}
+                  </button>
+                </OverflowTooltip>
               );
             })}
           </div>
@@ -1222,6 +2079,16 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {hoveredFile ? (
+        <MatterFileHoverPreviewPopover
+          hoveredFile={hoveredFile}
+          attachments={workbench.previewAttachments}
+          onClearHoverTimers={clearFileHoverTimers}
+          onScheduleHoverClose={scheduleFileHoverClose}
+          onDismiss={dismissFileHover}
+          onOpenFile={handleOpenFile}
+        />
+      ) : null}
     </div>
   );
 });

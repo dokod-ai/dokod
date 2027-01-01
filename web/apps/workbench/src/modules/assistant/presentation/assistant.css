@@ -1245,7 +1245,7 @@
   container: assistant-rail / inline-size;
 }
 .dokod-assistant-panel-tabs {
-  --assistant-rail-scroll-pad-top: 16px;
+  --assistant-rail-scroll-pad-top: 10px;
   --assistant-rail-group-gap: 12px;
   --assistant-rail-group-head-gap: 3px;
   --assistant-rail-row-gap: 2px;
@@ -1343,21 +1343,24 @@
   box-shadow: 0 0 0 2px var(--background-thread-sidepanel);
   pointer-events: none;
 }
-/* The question on up to two lines, then the task it comes from. */
-.dokod-home-task-card[data-needs-you="true"] {
+/* The question on up to two lines, then the task it comes from. A Task that waits names what for below its title. */
+.dokod-home-task-card:is([data-needs-you], [data-detail]) {
   contain-intrinsic-size: auto 68px;
 }
-.dokod-home-task-card[data-needs-you="true"] .dokod-home-task-card__row {
+.dokod-home-task-card:is([data-needs-you], [data-detail]) .dokod-home-task-card__row {
   align-items: flex-start;
 }
 /* 2px centers the first line on the 22px icon and time slots. */
-.dokod-home-task-card[data-needs-you="true"] .dokod-home-task-card__lead {
+.dokod-home-task-card:is([data-needs-you], [data-detail]) .dokod-home-task-card__lead {
   flex-direction: column;
   align-items: stretch;
   gap: 1px;
   padding-block: 2px;
 }
-.dokod-home-task-card[data-needs-you="true"] .dokod-home-task-card__title {
+.dokod-home-task-card[data-detail] .dokod-home-task-card__title {
+  flex: none;
+}
+.dokod-home-task-card[data-needs-you] .dokod-home-task-card__title {
   flex: none;
   font-weight: 500;
   white-space: normal;
@@ -2329,7 +2332,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 6px;
-  margin-top: var(--assistant-action-clearance, 6px);
+  margin-top: var(--assistant-footer-gap, var(--assistant-action-clearance, 6px));
   min-height: var(--chat-message-action-size);
   flex-wrap: nowrap;
   transform: none;
@@ -2339,9 +2342,7 @@
 :root:not([data-assistant-message-style="plain"]) :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane)
   .chat-row[data-assistant-markdown="true"] > .chat-message-anchor:has(> [data-agent-quote-role] > .chat-inline-choices-wrap) {
   --chat-choices-exit-gap: var(--assistant-action-clearance, 6px);
-  & > .chat-message-footer {
-    margin-top: 0;
-  }
+  --assistant-footer-gap: 0px;
 }
 :is(.dokod-assistant-conversation, .dokod-home-task-detail__pane) .chat-row[data-assistant-markdown="true"] > .chat-message-anchor > .chat-message-footer .chat-message-actions {
   padding: 0;
@@ -3375,6 +3376,7 @@
 }
 
 .dokod-home-task-status-icon.is-running { color: var(--status-info-strong); }
+.dokod-home-task-status-icon.is-later,
 .dokod-home-task-status-icon.is-stopping,
 .dokod-home-task-status-icon.is-stopped { color: var(--text-tertiary); }
 .dokod-home-task-status-icon.is-waiting { color: var(--state-warning); }

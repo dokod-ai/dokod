@@ -4,6 +4,7 @@ import { type ReactNode } from "react";
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import { StatusBadge } from "@dokod/ui-system/components/status-badge";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
 import { requestComputerChoice } from "../../../shared/computerChoice";
 import { preloadPlanUpgrade, requestPlanUpgrade } from "../../../shared/planUpgrade";
@@ -37,15 +38,16 @@ export function ComputerDeletionBadge({ computer }: { computer: Computer }) {
       ? t("workspaces.retention.suspendedBadge", { count })
       : t("workspaces.retention.idleBadge", { count });
   return (
-    <StatusBadge
-      role="status"
-      data-testid="computer-deletion-badge"
-      data-reason={deletion.reason}
-      tone="idle"
-      size="sm"
-      label={label}
-      title={t("workspaces.retention.filesNotKept")}
-    />
+    <QuickTooltip label={t("workspaces.retention.filesNotKept")}>
+      <StatusBadge
+        role="status"
+        data-testid="computer-deletion-badge"
+        data-reason={deletion.reason}
+        tone="idle"
+        size="sm"
+        label={label}
+      />
+    </QuickTooltip>
   );
 }
 

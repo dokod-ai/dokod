@@ -3,6 +3,7 @@ import {
   CAPTURE_PROCESSOR,
   MICROPHONE_CONSTRAINTS,
   microphoneFailure,
+  releaseCapture,
 } from "../../../../shared/voiceInput/microphone";
 import { desktopVoiceInputBridge } from "../../../../shared/voiceInput/voiceInputSupport";
 import { createCallPcmEncoder, decodeCallPcm } from "../../domain/callPcm";
@@ -32,43 +33,49 @@ export const openCallAudio: OpenVoiceCallAudio = async ({ onHeard, onLost }, sig
   let source: MediaStreamAudioSourceNode | undefined;
   let muted = false;
   let closed = false;
-  const contexts: AudioContext[] = [];
-  const openContext = (options?: AudioContextOptions) => {
-    const context = new AudioContext(options);
-    contexts.push(context);
-    return context;
-  };
+  let capture: AudioContext | undefined;
+  let node: AudioWorkletNode | undefined;
+  let speaker: AudioContext | undefined;
   const close = () => {
+    if (closed) return;
     closed = true;
-    for (const track of microphone.getTracks()) track.stop();
-    for (const context of contexts) void context.close();
+    for (const track of microphone.getTracks()) {
+      track.onended = null;
+      track.stop();
+    }
+    if (capture) releaseCapture(capture, node, source);
+    void speaker?.close();
   };
-  let speaker: AudioContext;
   // The caller gets `close` only once all of this is set up, so a failure anywhere in it lets go of the microphone here.
   try {
-    const capture = openContext();
-    speaker = openContext({ sampleRate: SPEECH_RATE });
-    await Promise.all([addCaptureWorklet(capture), capture.resume(), speaker.resume()]);
+    signal.throwIfAborted();
+    // Hanging up stops the microphone at once, however long the rest takes to load.
+    signal.addEventListener("abort", close, { once: true });
+    const input = new AudioContext();
+    capture = input;
+    speaker = new AudioContext({ sampleRate: SPEECH_RATE });
+    await Promise.all([addCaptureWorklet(input), input.resume(), speaker.resume()]);
     signal.throwIfAborted();
 
-    const encode = createCallPcmEncoder(capture.sampleRate);
-    const node = new AudioWorkletNode(capture, CAPTURE_PROCESSOR, {
+    const encode = createCallPcmEncoder(input.sampleRate);
+    const worklet = new AudioWorkletNode(input, CAPTURE_PROCESSOR, {
       numberOfInputs: 1,
       numberOfOutputs: 1,
       channelCount: 1,
       channelCountMode: "explicit",
       processorOptions: { chunkSeconds: HEARD_CHUNK_SECONDS },
     });
-    node.port.onmessage = ({ data }: MessageEvent<{ samples?: Float32Array }>) => {
+    node = worklet;
+    worklet.port.onmessage = ({ data }: MessageEvent<{ samples?: Float32Array }>) => {
       if (data.samples && !closed) onHeard(encode(data.samples));
     };
     // The node writes no output; the connection only keeps every browser pulling it.
-    node.connect(capture.destination);
+    worklet.connect(input.destination);
 
     const listen = () => {
       source?.disconnect();
-      source = capture.createMediaStreamSource(microphone);
-      source.connect(node);
+      source = input.createMediaStreamSource(microphone);
+      source.connect(worklet);
       for (const track of microphone.getAudioTracks()) {
         track.enabled = !muted;
         track.onended = () => void replaceMicrophone();

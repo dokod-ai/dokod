@@ -1,9 +1,10 @@
 import { memo, type ComponentProps } from "react";
+import { useDokodI18n } from "../../../i18n";
 import type { TaskWorkspaceEnvironment } from "../../../shared/taskWorkspaceLocation";
 import type { HomeTaskPeekData } from "../domain/homeTaskPeek";
 import { canQuickArchiveHomeTask, isTakenByArchiveAll } from "../domain/homeTasksOrder";
 import { HomeTaskCard } from "./HomeTaskCard";
-import type { HomeTaskCardDerived, HomeTaskEntry } from "./homeTaskRailShared";
+import { waitingLaterLabel, type HomeTaskCardDerived, type HomeTaskEntry } from "./homeTaskRailShared";
 import { TaskHeightRowSlot, type HeightPresencePhase } from "./HomeTasksHeightMotion";
 
 /** What a row can do. One object for all rows, so a changed Task redraws only its own row. */
@@ -72,6 +73,7 @@ export const HomeTaskRow = memo(function HomeTaskRow({
     thread.currentRunState === "pending" ||
     thread.currentRunState === "running" ||
     thread.currentRunState === "cancel_requested";
+  const { t } = useDokodI18n();
   const canArchive = canQuickArchiveHomeTask(thread, status, archived);
   return (
     <TaskHeightRowSlot
@@ -97,6 +99,7 @@ export const HomeTaskRow = memo(function HomeTaskRow({
               title={derived.title}
               status={status}
               stopping={stopping}
+              detail={status === "waiting" ? waitingLaterLabel(thread.progress, t) : undefined}
               timeLabel={derived.timeLabel}
               runningStartedAtMs={derived.runningStartedAtMs}
               canArchive={canArchive}

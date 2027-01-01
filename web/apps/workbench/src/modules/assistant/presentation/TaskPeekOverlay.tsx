@@ -11,12 +11,10 @@ import {
 import { useSnapshot } from "valtio";
 import { proxy } from "valtio/vanilla";
 import { useService } from "@dokod/infra/di";
-import { toast } from "@dokod/ui-system/components/sonner";
-import { FloatingHoverPopover, resolveFloatingHoverZIndex } from "../../../shared/FloatingHoverPopover";
-import { StopTaskConfirmPopover, togglePendingTaskStop, type PendingTaskStop } from "../../../shared/StopTaskConfirmPopover";
+import { FloatingHoverPopover } from "../../../shared/FloatingHoverPopover";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
-import { useCopyFeedback } from "../../../shared/useCopyFeedback";
+import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { useVisibleInterval } from "../../../shared/useVisibleInterval";
 import type { TaskPeekPlacementMode } from "../../../shared/chat/promptThreadPeekContext";
 import { agentRefKey } from "../../agent-management/contract";
@@ -24,7 +22,6 @@ import { requestAgentSpotlight } from "../../../shared/agentSpotlight";
 import { requestWorkspaceSpotlight } from "../../../shared/workspaceSpotlight";
 import {
   IAgentWorkbench,
-  errorMessage,
   isWorkingAfterRunEnded,
   progressTimeLabel,
   threadLabel,
@@ -48,15 +45,9 @@ import {
 import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import { resolveTaskPeekOverlayBridgeWidth } from "../domain/homeTaskHoverPolicy";
 import {
-  TASK_PEEK_ACTIONS_MENU_CLASS,
-  TASK_PEEK_OVERLAY_BOUNDARY,
   TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR,
-  isTaskPeekHeldOpen,
-  resolveTaskPeekActionState,
   resolveTaskPeekLiveThread,
-  type TaskPeekActions,
 } from "../domain/taskPeekActions";
-import { useTaskArchive } from "./useTaskArchive";
 import { homeTasksUnreadStore, isHomeTaskPeekRead, resolveHomeTaskPeekReadToken } from "../domain/homeTasksUnread";
 import { IAssistantInbox, IAssistantMatters, IAssistantService, ILocalGitDiffDrawer } from "../contract";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
@@ -77,7 +68,6 @@ import {
   resolveTaskActivityTime,
   createHomeTasksElapsedClock,
   HomeTasksElapsedClockContext,
-  taskHandoffMention,
   openHomeTaskGitArtifact,
   useHomeTaskPeekProgress,
   useTaskPeekSummary,
@@ -254,8 +244,6 @@ export interface TaskPeekOverlayProps {
   readonly onRequestClose: (threadId?: string) => void;
   readonly onDismissImmediate: (threadId?: string) => void;
   readonly onDismissAll: () => void;
-  readonly onRestoreFocus?: () => void;
-  readonly onLocateLatest?: () => void;
   readonly onSuspendForDrawer: (threadId?: string) => void;
   readonly onHoldOpenChange?: (held: boolean) => void;
   readonly onNavigateLocation?: (location: WorkbenchLocation) => void;
@@ -272,13 +260,12 @@ export function TaskPeekOverlay({
   onRequestClose,
   onDismissImmediate,
   onDismissAll,
-  onRestoreFocus,
-  onLocateLatest,
   onSuspendForDrawer,
   onHoldOpenChange,
   onNavigateLocation,
 }: TaskPeekOverlayProps) {
   const { locale, t } = useDokodI18n();
+  const needsYou = useNeedsYouTasks();
   const assistant = useService(IAssistantService);
   const matters = useService(IAssistantMatters);
   const inbox = useService(IAssistantInbox);
@@ -296,35 +283,9 @@ export function TaskPeekOverlay({
   const isGlobalViewerOpen = useSnapshot(driveViewer.store).open;
 
   const [stepsExpanded, setStepsExpanded] = useState(false);
-  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
-  const [pendingStop, setPendingStop] = useState<PendingTaskStop | null>(null);
-  const requestStopTask = useCallback(
-    (threadId: string, control: Element) => setPendingStop(togglePendingTaskStop(threadId, control)),
-    [],
-  );
-  const dialogLayer = anchorElement.closest(
-    '[data-slot="dialog-content"], [data-slot="alert-dialog-content"]',
-  )
-    ? "nested"
-    : "default";
-  const {
-    actions: taskArchive,
-    dialog: taskArchiveDialog,
-    confirmOpen: archiveConfirmOpen,
-  } = useTaskArchive(workbench, {
-    interactionBoundary: TASK_PEEK_OVERLAY_BOUNDARY,
-    layer: dialogLayer,
-  });
-  const confirmDialogOpen = pendingStop !== null || archiveConfirmOpen;
-  const peekHoldOpen = isTaskPeekHeldOpen({
-    actionsMenuOpen,
-    confirmDialogOpen,
-    globalViewerOpen: isGlobalViewerOpen,
-  });
+  const peekHoldOpen = isGlobalViewerOpen;
   const peekHoldOpenRef = useRef(peekHoldOpen);
   peekHoldOpenRef.current = peekHoldOpen;
-  const prevConfirmDialogOpenRef = useRef(confirmDialogOpen);
-  const confirmDialogDismissedAllRef = useRef(false);
 
   useEffect(() => {
     onHoldOpenChange?.(peekHoldOpen);
@@ -336,35 +297,6 @@ export function TaskPeekOverlay({
     },
     [onHoldOpenChange],
   );
-
-  useEffect(() => {
-    const wasOpen = prevConfirmDialogOpenRef.current;
-    prevConfirmDialogOpenRef.current = confirmDialogOpen;
-    if (confirmDialogOpen) {
-      confirmDialogDismissedAllRef.current = false;
-      return;
-    }
-    if (wasOpen && !confirmDialogOpen && open && !actionsMenuOpen && !isGlobalViewerOpen) {
-      if (!confirmDialogDismissedAllRef.current && placementMode === "palette") {
-        onRestoreFocus?.();
-      }
-      window.requestAnimationFrame(() => {
-        if (typeof document === "undefined") return;
-        if (!document.querySelector(".dokod-home-task-peek:hover")) {
-          onRequestClose(threadId);
-        }
-      });
-    }
-  }, [
-    actionsMenuOpen,
-    confirmDialogOpen,
-    isGlobalViewerOpen,
-    onRequestClose,
-    onRestoreFocus,
-    open,
-    placementMode,
-    threadId,
-  ]);
 
   const [fetchedMetadata, setFetchedMetadata] = useState<Thread | null>(() =>
     workbench.taskProgress.peekThreadMetadata(threadId),
@@ -581,21 +513,20 @@ export function TaskPeekOverlay({
   const handleSelectThread = useCallback(
     (targetThreadId: string) => {
       onDismissAll();
+      if (anchorElement.closest(".dokod-matter-dialog") && matters.store.selectedMatterId) {
+        matters.controller?.selectTaskDetail(targetThreadId);
+        return;
+      }
+      if (matters.store.selectedMatterId) matters.exitMatter();
       void workbench.openById(targetThreadId, { forceDrawer: true });
     },
-    [onDismissAll, workbench],
+    [anchorElement, matters, onDismissAll, workbench],
   );
-  const handlePrefetchThread = useCallback(
-    (targetThreadId: string) => {
-      workbench.prefetchThread(targetThreadId);
-    },
-    [workbench],
-  );
-
   const handleOpenArtifact = useCallback(
     (targetThreadId: string, artifact: HomeTaskPrimaryArtifact) => {
       if (artifact.kind === "git-diff") {
         onSuspendForDrawer(threadId);
+        if (matters.store.selectedMatterId) matters.exitMatter();
         openHomeTaskGitArtifact({
           artifact,
           thread,
@@ -664,6 +595,7 @@ export function TaskPeekOverlay({
     [
       handleSelectThread,
       localGitDiff,
+      matters,
       meta,
       onDismissImmediate,
       onSuspendForDrawer,
@@ -742,163 +674,14 @@ export function TaskPeekOverlay({
     [onDismissAll, onNavigateLocation, workbench],
   );
 
-  const handleHandoffTask = useCallback(
-    (targetThreadId: string, targetTitle: string) => {
-      const mention = taskHandoffMention(targetThreadId, targetTitle);
-      if (!mention) return;
-      playUiSound("tick");
-      onDismissAll();
-      if (workbench.store.surface !== "home") matters.exitMatter();
-      assistant.stageMention(mention);
-      if (workbench.store.surface !== "home") {
-        workbench.navigate("home");
-        onNavigateLocation?.(workbench.location);
-      }
-    },
-    [assistant, matters, onDismissAll, onNavigateLocation, workbench],
-  );
-
-  const handleTogglePinned = useCallback(
-    (targetThreadId: string) => {
-      playUiSound("tick");
-      void workbench.toggleThreadPinned(targetThreadId);
-    },
-    [workbench],
-  );
-
-  const { copy: copyThreadLink } = useCopyFeedback({
-    copiedLabel: t("assistant.tasksRail.toast.threadLinkCopied"),
-    failedLabel: t("assistant.tasksRail.toast.copyThreadLinkFailed"),
-  });
-
-  const handleCopyThreadLink = useCallback(
-    (targetThreadId: string) => {
-      if (!targetThreadId || typeof window === "undefined") return;
-      const url = `${window.location.origin}/tasks?thread=${encodeURIComponent(targetThreadId)}`;
-      void copyThreadLink(url, { playSound: true });
-    },
-    [copyThreadLink],
-  );
-
-  const handleStopTask = useCallback(
-    (targetThreadId: string) => {
-      playUiSound("tick");
-      void workbench
-        .stopThread(targetThreadId)
-        .then((outcome) => {
-          if (outcome === "already_ended") {
-            toast(t("agent.conversation.taskTrace.alreadyEndedToast"));
-            return;
-          }
-          toast.success(t("agent.conversation.taskTrace.stopRequestedToast"));
-        })
-        .catch((error: unknown) => {
-          toast.error(errorMessage(error, t("agent.conversation.taskTrace.stopFailed")));
-        });
-    },
-    [t, workbench],
-  );
-
-  const handleToggleArchive = useCallback(
-    (targetThreadId: string, currentlyArchived: boolean): boolean => {
-      if (currentlyArchived) {
-        void taskArchive.unarchive([targetThreadId]);
-        return false;
-      }
-      // Resolve live status directly from stores at click time so a task that
-      // just started running after the peek opened never skips confirmation.
-      const liveDirectoryThread = workbench.store.threadsById[targetThreadId];
-      const liveLoaded = workbench.peekLoadedThread(targetThreadId);
-      const liveMetadata =
-        workbench.taskProgress.peekThreadMetadata(targetThreadId) ??
-        (fetchedMetadata?.id === targetThreadId ? fetchedMetadata : null);
-      const liveThread = resolveTaskPeekLiveThread({
-        directoryThread: liveDirectoryThread,
-        loadedThread: liveLoaded?.store.thread ?? null,
-        fetchedMetadata: liveMetadata,
-        loadedRuns: liveLoaded?.store.runs,
-        loadedInteractions: liveLoaded?.store.interactions,
-      });
-      const liveStatus = liveThread ? resolveHomeTaskStatus(liveThread) : status;
-      return taskArchive.confirmThen(liveStatus, () => {
-        confirmDialogDismissedAllRef.current = true;
-        void taskArchive.archive([targetThreadId]);
-        if (workbench.store.taskDrawerThreadId === targetThreadId) {
-          workbench.closeTaskDrawer();
-        }
-        onDismissAll();
-      });
-    },
-    [fetchedMetadata, onDismissAll, status, taskArchive, workbench],
-  );
-
-  const taskActions = useMemo<TaskPeekActions>(() => {
-    const state = thread
-      ? resolveTaskPeekActionState({
-          thread,
-          status,
-          stoppingThreadIds: workbenchState.stoppingThreadIds,
-        })
-      : {
-          pinned: false,
-          archived: false,
-          canStop: false,
-          stopping: false,
-        };
-    return {
-      ...state,
-      onHandoffTask: handleHandoffTask,
-      handoffMention: taskHandoffMention,
-      onTogglePinned: handleTogglePinned,
-      onCopyThreadLink: handleCopyThreadLink,
-      onLocateLatest,
-      onStopTask: requestStopTask,
-      onToggleArchive: handleToggleArchive,
-    };
-  }, [
-    handleCopyThreadLink,
-    handleHandoffTask,
-    handleToggleArchive,
-    handleTogglePinned,
-    onLocateLatest,
-    status,
-    thread,
-    workbenchState.stoppingThreadIds,
-  ]);
-
   const placement = useMemo(() => {
     void openNonce;
     return resolveTaskPeekPlacement(anchorElement, placementMode, pointerX);
   }, [anchorElement, openNonce, placementMode, pointerX]);
 
-  const stopConfirmDialog = (
-    <StopTaskConfirmPopover
-      pending={pendingStop}
-      zIndex={resolveFloatingHoverZIndex(anchorElement)}
-      interactionBoundary={TASK_PEEK_OVERLAY_BOUNDARY}
-      onClose={() => setPendingStop(null)}
-      onConfirm={(id) => {
-        confirmDialogDismissedAllRef.current = true;
-        setPendingStop(null);
-        handleStopTask(id);
-        onDismissAll();
-      }}
-    />
-  );
+  if (!thread || !anchorElement.isConnected) return null;
 
-  if (!thread || !anchorElement.isConnected) {
-    if (!confirmDialogOpen) {
-      return null;
-    }
-    return (
-      <>
-        {taskArchiveDialog}
-        {stopConfirmDialog}
-      </>
-    );
-  }
-
-  const statusLabel = t(`assistant.tasksRail.status.${status}`);
+  const statusLabel = t(`assistant.tasksRail.status.${splitWaitingStatus(status, threadId, needsYou)}`);
   const hasDeliverables = peek.deliverables.length > 0;
   const showHeaderDiff =
     Boolean(peek.diff) &&
@@ -941,7 +724,7 @@ export function TaskPeekOverlay({
           if (
             peekHoldOpen ||
             document.querySelector(
-              `.drive-lightbox-shell, .dokod-home-task-peek__followup-popover, .${TASK_PEEK_ACTIONS_MENU_CLASS}, ${TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR}`,
+              `.drive-lightbox-shell, .dokod-home-task-peek__followup-popover, ${TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR}`,
             )
           ) {
             event.preventDefault();
@@ -993,25 +776,16 @@ export function TaskPeekOverlay({
           hasDeliverables={hasDeliverables}
           previewAttachments={workbench.previewAttachments}
           onPeekDismiss={() => onDismissImmediate(threadId)}
-          onPeekDismissOutside={
-            placementMode === "palette" ? onDismissAll : () => onDismissImmediate(threadId)
-          }
-          onRestoreFocus={placementMode === "palette" ? onRestoreFocus : undefined}
           onPeekSuspendForDrawer={() => onSuspendForDrawer(threadId)}
           onPeekCancelClose={onCancelClose}
           onPeekRequestClose={onRequestClose}
           onSelectThread={handleSelectThread}
-          onPrefetchThread={handlePrefetchThread}
           onOpenDeliverable={handleOpenDeliverable}
           onOpenArtifact={handleOpenArtifact}
           onOpenAgent={handleOpenAgent}
           onOpenWorkspace={handleOpenWorkspace}
-          taskActions={taskActions}
-          onActionsMenuOpenChange={setActionsMenuOpen}
         />
       </FloatingHoverPopover>
-      {taskArchiveDialog}
-      {stopConfirmDialog}
     </HomeTasksElapsedClockContext.Provider>
   );
 }

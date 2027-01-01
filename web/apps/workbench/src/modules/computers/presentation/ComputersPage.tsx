@@ -53,7 +53,9 @@ import { useCreateWorkspaceDialog } from "../../workspaces/presentation/createWo
 import {
   agentSpotlightStore,
   clearAgentSpotlight,
+  requestAgentSpotlight,
 } from "../../../shared/agentSpotlight";
+import { requestWorkspaceSpotlight } from "../../../shared/workspaceSpotlight";
 import { isDesktopShell } from "../../../shared/desktopShell";
 import { startOfficialLoginWithAutoOpen } from "../../../shared/openAuthUrl";
 import { IComputers } from "../contract";
@@ -1127,6 +1129,16 @@ export function ComputersPage({
             const host = computers.find((computer) => computer.computerId === computerId)!;
             return { name: computerTitleOf(host), local: isLocalComputer(host.kind) };
           }}
+          planOf={(computerId, agentKey) => {
+            const entry = state.agentsByComputer[computerId]?.[agentKey];
+            return entry?.management.account === "signed_in"
+              ? (entry.management.accountPlan ?? "")
+              : "";
+          }}
+          onLocateHost={requestWorkspaceSpotlight}
+          onLocateAgent={(computerId, agentKey) =>
+            requestAgentSpotlight(cardKey({ computerId, agentKey }))
+          }
         />
       ) : null}
       {state.directory.error ? (

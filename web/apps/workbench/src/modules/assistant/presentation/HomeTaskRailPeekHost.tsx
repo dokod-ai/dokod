@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useService } from "@dokod/infra/di";
 import { useDokodI18n } from "../../../i18n";
+import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { FloatingHoverPopover } from "../../../shared/FloatingHoverPopover";
 import {
   IAgentWorkbench,
@@ -16,20 +17,13 @@ import type {
   HomeTaskPrimaryArtifact,
 } from "../domain/homeTaskPeek";
 import { buildNeedsYouItemQuote, formatNeedsYouItemTitle, type NeedsYouItem } from "../domain/needsYouItems";
-import {
-  TASK_PEEK_ACTIONS_MENU_CLASS,
-  TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR,
-  resolveTaskPeekActionState,
-  type TaskPeekActionHandlers,
-  type TaskPeekActions,
-} from "../domain/taskPeekActions";
+import { TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR } from "../domain/taskPeekActions";
 import {
   EMPTY_PEEK_DATA,
   HomeTaskPeekCardContent,
   NeedsYouPeekCardContent,
   TASK_PEEK_AUXILIARY_OVERLAY_SELECTOR,
   TASK_PEEK_WIDTH,
-  taskHandoffMention,
   useHomeTaskPeekProgress,
   useTaskPeekSummary,
   type PeekPendingQuestion,
@@ -104,7 +98,7 @@ export function HomeTaskRailPeekShell({
         if (
           isPeekHeldOpen ||
           document.querySelector(
-            `.drive-lightbox-shell, .dokod-home-task-peek__followup-popover, .${TASK_PEEK_ACTIONS_MENU_CLASS}, ${TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR}`,
+            `.drive-lightbox-shell, .dokod-home-task-peek__followup-popover, ${TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR}`,
           )
         ) {
           event.preventDefault();
@@ -141,25 +135,17 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
   peek,
   anchorElement,
   isPeekHeldOpen,
-  stopping,
   previewAttachments,
   onPeekClose,
   onPeekDismiss,
   onPeekSuspendForDrawer,
   onPeekCancelClose,
   onPeekRequestClose,
-  onPeekMenuOpenChange,
   onSelectThread,
-  onPrefetchThread,
   onOpenDeliverable,
   onOpenArtifact,
   onOpenAgent,
   onOpenWorkspace,
-  onHandoffTask,
-  handoffMention,
-  onTogglePinned,
-  onStopTask,
-  onToggleArchive,
 }: {
   threadId: string;
   syncEnabled: boolean;
@@ -168,7 +154,6 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
   peek: HomeTaskPeekData;
   anchorElement: HTMLElement | null;
   isPeekHeldOpen: boolean;
-  stopping: boolean;
   previewAttachments: HistoricalAttachmentService;
   onPeekClose(threadId: string): void;
   onPeekDismiss(): void;
@@ -183,19 +168,18 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
       readonly relatedTarget?: EventTarget | null;
     },
   ): void;
-  onPeekMenuOpenChange(open: boolean): void;
   onSelectThread(threadId: string): void;
-  onPrefetchThread?(threadId: string): Promise<void>;
   onOpenDeliverable(threadId: string, deliverable: HomeTaskDeliverable): void;
   onOpenArtifact(threadId: string, artifact: HomeTaskPrimaryArtifact): void;
   onOpenAgent(computerId: string, agentKey: string): void;
   onOpenWorkspace(computerId: string): void;
-} & TaskPeekActionHandlers) {
+}) {
   const { t } = useDokodI18n();
   const [stepsExpanded, setStepsExpanded] = useState(false);
 
   const peekStatus = entry.status;
-  const statusLabel = t(`assistant.tasksRail.status.${peekStatus}`);
+  const needsYou = useNeedsYouTasks();
+  const statusLabel = t(`assistant.tasksRail.status.${splitWaitingStatus(peekStatus, threadId, needsYou)}`);
   const hasDeliverables = peek.deliverables.length > 0;
   const showHeaderDiff =
     Boolean(peek.diff) &&
@@ -222,31 +206,6 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
   }, [canToggleSteps]);
 
   const peekSummary = useTaskPeekSummary(peek, derived.title, derived.meta.workspaceLocation);
-
-  const taskActions = useMemo<TaskPeekActions>(() => {
-    const state = resolveTaskPeekActionState({
-      thread: entry.thread,
-      status: entry.status,
-      stoppingThreadIds: stopping ? [entry.thread.id] : [],
-    });
-    return {
-      ...state,
-      onHandoffTask,
-      handoffMention,
-      onTogglePinned,
-      onStopTask,
-      onToggleArchive,
-    };
-  }, [
-    entry.status,
-    entry.thread,
-    handoffMention,
-    onHandoffTask,
-    onStopTask,
-    onToggleArchive,
-    onTogglePinned,
-    stopping,
-  ]);
 
   return (
     <HomeTaskRailPeekShell
@@ -282,19 +241,16 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
         onPeekCancelClose={onPeekCancelClose}
         onPeekRequestClose={onPeekRequestClose}
         onSelectThread={onSelectThread}
-        onPrefetchThread={onPrefetchThread}
         onOpenDeliverable={onOpenDeliverable}
         onOpenArtifact={onOpenArtifact}
         onOpenAgent={onOpenAgent}
         onOpenWorkspace={onOpenWorkspace}
-        taskActions={taskActions}
-        onActionsMenuOpenChange={onPeekMenuOpenChange}
       />
     </HomeTaskRailPeekShell>
   );
 });
 
-interface HomeTaskRailPeekHostProps extends Omit<TaskPeekActionHandlers, "handoffMention"> {
+interface HomeTaskRailPeekHostProps {
   peekController: HomeTaskPeekController;
   resolveCardElement(threadId: string): HTMLElement | null;
   entryById: ReadonlyMap<string, HomeTaskEntry>;
@@ -314,7 +270,6 @@ interface HomeTaskRailPeekHostProps extends Omit<TaskPeekActionHandlers, "handof
   onAnswerNeedsYouInConversation(key: string): void;
   answeringQuestionOptionIds: Readonly<Record<string, string>>;
   isPeekHeldOpen: boolean;
-  stoppingThreadIds: readonly string[];
   previewAttachments: HistoricalAttachmentService;
   onPeekClose(threadId: string): void;
   onPeekDismiss(): void;
@@ -329,9 +284,7 @@ interface HomeTaskRailPeekHostProps extends Omit<TaskPeekActionHandlers, "handof
       readonly relatedTarget?: EventTarget | null;
     },
   ): void;
-  onPeekMenuOpenChange(open: boolean): void;
   onSelectThread(threadId: string): void;
-  onPrefetchThread?(threadId: string): Promise<void>;
   onOpenDeliverable(threadId: string, deliverable: HomeTaskDeliverable): void;
   onOpenArtifact(threadId: string, artifact: HomeTaskPrimaryArtifact): void;
   onOpenAgent(computerId: string, agentKey: string): void;
@@ -526,24 +479,17 @@ export const HomeTaskRailPeekHost = memo(function HomeTaskRailPeekHost({
   onAnswerNeedsYouInConversation,
   answeringQuestionOptionIds,
   isPeekHeldOpen,
-  stoppingThreadIds,
   previewAttachments,
   onPeekClose,
   onPeekDismiss,
   onPeekSuspendForDrawer,
   onPeekCancelClose,
   onPeekRequestClose,
-  onPeekMenuOpenChange,
   onSelectThread,
-  onPrefetchThread,
   onOpenDeliverable,
   onOpenArtifact,
   onOpenAgent,
   onOpenWorkspace,
-  onHandoffTask,
-  onTogglePinned,
-  onStopTask,
-  onToggleArchive,
 }: HomeTaskRailPeekHostProps) {
   const peekState = useSyncExternalStore(
     peekController.subscribe,
@@ -595,25 +541,17 @@ export const HomeTaskRailPeekHost = memo(function HomeTaskRailPeekHost({
       peek={peek}
       anchorElement={anchorElement}
       isPeekHeldOpen={isPeekHeldOpen}
-      stopping={stoppingThreadIds.includes(activeThreadId)}
       previewAttachments={previewAttachments}
       onPeekClose={onPeekClose}
       onPeekDismiss={onPeekDismiss}
       onPeekSuspendForDrawer={onPeekSuspendForDrawer}
       onPeekCancelClose={onPeekCancelClose}
       onPeekRequestClose={onPeekRequestClose}
-      onPeekMenuOpenChange={onPeekMenuOpenChange}
       onSelectThread={onSelectThread}
-      onPrefetchThread={onPrefetchThread}
       onOpenDeliverable={onOpenDeliverable}
       onOpenArtifact={onOpenArtifact}
       onOpenAgent={onOpenAgent}
       onOpenWorkspace={onOpenWorkspace}
-      onHandoffTask={onHandoffTask}
-      handoffMention={taskHandoffMention}
-      onTogglePinned={onTogglePinned}
-      onStopTask={onStopTask}
-      onToggleArchive={onToggleArchive}
     />
   );
 });

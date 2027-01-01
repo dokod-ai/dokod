@@ -67,7 +67,8 @@ import {
 } from "../domain/installation";
 import { AgentBusyPrompt } from "./AgentBusyPrompt";
 import { AgentModelSources } from "./AgentModelSources";
-import { AgentOfficialAccount, finishedLoginLabelKey, formatPlanBadge } from "./AgentOfficialAccount";
+import { formatPlanBadge, isAccentPlan } from "../domain/plan";
+import { AgentOfficialAccount, finishedLoginLabelKey } from "./AgentOfficialAccount";
 import { InstallationStatusIndicator } from "./InstallationStatus";
 import {
   displayRemainingPercent,
@@ -631,7 +632,7 @@ export function AgentCard({
   const officialAccountName =
     accountState.status === "signed_out" ? "" : accountState.accountLabel.trim();
   const officialPlanLabel = officialSignedIn ? formatPlanBadge(accountState.plan) : "";
-  const officialPlanAccent = /max|ultra|enterprise/i.test(officialPlanLabel);
+  const officialPlanAccent = isAccentPlan(officialPlanLabel);
   const officialUsageWindows = useMemo(
     () =>
       officialSignedIn
@@ -1004,6 +1005,7 @@ export function AgentCard({
         data-sleeping={computerSleeping ? "true" : undefined}
         data-menu-open={menuOpen ? "true" : undefined}
         data-official-signed-in={officialSignedIn ? "true" : undefined}
+        data-signed-out={showOfficialLoginChip && nonOfficialSources.length === 0 ? "true" : undefined}
         data-installing={inProgress && !uninstalling ? "true" : undefined}
         data-uninstalling={uninstalling ? "true" : undefined}
         data-failed={failed ? "true" : undefined}

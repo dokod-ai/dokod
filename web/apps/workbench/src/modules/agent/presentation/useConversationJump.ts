@@ -104,7 +104,15 @@ interface ConversationJumpInput {
     readonly historyFocus: string | undefined;
     readonly matchTerms: readonly string[];
     readonly locateQuote?: ConversationQuotePayload;
-    readonly scrollTarget: { readonly messageId: string; readonly revision: number } | undefined;
+    readonly scrollTarget:
+      | {
+          readonly messageId: string;
+          readonly revision: number;
+          readonly align?: "center" | "top";
+          readonly instant?: boolean;
+          readonly oneWay?: boolean;
+        }
+      | undefined;
   };
   readonly jumpBack: JumpBack;
   readonly transcriptRef: RefObject<JumpTranscript | null>;
@@ -506,7 +514,17 @@ export function useConversationJump(input: ConversationJumpInput) {
     /** Lands where the thread service was asked to go from outside this view. */
     const arrive = (
       targetId: string,
-      { terms, instant, quote }: { readonly terms: readonly string[]; readonly instant: boolean; readonly quote?: ConversationQuotePayload },
+      {
+        terms,
+        instant,
+        quote,
+        alignment,
+      }: {
+        readonly terms: readonly string[];
+        readonly instant: boolean;
+        readonly quote?: ConversationQuotePayload;
+        readonly alignment?: Pick<RevealMessageOptions, "align" | "topOffset">;
+      },
     ) => {
       end();
       now().onDepart();
@@ -520,6 +538,7 @@ export function useConversationJump(input: ConversationJumpInput) {
           if (!place) return "missing";
           const arrival = await land(place, signal, {
             instant,
+            alignment,
             locate: quote
               ? locateQuoteInRow(quote)
               : terms.length
@@ -589,14 +608,23 @@ export function useConversationJump(input: ConversationJumpInput) {
       (historyFocus !== last.focus || matchTerms !== last.terms || locateQuote !== last.quote);
     if (locating && !newTarget) return;
     seen.current = { threadId, revision: targetRevision, focus: historyFocus, terms: matchTerms, quote: locateQuote };
-    if (newTarget) {
+    if (newTarget && scrollTarget) {
       if (active.current?.loading === targetMessageId) {
         active.current.loading = null;
         return;
       }
-      if (ready) jumpBack.capture(targetMessageId);
+      if (scrollTarget.oneWay) {
+        jumpBack.discard();
+      } else if (ready) {
+        jumpBack.capture(targetMessageId);
+      }
       latest.current.detach();
-      engine.arrive(targetMessageId, { terms: matchTerms, instant: false, quote: locateQuote });
+      engine.arrive(targetMessageId, {
+        terms: matchTerms,
+        instant: Boolean(scrollTarget.instant),
+        quote: locateQuote,
+        alignment: scrollTarget.align ? { align: scrollTarget.align } : undefined,
+      });
     } else if (newFocus) {
       if (active.current?.loading === historyFocus) {
         active.current.loading = null;

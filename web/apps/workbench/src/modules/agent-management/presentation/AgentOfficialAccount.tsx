@@ -43,6 +43,7 @@ import {
   startOfficialLoginWithAutoOpen,
 } from "../../../shared/openAuthUrl";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
+import { formatPlanBadge } from "../domain/plan";
 import { t as translate, useDokodI18n } from "../../../i18n";
 
 const loginTerminal = preloadableLazy(() =>
@@ -78,15 +79,7 @@ function methodLabel(id: string): string {
   return id;
 }
 
-/** Capitalizes lowercase plan slugs such as "pro" or "plus" while preserving explicit casing. */
-export function formatPlanBadge(plan: string): string {
-  const trimmed = plan.trim();
-  if (!trimmed) return "";
-  if (trimmed === trimmed.toLowerCase()) {
-    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-  }
-  return trimmed;
-}
+export { formatPlanBadge };
 
 /** Accepts either a bare authorization code or a full OAuth callback URL carrying `?code=`. */
 function extractSubmittedCode(raw: string): string {

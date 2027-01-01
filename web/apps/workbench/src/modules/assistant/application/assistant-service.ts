@@ -40,6 +40,7 @@ import {
 import { workbenchDraftSlotConfig } from "../../../shared/chat/workbenchDraftSlotConfig";
 import type { AssistantSnapshot } from "../contract";
 import { retainedTargetUnavailable, setupBlocker, setupUnchecked } from "../domain/setup";
+import { selectNeedsYouItems } from "../domain/needsYouItems";
 import { setupTabId } from "../domain/routerConversations";
 import { resolveLoadedHandoffMessageLocation } from "../domain/taskConversationTarget";
 import { errorMessage } from "../../../shared/errors";
@@ -878,15 +879,17 @@ export class AssistantService {
   }
 
   private syncTabPendingIndicators(): void {
-    const pendingRouters = new Set<string>();
-    for (const q of this.state.pendingQuestions) {
-      if (!q.routerConversationId || !q.question?.pending) continue;
-      if (this.state.locallyAnsweredQuestions[q.routerConversationId]?.[q.id] !== undefined) continue;
-      pendingRouters.add(q.routerConversationId);
-    }
-    for (const req of this.state.pendingSetupRequests) {
-      if (req.routerConversationId) pendingRouters.add(req.routerConversationId);
-    }
+    const { pendingQuestions, pendingSetupRequests, locallyAnsweredQuestions } = this.state;
+    const routerIds = new Set([...pendingQuestions, ...pendingSetupRequests].map(item => item.routerConversationId));
+    // The same selection as the "Needs you" list, so a lit tab always has an item there.
+    const pendingRouters = new Set(selectNeedsYouItems({
+      routerGroups: [...routerIds].map(routerConversationId => ({
+        routerConversationId,
+        pendingQuestions: pendingQuestions.filter(q => q.routerConversationId === routerConversationId),
+        pendingSetupRequests: pendingSetupRequests.filter(r => r.routerConversationId === routerConversationId),
+        locallyAnsweredReplyIds: Object.keys(locallyAnsweredQuestions[routerConversationId] ?? {}),
+      })),
+    }).map(item => item.routerConversationId));
     const allIds = new Set<string>([
       ...(this.tabs.store.openTabOrder ?? []),
       ...Object.keys(this.tabs.store.pendingQuestions ?? {}),

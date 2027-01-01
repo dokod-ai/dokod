@@ -30,10 +30,6 @@ export const trSettings = {
       defaultHint: "Gizliyken de @, $ veya / yazabilirsiniz.",
       hiddenHint: "Düğmeler gizlendi. Yine de {{marks}} yazabilirsiniz.",
     },
-    outputs: {
-      label: "Ana sayfada çıktıları göster",
-      description: "Sohbetlerde oluşturulan dosyaları görmek için Gelen kutusunun yanına Çıktılar sekmesini ekleyin.",
-    },
     feedback: {
       sidebarShown: "{{name}} kenar çubuğuna geri taşındı",
       sidebarMoved: "{{name}} hesap menüsüne taşındı",
@@ -53,10 +49,6 @@ export const trSettings = {
     appearance: "Mesajlar",
     faq: "SSS",
     developer: "Geliştirici",
-  },
-  mattersView: {
-    label: "Konular ve ilerleme görünümü",
-    description: "Klasik Görevler kenar çubuğunun yerine konular listesi, birleşik ilerleme zaman çizelgesi ve odaklanmış sohbet kesitlerini kullanır.",
   },
   billingPreview: {
     label: "Plan faturalandırmasını dene",
@@ -197,5 +189,9 @@ export const trSettings = {
   },
   assistantLink: {
     label: "doko ayarları",
+  },
+  githubStarPreview: {
+    label: "GitHub yıldız kartını önizle",
+    description: "Sol alttaki kartı tekrar tekrar denemek için hemen gösterir; gösterim koşullarını ve kayıtlı durumu etkilemez.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

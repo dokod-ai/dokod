@@ -160,6 +160,7 @@ function buildDispatchAttachment({
         </span>
         {dispatchStatus && dispatchStatus !== "running" ? (
           <TaskExecutionStatusPill
+            threadId={taskThreadId}
             status={dispatchStatus}
             className="dokod-dispatch-chip-status"
           />

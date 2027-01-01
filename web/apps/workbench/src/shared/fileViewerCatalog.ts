@@ -22,7 +22,7 @@ type FileViewerCatalogRuntimeModule = typeof import("./fileViewerCatalogRuntime"
 
 let catalogRuntimePromise: Promise<FileViewerCatalogRuntimeModule> | null = null;
 
-function loadFileViewerCatalogRuntime(): Promise<FileViewerCatalogRuntimeModule> {
+export function loadFileViewerCatalogRuntime(): Promise<FileViewerCatalogRuntimeModule> {
   catalogRuntimePromise ??= import("./fileViewerCatalogRuntime").catch((error) => {
     catalogRuntimePromise = null;
     throw error;

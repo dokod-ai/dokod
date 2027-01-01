@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@dokod/ui-system/components/select";
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
+import { QuickTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
 import type { AccountCreditsService } from "../../contract";
 import type { CenterData, Dataset, Resource } from "../../domain/center";
 import { ChevronRightIcon, CloseIcon, CopyIcon, SuccessFilledIcon } from "@dokod/ui-system/icons";
@@ -27,16 +27,17 @@ export function CopyText({ text, label }: { text: string; label: string }) {
     failedLabel: t("accountCenter.copyError"),
   });
   return (
-    <Button
-      size="icon-sm"
-      variant="ghost"
-      className="ac-copy"
-      title={copied ? t("common.actions.copied") : label}
-      aria-label={copied ? t("common.actions.copied") : label}
-      onClick={event => void copy(text, { anchor: event.currentTarget })}
-    >
-      <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={14} />} />
-    </Button>
+    <QuickTooltip label={copied ? t("common.actions.copied") : label}>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        className="ac-copy"
+        aria-label={copied ? t("common.actions.copied") : label}
+        onClick={event => void copy(text, { anchor: event.currentTarget })}
+      >
+        <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={14} />} />
+      </Button>
+    </QuickTooltip>
   );
 }
 

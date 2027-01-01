@@ -323,7 +323,14 @@ export function AutomationDetail({
           {item.triggers.map((trigger, index) => (
             <li key={trigger.id ?? index} data-trigger-id={trigger.id}>
               {triggerLabel(trigger, locale)}
-              {trigger.type === "cron" && <span title={trigger.timezone}>{timeZoneLabel(trigger.timezone, locale)}</span>}
+              {trigger.type === "cron" && (() => {
+                const tzLabel = timeZoneLabel(trigger.timezone, locale);
+                return (
+                  <OverflowTooltip label={trigger.timezone} alwaysShow={tzLabel !== trigger.timezone}>
+                    <span>{tzLabel}</span>
+                  </OverflowTooltip>
+                );
+              })()}
             </li>
           ))}
         </ul>

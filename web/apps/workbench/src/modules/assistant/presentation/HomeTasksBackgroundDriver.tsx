@@ -3,6 +3,7 @@ import { useService } from "@dokod/infra/di";
 import { TaskReportFootersContext } from "../../../shared/chat/taskReportFooters";
 import { isDocumentWindowFocused } from "../../../shared/chat/unreadAssistantReplyState";
 import { scheduleDeferredWhenVisible } from "../../../shared/deferredForegroundTask";
+import { useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { IAgentWorkbench, listThreads } from "../../agent/contract";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
@@ -228,6 +229,7 @@ export const HomeTasksBackgroundDriver = memo(function HomeTasksBackgroundDriver
     unreadState,
   });
 
+  const needsYou = useNeedsYouTasks();
   const baselineReadyRef = useRef(false);
   const baselineAtMsRef = useRef<number>(Date.now());
   const seenActiveIdsRef = useRef<Set<string>>(new Set());
@@ -310,6 +312,12 @@ export const HomeTasksBackgroundDriver = memo(function HomeTasksBackgroundDriver
         continue;
       }
 
+      if (entry.status === "waiting" && !needsYou.taskIds.has(id)) {
+        // Not yet counted as waiting, so a question that arrives after the status still highlights its bubble.
+        seenActiveIdsRef.current.add(id);
+        continue;
+      }
+
       if (entry.status === "waiting") {
         const startedWaiting = !seenWaitingIdsRef.current.has(id) && startedWaitingSince({
           wasRunning: seenActiveIdsRef.current.has(id),
@@ -341,7 +349,7 @@ export const HomeTasksBackgroundDriver = memo(function HomeTasksBackgroundDriver
         acknowledgeHomeTaskUnread(id);
       }
     }
-  }, [baselineLoaded, entries, getIsTasksTabVisible, panelHeader, workbench]);
+  }, [baselineLoaded, entries, getIsTasksTabVisible, needsYou, panelHeader, workbench]);
 
   const { cursor: activeCursor, ids: activeIds } = progressState.sections.active;
   const unlistedActive = countUnlistedActiveTasks(

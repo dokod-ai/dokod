@@ -81,6 +81,7 @@ export const esAgent = {
     liveOverview: "Vista en vivo de tareas",
     trailing: {
       waiting: "Requiere acción",
+      later: "Esperando tu respuesta",
       failed: "Error",
       pinned: "Fijada",
     },
@@ -425,6 +426,8 @@ export const esAgent = {
     downloadAria: "Descargar {{name}}",
     openInSidePanel: "Abrir en panel lateral",
     openInSidePanelAria: "Abrir {{name}} en el panel lateral",
+    globalPreview: "Vista previa global",
+    globalPreviewAria: "Abrir {{name}} en la vista previa global",
     cite: "Citar",
     cited: "Añadido al cuadro de texto",
     citeAria: "Citar {{name}} en el cuadro de texto",

@@ -374,6 +374,25 @@ describe("AssistantService account-wide pending items", () => {
     }
   });
 
+  it("does not light a tab for a quick reply, which the Needs you list leaves out", async () => {
+    const quickReply = makeQuestion("rep-quick", "router-side", "Next step?");
+    const h = createHarness({
+      routers: [makeRouter("router-main"), makeRouter("router-side")],
+      onPendingItems: async () => ({
+        pendingQuestions: [{ ...quickReply, question: { ...quickReply.question!, kind: "quick_reply" } }],
+        pendingSetupRequests: [],
+      }),
+    });
+    try {
+      await h.service.load();
+      await flush();
+      assert.equal(h.service.store.pendingQuestions.length, 1);
+      assert.equal(h.tabsStore.pendingQuestions["router-side"], undefined);
+    } finally {
+      h.service.dispose();
+    }
+  });
+
   it("preserves account-wide pending items and locallyAnsweredQuestions across >8 tab LRU eviction", async () => {
     const routers = Array.from({ length: 10 }, (_, i) => makeRouter(`router-${i}`));
     const payload: AssistantPendingItems = {

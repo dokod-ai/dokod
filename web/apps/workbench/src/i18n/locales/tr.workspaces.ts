@@ -544,7 +544,6 @@ export const trWorkspaces = {
       paused: "Bulut tarayıcısı duraklatıldı",
       pausedAt: "“{{page}}” sayfasında durdu. Sürdürünce buradan devam eder.",
       pausedAnywhere: "Sürdürünce aynı sayfadan devam eder.",
-      pausedDetail: "Çalışması ücretlidir.",
       resume: "Sürdür",
       unavailable: "Bulut sekmesine bağlanılamadı",
       tabClosed: "Bu sekme kapatıldı",

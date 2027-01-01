@@ -30,10 +30,6 @@ export const itSettings = {
       defaultHint: "Puoi sempre digitare @, $ o /.",
       hiddenHint: "Pulsanti nascosti. Puoi ancora digitare {{marks}}.",
     },
-    outputs: {
-      label: "Mostra i risultati nella Home",
-      description: "Aggiungi la scheda Risultati accanto alla posta in arrivo per vedere i file creati nelle conversazioni.",
-    },
     feedback: {
       sidebarShown: "{{name}} di nuovo nella barra laterale",
       sidebarMoved: "{{name}} nel menu account",
@@ -53,10 +49,6 @@ export const itSettings = {
     appearance: "Messaggi",
     faq: "FAQ",
     developer: "Sviluppatore",
-  },
-  mattersView: {
-    label: "Vista Argomenti e avanzamento",
-    description: "Sostituisce la barra laterale classica delle attività con l'elenco degli argomenti, una timeline unificata dei progressi e viste focalizzate.",
   },
   billingPreview: {
     label: "Prova la fatturazione a piano",
@@ -197,5 +189,9 @@ export const itSettings = {
   },
   assistantLink: {
     label: "Impostazioni di doko",
+  },
+  githubStarPreview: {
+    label: "Anteprima della scheda stella GitHub",
+    description: "Mostra subito la scheda in basso a sinistra per provarla più volte, senza modificare le condizioni o lo stato salvato.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

@@ -31,6 +31,13 @@ export const enCommon = {
     connectAction: "Connect Chat Channel",
     dismiss: "Not now",
   },
+  githubStarPrompt: {
+    title: "Enjoying dokod?",
+    description: "If dokod has saved you some time, give us a Star on GitHub so more people can find it.",
+    starAction: "Star on GitHub",
+    laterAction: "Maybe later",
+    menuAction: "Star on GitHub",
+  },
   computer: {
     defaultName: "Computer",
     label: "Computer ({{shortId}})",
@@ -469,7 +476,7 @@ export const enCommon = {
     actionManageWorkflows: "Manage Workflows",
     actionOpenLiveWall: "Live task overview",
     hintOpenLiveWall: "Monitor concurrent tasks and handoff topology across machines",
-    hintOpenSkills: "Manage reusable skills and invoke them with / in the composer",
+    hintOpenSkills: "Manage reusable skills and invoke them with @ in the composer",
     actionAssistantPreferences: "Dispatch and model routing preferences",
     hintAssistantPreferences: "Auto-match computers, Agents, and models per task",
     hintSwitchTab: "Switch tab",
@@ -694,7 +701,7 @@ export const enCommon = {
   handoffs: {
     questionAriaLabel: "Task question",
     needsDecision: "Needs your call",
-    needsAction: "Needs action",
+    needsAction: "Needs your call",
     recommended: "Recommended",
     showDetails: "Show details",
     hideDetails: "Hide details",
@@ -967,8 +974,8 @@ export const enCommon = {
       },
       promptLibrary: {
         title: "Prompt library",
-        subtitle: "Type / in the input box to insert saved prompts quickly.",
-        subtitleWithPreferences: "Type / in the input box to insert saved prompts quickly. You can also save long-term habits in {{preferencesLink}}.",
+        subtitle: "Type @ in the input box to insert saved prompts quickly.",
+        subtitleWithPreferences: "Type @ in the input box to insert saved prompts quickly. You can also save long-term habits in {{preferencesLink}}.",
         tabsAria: "Prompt library sections",
         tabs: {
           mine: "My prompts",
@@ -984,7 +991,7 @@ export const enCommon = {
         added: "Added",
         createTitle: "New prompt",
         editTitle: "Edit prompt",
-        formSubtitle: "Saved prompts appear immediately when you type / in the composer.",
+        formSubtitle: "Saved prompts appear immediately when you type @ in the composer.",
         backToList: "Back to prompt library",
         titleLabel: "Title",
         titlePlaceholder: "e.g. Code review",

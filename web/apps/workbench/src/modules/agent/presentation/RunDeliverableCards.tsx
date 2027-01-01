@@ -12,7 +12,10 @@ import {
   prefetchFileContent,
   resourceContentCacheKey,
 } from "../../../shared/fileContentPreloadCache";
-import { warmFileViewerForResource } from "../../../shared/fileViewerCatalog";
+import {
+  loadFileViewerCatalogRuntime,
+  warmFileViewerForResource,
+} from "../../../shared/fileViewerCatalog";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { formatFileSize } from "../../../shared/formatFileSize";
 import { useService } from "@dokod/infra/di";
@@ -38,6 +41,7 @@ import {
   CloudLinedIcon,
   CopyIcon,
   DownloadIcon,
+  EyeIcon,
   FolderIcon,
   MoreHorizontalIcon,
   PanelIcon,
@@ -356,6 +360,97 @@ function ArtifactDownloadButton({
   );
 }
 
+function useCanPreviewFile(enabled: boolean, fileName: string, mimeType?: string): boolean {
+  const image = isPreviewImageResource(fileName, mimeType);
+  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadFileViewerCatalogRuntime>>>();
+  useEffect(() => {
+    if (!enabled || image || catalog) return;
+    void loadFileViewerCatalogRuntime().then(setCatalog).catch(() => {});
+  }, [enabled, image, catalog]);
+  return enabled && (image || !!catalog?.defaultFileViewerCatalog.supports(fileName, mimeType));
+}
+
+function ArtifactGlobalPreviewButton({
+  name,
+  mimeType,
+  onGlobalPreview,
+  className = "dokod-deliverable-card__action dokod-deliverable-card__action--icon",
+}: {
+  name: string;
+  mimeType?: string;
+  onGlobalPreview: (opener: HTMLElement) => void;
+  className?: string;
+}) {
+  const { t } = useDokodI18n();
+  const warm = () => {
+    preloadDriveItemViewerDialog({
+      includeDocumentViewer: !isPreviewImageResource(name, mimeType),
+    });
+    warmFileViewerForResource(name, mimeType);
+  };
+  return (
+    <QuickTooltip label={t("agent.deliverables.globalPreview")}>
+      <button
+        type="button"
+        className={className}
+        aria-label={t("agent.deliverables.globalPreviewAria", { name })}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") warm();
+        }}
+        onPointerDown={(event) => {
+          if (event.pointerType === "mouse" && event.button !== 0) return;
+          warm();
+        }}
+        onFocus={warm}
+        onClick={(event) => {
+          event.stopPropagation();
+          onGlobalPreview(event.currentTarget);
+        }}
+      >
+        <EyeIcon size={13} aria-hidden />
+      </button>
+    </QuickTooltip>
+  );
+}
+
+function ArtifactOpenInSidebarButton({
+  name,
+  active,
+  onOpenInSidebar,
+  className = "dokod-deliverable-card__action dokod-deliverable-card__action--icon dokod-deliverable-card__action--sidebar",
+}: {
+  name: string;
+  active?: boolean;
+  onOpenInSidebar: (opener: HTMLElement) => void;
+  className?: string;
+}) {
+  const { t } = useDokodI18n();
+  return (
+    <QuickTooltip label={t("agent.deliverables.openInSidePanel")}>
+      <button
+        type="button"
+        className={className}
+        data-active={active ? "true" : undefined}
+        aria-label={t("agent.deliverables.openInSidePanelAria", { name })}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") preloadAttachmentPreviewPanel();
+        }}
+        onPointerDown={(event) => {
+          if (event.pointerType === "mouse" && event.button !== 0) return;
+          preloadAttachmentPreviewPanel();
+        }}
+        onFocus={() => preloadAttachmentPreviewPanel()}
+        onClick={(event) => {
+          event.stopPropagation();
+          onOpenInSidebar(event.currentTarget);
+        }}
+      >
+        <PanelIcon size={13} aria-hidden />
+      </button>
+    </QuickTooltip>
+  );
+}
+
 function ArtifactCiteButton({
   name,
   onCite,
@@ -594,6 +689,7 @@ export function ArtifactCardFooter({
   onOpen,
   onWarm,
   active = false,
+  onGlobalPreview,
   onOpenInSidebar,
   sidebarActive,
   onCite,
@@ -611,6 +707,7 @@ export function ArtifactCardFooter({
   onOpen?: (opener: HTMLElement) => void;
   onWarm?: (priority: "high" | "intent") => void;
   active?: boolean;
+  onGlobalPreview?: (opener: HTMLElement) => void;
   onOpenInSidebar?: (opener: HTMLElement) => void;
   sidebarActive?: boolean;
   onCite?: () => Promise<boolean> | boolean | void;
@@ -618,6 +715,9 @@ export function ArtifactCardFooter({
 }) {
   const { t } = useDokodI18n();
   const interactive = Boolean(onOpen && !hideFileMeta);
+  const canPreview = useCanPreviewFile(Boolean(onGlobalPreview || onOpenInSidebar), name, mimeType);
+  const showGlobalPreview = canPreview && !!onGlobalPreview;
+  const showOpenInSidebar = canPreview && !onGlobalPreview && !!onOpenInSidebar;
   const fileMetaContent = (
     <>
       <span className="dokod-artifact-card-footer__name">{name}</span>
@@ -675,6 +775,19 @@ export function ArtifactCardFooter({
         </span>
       )}
       <span className="dokod-artifact-card-footer__actions">
+        {showGlobalPreview && onGlobalPreview ? (
+          <ArtifactGlobalPreviewButton
+            name={name}
+            mimeType={mimeType}
+            onGlobalPreview={onGlobalPreview}
+          />
+        ) : showOpenInSidebar && onOpenInSidebar ? (
+          <ArtifactOpenInSidebarButton
+            name={name}
+            active={sidebarActive}
+            onOpenInSidebar={onOpenInSidebar}
+          />
+        ) : null}
         {artifactId ? (
           <>
             {onCite ? <ArtifactCiteButton name={name} onCite={onCite} /> : null}
@@ -694,19 +807,6 @@ export function ArtifactCardFooter({
             />
           </>
         ) : <UnpublishedArtifactActions name={name} canCite={canCite} local={local} />}
-        {onOpenInSidebar ? (
-          <QuickTooltip label={t("agent.deliverables.openInSidePanel")}>
-            <button
-              type="button"
-              className="dokod-deliverable-card__action dokod-deliverable-card__action--icon dokod-deliverable-card__action--sidebar"
-              data-active={sidebarActive ? "true" : undefined}
-              aria-label={t("agent.deliverables.openInSidePanelAria", { name })}
-              onClick={(event) => onOpenInSidebar(event.currentTarget)}
-            >
-              <PanelIcon size={13} aria-hidden />
-            </button>
-          </QuickTooltip>
-        ) : null}
       </span>
     </span>
   );
@@ -802,6 +902,7 @@ export function InlineArtifactDocumentCard({
   local = false,
   canCite = false,
   onOpen,
+  onGlobalPreview,
   onCite,
 }: {
   artifactId: string;
@@ -815,6 +916,7 @@ export function InlineArtifactDocumentCard({
   local?: boolean;
   canCite?: boolean;
   onOpen: (opener: HTMLElement) => void;
+  onGlobalPreview?: (opener: HTMLElement) => void;
   onCite?: () => Promise<boolean> | boolean | void;
 }) {
   const { t } = useDokodI18n();
@@ -822,6 +924,7 @@ export function InlineArtifactDocumentCard({
   const displayTitle = name || stored?.name || "";
   const effectiveIconName = iconName || stored?.name || name;
   const effectiveMime = stored?.mimeType || mimeType || "";
+  const showGlobalPreview = useCanPreviewFile(!!onGlobalPreview, effectiveIconName, effectiveMime);
   const effectiveSizeBytes = stored?.sizeBytes || sizeBytes;
   const size = formatFileSize(effectiveSizeBytes);
   const hasKnownSize = Boolean(size);
@@ -900,6 +1003,14 @@ export function InlineArtifactDocumentCard({
         </button>
       </OverflowTooltip>
       <span className="dokod-deliverable-card__controls">
+        {showGlobalPreview && onGlobalPreview ? (
+          <ArtifactGlobalPreviewButton
+            name={displayTitle}
+            mimeType={effectiveMime}
+            className="dokod-deliverable-card__icon-action"
+            onGlobalPreview={onGlobalPreview}
+          />
+        ) : null}
         {local ? (
           <UnpublishedArtifactActions name={displayTitle} canCite={canCite} local />
         ) : (
@@ -937,18 +1048,21 @@ function ArtifactDeliverableCard({
   attachments,
   active,
   onOpen,
+  onGlobalPreview,
   onCite,
 }: {
   deliverable: Extract<RunDeliverable, { kind: "artifact" }>;
   attachments: HistoricalAttachmentService;
   active?: boolean;
   onOpen: (opener: HTMLElement) => void;
+  onGlobalPreview?: (opener: HTMLElement) => void;
   onCite?: () => Promise<boolean> | boolean | void;
 }) {
   const { t } = useDokodI18n();
   const { stored, savedItem } = useArtifactSave(deliverable.artifactId, attachments);
   const title = stored?.name || deliverable.name;
   const mimeType = stored?.mimeType || deliverable.mimeType || "";
+  const showGlobalPreview = useCanPreviewFile(!!onGlobalPreview, title, mimeType);
   const size = formatFileSize(stored?.sizeBytes);
   const metaLoading = !size && (!stored || stored.status === "loading");
   const scope = savedItem ? t("agent.deliverables.savedToDrive") : "";
@@ -1026,6 +1140,14 @@ function ArtifactDeliverableCard({
         </button>
       </OverflowTooltip>
       <div className="dokod-deliverable-card__controls">
+        {showGlobalPreview && onGlobalPreview ? (
+          <ArtifactGlobalPreviewButton
+            name={title}
+            mimeType={mimeType}
+            className="dokod-deliverable-card__icon-action"
+            onGlobalPreview={onGlobalPreview}
+          />
+        ) : null}
         {onCite ? (
           <ArtifactCiteButton
             name={title}
@@ -1269,6 +1391,9 @@ export function RunDeliverableCards({
                   }
                   openDeliverableAt(idx);
                 }}
+                onGlobalPreview={
+                  onOpenAttachmentInSidebar ? () => openDeliverableAt(idx) : undefined
+                }
                 onCite={
                   onCiteAttachment
                     ? () =>

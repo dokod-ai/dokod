@@ -88,6 +88,25 @@ function acceptsModelId(group: AssistantModelGroupOption): boolean {
 /** Stands for the model ID the user typed, which no listed model can have. */
 const TYPED_MODEL = "";
 
+const MENU_SIDE_OFFSET = 8;
+const MENU_COLLISION_PADDING = 12;
+const PREFERRED_MIN_BOTTOM_SPACE = 260;
+
+/**
+ * Prefer opening upward when the space below the trigger is too tight for the
+ * search bar + several model rows and there is more room above. This avoids
+ * Radix Popper locking onto `side="bottom"` with a tiny `available-height`
+ * while async model catalogs are still loading (or after search filtering).
+ */
+function resolvePreferredSide(trigger: HTMLElement | null): "top" | "bottom" {
+  if (!trigger || typeof window === "undefined") return "bottom";
+  const rect = trigger.getBoundingClientRect();
+  const margin = MENU_SIDE_OFFSET + MENU_COLLISION_PADDING;
+  const spaceBelow = Math.max(0, window.innerHeight - rect.bottom - margin);
+  const spaceAbove = Math.max(0, rect.top - margin);
+  return spaceBelow < PREFERRED_MIN_BOTTOM_SPACE && spaceAbove > spaceBelow ? "top" : "bottom";
+}
+
 function choiceKey(sourceId: string, modelId: string): string {
   return JSON.stringify([sourceId, modelId]);
 }
@@ -147,6 +166,7 @@ export function AssistantModelPicker({
 }) {
   const { t } = useDokodI18n();
   const [open, setOpen] = useState(false);
+  const [preferredSide, setPreferredSide] = useState<"top" | "bottom">("bottom");
   const [query, setQuery] = useState("");
   const [selectedTab, setSelectedTab] = useState<string | null>(null);
   /** The model that Enter picks, once the arrow keys or the pointer moved it off its default. */
@@ -298,6 +318,7 @@ export function AssistantModelPicker({
   useEffect(() => {
     if (!openRequested || disabled) return;
     const frame = window.requestAnimationFrame(() => {
+      setPreferredSide(resolvePreferredSide(triggerRef.current));
       setSelectedTab(null);
       setOpen(true);
       changeQuery("");
@@ -317,6 +338,7 @@ export function AssistantModelPicker({
   };
 
   const handleOpenChange = (next: boolean) => {
+    if (next) setPreferredSide(resolvePreferredSide(triggerRef.current));
     setOpen(next);
     changeQuery("");
     setSelectedTab(null);
@@ -451,8 +473,10 @@ export function AssistantModelPicker({
       </OverflowTooltip>
       <DropdownMenuContent
         align="start"
-        sideOffset={8}
-        className="w-[360px] max-w-[calc(100vw-32px)] gap-0 p-0"
+        side={preferredSide}
+        sideOffset={MENU_SIDE_OFFSET}
+        collisionPadding={MENU_COLLISION_PADDING}
+        className="w-[360px] max-w-[calc(100vw-32px)] gap-0 overflow-hidden p-0"
         onEscapeKeyDown={(event) => {
           if (isImeKeyboardEvent(event)) {
             event.preventDefault();
@@ -468,8 +492,8 @@ export function AssistantModelPicker({
         <div
           className={
             useTabs
-              ? "flex items-center gap-1.5 px-2 pt-2 pb-1.5"
-              : "flex items-center gap-1.5 border-b border-[var(--border-1)] p-2"
+              ? "flex shrink-0 items-center gap-1.5 px-2 pt-2 pb-1.5"
+              : "flex shrink-0 items-center gap-1.5 border-b border-[var(--border-1)] p-2"
           }
         >
           <SearchInput
@@ -516,7 +540,7 @@ export function AssistantModelPicker({
           </QuickTooltip>
         </div>
         {useTabs ? (
-          <div className="border-b border-[var(--border-1)] px-2 pb-1.5">
+          <div className="shrink-0 border-b border-[var(--border-1)] px-2 pb-1.5">
             <ModelSourceTabs
               items={groups}
               activeValue={activeTab}
@@ -526,7 +550,7 @@ export function AssistantModelPicker({
             />
           </div>
         ) : null}
-        <div ref={listRef} className="max-h-72 overflow-y-auto overscroll-contain p-1">
+        <div ref={listRef} className="min-h-0 max-h-72 flex-1 overflow-y-auto overscroll-contain p-1">
           {catalogError ? (
             <div role="alert" className="flex items-center justify-between gap-2 px-2 py-1.5 type-meta text-[var(--state-danger)]">
               <span className="min-w-0">{catalogError}</span>
@@ -628,9 +652,11 @@ export function AssistantModelPicker({
                   {...choiceProps(choiceKey(group.value, TYPED_MODEL))}
                 >
                   <ComposerModelBrandIcon value={typedModelId} label={typedModelId} />
-                  <span className="min-w-0 flex-1 truncate" title={typedModelId}>
-                    {t("assistant.settings.modelConfig.useModelId", { modelId: typedModelId })}
-                  </span>
+                  <OverflowTooltip label={typedModelId}>
+                    <span className="min-w-0 flex-1 truncate">
+                      {t("assistant.settings.modelConfig.useModelId", { modelId: typedModelId })}
+                    </span>
+                  </OverflowTooltip>
                 </DropdownMenuItem>
               ) : null}
               </div>

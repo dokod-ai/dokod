@@ -30,10 +30,6 @@ export const koSettings = {
       defaultHint: "숨겨도 @, $ 또는 /를 입력할 수 있습니다.",
       hiddenHint: "버튼을 숨겼습니다. {{marks}} 입력은 가능합니다.",
     },
-    outputs: {
-      label: "홈에 결과물 표시",
-      description: "받은 편지함 옆에 결과물 탭을 추가하여 대화에서 만든 파일을 볼 수 있습니다.",
-    },
     feedback: {
       sidebarShown: "{{name}} 항목을 사이드바로 되돌렸습니다",
       sidebarMoved: "{{name}} 항목을 계정 메뉴로 옮겼습니다",
@@ -53,10 +49,6 @@ export const koSettings = {
     appearance: "메시지",
     faq: "자주 묻는 질문",
     developer: "개발자",
-  },
-  mattersView: {
-    label: "사안 및 진행 보기",
-    description: "기존 작업 사이드바 대신 사안 목록, 통합 진행 타임라인 및 사안별 대화를 사용합니다. 언제든 되돌릴 수 있습니다.",
   },
   billingPreview: {
     label: "플랜 과금 체험",
@@ -197,5 +189,9 @@ export const koSettings = {
   },
   assistantLink: {
     label: "doko 설정",
+  },
+  githubStarPreview: {
+    label: "GitHub Star 카드 미리보기",
+    description: "왼쪽 아래 카드를 바로 표시해 반복해서 시험할 수 있습니다. 표시 조건이나 저장된 상태에는 영향을 주지 않습니다.",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

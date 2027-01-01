@@ -6,6 +6,7 @@
 import { CAT_COATS, legPaint, paintMarks, paintTorso, tailPaint } from "./catCoats.js";
 import { lightPlay } from "./coatLight.js";
 import { EYE_INK } from "./flowAppearance.ts";
+import { Carriage, Picture, stepPose } from "./playGait.js";
 
 export const clips = Object.freeze({
   B082: {"id":"sliders","duration":3.1,"tag":"B","animal":false},
@@ -1519,36 +1520,12 @@ function mittArt(g,T,x,y,k,rot=0,pad=0,arm=0){if(k<.02)return;const R=18;g.save(
   else{g.strokeStyle=T.cov;g.lineWidth=2.4;g.lineCap="round";for(const q of[-5.4,5.4]){g.beginPath();g.moveTo(q,R*.36);g.lineTo(q*1.08,R*.74);g.stroke()}}
   g.restore()}
 
-/* 尾巴的动态：18 节都由肌肉慢慢带到位，没有回弹。身体颠它不颠；转身时从根到尖依次跟上 */
-class Tail{
-  constructor(){this.ph=Math.random()*6;this.m={a:0,f:.2,e:2,q:1};this.fl=9;this.next=2.5+Math.random()*2;this.sd=1}
-  /* a 摆幅，f 每秒几次，e 越大越只动尾尖，q 到位快慢，n 平均几秒轻轻扫一下尾尖，k 扫的幅度 */
-  static MUS={idle:{a:.34,f:.2,e:1.2,q:1,n:4.5,k:.75},walk:{a:.24,f:.5,e:1.2,q:1},run:{a:.2,f:.9,e:1.2,q:1.25},sit:{a:.16,f:.18,e:1.8,q:1,n:3.5,k:.9},lick:{a:.14,f:.18,e:1.8,q:1,n:4,k:.7},loaf:{a:.12,f:.15,e:2,q:1,n:4.5,k:.7},lie:{a:.03,f:.12,e:2,q:1},sleep:{a:.02,f:.12,e:2,q:1,n:9,k:.3},
-pounce:{a:.24,f:1.3,e:2.4,q:1.3},purr:{a:.24,f:.45,e:1.4,q:1.1},meow:{a:.08,f:.4,e:1.5,q:1.2},
-    curious:{a:.16,f:.25,e:1.6,q:1.2},confuse:{a:.05,f:.22,e:1.4,q:1.3},excite:{a:.3,f:.9,e:2.4,q:1.2},shy:{a:.08,f:.2,e:2,q:1.1},startle:{a:.02,f:.3,e:2,q:2.4},work:{a:.14,f:.2,e:1.8,q:1,n:3.5,k:.7},done:{a:.12,f:.6,e:1.5,q:1.3},ask:{a:.14,f:.35,e:1.8,q:1},stretch:{a:.12,f:.4,e:1.8,q:1}};
-  step(dt,p,o,x,z,name){
-    const T=Tail.MUS[name]||Tail.MUS.idle,m=this.m,e=1-Math.exp(-dt*3);for(const k in m)m[k]+=(T[k]-m[k])*(k==="q"&&T.q>2?1:e);
-    this.ph+=dt*m.f*TAU;this.fl+=dt;
-    if(T.n){this.next-=dt;if(this.next<0){this.next=T.n*(.6+Math.random()*.9);this.fl=0;this.sd=-this.sd;this.fk=T.k}}
-    // 轻扫尾尖：1.6 秒，慢起慢落
-    const q=clamp(this.fl/1.6,0,1),sw=(this.fk||0)*this.sd*Math.sin(Math.PI*2*ss(q))*Math.sin(Math.PI*q),ph=this.ph;
-    const mus=u=>{const w=Math.pow(u,m.e),t=ss((u-.5)/.5);return [m.a*Math.sin(ph-u*1.9)*w+sw*t,m.a*.8*Math.sin(ph*.73+1-u*1.9)*w+sw*.45*t]};
-    const rs=tailRest(p,mus),yaw=o.yaw||0,wr=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
-    if(!this.s){this.s=rs.map(r=>[r[0],yaw-r[1],r[2]]);this.v=rs.map(()=>[0,0,0])}
-    const N=Math.max(1,Math.ceil(dt*120)),h=dt/N,S=this.s,V=this.v;
-    for(let n=0;n<N;n++)for(let i=0;i<TAILN;i++){const u=i/(TAILN-1),c=S[i],v=V[i],w=[lerp(9,5.5,u)*m.q,lerp(24,9,Math.sqrt(u))*m.q,lerp(9,5.5,u)*m.q],er=[rs[i][0]-c[0],wr(yaw-rs[i][1]-c[1]),rs[i][2]-c[2]];
-      for(let j=0;j<3;j++){const W=w[j],d=1+W*h;v[j]=(v[j]+W*W*h*er[j])/(d*d);c[j]+=v[j]*h}      // 临界阻尼：到位就停，不弹
-      // 相邻两节只能差一点，弯起来是一条顺的弧
-      if(i){const d=wr(c[1]-S[i-1][1]+rs[i][1]-rs[i-1][1]),M=.2;if(Math.abs(d)>M)c[1]-=d-Math.sign(d)*M}}
-    return S.map(c=>[c[0],wr(yaw-c[1]),c[2]])}
-}
-
 function bones(g,s){g.save();const c=q=>s.pr(q);g.lineWidth=2;g.strokeStyle="#FFB020";g.fillStyle="#FFB020";
   const ln=(a,b,w=3)=>{const x=c(a),y=c(b);g.beginPath();g.moveTo(...x);g.lineTo(...y);g.stroke();for(const q of[x,y]){g.beginPath();g.arc(q[0],q[1],w,0,TAU);g.fill()}};
   s.parts.body.forEach(h=>ln(h[0],h[1]));s.parts.tail.forEach(h=>ln(h[0],h[1],2.2));Object.values(s.parts.legs).forEach(l=>l.h.forEach(h=>ln(h[0],h[1])));
   const n=s.parts.body.at(-1)[1];ln(n,s.hc);for(const e of[-1,1])ln(s.hc,s.hpnt(e*47,80,-2));g.restore()}
 
-return {earRoots,desk,mitt,toes:mittArt,plane:laptop,drawEyes:face,coat,Tail,eyeFlip,EYES,eyeMix,eyeOf,THEME,STAND,POSE,KEYS,CAM,mix,draw,dress,solve,lerp,clamp,ss,TAU};
+return {earRoots,desk,mitt,toes:mittArt,plane:laptop,drawEyes:face,coat,tailRest,eyeFlip,EYES,eyeMix,eyeOf,THEME,STAND,POSE,KEYS,CAM,mix,draw,dress,solve,lerp,clamp,ss,TAU};
 })();
 /* doko 的动作和行为 */
 const Acts=(()=>{
@@ -1581,7 +1558,6 @@ const swat=n=>t=>{const s=n==="fl"?-1:1,S=POSE.stand;
 
 /* 每个动作：t 秒 → 姿势；d 时长；loop 循环 */
 const A={
- idle:{loop:4,f:t=>{const b=t%4;return {p:breathe(set(POSE.stand,{earR:b>2.6&&b<2.8?.35:0,hl:.03*sin(t*.8)}),t)}}},
  walk:{loop:.72,f:t=>({p:gait(t/.72,0)})},
  run:{loop:.44,f:t=>({p:gait(t/.44,1)})},
  sit:{loop:4,f:t=>{const b=t%4;return {p:breathe(set(POSE.sit,{earL:b>1.5&&b<1.68?.35:0}),t)}}},
@@ -1644,7 +1620,7 @@ return {A,FACE,SIDED,gait,mirror,add,set,keys,seg}})();
 /* 行为。规则见 ../doko-动态规范.md：短绳牵引、眼先头后身、脚踩实、按距离迈步、带速度衔接 */
 const LEGS=["fl","fr","bl","br"],PAIR={fl:"fr",fr:"fl",bl:"br",br:"bl"},PAW={pawL:["fl"],pawR:["fr"],paws:["fl","fr"]};
 class Cat{
-  constructor(){Object.assign(this,{x:0,z:0,ax:0,az:0,yaw:Math.PI-.95,w:0,vx:0,vz:0,sp:0,fwd:0,state:"free",t:0,ph:0,go:"idle",slow:0,quick:0,idle:0,seat:"stand",shown:null,vel:null,off:null,look:0,lookP:0,ex:0,ey:0,att:0,time:0,blink:2,ev:[],bend:0,sleepDir:1,opt:{},paw:null,q:[],ft:{},hop:9,slip:0,V:{x:0,z:0},ln:{vx:0,vz:0,fx:0,fz:0,gx:0,gz:0}})}
+  constructor(){Object.assign(this,{x:0,z:0,ax:0,az:0,yaw:Math.PI-.95,w:0,vx:0,vz:0,sp:0,fwd:0,state:"free",t:0,ph:0,go:"idle",slow:0,quick:0,idle:0,seat:"stand",shown:null,vel:null,off:null,look:0,lookP:0,ex:0,ey:0,att:0,time:0,blink:2,ev:[],bend:0,sleepDir:1,opt:{},paw:null,q:[],ft:{},hop:9,slip:0,carriage:new Carriage(),V:{x:0,z:0},ln:{vx:0,vz:0,fx:0,fz:0,gx:0,gz:0}})}
   static STAY=new Set(["purr","lie","sleep","wake","meow","stretch","lick","pounce","curious","confuse","excite","shy","startle","work","done","yay","ask","hear","dive","pop"]);
   static LOCK=new Set(["free","meow","curious","hear"]);
   /* 演表情时头还跟多少光点 */
@@ -1658,7 +1634,7 @@ class Cat{
   /* 拍：叠加在当前动作上，跑着也能拍；连点排队 */
   strike(n){if(["work","done","yay","ask","startle","hear","dive","pop"].includes(this.state))return;if(this.busy){if(this.asleep)this.hop=0;this.free(.13)}if(this.seat!=="stand"){this.seat="stand";this.ease(.13)}this.idle=0;this.pivot=null;
     if(this.dash||this.paw){if(this.q.length<3)this.q.push(n)}else this.paw={n,t:0}}
-  warpTo(x,z,yaw){this.init=1;Object.assign(this,{x,z,yaw,w:0,vx:0,vz:0,sp:0,fwd:0,ft:{},lt:null,mk:null,shown:null,vel:null,off:null,tail:null,dash:null,pivot:null,paw:null,q:[],lap:null,hop:9,V:{x:0,z:0},ln:{vx:0,vz:0,fx:0,fz:0,gx:0,gz:0}});this.ax=x+76*Math.cos(yaw);this.az=z+76*Math.sin(yaw)}
+  warpTo(x,z,yaw){this.init=1;Object.assign(this,{x,z,yaw,w:0,vx:0,vz:0,sp:0,fwd:0,ft:{},lt:null,mk:null,shown:null,vel:null,off:null,carriage:new Carriage(),dash:null,pivot:null,paw:null,q:[],lap:null,hop:9,V:{x:0,z:0},ln:{vx:0,vz:0,fx:0,fz:0,gx:0,gz:0}});this.ax=x+76*Math.cos(yaw);this.az=z+76*Math.sin(yaw)}
   leap(ex){this.dash={v:0,max:Rig.clamp(ex/.27,900,9000)}}
 
   /* 一小步身体移动 */
@@ -1724,12 +1700,13 @@ class Cat{
 
     // 底层姿势
     let res;const mv=this.sp;
-    if(this.busy){const a=A[this.state];res=a.f(a.loop?this.t:Math.min(this.t,a.d));
+    if(this.busy){const a=A[this.state];res=a.f(this.state==="sleep"?0:a.loop?this.t:Math.min(this.t,a.d));
       if(res.hit&&this.t>=res.hit&&!this.hitDone){this.hitDone=1;this.ev.push(["hit",res.paw,res.big])}
       if(res.tap>(this.tapN||0))this.ev.push(["hit",Math.cos(this.opt.face??this.yaw)<0?"fl":"fr"]);this.tapN=res.tap||0;
       if(this.state==="lie"&&this.t>=a.d){this.state="sleep";this.t=0}
       else if(!a.loop&&this.t>=a.d||this.opt.for&&this.t>=this.opt.for){const q=this.opt,was=this.state;this.free(.16);this.mk={x:T.x,z:T.z};this.ev.push(["end",was]);if(q.then)this.play(q.then,q.thenOpt||{face:q.face})}
-    }else if(this.seat!=="stand"){res=A[this.seat].f(this.time);
+    }else if(this.seat!=="stand"){// Hold still while stopped so the frame can settle; seated, only an ear twitches now and then.
+      const b=this.time%4;res=A[this.seat].f(0);if(this.seat==="sit"&&b>1.5&&b<1.68)res.p.earL=.35;
       // 坐着等的时候偶尔歪头看你、眨一只眼
       const q=this.idle,k=this.seat==="sit"?ss((q-3.4)/.35)*(1-ss((q-5)/.4)):0;res.hl=.2*k;if(k>.3)res.eye="curious";else if(this.seat==="sit"&&q>7&&q<7.7)res.eye="wink"}
     else{// 走跑两道门槛；进入时从最接近当前脚位的一拍开始
@@ -1739,18 +1716,22 @@ class Cat{
       else if(this.go==="walk"){if(this.slow>.05)this.go="idle"}else if(mv>52&&this.pivot==null)this.go="walk";
       if(mv<430)this.quick=0;
       if(this.go!==was){if(this.go!=="idle")this.ph=this.match(this.go==="run"?1:0);this.ease(this.go==="idle"?.18:.12)}
-      if(this.go==="idle"){res=A.idle.f(this.time);this.slip=0}else res={p:this.stride(dt,mv)}}
+      if(this.go==="idle"){res={p:Rig.STAND};this.slip=0}else res={p:{...Rig.STAND,...this.carriage.stride(this,dt,mv)}}}
     let p={...res.p};
     const mir=this.busy&&Acts.SIDED.has(this.state)&&(this.opt.face!=null?Math.cos(this.opt.face)<0:Math.cos(this.yaw)<0);let look0=res.eye;
     if(mir){p=Acts.mirror(p);look0=Rig.eyeFlip(Rig.eyeOf(res.eye,p))}
     else if(this.asleep&&this.sleepDir<0&&Math.abs(p.k)>.0005)p=Acts.mirror(p);
     // 朝左坐、趴时尾巴也换边，始终绕在身后看得见的一侧
-    else if(this.seat!=="stand"||["lick","done","yay","lie"].includes(this.state)){
+    else if(this.seat!=="stand"||["lick","done","yay","lie","wake"].includes(this.state)){
       // Commit to the landing side at the start of the blend. Flipping an
       // already curled tail halfway through a turn snaps it across the head.
       const side=this.asleep?this.sleepDir:this.opt.tailSide??Math.cos(this.yaw);
       if(side<0){p.ty=-p.ty;p.tw=-p.tw}
     }
+
+    // A curled tail takes its target pose, since Carriage already eases it; the tip sways while grooming.
+    const q=this.time,sway=this.state==="lick"?u=>[.14*Math.sin(1.13*q-1.9*u)*u**1.8,.11*Math.sin(.83*q+1-1.9*u)*u**1.8]:null;
+    const around=this.busy||this.seat!=="stand"?Rig.tailRest(p,sway):null;
 
     if(res.hl)p.hl+=mir?-res.hl:res.hl;
     // 伸爪碰光点
@@ -1772,7 +1753,7 @@ class Cat{
     const hop=this.hop<.28?15*Math.sin(Math.PI*this.hop/.28):0,tw=on*9*ss((Math.abs(this.w)-9)/6);p.lift+=hop+tw;
 
     // 眼先、头后、身再跟
-    const still=this.asleep||["purr","wake","stretch"].includes(this.state),gx=ev.x+V.x*.09-this.x,gz=ev.z+V.z*.09-this.z,gd=Math.hypot(gx,gz),yy=this.yaw+(res.yaw||0);
+    const still=this.asleep||["purr","wake","stretch"].includes(this.state),gx=ev.x+V.x*.09-this.x,gz=ev.z+V.z*.09-this.z,gd=Math.hypot(gx,gz),yy=this.yaw+(res.yaw||0)+this.carriage.turn(this,dt);
     const ang=gd>.45*R?wrap(Math.atan2(gz,gx)-this.yaw):0,at=lerp(this.seat==="stand"?.75:.3,1,this.att)*(this.busy?Cat.AIM[this.state]??1:1),cam=clamp(wrap(Math.PI/2-yy),-1,1),near=1-ss((gd-R*.8)/(R*1.6));
     const want=still?0:clamp(ang,-1,1)*.78*at*(Math.abs(ang)>2.6?.3:1)+cam*lerp(.42,Math.sin(yy)<.25?.44:.22,this.att)*(1-.35*Math.min(1,Math.abs(ang)));
     this.ex+=((still?0:clamp((ang-this.look)*1.5*at,-1.5,1.5))-this.ex)*ez(34);this.ey+=((still?0:-near*at*1.1)-this.ey)*ez(34);
@@ -1784,15 +1765,12 @@ class Cat{
     if(res.lap)this.lap={...res.lap};else if(this.lap){this.lap.open*=1-ez(16);if(this.lap.open<.25)this.lap.k-=dt*5;if(this.lap.k<=0)this.lap=null}
     this.bend+=(clamp(this.w*.0009,-.010,.010)-this.bend)*ez(16);
     this.feet(dt,p,yy,hitLegs,hop+tw);
-    this.res=res;this.final=p;const name=this.busy?this.state:this.seat!=="stand"?this.seat:this.go;
-    this.view={yaw:yy,pitch:res.pitch||0,bend:this.bend,lookYaw:this.look,lookPitch:this.lookP,px:this.ex,py:this.ey,eye:this.face,lid,lap:this.lap,time:this.time};
-    this.view.tail=(this.tail??=new Rig.Tail()).step(dt,p,this.view,this.x,this.z,name)
+    this.res=res;this.final=p;
+    this.view={yaw:yy,pitch:res.pitch||0,bend:this.bend,lookYaw:this.look+this.carriage.shown.look,lookPitch:this.lookP,px:this.ex,py:this.ey,eye:this.face,lid,lap:this.lap,time:this.time};
+    this.view.tail=this.carriage.tail(this,dt,around)
   }
 
-  /* 步子由走过的距离推动；快了先拉长步幅，再到步频上限 */
-  stride(dt,mv){const {ss,clamp,lerp}=Rig,run=this.go==="run",base=run?215:86,top=run?4.5:3.5,st=clamp(mv/(base*(run?2.9:2.4)),1,run?1.38:1.32),dir=Math.abs(this.fwd)>.35*mv&&this.fwd<0?-1:1,need=mv/(base*st);
-    this.slip=ss((need/top-1)/.35);let f=Math.min(need,top*(1+.18*this.slip));if(run)f=Math.max(f,1.7);this.ph+=dir*f*dt;const p=Acts.gait(this.ph,run?1:0,1,st);if(run)p.lift+=6*this.slip*Math.max(0,Math.sin(this.ph*TAU2));return p}
-  match(run){let best=0,b=1e9;for(let i=0;i<24;i++){const g=Acts.gait(i/24,run),d=LEGS.reduce((m,n)=>{const f=this.ft[n];return f?m+(g[n+"f"]-f.lf)**2+2*(g[n+"u"]-f.lu)**2:m},0);if(d<b){b=d;best=i/24}}return best}
+  match(run){let best=0,b=1e9;for(let i=0;i<24;i++){const g=stepPose(run,i/24,this.yaw),d=LEGS.reduce((m,n)=>{const f=this.ft[n];return f?m+(g[n+"f"]-f.lf)**2+2*(g[n+"u"]-f.lu)**2:m},0);if(d<b){b=d;best=i/24}}return best}
 
   /* 拍一下：身体动作叠加，爪子落点对准光点 */
   swipe(dt,p,dot,c,s){const {ss,lerp,clamp,KEYS,STAND}=Rig,w=this.paw,a=Acts.A[w.n],legs=PAW[w.n],big=w.n==="paws";w.t+=dt*(this.q.length?1.5:1);const t=Math.min(w.t,a.d),r=a.f(t),g=r.p,hit=r.hit;
@@ -1814,7 +1792,6 @@ class Cat{
     for(const [d,n,f] of cand)if(d>max||d>lim&&n0<2&&!this.ft[PAIR[n]].st){f.st={t:0,d:d>max?dur*.7:dur,x:f.x,z:f.z,h:clamp(4+d*.28,5,14)};n0++}
     for(const n of LEGS){const f=this.ft[n],l=Math.hypot(f.dx,f.dz);if(l>64){f.dx*=64/l;f.dz*=64/l}f.x=f.wx+f.dx;f.z=f.wz+f.dz;p[n+"f"]+=f.dx*c+f.dz*s;p[n+"r"]+=f.dz*c-f.dx*s;p[n+"u"]+=f.h;f.lf=p[n+"f"];f.lu=p[n+"u"]}}
 }
-const TAU2=Math.PI*2;
 
 ;
 
@@ -1827,7 +1804,7 @@ function createPlay(){
   const angle=(a,b)=>atan2(sin(b-a),cos(b-a));
   const phase=(t,a,b)=>ss((t-a)/(b-a)),pulse=(t,a,b,c,d)=>phase(t,a,b)*(1-phase(t,c,d));
   const face=side=>PI/2-.47*side, sideOf=()=>cos(cat.yaw)<0?-1:1;
-  const lure={}, marks=[], hist=[];
+  const lure={}, marks=[], hist=[], picture=new Picture();
   let cat,head,action,now,rest,pet,pause,close,cool,resting;
   let plantTime,orientation;
   // Compress onto the stance of seat ①, then release forefeet, haunch and
@@ -2154,6 +2131,10 @@ function createPlay(){
     posture(dt,p,f,v);
     const [x,y]=scr(cat.x,cat.z);
     const homeVisible=kind==='home'&&t>=.26;
+    // Rings, takes and the way out of the seat change with the clock. The frame
+    // after them always draws, or their last trace would stay on the canvas.
+    if(a||marks.length||cat.ev.length||now<=.5||plantTime>0&&plantTime<1)picture.forget();
+    else if(picture.same([Math.round(x*20),Math.round(y*20),plantTime,orientation,p.form,p.dark,frameCoat],f,v))return false;
     p.prepare(g,x,y,marks,homeVisible?[p.homeX,p.homeY]:a?.tx!=null?[a.tx,a.ty]:null);
     g.save();
     if(homeVisible){

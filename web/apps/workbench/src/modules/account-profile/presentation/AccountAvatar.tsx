@@ -5,6 +5,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { CameraIcon } from "@dokod/ui-system/icons";
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import type { AccountProfileService } from "../contract";
 import { parseBareLoginProvider } from "../domain/accountIdentifier";
 import { useDokodI18n } from "../../../i18n";
@@ -47,9 +48,11 @@ function AccountIdentity({ service }: { service: AccountProfileService }) {
   return <div className="min-w-0 flex-1">
     <p className="truncate type-body-strong">{account.displayName || t("common.account.defaultName")}</p>
     {identifier ? (
-      <p className="truncate type-meta text-[var(--text-tertiary)]" title={identifier} data-testid="account-profile-identifier">
-        {identifier}
-      </p>
+      <OverflowTooltip label={identifier}>
+        <p className="truncate type-meta text-[var(--text-tertiary)]" data-testid="account-profile-identifier">
+          {identifier}
+        </p>
+      </OverflowTooltip>
     ) : null}
   </div>;
 }

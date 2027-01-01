@@ -181,13 +181,6 @@ registerHooks({
           shortCircuit: true,
         };
       }
-      if (parsed.pathname.endsWith("/shared/useVisibleSnapshot.ts")) {
-        return {
-          format: "module",
-          source: `import { useSnapshot } from "${import.meta.resolve("valtio")}"; export function usePaneSnapshot(store){ return useSnapshot(store); } export function usePaneVisibility(){ return true; }`,
-          shortCircuit: true,
-        };
-      }
       if (
         parsed.pathname.endsWith(".css") ||
         parsed.pathname.endsWith(".svg") ||

@@ -1,3 +1,5 @@
+import { attachTooltip, type RemoteTabTooltipHandle } from "./tooltip.ts";
+
 /** How the picture gets here: a video while one gets through, or always the one that the user chose. */
 export type PictureMode = "auto" | "video" | "stills";
 const modes = ["auto", "video", "stills"] as const satisfies readonly PictureMode[];
@@ -178,6 +180,7 @@ export class TabInfo {
   #messages: TabInfoMessages;
   readonly #title = document.createElement("strong");
   readonly #close = button(() => this.close());
+  readonly #closeTip: RemoteTabTooltipHandle;
   readonly #rows = document.createElement("dl");
   readonly #choices: ReadonlyMap<PictureMode, HTMLButtonElement>;
   readonly #element = document.createElement("section");
@@ -191,6 +194,7 @@ export class TabInfo {
     const header = document.createElement("header"), choices = document.createElement("div");
     this.#close.className = "tab-info-close";
     this.#close.textContent = "×";
+    this.#closeTip = attachTooltip(this.#close);
     header.append(this.#title, this.#close);
     choices.className = "tab-info-modes";
     choices.append(...this.#choices.values());
@@ -205,7 +209,7 @@ export class TabInfo {
     this.#messages = messages;
     this.#element.setAttribute("aria-label", messages.title);
     this.#title.textContent = messages.title;
-    this.#close.title = messages.close;
+    this.#closeTip.set(messages.close);
     this.#close.setAttribute("aria-label", messages.close);
     for (const [mode, choice] of this.#choices)
       choice.textContent = { auto: messages.auto, video: "WebRTC", stills: "JPEG" }[mode];
@@ -224,12 +228,14 @@ export class TabInfo {
   }
 
   close(): void {
+    this.#closeTip.hide();
     this.#element.hidden = true;
     clearInterval(this.#timer);
     this.#timer = this.#before = undefined;
   }
 
   dispose(): void {
+    this.#closeTip.dispose();
     this.close();
     this.#element.remove();
   }

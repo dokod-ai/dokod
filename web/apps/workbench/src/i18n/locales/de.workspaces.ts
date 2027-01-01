@@ -547,7 +547,6 @@ export const deWorkspaces = {
       paused: "Der Cloud-Browser ist pausiert",
       pausedAt: "Angehalten bei „{{page}}“. Nach dem Fortsetzen geht es dort weiter.",
       pausedAnywhere: "Nach dem Fortsetzen geht es auf derselben Seite weiter.",
-      pausedDetail: "Beim Betrieb entstehen Kosten.",
       resume: "Fortsetzen",
       unavailable: "Verbindung zum Cloud-Tab nicht möglich",
       tabClosed: "Dieser Tab wurde geschlossen",

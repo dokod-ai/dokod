@@ -2,6 +2,7 @@ import type {
   ConversationMessage,
   MatterConversationReply,
   MatterMessageLocation,
+  MatterMilestone,
   MatterSummary,
   Thread,
 } from "@dokod/sdk";
@@ -12,15 +13,57 @@ import { resolveHomeTaskStatus } from "./homeTaskStatus";
 import type { ConversationLocateTarget } from "./taskConversationTarget";
 
 /** What a Matter asks the owner to notice, or `null` when nothing is new. */
-export type MatterRowStatus = "waiting" | "running" | "unread-done" | null;
+export type MatterRowStatus = "waiting" | "failed" | "running" | "unread-done" | null;
 
 export function resolveMatterRowStatus(
   matter: Pick<MatterSummary, "hasWaitingInput" | "hasRunningTask" | "hasUnreadDone">,
+  unreadFailure = false,
 ): MatterRowStatus {
   if (matter.hasWaitingInput) return "waiting";
+  if (unreadFailure) return "failed";
   if (matter.hasRunningTask) return "running";
   if (matter.hasUnreadDone) return "unread-done";
   return null;
+}
+
+/** Whether one of these Tasks failed and the owner has not looked at it yet. */
+export function hasUnreadFailure(tasks: readonly Thread[]): boolean {
+  return tasks.some(
+    (task) => Boolean(task.progress?.canMarkDone) && resolveHomeTaskStatus(task) === "failed",
+  );
+}
+
+/**
+ * The Tasks a Matter carries say that a Run ended, not how. The Task directory knows, for the Tasks it has
+ * loaded, so a failure is taken over from there.
+ */
+export function withKnownFailure(task: Thread, listed: Thread | undefined): Thread {
+  if (
+    !listed ||
+    listed.progress?.runId !== task.progress?.runId ||
+    resolveHomeTaskStatus(listed) !== "failed"
+  ) {
+    return task;
+  }
+  return {
+    ...task,
+    currentRunState: listed.currentRunState,
+    activity: listed.activity,
+    preview: listed.preview,
+  };
+}
+
+/** The same for a Task the directory has not loaded: the step that holds its latest Run says it failed. */
+export function withMilestoneFailure(
+  task: Thread,
+  milestones: readonly Pick<MatterMilestone, "status" | "taskRunIds">[] = [],
+): Thread {
+  const runId = task.progress?.runId;
+  if (!runId || resolveHomeTaskStatus(task) !== "done") return task;
+  const failed = milestones.some(
+    (milestone) => milestone.status === "failed" && milestone.taskRunIds.at(-1) === runId,
+  );
+  return failed ? { ...task, currentRunState: "failed" } : task;
 }
 
 /** The newest message of a Matter: what it says and where it stands in its conversation. */
@@ -136,8 +179,51 @@ export function selectMatterCurrentTask(
   );
 }
 
-/** The Tasks a Matter's card names: those that need the owner first, then the latest. */
-export function selectMatterPeekTasks(tasks: readonly Thread[] = []): {
+function primaryTaskRank(task: Thread, needsYouTaskIds: ReadonlySet<string>): number {
+  if (needsYouTaskIds.has(task.id)) return 0;
+  const status = resolveHomeTaskStatus(task);
+  if (status === "waiting") return 1;
+  if (hasUnreadFailure([task])) return 2;
+  return status === "running" || status === "stopping" ? 3 : 4;
+}
+
+/**
+ * The one Task a Matter's card speaks for: what needs the owner, then a failure nobody looked at, then what
+ * runs, then the newest. Its state, text, model and results are shown together.
+ */
+export function selectMatterPrimaryTask(
+  tasks: readonly Thread[],
+  needsYouTaskIds: ReadonlySet<string>,
+): Thread | undefined {
+  const ranks = tasks.map((task) => primaryTaskRank(task, needsYouTaskIds));
+  const first = Math.min(...ranks);
+  return selectNewestTask(tasks.filter((_, index) => ranks[index] === first));
+}
+
+/** The finished Tasks a hover on the card has shown; a failure or a Task left off the card stays unread. */
+export function selectMatterSeenTasks(
+  tasks: readonly Thread[],
+  needsYouTaskIds: ReadonlySet<string>,
+): readonly Thread[] {
+  const primary = selectMatterPrimaryTask(tasks, needsYouTaskIds);
+  const shown = new Set(selectMatterPeekTasks(tasks).shown.map(({ thread }) => thread.id));
+  if (primary) shown.add(primary.id);
+  return tasks.filter(
+    (task) =>
+      shown.has(task.id) &&
+      Boolean(task.progress?.canMarkDone) &&
+      resolveHomeTaskStatus(task) === "done",
+  );
+}
+
+/**
+ * The Tasks a Matter's card names: those that need the owner first, then the latest. A Task in
+ * `heldUnreadIds` keeps its place as unread, so marking it does not reorder an open card.
+ */
+export function selectMatterPeekTasks(
+  tasks: readonly Thread[] = [],
+  heldUnreadIds?: ReadonlySet<string>,
+): {
   readonly shown: readonly MatterPeekTask[];
   readonly hiddenCount: number;
 } {
@@ -145,7 +231,7 @@ export function selectMatterPeekTasks(tasks: readonly Thread[] = []): {
     .map((thread): MatterPeekTask => ({
       thread,
       status: resolveHomeTaskStatus(thread),
-      unreadDone: Boolean(thread.progress?.canMarkDone),
+      unreadDone: Boolean(thread.progress?.canMarkDone) || Boolean(heldUnreadIds?.has(thread.id)),
     }))
     .sort(
       (a, b) => peekTaskRank(a) - peekTaskRank(b) || activityMs(b.thread) - activityMs(a.thread),

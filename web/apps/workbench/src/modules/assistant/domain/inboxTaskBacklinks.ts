@@ -1,8 +1,9 @@
 import type { ConversationMessage, Thread, TaskExecutionStatus } from "../../agent/contract";
+import { splitWaitingStatus, type NeedsYouTasks } from "../../../shared/needsYouTasks";
 import type { AgentHandoff } from "../../handoffs/contract";
 import { parseInboxItemMention } from "./inboxMentions";
 
-export type InboxTaskBacklinkStatus = "running" | "waiting" | "done";
+export type InboxTaskBacklinkStatus = "running" | "waiting" | "later" | "done";
 
 export interface InboxTaskBacklink {
   readonly itemId: string;
@@ -52,6 +53,7 @@ export interface RouterInboxBacklinkSource {
 export function deriveInboxTaskBacklinks(input: {
   readonly routers: readonly RouterInboxBacklinkSource[];
   readonly threadById: ReadonlyMap<string, Thread>;
+  readonly needsYou: NeedsYouTasks;
   readonly resolveHandoffStatus: (
     handoff: AgentHandoff,
     taskThread: Thread | undefined,
@@ -94,24 +96,30 @@ export function deriveInboxTaskBacklinks(input: {
       if (linkedHandoffs.length > 0) {
         let hasRunning = false;
         let hasWaiting = false;
+        let hasLater = false;
         let hasCompleted = false;
         for (const handoff of linkedHandoffs) {
           const task = handoff.taskThreadId
             ? input.threadById.get(handoff.taskThreadId)
             : undefined;
-          const hStatus = input.resolveHandoffStatus(handoff, task);
+          const resolved = input.resolveHandoffStatus(handoff, task);
+          const hStatus = resolved && splitWaitingStatus(resolved, handoff.taskThreadId, input.needsYou);
           if (hStatus === "waiting") {
             hasWaiting = true;
             chosenHandoff = handoff;
+          } else if (hStatus === "later") {
+            hasLater = true;
+            if (!hasWaiting) chosenHandoff = handoff;
           } else if (hStatus === "running" || hStatus === "stopping") {
             hasRunning = true;
-            if (!chosenHandoff || !hasWaiting) chosenHandoff = handoff;
+            if (!chosenHandoff || !(hasWaiting || hasLater)) chosenHandoff = handoff;
           } else if (hStatus === "completed" || hStatus === "closed") {
             hasCompleted = true;
             if (!chosenHandoff) chosenHandoff = handoff;
           }
         }
         if (hasWaiting) status = "waiting";
+        else if (hasLater) status = "later";
         else if (hasRunning) status = "running";
         else if (hasCompleted) status = "done";
       }

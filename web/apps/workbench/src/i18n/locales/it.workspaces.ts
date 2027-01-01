@@ -542,7 +542,6 @@ export const itWorkspaces = {
       paused: "Il browser cloud è in pausa",
       pausedAt: "Fermo su «{{page}}». Alla ripresa continuerà da lì.",
       pausedAnywhere: "Alla ripresa continuerà dalla stessa pagina.",
-      pausedDetail: "Durante l’esecuzione genera costi.",
       resume: "Riprendi",
       unavailable: "Impossibile connettersi alla scheda cloud",
       tabClosed: "Questa scheda è stata chiusa",

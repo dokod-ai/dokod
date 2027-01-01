@@ -15,11 +15,12 @@ import {
   type MatterLocateSource,
 } from "../../../shared/chat/bubbleMatterContext";
 import { createTaskReportHistoryLookup, taskPromptQuery } from "../../../shared/chat/taskPromptHistory";
-import { memo, Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type Ref, type RefObject } from "react";
+import { memo, Suspense, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode, type Ref } from "react";
 import { ASSISTANT_DISPLAY_NAME } from "../domain/assistantIdentity";
 import { dokoAppearance } from "../domain/assistant-avatar/flowAppearance";
 import { flowToolKind, type FlowSignal } from "../domain/assistant-avatar/flowSignal";
-import { proxy, subscribe, useSnapshot } from "valtio";
+import { dequal } from "dequal";
+import { proxy, snapshot, subscribe, useSnapshot } from "valtio";
 import {
   hasThreadMessageMetaChange,
   subscribeStoreFields,
@@ -29,6 +30,7 @@ import { shouldSkipBackgroundPreload } from "../../../shared/backgroundPreloadPo
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
+import { readMatterComposerHeight, useMatterDialogStage } from "./useMatterDialogStage";
 import { useAssistantComputerCatalog } from "./AssistantComputerCatalog";
 import { AssistantSetupBlocker } from "./AssistantComposerControls";
 import { useRunFailureActions } from "./RunFailureAction";
@@ -114,7 +116,8 @@ import { assistantLoadFailure, useAssistantLoadRetry } from "./useAssistantLoadF
 import { VoiceCall, useVoiceCallAvatar } from "../../voice-call/presentation";
 import { useAssistantDispatchPreferencesDialog } from "../../../shared/AssistantRoutingInlineLink";
 import { useDetachedCallback } from "../../../shared/useDetachedCallback";
-import { PaneVisibilityProvider, usePaneSnapshot, usePaneVisibility, useVisibleDerivedStoreFields, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
+import { useNeedsYouTasks } from "../../../shared/needsYouTasks";
+import { PaneVisibilityProvider, usePaneSnapshot, usePaneVisibility, useRetainedStoreFields, useVisibleDerivedStoreFields, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { HomeInboxBackgroundDriver, InboxPanel } from "./InboxPanel";
 import type { OpenRouterThread } from "./inboxQuoteSource";
 import { preloadTaskDetailDrawers } from "./WorkbenchTaskDetailDrawersGate";
@@ -123,7 +126,7 @@ import { HomeTasksPanel, type HomeTaskRailLocator } from "./HomeTasksPanel";
 import { readAssistantPanelTabOrder } from "../domain/rightRailTabOrder";
 import { ISettings, isHomeOutputsTabVisible } from "../../settings/contract";
 import { AssistantNeedsYouTabBadge } from "./AssistantNeedsYouSection";
-import { useNeedsYouItems } from "./useNeedsYouItems";
+import { useConversationPendingItems, useNeedsYouItems } from "./useNeedsYouItems";
 import { HERO_ACTIVITY_SETTLE_MS, useHeldWorkActivity, useObservedBackground } from "./useHeldWorkActivity";
 import { isCatAtRest, useSettingsNameCard } from "./useSettingsNameCard";
 import { useVisibleTaskThreadId } from "./useVisibleTaskThreadId";
@@ -152,6 +155,7 @@ import {
   writeAssistantPanelTab,
   type AssistantHomeTabControl,
   type AssistantRail,
+  type AssistantRailAvatarProps,
   type HomeTasksTabSummary,
 } from "./AssistantHomeLayout";
 import { AssistantTasksCountBadge } from "./AssistantRailHandle";
@@ -291,7 +295,7 @@ const modelInputPanel = preloadableLazy(async () => {
   ]);
   return { default: ModelInputPanel };
 });
-// Matters are behind a developer switch, so Home downloads the panel once it is on.
+// Home downloads the Matters panel on its own, apart from the page.
 const homeMattersPanel = preloadableLazy(async () => {
   const { HomeMattersPanel } = await import("./HomeMattersPanel");
   return { default: HomeMattersPanel };
@@ -300,6 +304,22 @@ const matterFocusOverlay = preloadableLazy(async () => {
   const { MatterFocusOverlay } = await import("./MatterFocusBar");
   return { default: MatterFocusOverlay };
 });
+const MATTERS_SELECTED_FIELDS = ["selectedMatterId"] as const;
+const MATTERS_SLICE_FIELDS = ["selectedMatterId", "sliceById"] as const;
+const MATTERS_DETAIL_TASK_FIELDS = ["detailTaskThreadId"] as const;
+const MATTERS_TITLE_FIELDS = ["active", "recent", "archived"] as const;
+const EMPTY_MATTER_TITLES: ReadonlyMap<string, string> = new Map();
+
+function matterTitleMapsEqual(
+  prev: ReadonlyMap<string, string>,
+  next: ReadonlyMap<string, string>,
+): boolean {
+  if (prev.size !== next.size) return false;
+  for (const [id, title] of next) {
+    if (prev.get(id) !== title) return false;
+  }
+  return true;
+}
 const guestConversationDialog = preloadableLazy(async () => {
   const [{ GuestConversationDialog }] = await Promise.all([
     import("./GuestConversation"),
@@ -320,12 +340,14 @@ export function preloadGuestConversationDialog(): void {
   void guestConversationDialog.preload().catch(() => undefined);
 }
 
-const selectHasOpenTasks = ({ counts }: ListedThreads) =>
-  (counts.working ?? 0) > 0 || (counts.needs_me ?? 0) > 0;
-
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
 
 type AttachmentLocator = NonNullable<ComponentProps<typeof ThreadConversation>["runAttachmentLocatorRef"]>;
+
+function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
+  if (typeof ref === "function") ref(value);
+  else if (ref) ref.current = value;
+}
 
 const MAX_KEPT_ROUTER_PANES = 4;
 const EMPTY_ROUTER_REPLIES: readonly RouterReply[] = [];
@@ -725,6 +747,14 @@ function renderAssistantTasksTabBadge(fallback: ReactNode): ReactNode {
   return <AssistantNeedsYouTabBadge fallback={fallback} />;
 }
 
+// Activity and completion effects update only the avatar, never the conversation panes.
+function AssistantRailHero({ hero, renderButton, ...props }: AssistantRailAvatarProps & {
+  hero: Parameters<typeof useAssistantHeroActivity>[0];
+}) {
+  const { activity, flowSignal } = useAssistantHeroActivity(hero);
+  return renderButton(activity, <AssistantRailProfileAvatar {...props} activity={activity} flowSignal={flowSignal} />);
+}
+
 /**
  * Isolates right-drawer coverage subscriptions to the hero avatar leaf so opening
  * Task/Inbox/Live drawers pauses the 60fps avatar loop without re-rendering the rail layout.
@@ -850,6 +880,7 @@ const AssistantInboxPanelWithBacklinks = memo(function AssistantInboxPanelWithBa
     };
   }, [backlinksActive, renderedKeptRouterPanes]);
 
+  const needsYou = useNeedsYouTasks();
   const selectInboxTaskBacklinks = useCallback(({ byId, sections }: ListedThreads) => {
     void paneMessageTick;
     const knownComputerIds =
@@ -873,6 +904,7 @@ const AssistantInboxPanelWithBacklinks = memo(function AssistantInboxPanelWithBa
     return deriveInboxTaskBacklinks({
       routers,
       threadById: byId,
+      needsYou,
       resolveHandoffStatus: (handoff, task) =>
         resolveHandoffExecutionStatus(
           handoff,
@@ -886,6 +918,7 @@ const AssistantInboxPanelWithBacklinks = memo(function AssistantInboxPanelWithBa
     handoffState.handoffs,
     directorySnapshot.computers,
     directorySnapshot.synced,
+    needsYou,
     paneMessageTick,
     renderedKeptRouterPanes,
     routerViews,
@@ -906,11 +939,15 @@ const AssistantInboxPanelWithBacklinks = memo(function AssistantInboxPanelWithBa
 
 export function AssistantPage({
   visibilityRef,
+  initialMatterId,
+  onConsumedInitialMatter,
   onOpenRouterThread,
   onOpenSettings,
   onPreloadSettings,
 }: {
   visibilityRef?: Ref<import("../contract").AssistantPageVisibility>;
+  initialMatterId?: string;
+  onConsumedInitialMatter?: () => void;
   onOpenRouterThread?: OpenRouterThread;
   onOpenSettings?: (section?: AssistantSettingsSection) => void;
   onPreloadSettings?: () => void;
@@ -975,7 +1012,19 @@ export function AssistantPage({
   const [overlay, setOverlay] = useState<AssistantRail | null>(null);
   const rightTabControlRef = useRef<AssistantHomeTabControl | null>(null);
   const matters = useService(IAssistantMatters);
-  const { mattersEnabled, showHomeOutputsTab } = useVisibleSnapshot(useService(ISettings).store, homeVisible).preferences;
+  const handleOpenMatter = useCallback((matterId: string, locate?: MatterLocateSource) => {
+    rightTabControlRef.current?.setTab("tasks");
+    matters.requestOpenMatter(matterId, locate);
+  }, [matters]);
+  const settingsSnapshot = useVisibleSnapshot(useService(ISettings).store, homeVisible);
+  const { mattersEnabled, showHomeOutputsTab } = settingsSnapshot.preferences;
+  useEffect(() => {
+    if (!initialMatterId || !settingsSnapshot.ready) return;
+    if (mattersEnabled) {
+      handleOpenMatter(initialMatterId);
+    }
+    onConsumedInitialMatter?.();
+  }, [handleOpenMatter, initialMatterId, mattersEnabled, onConsumedInitialMatter, settingsSnapshot.ready]);
   const showOutputsTab = isHomeOutputsTabVisible({ mattersEnabled, showHomeOutputsTab });
   const homeOutputs = useService(IAssistantHomeOutputs);
   const canPrewarmOutputs = useDetachedCallback(
@@ -1022,7 +1071,8 @@ export function AssistantPage({
       void matterFocusOverlay.preload().catch(() => undefined);
     }
   }, [assistantMatters, homeVisible, mattersEnabled, service]);
-  const mainRouterPaneRef = useRef<HTMLDivElement | null>(null);
+  const [matterProgressHost, setMatterProgressHost] = useState<HTMLDivElement | null>(null);
+  const [matterActionsHost, setMatterActionsHost] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     const prev = prevMainRouterIdRef.current;
     prevMainRouterIdRef.current = mainRouterIdForReset;
@@ -1348,6 +1398,7 @@ export function AssistantPage({
   }, [cancelPendingTaskLocate, workbench]);
   const handleOpenConversationTask = useCallback((targetThreadId: string) => {
     if (!targetThreadId || targetThreadId === currentRouterThreadIdRef.current) return;
+    if (assistantMatters.store.selectedMatterId) assistantMatters.exitMatter();
     taskDrawerOpenedFromConversationRef.current = targetThreadId;
     acknowledgeHomeTaskUnread(targetThreadId);
     const taskThread = workbench.peekThread(targetThreadId);
@@ -1365,7 +1416,7 @@ export function AssistantPage({
       }
     }
     openSideThread(targetThreadId);
-  }, [openSideThread, workbench]);
+  }, [assistantMatters, openSideThread, workbench]);
   const homeVisibleRef = useRef(homeVisible);
   homeVisibleRef.current = homeVisible;
   const surfaceRef = useRef(surface);
@@ -1902,7 +1953,7 @@ export function AssistantPage({
     () => editorDraft ? usableDraftCount(editorDraft.attachments) : 0,
     0,
   );
-  const { activity: assistantHeroActivity, flowSignal } = useAssistantHeroActivity({
+  const hero = {
     thread: localDraft ? null : thread,
     submitting,
     question: !!activeRouterId && Boolean(tabs.pendingQuestions?.[activeRouterId]),
@@ -1915,12 +1966,7 @@ export function AssistantPage({
     tasksSummary,
     otherRouterRunning,
     visible: heroVisible,
-  });
-  const renderAssistantRailProfileAvatar = useCallback(
-    (input: Omit<ComponentProps<typeof AssistantRailProfileAvatar>, "flowSignal">) =>
-      <AssistantRailProfileAvatar {...input} flowSignal={flowSignal} />,
-    [flowSignal],
-  );
+  };
   const waitingForRouterTab = Boolean(
     !localDraft &&
     !thread &&
@@ -1992,6 +2038,7 @@ export function AssistantPage({
   const recordPrimarySetupGuidance = primarySetupController.record;
   const clearPrimarySetupGuidance = primarySetupController.clear;
   const handleOpenPrimaryAuth = primarySetupController.openAuth;
+  const openSetupStarter = primarySetupController.openSetupStarter;
   const evaluatePrimarySetupSnapshot = primarySetupController.evaluateSnapshot;
   const profile = useVisibleSnapshot(useService(IAssistantRouterProfile).store, homeVisible);
   const draftSelection = useVisibleSnapshot(
@@ -2119,7 +2166,7 @@ export function AssistantPage({
       allowLightTrial = false,
     ): Promise<boolean> => {
       if (starterId === "setup-agent") {
-        primarySetupController.openSetupStarter({
+        openSetupStarter({
           installation: agentInstall.installation,
           agentReady: agentInstall.agentReady,
           openAddComputer: createWorkspaceDialog
@@ -2272,7 +2319,7 @@ export function AssistantPage({
       evaluatePrimarySetupSnapshot,
       handleConfigureFromLightTrial,
       handoffLightTrialToMain,
-      primarySetupController,
+      openSetupStarter,
       recordLightTrialTurn,
       recordPrimarySetupGuidance,
       rollbackLightTrialHandoff,
@@ -2495,6 +2542,9 @@ export function AssistantPage({
         <SurfaceErrorBoundary>
           <Suspense fallback={<ListLoadingSkeleton label={t("assistant.matters.loading")} className="px-1 pt-1" rows={4} />}>
             <homeMattersPanel.Component
+              pageVisible={homeVisible}
+              progressHost={matterProgressHost}
+              actionsHost={matterActionsHost}
               locatingMatterId={locatingMatterId}
               onSelectThread={handleOpenConversationTask}
               onLocateNeedsYouItem={handleLocateNeedsYouItem}
@@ -2535,9 +2585,8 @@ export function AssistantPage({
     onPanelVisibleChange={setRightRailVisible}
     renderInboxUnreadBadge={renderAssistantInboxUnreadBadge}
     renderTasksTabBadge={renderAssistantTasksTabBadge}
-    renderProfileAvatar={renderAssistantRailProfileAvatar}
+    renderProfileAvatar={props => <AssistantRailHero {...props} hero={hero} />}
     assistantName={ASSISTANT_DISPLAY_NAME}
-    assistantActivity={assistantHeroActivity}
     onOpenSettings={stableOpenSettings}
     onPreloadSettings={onPreloadSettings}
     onPreloadOutputs={showOutputsTab ? preloadOutputs : undefined}
@@ -2614,7 +2663,6 @@ export function AssistantPage({
       return (
         <div
           key={entry.id}
-          ref={isMainEntry ? mainRouterPaneRef : undefined}
           className="chat-pane dokod-assistant-router-pane"
           data-pane-hidden={!isPaneActive ? "true" : undefined}
           aria-hidden={!isPaneActive || undefined}
@@ -2622,14 +2670,12 @@ export function AssistantPage({
         >
           <PaneVisibilityProvider visible={paneVisible}>
             <AssistantConversation
-              paneRef={isMainEntry ? mainRouterPaneRef : undefined}
+              progressHostRef={isMainEntry ? setMatterProgressHost : undefined}
+              actionsHostRef={isMainEntry ? setMatterActionsHost : undefined}
               agentInstall={agentInstall}
               needsYouVisibleInRail={rightRailVisible}
               onLocateNeedsYouItem={handleLocateNeedsYouItem}
-              onOpenMatter={(matterId, locate) => {
-                rightTabControlRef.current?.setTab("tasks");
-                matters.requestOpenMatter(matterId, locate);
-              }}
+              onOpenMatter={handleOpenMatter}
               key={entry.thread.store.thread.id}
               service={service}
               routerConversationId={entry.id}
@@ -2800,8 +2846,41 @@ function AssistantLoadingSkeleton() {
   return <AgentTranscriptSkeleton label={t("assistant.conversation.loadingTranscript")} />;
 }
 
+function useConversationTaskTones(threadIds: ReadonlySet<string>, visible: boolean) {
+  type Tones = typeof homeTasksUnreadStore.highlightToneById;
+  const last = useRef<{
+    ids: ReadonlySet<string>;
+    highlights: Readonly<Tones>;
+    tones: Tones | undefined;
+  } | null>(null);
+  const active = visible && threadIds.size > 0;
+  const listen = useCallback(
+    (onChange: () => void) => active
+      ? subscribeStoreFields(homeTasksUnreadStore, ["highlightToneById"], onChange)
+      : () => {},
+    [active],
+  );
+  const read = () => {
+    if (!threadIds.size) return undefined;
+    const previous = last.current;
+    if (!visible) return previous?.tones;
+    const highlights = snapshot(homeTasksUnreadStore).highlightToneById;
+    if (previous?.ids === threadIds && previous.highlights === highlights) return previous.tones;
+    let tones: Tones | undefined;
+    for (const id of threadIds) {
+      const tone = highlights[id];
+      if (tone) (tones ??= {})[id] = tone;
+    }
+    if (previous && dequal(previous.tones, tones)) tones = previous.tones;
+    last.current = { ids: threadIds, highlights, tones };
+    return tones;
+  };
+  return useSyncExternalStore(listen, read, read);
+}
+
 const AssistantConversation = memo(function AssistantConversation({
-  paneRef,
+  progressHostRef,
+  actionsHostRef,
   needsYouVisibleInRail,
   onLocateNeedsYouItem,
   onOpenMatter,
@@ -2837,7 +2916,8 @@ const AssistantConversation = memo(function AssistantConversation({
   onPreloadSettings,
   onSelectOpeningStarter,
 }: {
-  paneRef?: RefObject<HTMLDivElement | null>;
+  progressHostRef?: Ref<HTMLDivElement>;
+  actionsHostRef?: Ref<HTMLDivElement>;
   needsYouVisibleInRail: boolean;
   onLocateNeedsYouItem: (item: NeedsYouItem, options?: { readonly customAnswer?: boolean }) => void;
   onOpenMatter?: (matterId: string, locate?: MatterLocateSource) => void;
@@ -2977,23 +3057,100 @@ const AssistantConversation = memo(function AssistantConversation({
   const isMainConversation = state.agent?.mainRouterConversationId === routerConversationId;
   const matters = useService(IAssistantMatters);
   const mattersEnabledInPane = useVisibleSnapshot(useService(ISettings).store, visible).preferences.mattersEnabled;
-  const mattersState = useVisibleSnapshot(matters.store, visible);
-  const focusedMatterId = isMainConversation && mattersEnabledInPane ? mattersState.selectedMatterId : "";
+  const showsMatters = isMainConversation && mattersEnabledInPane;
+  const mattersActiveInPane = visible && showsMatters;
+  const selectedMatterId = useRetainedStoreFields(
+    matters.store,
+    MATTERS_SELECTED_FIELDS,
+    mattersActiveInPane,
+    () => matters.store.selectedMatterId,
+  );
+  const focusedMatterId = showsMatters ? selectedMatterId : "";
+  const isMatterOverlayOpen = visible && Boolean(focusedMatterId);
+  const openMatterId = isMatterOverlayOpen ? focusedMatterId : "";
+  const matterDialogRef = useRef<HTMLDivElement>(null);
+  const matterStage = useMatterDialogStage(openMatterId, matterDialogRef, (matterId) => {
+    if (isMainConversation) thread.focusMatter?.(matterId);
+  });
+  const matterShown = openMatterId === matterStage.shownId;
   useEffect(() => {
-    if (isMainConversation) thread.focusMatter?.(focusedMatterId);
-  }, [focusedMatterId, isMainConversation, thread]);
+    if (isMainConversation && matterShown) thread.focusMatter?.(openMatterId);
+  }, [isMainConversation, matterShown, openMatterId, thread]);
   useEffect(() => {
     if (!isMainConversation) return;
     return () => thread.focusMatter?.("");
   }, [isMainConversation, thread]);
-  const focusedMatterSlice = focusedMatterId ? (mattersState.sliceById[focusedMatterId] ?? null) : null;
-  const [matterOverlayMounted, setMatterOverlayMounted] = useState(Boolean(focusedMatterId));
-  useEffect(() => {
-    if (focusedMatterId) setMatterOverlayMounted(true);
-  }, [focusedMatterId]);
-  const handleMatterOverlayExited = useCallback(() => {
-    setMatterOverlayMounted(false);
-  }, []);
+  const retainedSlice = useRetainedStoreFields(
+    matters.store,
+    MATTERS_SLICE_FIELDS,
+    mattersActiveInPane && Boolean(focusedMatterId),
+    () => {
+      const { selectedMatterId, sliceById } = snapshot(matters.store);
+      return sliceById[selectedMatterId] ?? null;
+    },
+  );
+  const storedSlice = focusedMatterId ? retainedSlice : null;
+  const detailTaskThreadId = useRetainedStoreFields(
+    matters.store,
+    MATTERS_DETAIL_TASK_FIELDS,
+    mattersActiveInPane && Boolean(focusedMatterId),
+    () => matters.store.detailTaskThreadId,
+  );
+  const matterLiveTitlesRef = useRef<ReadonlyMap<string, string>>(EMPTY_MATTER_TITLES);
+  const matterLiveTitles = useRetainedStoreFields(
+    matters.store,
+    MATTERS_TITLE_FIELDS,
+    mattersActiveInPane,
+    () => {
+      const next = new Map<string, string>();
+      for (const m of matters.store.active) next.set(m.id, m.title);
+      for (const m of matters.store.recent) next.set(m.id, m.title);
+      for (const m of matters.store.archived) next.set(m.id, m.title);
+      if (!matterTitleMapsEqual(matterLiveTitlesRef.current, next)) {
+        matterLiveTitlesRef.current = next;
+      }
+      return matterLiveTitlesRef.current;
+    },
+  );
+  // A loaded conversation opens together with its dialog. It follows the frame when it goes to an older
+  // message, takes the place of another Matter, or has a draft whose height is not known yet.
+  const matterOpeningRef = useRef({ id: "", withContent: false });
+  if (matterOpeningRef.current.id !== openMatterId) {
+    matterOpeningRef.current = {
+      id: openMatterId,
+      withContent:
+        Boolean(storedSlice) &&
+        !matterStage.shownId &&
+        matters.store.sliceLocateTarget?.matterId !== openMatterId &&
+        (readMatterComposerHeight(openMatterId) !== undefined || !thread.hasMatterDraft?.(openMatterId)),
+    };
+  }
+  const matterContentActive =
+    isMatterOverlayOpen &&
+    (storedSlice
+      ? matterShown || matterOpeningRef.current.withContent
+      : matterShown && matterStage.settledId === openMatterId);
+  const focusedMatterSlice = matterContentActive ? storedSlice : null;
+  // The dialog and the page behind it take turns as the attachment locator.
+  const matterLocatorRef = useRef<((targetId: string) => boolean) | null>(null);
+  const matterLocatesRef = useRef(false);
+  const attachMatterLocator = useCallback((locator: ((targetId: string) => boolean) | null) => {
+    matterLocatorRef.current = locator;
+    if (matterLocatesRef.current) assignRef(externalLocatorRef, locator);
+  }, [externalLocatorRef]);
+  const pageShownRef = useRef(false);
+  if (visible && !openMatterId) pageShownRef.current = true;
+  // A page that mounts with its dialog already open starts out covered.
+  const pageCovered = Boolean(matterStage.shownId) || (Boolean(openMatterId) && !pageShownRef.current);
+  useLayoutEffect(() => {
+    if (!pageCovered) return;
+    matterLocatesRef.current = true;
+    if (matterLocatorRef.current) assignRef(externalLocatorRef, matterLocatorRef.current);
+    return () => {
+      matterLocatesRef.current = false;
+      assignRef(externalLocatorRef, null);
+    };
+  }, [externalLocatorRef, pageCovered]);
   const { recap, service: unreadRecaps } = useUnreadRecap(isMainConversation ? routerConversationId : "", visible);
   const unreadRecap = useMemo(
     () => recap && {
@@ -3027,13 +3184,8 @@ const AssistantConversation = memo(function AssistantConversation({
   );
   const basePaneReplies =
     routerView?.replies ?? (isCurrentSelected ? state.replies : EMPTY_ROUTER_REPLIES);
-  const panePendingQuestions = useMemo(
-    () =>
-      (state.pendingQuestions ?? EMPTY_ROUTER_REPLIES).filter(
-        (q) => q.routerConversationId === routerConversationId,
-      ),
-    [routerConversationId, state.pendingQuestions],
-  );
+  const panePendingItems = useConversationPendingItems(routerConversationId, visible);
+  const panePendingQuestions = panePendingItems.pendingQuestions;
   const baseToolSettledRunIds =
     routerView?.toolSettledRunIds ?? (isCurrentSelected ? state.toolSettledRunIds : undefined);
   const baseSuppressedNativeReplyRunIds =
@@ -3144,10 +3296,6 @@ const AssistantConversation = memo(function AssistantConversation({
     }),
     [service],
   );
-  const hasOpenTasks = useListedThreads(selectHasOpenTasks, visible);
-  useEffect(() => {
-    if (visible && hasOpenTasks) workbench.taskProgress.activate();
-  }, [hasOpenTasks, visible, workbench]);
   const selectRunTaskTitles = useCallback(
     ({ byId }: ListedThreads) =>
       projectConversationTasks({
@@ -3230,26 +3378,52 @@ const AssistantConversation = memo(function AssistantConversation({
     }
   }, [paneGuestConversations.length]);
 
-  const handleOpenQuestionTask = useCallback(
+  const handleOpenTask = useCallback(
     (taskThreadId: string) => {
       if (!taskThreadId) return;
+      if (isMatterOverlayOpen) {
+        matters.controller?.selectTaskDetail(taskThreadId);
+        return;
+      }
       if (onOpenAgentThread) onOpenAgentThread(taskThreadId);
       else void workbench.openById(taskThreadId);
     },
-    [onOpenAgentThread, workbench],
+    [isMatterOverlayOpen, matters, onOpenAgentThread, workbench],
   );
-  const handleQuestionLinkClick = useQuestionLinkClick(handleOpenQuestionTask);
+  const handleQuestionLinkClick = useQuestionLinkClick(handleOpenTask);
 
+  // A Matter draft is interactive before its transcript mounts. Keep only the last
+  // requested jump for this opening and discard it when the selection changes.
+  const matterQuoteJump = useMemo(() => {
+    if (!focusedMatterId) return null;
+    let jump: ((payload: MessageQuotePayload) => void) | null = null;
+    let pending: ConversationQuotePayload | null = null;
+    return {
+      attach(handler: typeof jump) {
+        jump = handler;
+        if (handler && pending) {
+          const target = pending;
+          pending = null;
+          handler(target);
+        }
+      },
+      request(payload: ConversationQuotePayload) {
+        if (jump) jump(payload);
+        else pending = payload;
+      },
+    };
+  }, [focusedMatterId]);
   const handleComposerJumpToQuote = useCallback(
     (payload: ConversationQuotePayload) => {
       if (!payload.messageId) return;
+      if (matterQuoteJump) return matterQuoteJump.request(payload);
       if (quoteJumpRef.current) {
         quoteJumpRef.current(payload);
         return;
       }
       void thread.locateMessage(payload.messageId, [], undefined, payload);
     },
-    [thread],
+    [matterQuoteJump, thread],
   );
 
   const renderQuestionCard = useDetachedCallback(
@@ -3302,13 +3476,13 @@ const AssistantConversation = memo(function AssistantConversation({
             preloadTaskDetailDrawers();
             return workbench.prefetchThread(taskThreadId);
           } : undefined}
-          onOpenTask={taskThreadId ? () => handleOpenQuestionTask(taskThreadId) : undefined}
+          onOpenTask={taskThreadId ? () => handleOpenTask(taskThreadId) : undefined}
           onLinkClick={handleQuestionLinkClick}
         />
       );
     },
     [
-      handleOpenQuestionTask,
+      handleOpenTask,
       handleQuestionLinkClick,
       paneLocallyAnsweredQuestionOptions,
       paneLocallyAnsweredQuestions,
@@ -3530,6 +3704,38 @@ const AssistantConversation = memo(function AssistantConversation({
       ) : null,
     [inputInspectionEnabled, threadState.thread.id],
   );
+  const candidateThreadIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const h of dispatches) {
+      if (h.taskThreadId && h.taskThreadStatus !== "deleted") {
+        ids.add(h.taskThreadId);
+      }
+    }
+    for (const h of handoffs) {
+      if (h.taskThreadId && h.taskThreadStatus !== "deleted") {
+        ids.add(h.taskThreadId);
+      }
+    }
+    for (const link of runLinks) {
+      if (link.taskThreadId) ids.add(link.taskThreadId);
+    }
+    for (const linked of runLinkedThreads) {
+      if (linked.threadId) ids.add(linked.threadId);
+    }
+    for (const reply of paneReplies) {
+      if (reply.taskThreadId) ids.add(reply.taskThreadId);
+    }
+    return ids;
+  }, [dispatches, handoffs, paneReplies, runLinkedThreads, runLinks]);
+  // Pending questions can arrive before the corresponding reply is loaded.
+  const activityThreadIds = useMemo(() => {
+    if (paneQuestionReplies === paneReplies) return candidateThreadIds;
+    const ids = new Set(candidateThreadIds);
+    for (const reply of paneQuestionReplies) {
+      if (reply.taskThreadId) ids.add(reply.taskThreadId);
+    }
+    return ids;
+  }, [candidateThreadIds, paneQuestionReplies, paneReplies]);
   const selectRunActivity = useCallback(({ byId, sections }: ListedThreads) => {
     const map: Record<string, ChatAvatarActivity> = {};
     const statusMap: Record<string, TaskExecutionStatus> = {};
@@ -3539,7 +3745,9 @@ const AssistantConversation = memo(function AssistantConversation({
         : null;
     const runningThreadIds = new Set<string>();
     const waitingTaskThreadIds = new Set<string>();
-    for (const s of byId.values()) {
+    for (const id of activityThreadIds) {
+      const s = byId.get(id);
+      if (!s) continue;
       const sStatus = resolveThreadExecutionStatus(s, knownComputerIds);
       if (!sStatus) continue;
       statusMap[s.id] = sStatus;
@@ -3655,7 +3863,8 @@ const AssistantConversation = memo(function AssistantConversation({
     computerDirectory.computers,
     computerDirectory.synced,
     paneQuestionReplies,
-    threadState.thread.id,
+    activityThreadIds,
+    sliceRouterConversationIds,
     threadState.runs,
     supersededQuestionReplyIds,
     routerConversationId,
@@ -3663,26 +3872,6 @@ const AssistantConversation = memo(function AssistantConversation({
   ]);
   const { runActivities, taskStatuses, resumedTaskIds } = useListedThreads(selectRunActivity, visible);
   const selectTaskPlacements = useCallback(({ byId }: ListedThreads) => {
-    const candidateThreadIds = new Set<string>();
-    for (const h of dispatches) {
-      if (h.taskThreadId && h.taskThreadStatus !== "deleted") {
-        candidateThreadIds.add(h.taskThreadId);
-      }
-    }
-    for (const h of handoffs) {
-      if (h.taskThreadId && h.taskThreadStatus !== "deleted") {
-        candidateThreadIds.add(h.taskThreadId);
-      }
-    }
-    for (const link of runLinks) {
-      if (link.taskThreadId) candidateThreadIds.add(link.taskThreadId);
-    }
-    for (const linked of runLinkedThreads) {
-      if (linked.threadId) candidateThreadIds.add(linked.threadId);
-    }
-    for (const reply of paneReplies) {
-      if (reply.taskThreadId) candidateThreadIds.add(reply.taskThreadId);
-    }
     if (candidateThreadIds.size === 0) {
       return { taskEnvironments: undefined, handoffAgents: undefined };
     }
@@ -3723,14 +3912,11 @@ const AssistantConversation = memo(function AssistantConversation({
     return { taskEnvironments: environmentsMap, handoffAgents };
   }, [
     agentComputers,
-    dispatches,
+    candidateThreadIds,
     fallbackHandoffs,
     handoffs,
     computerDirectory.computers,
-    paneReplies,
     state.routerViews,
-    runLinkedThreads,
-    runLinks,
   ]);
   const { taskEnvironments, handoffAgents } = useListedThreads(selectTaskPlacements, visible);
   const assistantIdentity = useMemo(() => ({
@@ -4006,7 +4192,7 @@ const AssistantConversation = memo(function AssistantConversation({
       </SurfaceErrorBoundary>
     );
   }, [memoryRecovery, recoveryDisabled, renderRecovery, service, threadState.thread.agentKey, threadState.thread.agentComputerId, threadState.thread.modelSourceId, threadState.thread.model, timeZone]);
-  const unreadTasksState = useVisibleSnapshot(homeTasksUnreadStore, visible);
+  const unreadTaskTones = useConversationTaskTones(candidateThreadIds, visible);
   const assistantToolbar = useMemo(
     () => agentInstall.installation === "installed" ? <AssistantSetupBlocker placement="top-start" service={service} onOpenSettings={onOpenSettings} /> : undefined,
     [agentInstall.installation, onOpenSettings, service],
@@ -4091,7 +4277,7 @@ const AssistantConversation = memo(function AssistantConversation({
       threadState.thread.readOnlyReason,
     ],
   );
-  const paneNeedsYouItems = useNeedsYouItems({ visible, routerConversationId });
+  const paneNeedsYouItems = useNeedsYouItems({ visible, conversation: panePendingItems });
   const visibleTaskThreadId = useVisibleTaskThreadId();
   const paneNeedsYouByAttachmentId = useMemo(() => {
     const byId = new Map<string, NeedsYouItem>();
@@ -4155,8 +4341,8 @@ const AssistantConversation = memo(function AssistantConversation({
           )
         : preludeBanner
       : topBanner;
-  const isMatterOverlayOpen = Boolean(focusedMatterId);
-  const groundVisible = visible && !isMatterOverlayOpen;
+  const groundVisible = visible && !pageCovered;
+  const overlayMatterId = matterStage.displayId;
   const sharedConversationProps = {
     service: thread,
     externalPendingConfirmations,
@@ -4164,6 +4350,7 @@ const AssistantConversation = memo(function AssistantConversation({
     agentIdentity: assistantIdentity,
     processingLabel: t("assistant.conversation.processing"),
     dialogueOnly: true,
+    hideGuidanceWaitingStatus: isMainConversation,
     timeSeparators: true,
     suppressScrollRestore,
     cornerAction,
@@ -4192,7 +4379,7 @@ const AssistantConversation = memo(function AssistantConversation({
     resumedTaskIds,
     taskEnvironments,
     handoffAgents,
-    unreadTaskTones: unreadTasksState.highlightToneById,
+    unreadTaskTones,
     onAcknowledgeUnreadTask: acknowledgeHomeTaskBubbleHighlight,
     onSelectChoice: handleSelectChoice,
     choicesDisabled: threadState.switchingExecution || threadState.sendUnconfirmed || state.command === "computer-memory-recovery",
@@ -4200,6 +4387,20 @@ const AssistantConversation = memo(function AssistantConversation({
     enteringMessageIds: enteringTailMessageIds.size > 0 ? enteringTailMessageIds : undefined,
     onOpenAgentThread,
   };
+  const currentGroundProps = {
+    ...sharedConversationProps,
+    empty: emptyAssistantNode,
+    topBanner: conversationTopBanner,
+    trailingFooter: !isThreadEmpty ? primarySetupGuideNode : null,
+    focusedMatterByInputId: mattersEnabledInPane ? baseFocusedMatterByInputId : undefined,
+    unreadRecap,
+  };
+  const groundPropsRef = useRef<typeof currentGroundProps | null>(null);
+  const matterOnTop = Boolean(openMatterId) || pageCovered;
+  if (!matterOnTop) groundPropsRef.current = currentGroundProps;
+  // Much of this follows the open Matter, and nobody can use the page behind its dialog.
+  const groundProps =
+    matterOnTop && groundPropsRef.current?.service === thread ? groundPropsRef.current : currentGroundProps;
   const matterAttribution = routerView?.matterAttribution ?? state.matterAttribution;
   const [buildAttribution, setBuildAttribution] = useState<
     typeof import("./BubbleMatterAttribution").createBubbleMatterAttribution | null
@@ -4214,47 +4415,84 @@ const AssistantConversation = memo(function AssistantConversation({
       active = false;
     };
   }, [buildAttribution, isMainConversation, mattersEnabledInPane]);
+  // Selecting a Matter does not change the titles on the messages behind it.
   const fullBubbleMatterAttribution = useMemo(
     () =>
       buildAttribution && mattersEnabledInPane && isMainConversation && onOpenMatter
-        ? buildAttribution(matterAttribution, mattersState, onOpenMatter, "")
+        ? buildAttribution(matterAttribution, matterLiveTitles, onOpenMatter, "")
         : null,
-    [buildAttribution, isMainConversation, matterAttribution, mattersEnabledInPane, mattersState, onOpenMatter],
+    [buildAttribution, isMainConversation, matterAttribution, mattersEnabledInPane, matterLiveTitles, onOpenMatter],
   );
   const focusedBubbleMatterAttribution = useMemo(
     () =>
-      buildAttribution && focusedMatterId && mattersEnabledInPane && isMainConversation && onOpenMatter
-        ? buildAttribution(matterAttribution, mattersState, onOpenMatter, focusedMatterId)
+      buildAttribution && overlayMatterId && mattersEnabledInPane && isMainConversation && onOpenMatter
+        ? buildAttribution(matterAttribution, matterLiveTitles, onOpenMatter, overlayMatterId)
         : null,
-    [buildAttribution, focusedMatterId, isMainConversation, matterAttribution, mattersEnabledInPane, mattersState, onOpenMatter],
+    [buildAttribution, overlayMatterId, isMainConversation, matterAttribution, mattersEnabledInPane, matterLiveTitles, onOpenMatter],
   );
+  const renderComposer = (matterId: string) => (state.command !== "initialize" ||
+      routerConversationId !== (state.initialTargetRouterConversationId || state.agent?.mainRouterConversationId)) ? (
+      <ThreadComposer
+        // The conversation next to it in the dialog is keyed by the bare Matter ID.
+        key={`composer:${matterId}`}
+        draftMatterId={matterId}
+        blocked={!matterId && Boolean(openMatterId)}
+        visibleTaskThreadId={matterId ? detailTaskThreadId ?? null : visibleTaskThreadId}
+        controlsPlacement="prompt-input"
+        composerLayout="two-row"
+        showPaletteTriggers
+        computerCatalog={computerCatalog}
+        toolbarPlacement="top-start"
+        cancellable={false}
+        disabled={state.command === "computer-memory-recovery"}
+        allowInstallDraft={agentInstall.installation !== "installed"}
+        service={thread}
+        settings={settings}
+        placeholder={matterId ? t("assistant.matters.composerPlaceholder") : conversationPlaceholder}
+        setupAction={setupAction}
+        isControlCommand={isMainConversation ? isRouterControlCommand : isRouterStopCommand}
+        onSend={handleConversationSend}
+        onJumpToQuote={handleComposerJumpToQuote}
+        voiceInput
+        toolbar={assistantToolbar}
+        onOpenAssistantSettings={stableOpenAssistantGeneralSettings}
+        focusRevision={state.composerFocusRevision}
+        ignoreInitialFocusRevision={Boolean(overlayMatterId)}
+        extraNote={composerExtraNote}
+        nextExecutionTarget={nextExecutionTarget}
+        notedRefusal={retention.notedRefusal}
+      />
+    ) : null;
   return <>{visible && inputInspectionEnabled ? <FallbackErrorBoundary fallback={null}><Suspense fallback={null}><modelInputPanel.Component /></Suspense></FallbackErrorBoundary> : null}<TaskReportHistoryContext.Provider value={reportHistory}><PreviewImagesContext.Provider value={previewImages}>
     <PaneVisibilityProvider visible={groundVisible}>
       <BubbleMatterAttributionContext.Provider value={fullBubbleMatterAttribution}>
         <ThreadConversation
-          {...sharedConversationProps}
-          empty={emptyAssistantNode}
-          topBanner={conversationTopBanner}
-          trailingFooter={!isThreadEmpty ? primarySetupGuideNode : null}
+          {...groundProps}
           scrollVisible={groundVisible}
-          pinHubSlot={groundVisible ? topbarPinHubSlot : null}
-          runAttachmentLocatorRef={isMatterOverlayOpen ? undefined : externalLocatorRef}
-          quoteJumpRef={isMatterOverlayOpen ? undefined : quoteJumpRef}
-          focusedMatterByInputId={mattersEnabledInPane ? baseFocusedMatterByInputId : undefined}
+          covered={visible && pageCovered}
+          deferScrollRestore={Boolean(overlayMatterId) && !isMatterOverlayOpen && !questionFocusRequest}
+          pinHubSlot={visible ? topbarPinHubSlot : null}
+          runAttachmentLocatorRef={pageCovered ? undefined : externalLocatorRef}
+          quoteJumpRef={quoteJumpRef}
           focusedMatterSlice={null}
-          unreadRecap={unreadRecap}
         />
       </BubbleMatterAttributionContext.Provider>
     </PaneVisibilityProvider>
-    {matterOverlayMounted ? (
-      <FallbackErrorBoundary fallback={null}>
+    {overlayMatterId ? (
+      <OverlayErrorBoundary open={isMatterOverlayOpen} onDismiss={() => matters.exitMatter()}>
         <Suspense fallback={null}>
           <BubbleMatterAttributionContext.Provider value={focusedBubbleMatterAttribution}>
             <matterFocusOverlay.Component
+              contentReady={matterContentActive}
+              opensWithContent={matterOpeningRef.current.withContent}
               focusedMatterId={focusedMatterId}
-              paneRef={paneRef}
+              shownMatterId={matterStage.shownId}
+              displayMatterId={overlayMatterId}
+              dialogRef={matterDialogRef}
+              progressHostRef={progressHostRef}
+              actionsHostRef={actionsHostRef}
+              composer={isMatterOverlayOpen && matterShown ? renderComposer(openMatterId) : null}
               visible={visible}
-              onExited={handleMatterOverlayExited}
               routerConversationId={routerConversationId}
               mainContext={{
                 replies: basePaneReplies,
@@ -4269,43 +4507,17 @@ const AssistantConversation = memo(function AssistantConversation({
               matterAttribution={matterAttribution}
               conversationProps={{
                 ...sharedConversationProps,
-                runAttachmentLocatorRef: isMatterOverlayOpen ? externalLocatorRef : undefined,
-                quoteJumpRef: isMatterOverlayOpen ? quoteJumpRef : undefined,
+                onOpenAgentThread: handleOpenTask,
+                runAttachmentLocatorRef: attachMatterLocator,
+                quoteJumpRef: matterQuoteJump?.attach,
                 focusedMatterByInputId: mattersEnabledInPane ? paneFocusedMatterByInputId : undefined,
               }}
             />
           </BubbleMatterAttributionContext.Provider>
         </Suspense>
-      </FallbackErrorBoundary>
+      </OverlayErrorBoundary>
     ) : null}
   </PreviewImagesContext.Provider></TaskReportHistoryContext.Provider>
-    {(state.command !== "initialize" ||
-      routerConversationId !== (state.initialTargetRouterConversationId || state.agent?.mainRouterConversationId)) ? (
-      <ThreadComposer
-        visibleTaskThreadId={visibleTaskThreadId}
-        controlsPlacement="prompt-input"
-        composerLayout="two-row"
-        showPaletteTriggers
-        computerCatalog={computerCatalog}
-        toolbarPlacement="top-start"
-        cancellable={false}
-        disabled={state.command === "computer-memory-recovery"}
-        allowInstallDraft={agentInstall.installation !== "installed"}
-        service={thread}
-        settings={settings}
-        placeholder={focusedMatterId ? t("assistant.matters.composerPlaceholder") : conversationPlaceholder}
-        setupAction={setupAction}
-        isControlCommand={isMainConversation ? isRouterControlCommand : isRouterStopCommand}
-        onSend={handleConversationSend}
-        onJumpToQuote={handleComposerJumpToQuote}
-      voiceInput
-        toolbar={assistantToolbar}
-        onOpenAssistantSettings={stableOpenAssistantGeneralSettings}
-        focusRevision={state.composerFocusRevision}
-        extraNote={composerExtraNote}
-        nextExecutionTarget={nextExecutionTarget}
-        notedRefusal={retention.notedRefusal}
-      />
-    ) : null}
+    {renderComposer("")}
   </>;
 });

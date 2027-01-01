@@ -503,7 +503,11 @@ export function describeRunningActivity(
    * `assistantVoice`: the messages are the personal assistant's own, not an Agent's.
    * `runSettled`: `assistant_reply_skip` finished every input of the Run.
    */
-  options?: { reasoningLabel?: string; assistantVoice?: boolean; runSettled?: boolean },
+  options?: {
+    reasoningLabel?: string;
+    assistantVoice?: boolean;
+    runSettled?: boolean;
+  },
 ): RunningActivitySummary {
   const assistantVoice = options?.assistantVoice ?? false;
   const translate = assistantVoice ? assistantProgressTranslate(translateCopy) : translateCopy;
@@ -756,7 +760,7 @@ function compactTarget(value: string | undefined, maxChars: number): string | un
   const chars = Array.from(normalized);
   return chars.length <= maxChars
     ? normalized
-    : `${chars.slice(0, maxChars - 1).join("").trimEnd()}…`;
+    : `${chars.slice(0, maxChars - 1).join("").replace(/[\s.]+$/u, "")}…`;
 }
 
 function baseNameTarget(path: string | undefined): string | undefined {

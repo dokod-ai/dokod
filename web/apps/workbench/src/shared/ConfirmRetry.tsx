@@ -1,10 +1,11 @@
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { useDokodI18n } from "../i18n";
 import { ConfirmPopover } from "./ConfirmPopover";
 
 /** Asks before a message runs again; `trigger` is the retry button itself. */
-export function ConfirmRetry({ trigger, disabled = false, onRetry }: {
+export function ConfirmRetry({ trigger, triggerTooltip, disabled = false, onRetry }: {
   trigger: ReactElement;
+  triggerTooltip?: ReactNode;
   disabled?: boolean;
   onRetry: () => void;
 }) {
@@ -24,6 +25,7 @@ export function ConfirmRetry({ trigger, disabled = false, onRetry }: {
         onRetry();
       }}
       trigger={trigger}
+      triggerTooltip={triggerTooltip}
     />
   );
 }

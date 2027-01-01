@@ -23,68 +23,6 @@
   display: none;
 }
 
-/* Focused Matter header hosted directly inside `.dokod-topbar`, replacing `+` and tabs. */
-.dokod-workbench-column[data-home-surface="true"] > .dokod-topbar:has(.dokod-matter-focus-topbar) {
-  background: color-mix(in srgb, var(--surface-inset) 56%, var(--background));
-}
-
-:root[data-theme="dark"] .dokod-workbench-column[data-home-surface="true"] > .dokod-topbar:has(.dokod-matter-focus-topbar) {
-  background: color-mix(in srgb, var(--surface-inset) 64%, var(--background));
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .dokod-workbench-column[data-home-surface="true"] > .dokod-topbar:has(.dokod-matter-focus-topbar) {
-    background: color-mix(in srgb, var(--surface-inset) 64%, var(--background));
-  }
-}
-
-.dokod-matter-focus-topbar {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) 28px;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-  opacity: 1;
-  transition: opacity 180ms ease-out;
-}
-
-@starting-style {
-  .dokod-matter-focus-topbar {
-    opacity: 0;
-  }
-}
-
-.dokod-matter-focus-topbar__close {
-  justify-self: end;
-}
-
-.dokod-matter-focus-topbar__title {
-  margin: 0;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
-  font-size: var(--text-body, 14px);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  color: var(--text-primary-strong, var(--text-primary));
-}
-
-.dokod-matter-focus-topbar__spacer {
-  width: 28px;
-  height: 1px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dokod-matter-focus-topbar {
-    transition: none;
-  }
-}
-
 .dokod-router-conversation-bar {
   display: flex;
   align-items: center;

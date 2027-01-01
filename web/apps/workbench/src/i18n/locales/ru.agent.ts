@@ -85,6 +85,7 @@ export const ruAgent = {
     liveOverview: "Обзор задач в реальном времени",
     trailing: {
       waiting: "Нужно действие",
+      later: "Ждёт вашего ответа",
       failed: "Ошибка",
       pinned: "Pin",
     },
@@ -442,6 +443,8 @@ export const ruAgent = {
     downloadAria: "Скачать {{name}}",
     openInSidePanel: "Открыть на панели",
     openInSidePanelAria: "Открыть {{name}} на боковой панели",
+    globalPreview: "Общий предпросмотр",
+    globalPreviewAria: "Открыть {{name}} в общем предпросмотре",
     cite: "Цитировать",
     cited: "Добавлено в поле ввода",
     citeAria: "Цитировать {{name}} в поле ввода",

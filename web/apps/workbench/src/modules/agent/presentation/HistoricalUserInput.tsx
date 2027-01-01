@@ -1,4 +1,3 @@
-import { DriveSaveAction } from "../../drive/presentation";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { ChevronDownIcon, ChevronUpIcon, PlayIcon, ZoomInIcon } from "@dokod/ui-system/icons/system-icons";
@@ -99,6 +98,7 @@ export function CollapsibleUserMarkdown({
   content,
   documentCacheKey,
   onLinkClick,
+  disableQuoteJump = false,
   collapsible = true,
   bodyTruncated = false,
   bodyBytes,
@@ -107,6 +107,7 @@ export function CollapsibleUserMarkdown({
   content: string;
   documentCacheKey?: string;
   onLinkClick?: (href: string) => void;
+  disableQuoteJump?: boolean;
   collapsible?: boolean;
   bodyTruncated?: boolean;
   bodyBytes?: number;
@@ -171,7 +172,7 @@ export function CollapsibleUserMarkdown({
       <LeadingMessageQuotes
         quotes={leadingQuotes}
         hasBody={hasBody}
-        onLinkClick={onLinkClick}
+        onLinkClick={disableQuoteJump ? undefined : onLinkClick}
       />
     ) : null;
 
@@ -339,6 +340,7 @@ export function HistoricalUserInput({
   service,
   documentCacheKey,
   onLinkClick,
+  disableQuoteJump = false,
   bodyTruncated = false,
   bodyBytes,
   onLoadFull,
@@ -349,6 +351,7 @@ export function HistoricalUserInput({
   service: HistoricalAttachmentService;
   documentCacheKey?: string;
   onLinkClick?: (href: string) => void;
+  disableQuoteJump?: boolean;
   bodyTruncated?: boolean;
   bodyBytes?: number;
   onLoadFull?: () => Promise<void>;
@@ -692,6 +695,7 @@ export function HistoricalUserInput({
                   documentCacheKey ? `${documentCacheKey}:block:${index}` : undefined
                 }
                 onLinkClick={onLinkClick}
+                disableQuoteJump={disableQuoteJump}
                 bodyTruncated={bodyTruncated}
                 bodyBytes={bodyBytes}
                 onLoadFull={onLoadFull}
@@ -1221,7 +1225,6 @@ function HistoricalVideoAttachment({
       data-agent-annotation-exclude="true"
       style={stageStyle}
     >
-      <DriveSaveAction input={{ kind: "attachment", id: attachmentId }} className="absolute right-1 top-1 z-10 bg-[var(--surface-1)]" />
       <QuickTooltip label={name}>
         <button
           type="button"

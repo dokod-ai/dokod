@@ -25,8 +25,8 @@ export function resolveRouterTabActivities(
       (id === assistant.selectedRouterConversationId ? selectedHandoffs : []);
     // Read before the `||` chains: the topbar redraws only for snapshot fields that were read.
     const { queuedInputs, runningRunId } = router;
-    const pendingQuestion = tabs.pendingQuestions[id];
-    let waiting = own === "waiting" || pendingQuestion;
+    // Only what the "Needs you" list shows: a Task that merely stopped for the owner does not light the tab.
+    const waiting = tabs.pendingQuestions[id];
     let running = own === "running" || own === "stopping" || Boolean(queuedInputs) ||
       (tabs.runActivity[id] === undefined && Boolean(runningRunId));
     let latestTaskTime = "";
@@ -36,7 +36,6 @@ export function resolveRouterTabActivities(
       const task = handoff.taskThreadId ? directory.get(handoff.taskThreadId) : undefined;
       const status = resolveHandoffExecutionStatus(handoff, task, knownComputerIds,
         resolveThreadExecutionStatus, activeExhaustive);
-      if (status === "waiting") waiting = true;
       if (status === "running" || status === "stopping") running = true;
       const time = task?.progress?.lastActivityAt || handoff.updatedAt;
       if (status && time > latestTaskTime) {

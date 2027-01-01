@@ -1,4 +1,5 @@
-import { useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { TaskIcon } from "@dokod/ui-system/icons/system-icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { formatLocaleNumber, useDokodI18n } from "../../../../i18n";
 import { curves, type Count, type TrendDay } from "../../domain/tokenTrend";
@@ -7,6 +8,38 @@ import { useReveal } from "./reveal";
 
 const series = ["tasks", "router"] as const;
 const legendSeries = ["router", "tasks"] as const;
+export type UsageSeriesKey = (typeof legendSeries)[number];
+
+/** Consistent icon for Router (cat silhouette) and Tasks (task list), tinted by currentColor. */
+export function UsageSeriesIcon({ kind, size = 14 }: { kind: UsageSeriesKey; size?: number }) {
+  const maskId = useId();
+  if (kind === "tasks") {
+    return <TaskIcon aria-hidden size={size} className="usage-series-icon" />;
+  }
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+      className="usage-series-icon"
+    >
+      <defs>
+        <mask id={maskId}>
+          <rect width="24" height="24" fill="white" />
+          <ellipse cx="8.9" cy="13.8" rx="1.35" ry="1.85" fill="black" />
+          <ellipse cx="15.1" cy="13.8" rx="1.35" ry="1.85" fill="black" />
+        </mask>
+      </defs>
+      <path
+        d="M4.6 4.1c-.4-.3-.95.02-.9.52l.65 6.45C3.8 12.1 3.5 13.2 3.5 14.3c0 3.9 3.8 6.7 8.5 6.7s8.5-2.8 8.5-6.7c0-1.1-.3-2.2-.85-3.23l.65-6.45c.05-.5-.5-.82-.9-.52l-4.25 3.15a9.4 9.4 0 0 0-6.3 0L4.6 4.1Z"
+        fill="currentColor"
+        mask={`url(#${maskId})`}
+      />
+    </svg>
+  );
+}
 const exact = (value: Count) => value === null ? "—" : formatLocaleNumber(value) + " tokens";
 
 const count = (value: Count) => value === null ? "—" : formatLocaleNumber(value);
@@ -51,7 +84,7 @@ export function TokenTrend({ days, selected, onSelect }: {
       <div className="usage-legend">
         {legendSeries.map(key => (
           <span key={key} data-tone={key}>
-            <span className="usage-series-icon" aria-hidden />
+            <UsageSeriesIcon kind={key} size={14} />
             {t("accountCenter.usageReport." + key)}
           </span>
         ))}
@@ -109,7 +142,7 @@ export function TokenTrend({ days, selected, onSelect }: {
         <strong>{dayLabel(tip.date)} <span>{count(tip.total)}</span></strong>
         {legendSeries.map(key => (
           <div key={key} data-tone={key}>
-            <span className="usage-series-icon" aria-hidden />
+            <UsageSeriesIcon kind={key} size={13} />
             {t("accountCenter.usageReport." + key)} <span>{count(tip[key])}</span>
           </div>
         ))}

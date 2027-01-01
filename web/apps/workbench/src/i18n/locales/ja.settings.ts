@@ -30,10 +30,6 @@ export const jaSettings = {
       defaultHint: "非表示でも @、$、/ を入力できます。",
       hiddenHint: "ボタンを非表示にしました。{{marks}} は入力できます。",
     },
-    outputs: {
-      label: "ホームに成果物を表示",
-      description: "受信トレイの横に成果物タブを追加し、会話で作成したファイルを閲覧できます。",
-    },
     feedback: {
       sidebarShown: "{{name}} をサイドバーに戻しました",
       sidebarMoved: "{{name}} をアカウントメニューに移動しました",
@@ -53,10 +49,6 @@ export const jaSettings = {
     appearance: "メッセージ",
     faq: "よくある質問",
     developer: "開発者",
-  },
-  mattersView: {
-    label: "案件と進捗ビュー",
-    description: "従来のタスクサイドバーの代わりに、案件一覧・統合進捗タイムライン・案件ごとの会話を表示します。いつでも戻せます。",
   },
   billingPreview: {
     label: "プラン課金を試す",
@@ -197,5 +189,9 @@ export const jaSettings = {
   },
   assistantLink: {
     label: "doko 設定",
+  },
+  githubStarPreview: {
+    label: "GitHub Star カードをプレビュー",
+    description: "左下のカードをすぐに表示し、繰り返し試せます。表示条件や保存済みの状態には影響しません。",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

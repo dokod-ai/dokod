@@ -19,6 +19,7 @@ import { Skeleton } from "@dokod/ui-system/components/skeleton";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { StatusBadge } from "@dokod/ui-system/components/status-badge";
 import { Switch } from "@dokod/ui-system/components/switch";
+import { OverflowTooltip, QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { SparklesLinedIcon } from "@dokod/ui-system/icons/linear-icons";
 import { PlayIcon, WebIcon } from "@dokod/ui-system/icons/system-icons";
 import {
@@ -316,13 +317,12 @@ export function ProactiveSuggestionsSettingsView({
                   )}
                 </SelectContent>
               </Select>
-              <span
-                className="type-meta inline-flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]"
-                title={`${t("assistant.proactive.timezoneLabel")}: ${settings.timezone}`}
-              >
-                <WebIcon aria-hidden size={14} className="shrink-0" />
-                <span className="truncate">{timeZoneLabel(settings.timezone, locale)}</span>
-              </span>
+              <QuickTooltip label={`${t("assistant.proactive.timezoneLabel")}: ${settings.timezone}`}>
+                <span className="type-meta inline-flex min-w-0 items-center gap-1.5 text-[var(--text-secondary)]">
+                  <WebIcon aria-hidden size={14} className="shrink-0" />
+                  <span className="truncate">{timeZoneLabel(settings.timezone, locale)}</span>
+                </span>
+              </QuickTooltip>
             </div>
           </section>
 
@@ -388,12 +388,11 @@ export function ProactiveSuggestionsSettingsView({
                           {platformLabel}
                         </span>
                         {botName ? (
-                          <span
-                            className="min-w-0 truncate text-[var(--text-secondary)]"
-                            title={botName}
-                          >
-                            {botName}
-                          </span>
+                          <OverflowTooltip label={botName}>
+                            <span className="min-w-0 truncate text-[var(--text-secondary)]">
+                              {botName}
+                            </span>
+                          </OverflowTooltip>
                         ) : null}
                         {teamName ? (
                           <>
@@ -404,12 +403,11 @@ export function ProactiveSuggestionsSettingsView({
                                 className="h-3 w-px shrink-0 bg-[var(--border-2)]"
                               />
                             ) : null}
-                            <span
-                              className="min-w-0 truncate text-[var(--text-secondary)]"
-                              title={teamName}
-                            >
-                              {teamName}
-                            </span>
+                            <OverflowTooltip label={teamName}>
+                              <span className="min-w-0 truncate text-[var(--text-secondary)]">
+                                {teamName}
+                              </span>
+                            </OverflowTooltip>
                           </>
                         ) : null}
                       </span>

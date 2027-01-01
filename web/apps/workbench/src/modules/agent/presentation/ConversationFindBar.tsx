@@ -4,6 +4,7 @@ import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Button } from "@dokod/ui-system/components/button";
 import { SearchInput } from "@dokod/ui-system/components/search-input";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { ChevronDownIcon, ChevronUpIcon, CloseIcon } from "@dokod/ui-system/icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
@@ -57,18 +58,19 @@ export function ConversationFindBar({ locating, belowCorner, ...input }: Convers
           <Button variant="ghost" size="xs" onClick={find.retry}>{t("agent.conversation.find.retry")}</Button>
         </span>
       ) : (
-        <span
-          role="status"
-          className="shrink-0 type-meta tabular-nums text-[var(--text-tertiary)] empty:hidden"
-          title={truncated ? t("agent.conversation.find.newestOnly", { total }) : count || undefined}
-        >
-          {count ? (
-            <>
-              <span aria-hidden>{`${current}/${total}${truncated ? "+" : ""}`}</span>
-              <span className="sr-only">{count}</span>
-            </>
-          ) : phase === "ready" ? t("agent.conversation.find.none") : null}
-        </span>
+        <QuickTooltip label={truncated ? t("agent.conversation.find.newestOnly", { total }) : count || undefined}>
+          <span
+            role="status"
+            className="shrink-0 type-meta tabular-nums text-[var(--text-tertiary)] empty:hidden"
+          >
+            {count ? (
+              <>
+                <span aria-hidden>{`${current}/${total}${truncated ? "+" : ""}`}</span>
+                <span className="sr-only">{count}</span>
+              </>
+            ) : phase === "ready" ? t("agent.conversation.find.none") : null}
+          </span>
+        </QuickTooltip>
       )}
       <div className="flex shrink-0 items-center">
         {phase === "failed" ? null : (

@@ -534,6 +534,8 @@ function Thread(p: ConversationMessagesProps) {
     silentUnreadRunIds: p.silentUnreadRunIds,
     focusedMatterByInputId: p.focusedMatterByInputId,
     readAboveOnly: p.readAboveOnly,
+    fillGradually: p.fillGradually,
+    fewRowsFirst: p.fewRowsFirst,
     isAtLiveBottom: p.isAtLiveBottom,
     isChasingLiveBottom: p.isChasingLiveBottom,
     getLiveScrollState: p.getLiveScrollState,
@@ -922,16 +924,17 @@ function Thread(p: ConversationMessagesProps) {
     }
     return {
       routerBackup: p.routerBackup,
+      renderRunFailureActions: p.renderRunFailureActions,
       switchedRunIds,
       retryableStoppedRun,
       retryStoppedRunDisabled,
     };
-  }, [executionBoundaryByIndex, lastRowIndexByRun, messages, rows, p.routerBackup, retryStoppedRunDisabled, retryableStoppedRun]);
+  }, [executionBoundaryByIndex, lastRowIndexByRun, messages, rows, p.routerBackup, p.renderRunFailureActions, retryStoppedRunDisabled, retryableStoppedRun]);
   const messagesConfig = useMemo<ConversationMessagesConfig>(
     () => ({
       threadId: c.thread.id,
       agentKey: c.thread.agentKey,
-      labels: p.labels,
+      thinkingLabel: p.labels.thinkingLabel,
       participantPresentation: p.participantPresentation,
       resolveAgentParticipant: p.resolveAgentParticipant,
       resolveWorkspaceName: p.resolveWorkspaceName,
@@ -947,7 +950,6 @@ function Thread(p: ConversationMessagesProps) {
       canSaveToInbox: p.canSaveToInbox,
       onSaveToInbox: p.onSaveToInbox,
       openAssistantContextMenu,
-      renderRunFailureActions: p.renderRunFailureActions,
       onOpenAgentThread: hasOnOpenAgentThread ? stableOnOpenAgentThread : undefined,
       onRetryStoppedRun: stableOnRetryStoppedRun,
       renderUserMessage: p.renderUserMessage,
@@ -991,10 +993,9 @@ function Thread(p: ConversationMessagesProps) {
       minimal,
       p.avatarPerAssistantBubble,
       p.showAssistantAgentIcon,
-      p.labels,
+      p.labels.thinkingLabel,
       p.participantPresentation,
       p.pendingChoiceBadgeLabel,
-      p.renderRunFailureActions,
       p.renderMessageAction,
       p.canReplyToMessage,
       p.onReplyToMessage,

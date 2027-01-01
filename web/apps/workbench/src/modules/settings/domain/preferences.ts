@@ -229,8 +229,8 @@ export type Preferences = {
   readonly [Key in keyof typeof preferenceOptions]: (typeof preferenceOptions)[Key][number];
 } & {
   readonly showDetailedUsage: boolean;
-  /** Opt-in Labs view replacing the Tasks rail with Matters & Progress timeline. */
-  readonly mattersEnabled: boolean;
+  /** Everyone uses Matters in place of the Tasks rail; a stored value is ignored. */
+  readonly mattersEnabled: true;
   /** The voice doko calls with. Null leaves it to the server. */
   readonly callVoice: CallVoice | null;
   readonly uiSoundEnabled: boolean;
@@ -251,7 +251,7 @@ export const defaultPreferences: Preferences = {
   transcriptWidth: "medium",
   assistantMessageStyle: "bubbles",
   showDetailedUsage: false,
-  mattersEnabled: false,
+  mattersEnabled: true,
   callVoice: null,
   uiSoundEnabled: false,
   taskCompletionSoundEnabled: false,
@@ -309,7 +309,7 @@ export function parsePreferences(value: unknown): Preferences {
     transcriptWidth: parseOption("transcriptWidth", stored.transcriptWidth),
     assistantMessageStyle: parseOption("assistantMessageStyle", stored.assistantMessageStyle),
     showDetailedUsage: stored.showDetailedUsage === true,
-    mattersEnabled: stored.mattersEnabled === true,
+    mattersEnabled: true,
     callVoice: parseCallVoice(stored.callVoice),
     uiSoundEnabled: stored.uiSoundEnabled === true,
     taskCompletionSoundEnabled: stored.taskCompletionSoundEnabled === true,

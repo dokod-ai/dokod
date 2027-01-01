@@ -304,11 +304,38 @@ export function resolveChoiceQuoteRanges(
   return findRangesInGroups(groups, trimmed, true);
 }
 
-/** The quoted sentence with the sentences around it. */
+/** Media cards carry file names, states and actions as text that is not part of the reply. */
+const MEDIA_SELECTOR = [
+  ".chat-image-card",
+  ".chat-media-card",
+  ".chat-html-card",
+  '.chat-image-thumb:not([data-badge="true"])',
+  ".chat-media-loading",
+  ".chat-media-error",
+  "[data-inline-html]",
+].join(", ");
+const IMAGE_SELECTOR = [
+  ".chat-image-card",
+  ".chat-image-thumb",
+  '[data-media-kind="image"]',
+  ".chat-media-error",
+].join(", ");
+
+/** An image has an `artifactId` or a `src`, or neither while its file is not available. */
+export type ChoiceQuoteMedia =
+  | {
+      readonly kind: "image";
+      readonly artifactId?: string;
+      readonly src?: string;
+      readonly failed: boolean;
+    }
+  | { readonly kind: "file"; readonly name: string };
+
+/** The quoted sentence with the sentence, image or file on either side of it. */
 export interface ChoiceQuoteExcerpt {
-  readonly before: string;
+  readonly before: string | ChoiceQuoteMedia;
   readonly quote: string;
-  readonly after: string;
+  readonly after: string | ChoiceQuoteMedia;
 }
 
 const sentenceSegmenter = new Intl.Segmenter(undefined, { granularity: "sentence" });
@@ -319,17 +346,43 @@ function splitSentences(text: string): string[] {
   );
 }
 
+function readMedia(element: HTMLElement): ChoiceQuoteMedia | null {
+  if (element.matches(IMAGE_SELECTOR)) {
+    return {
+      kind: "image",
+      artifactId: element.dataset.imageArtifact,
+      src: element.querySelector("img.chat-markdown-img")?.getAttribute("src") ?? undefined,
+      failed: element.dataset.failed === "true" || element.matches(".chat-media-error"),
+    };
+  }
+  const name = element
+    .querySelector(".dokod-artifact-card-footer__name, .chat-html-title")
+    ?.textContent?.trim();
+  return name ? { kind: "file", name } : null;
+}
+
+const isBefore = (a: Node, b: Node) =>
+  Boolean(a.compareDocumentPosition(b) & a.DOCUMENT_POSITION_FOLLOWING);
+
 /**
  * Reads the sentence of `range` and its neighbours, which come from the blocks next to it
- * when the quote starts or ends its own.
+ * when the quote starts or ends its own. An image or file closer to the quote than the
+ * neighbouring sentence takes its place.
  */
 export function readChoiceQuoteExcerpt(
   root: HTMLElement,
   range: Range,
 ): ChoiceQuoteExcerpt | null {
-  const blocks = collectBlockGroups(root).filter((runs) =>
-    runs.some((run) => run.text.trim()),
-  );
+  const mediaOf = (node: Node) => node.parentElement?.closest(MEDIA_SELECTOR) ?? null;
+  const quotedMedia = mediaOf(range.startContainer);
+  const blocks = collectBlockGroups(root)
+    .map((runs) =>
+      runs.filter((run) => {
+        const media = mediaOf(run.node);
+        return !media || media === quotedMedia;
+      }),
+    )
+    .filter((runs) => runs.some((run) => run.text.trim()));
   const index = blocks.findIndex((runs) =>
     runs.some((run) => run.node === range.startContainer),
   );
@@ -350,14 +403,58 @@ export function readChoiceQuoteExcerpt(
   const end = quoteEnd + closing.length;
   const clean = (part: string) => part.replace(/\s+/g, " ");
 
+  const media = Array.from(root.querySelectorAll<HTMLElement>(MEDIA_SELECTOR)).filter(
+    (element) => !mediaOf(element) && !element.contains(range.startContainer),
+  );
+  /** The media between the quote and the text next to it, closest to the quote first. */
+  const adjacentMedia = (side: "before" | "after", neighbour: Node | undefined) => {
+    const between =
+      side === "before"
+        ? media
+            .filter(
+              (element) =>
+                isBefore(element, range.startContainer) &&
+                (!neighbour || isBefore(neighbour, element)),
+            )
+            .reverse()
+        : media.filter(
+            (element) =>
+              isBefore(range.endContainer, element) &&
+              (!neighbour || isBefore(element, neighbour)),
+          );
+    for (const element of between) {
+      const found = readMedia(element);
+      if (found) return found;
+    }
+    return null;
+  };
+  const nodeAt = (offset: number) => {
+    let runEnd = 0;
+    return runs.find((run) => (runEnd += run.text.length) > offset)?.node;
+  };
+  const hasText = (run: BlockTextRun) => Boolean(run.text.trim());
+
+  const textBefore = text.slice(0, start).trimEnd();
+  const ownBefore = splitSentences(clean(textBefore)).at(-1);
+  const beforeNode = ownBefore
+    ? nodeAt(textBefore.length - 1)
+    : blocks[index - 1]?.findLast(hasText)?.node;
+  const textAfter = text.slice(end).replace(/^[\s，,、：:]+/, "");
+  const ownAfter = splitSentences(clean(textAfter))[0];
+  const afterNode = ownAfter
+    ? nodeAt(text.length - textAfter.length)
+    : blocks[index + 1]?.find(hasText)?.node;
+
   return {
     before:
-      splitSentences(clean(text.slice(0, start))).at(-1) ??
+      adjacentMedia("before", beforeNode) ??
+      ownBefore ??
       splitSentences(textOf(blocks[index - 1])).at(-1) ??
       "",
     quote: clean(text.slice(start, end)).trim(),
     after:
-      splitSentences(clean(text.slice(end)).replace(/^[\s，,、：:]+/, ""))[0] ??
+      adjacentMedia("after", afterNode) ??
+      ownAfter ??
       splitSentences(textOf(blocks[index + 1]))[0] ??
       "",
   };

@@ -210,6 +210,9 @@ const HomeOutputRow = memo(function HomeOutputRow({
       data-can-locate={canLocate ? "true" : undefined}
       onPointerEnter={(event) => {
         if (event.pointerType !== "mouse") return;
+        if (event.target instanceof Element && event.target.closest("[data-home-output-row-action]")) {
+          return;
+        }
         onRowPointerEnter(item, event.clientX, event.clientY);
       }}
       onPointerLeave={(event) => {
@@ -326,7 +329,24 @@ const HomeOutputRow = memo(function HomeOutputRow({
           </span>
         ) : null}
       </button>
-      {item.attachmentId && !item.driveItemId ? <DriveSaveAction className="relative z-10" input={{ kind: "attachment", id: item.attachmentId }} /> : null}
+      {item.attachmentId && !item.driveItemId ? (
+        <span
+          className="relative z-10 inline-flex"
+          data-home-output-row-action="true"
+          onPointerEnter={(event) => {
+            if (event.pointerType !== "mouse") return;
+            onRowPointerLeave(item.id, { fromRow: false });
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "mouse" || event.buttons !== 0) return;
+            if (event.relatedTarget instanceof Node && rowRef.current?.contains(event.relatedTarget)) {
+              onRowPointerEnter(item, event.clientX, event.clientY);
+            }
+          }}
+        >
+          <DriveSaveAction input={{ kind: "attachment", id: item.attachmentId }} />
+        </span>
+      ) : null}
     </div>
   );
 });

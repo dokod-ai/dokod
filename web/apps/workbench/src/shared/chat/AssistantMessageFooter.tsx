@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ReplyQuote } from "@dokod/sdk";
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { CheckIcon, CopyIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
 import { MessageActionTooltip } from "./MessageActionTooltip";
@@ -61,13 +62,14 @@ export function AssistantMessageFooter({
         </span>
       ) : null}
       {timeMs > 0 ? (
-        <time
-          className="chat-message-time"
-          dateTime={new Date(timeMs).toISOString()}
-          title={formatFullMessageTimestamp(timeMs, locale) || undefined}
-        >
-          {formatCompactMessageTimestamp(timeMs, locale)}
-        </time>
+        <QuickTooltip label={formatFullMessageTimestamp(timeMs, locale) || undefined}>
+          <time
+            className="chat-message-time"
+            dateTime={new Date(timeMs).toISOString()}
+          >
+            {formatCompactMessageTimestamp(timeMs, locale)}
+          </time>
+        </QuickTooltip>
       ) : null}
     </footer>
   );

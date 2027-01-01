@@ -542,7 +542,6 @@ export const esWorkspaces = {
       paused: "El navegador en la nube está en pausa",
       pausedAt: "Se detuvo en «{{page}}». Al reanudar, seguirá desde ahí.",
       pausedAnywhere: "Al reanudar, seguirá desde la misma página.",
-      pausedDetail: "Mientras funciona, genera costes.",
       resume: "Reanudar",
       unavailable: "No se pudo conectar con la pestaña en la nube",
       tabClosed: "Esta pestaña se cerró",

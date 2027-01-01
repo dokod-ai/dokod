@@ -1,4 +1,5 @@
 import "./automationBubble.css";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { SuccessFilledIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
 import {
@@ -13,18 +14,17 @@ export function AutomationSilentReceipt({ message }: { message: ConversationMess
   const triggeredAt = message.occurredAtUnixMs || message.createdAtUnixMs;
   return (
     <div className="dokod-automation-receipt" data-agent-annotation-exclude="true">
-      <span
-        className="dokod-automation-receipt__ran"
-        title={formatFullMessageTimestamp(triggeredAt, locale) || undefined}
-      >
-        <SuccessFilledIcon size={12} aria-hidden />
-        <span>
-          {t("agent.conversation.automationReceipt.ran", {
-            time: formatCompactMessageTimestamp(triggeredAt, locale),
-          })}
+      <QuickTooltip label={formatFullMessageTimestamp(triggeredAt, locale) || undefined}>
+        <span className="dokod-automation-receipt__ran">
+          <SuccessFilledIcon size={12} aria-hidden />
+          <span>
+            {t("agent.conversation.automationReceipt.ran", {
+              time: formatCompactMessageTimestamp(triggeredAt, locale),
+            })}
+          </span>
+          <span className="dokod-automation-receipt__separator" aria-hidden />
         </span>
-        <span className="dokod-automation-receipt__separator" aria-hidden />
-      </span>
+      </QuickTooltip>
       <span>{t("agent.conversation.automationReceipt.noActionNeeded")}</span>
     </div>
   );

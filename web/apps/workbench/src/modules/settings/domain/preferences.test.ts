@@ -103,17 +103,15 @@ describe("feature bar", () => {
   });
 });
 
-describe("home outputs tab visibility", () => {
-  it("hides the Outputs tab whenever Matters is enabled without erasing showHomeOutputsTab", () => {
-    assert.equal(isHomeOutputsTabVisible({ mattersEnabled: false, showHomeOutputsTab: false }), false);
-    assert.equal(isHomeOutputsTabVisible({ mattersEnabled: false, showHomeOutputsTab: true }), true);
-    assert.equal(isHomeOutputsTabVisible({ mattersEnabled: true, showHomeOutputsTab: false }), false);
-    assert.equal(isHomeOutputsTabVisible({ mattersEnabled: true, showHomeOutputsTab: true }), false);
-
-    const parsed = parsePreferences({ mattersEnabled: true, showHomeOutputsTab: true });
-    assert.equal(parsed.mattersEnabled, true);
-    assert.equal(parsed.showHomeOutputsTab, true);
-    assert.equal(isHomeOutputsTabVisible(parsed), false);
+describe("Matters", () => {
+  it("stays on whatever was stored, and keeps the Outputs tab hidden", () => {
+    assert.equal(defaultPreferences.mattersEnabled, true);
+    for (const mattersEnabled of [undefined, false, true, "false"]) {
+      const parsed = parsePreferences({ mattersEnabled, showHomeOutputsTab: true });
+      assert.equal(parsed.mattersEnabled, true);
+      assert.equal(parsed.showHomeOutputsTab, true);
+      assert.equal(isHomeOutputsTabVisible(parsed), false);
+    }
   });
 });
 

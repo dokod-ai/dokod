@@ -81,6 +81,7 @@ export const frAgent = {
     liveOverview: "Vue en direct des tâches",
     trailing: {
       waiting: "Action requise",
+      later: "En attente de votre réponse",
       failed: "Échec",
       pinned: "Pin",
     },
@@ -434,6 +435,8 @@ export const frAgent = {
     downloadAria: "Télécharger {{name}}",
     openInSidePanel: "Ouvrir dans le panneau",
     openInSidePanelAria: "Ouvrir {{name}} dans le panneau latéral",
+    globalPreview: "Aperçu global",
+    globalPreviewAria: "Ouvrir {{name}} dans l’aperçu global",
     cite: "Citer",
     cited: "Ajouté à la saisie",
     citeAria: "Citer {{name}} dans la saisie",

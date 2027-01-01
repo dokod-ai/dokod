@@ -5,57 +5,9 @@ import {
   type Interaction,
   type Thread,
 } from "../../agent/contract";
-import { canArchiveAsTask } from "./homeTasksOrder";
-import type { HomeTaskStatus } from "./homeTaskPeek";
 
-export const TASK_PEEK_ACTIONS_MENU_CLASS = "dokod-home-task-peek__actions-menu";
 export const TASK_PEEK_OVERLAY_BOUNDARY = "task-peek-overlay";
 export const TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR = `[data-interaction-boundary="${TASK_PEEK_OVERLAY_BOUNDARY}"]`;
-
-export interface TaskPeekActionState {
-  readonly pinned: boolean;
-  readonly archived: boolean;
-  readonly canStop: boolean;
-  readonly stopping: boolean;
-  readonly canHandoff?: boolean;
-  readonly canArchive?: boolean;
-}
-
-export interface TaskPeekActionHandlers {
-  readonly onHandoffTask: (threadId: string, title: string) => void;
-  /** What handing it over adds to the assistant's draft; empty when it adds nothing. */
-  readonly handoffMention: (threadId: string, title: string) => string;
-  readonly onTogglePinned: (threadId: string) => void;
-  readonly onCopyThreadLink?: (threadId: string) => void;
-  /** Set when a later reply in the conversation reports this task. */
-  readonly onLocateLatest?: () => void;
-  readonly onStopTask: (threadId: string, control: Element) => void;
-  readonly onToggleArchive: (threadId: string, currentlyArchived: boolean) => boolean | void;
-}
-
-export type TaskPeekActions = TaskPeekActionState & TaskPeekActionHandlers;
-
-export type TaskPeekMenuItemId =
-  | "viewDetails"
-  | "locateLatest"
-  | "handoff"
-  | "pin"
-  | "copyLink"
-  | "archive"
-  | "stop";
-
-export interface TaskPeekMenuItemDescriptor {
-  readonly id: TaskPeekMenuItemId;
-  readonly disabled?: boolean;
-  readonly destructive?: boolean;
-}
-
-export interface TaskPeekMenuSections {
-  readonly primary: readonly TaskPeekMenuItemDescriptor[];
-  readonly manage: readonly TaskPeekMenuItemDescriptor[];
-  readonly lifecycle: readonly TaskPeekMenuItemDescriptor[];
-  readonly destructive: readonly TaskPeekMenuItemDescriptor[];
-}
 
 function parseThreadFreshnessMs(thread: Thread | null | undefined): number {
   if (!thread) return Number.NaN;
@@ -144,8 +96,8 @@ function mergeLiveThreadIntoBase(base: Thread, live: Thread): Thread {
  * Merges all live Thread sources available to `TaskPeekOverlay` so execution
  * state (`currentRunState`, `progress`, `activity`, active loaded runs, and
  * pending interactions) stays fresh alongside preview metadata. Prevents a
- * stale `fetchedMetadata` snapshot from hiding Stop or skipping archive
- * confirmation after a task starts running.
+ * stale `fetchedMetadata` snapshot from showing a finished task after it starts
+ * running.
  */
 export function resolveTaskPeekLiveThread(input: {
   readonly directoryThread?: Thread | null;
@@ -221,75 +173,13 @@ export function resolveTaskPeekLiveThread(input: {
   return withLatestRunModel(fromMetadata, loadedThread?.latestRunModel);
 }
 
-export function resolveTaskPeekActionState(input: {
-  readonly thread: Pick<Thread, "id" | "status" | "pinned" | "origin" | "readOnlyReason" | "currentRunState">;
-  readonly status: HomeTaskStatus;
-  readonly stoppingThreadIds: readonly string[];
-}): TaskPeekActionState {
-  const isStopping =
-    input.status === "stopping" || input.stoppingThreadIds.includes(input.thread.id);
-  const hasActiveRun =
-    input.thread.currentRunState === "pending" ||
-    input.thread.currentRunState === "running" ||
-    input.thread.currentRunState === "cancel_requested";
-  const isGuestReadOnly = input.thread.readOnlyReason === "guest_conversation";
-  return {
-    pinned: input.thread.pinned === true,
-    archived: input.thread.status === "closed",
-    canStop:
-      input.status === "running" ||
-      input.status === "stopping" ||
-      (input.status === "waiting" && hasActiveRun),
-    stopping: isStopping,
-    ...(isGuestReadOnly ? { canHandoff: false } : {}),
-    ...(!canArchiveAsTask(input.thread) ? { canArchive: false } : {}),
-  };
-}
-
 /**
- * Resolves the grouped item structure for the TaskPeekCard `···` menu.
- * Destructive actions (`stop`) are placed in their own bottom group separated
- * from routine lifecycle actions (`archive`).
- */
-export function resolveTaskPeekMenuSections(
-  state: TaskPeekActionState,
-  canCopyThreadLink: boolean,
-  canLocateLatest = false,
-): TaskPeekMenuSections {
-  const manage: TaskPeekMenuItemDescriptor[] = [];
-  if (state.canHandoff !== false) manage.push({ id: "handoff" });
-  manage.push({ id: "pin" });
-  if (canCopyThreadLink) manage.push({ id: "copyLink" });
-
-  const lifecycle: TaskPeekMenuItemDescriptor[] =
-    state.canArchive === false ? [] : [{ id: "archive" }];
-
-  const destructive: TaskPeekMenuItemDescriptor[] = state.canStop
-    ? [
-        {
-          id: "stop",
-          disabled: state.stopping,
-          destructive: true,
-        },
-      ]
-    : [];
-  return {
-    primary: [{ id: "viewDetails" }, ...(canLocateLatest ? [{ id: "locateLatest" } as const] : [])],
-    manage,
-    lifecycle,
-    destructive,
-  };
-}
-
-/**
- * Returns true while an interactive overlay owned by the peek card (its `···`
- * dropdown menu, a confirmation dialog, or the global media lightbox) must
- * keep the floating peek card alive against `pointerleave` / scroll dismissal.
+ * Returns true while an interactive overlay owned by the peek card (a confirmation
+ * dialog or the global media lightbox) must keep the floating peek card alive against `pointerleave` / scroll dismissal.
  */
 export function isTaskPeekHeldOpen(state: {
-  readonly actionsMenuOpen: boolean;
   readonly confirmDialogOpen: boolean;
   readonly globalViewerOpen: boolean;
 }): boolean {
-  return state.actionsMenuOpen || state.confirmDialogOpen || state.globalViewerOpen;
+  return state.confirmDialogOpen || state.globalViewerOpen;
 }

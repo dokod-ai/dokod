@@ -36,11 +36,12 @@ type Props = HTMLAttributes<HTMLDivElement> & {
   icon?: ReactNode;
   required?: boolean;
   urgent?: boolean;
+  dismissible?: boolean;
   onDismiss?(): void;
   closeLabel?: string;
 };
 
-export function NoticeBanner({ tone, icon, required, urgent, onDismiss, closeLabel, children, className = "", ...props }: Props) {
+export function NoticeBanner({ tone, icon, required, urgent, dismissible = true, onDismiss, closeLabel, children, className = "", ...props }: Props) {
   const { t } = useDokodI18n();
   const queue = useContext(NoticeContext);
   const register = queue?.register;
@@ -53,19 +54,23 @@ export function NoticeBanner({ tone, icon, required, urgent, onDismiss, closeLab
   if (hidden || (queue && queue.active !== id)) return null;
   const count = queue?.entries.length ?? 1;
   const position = (queue?.entries.findIndex(entry => entry.id === id) ?? 0) + 1;
+  const leadIcon = icon === undefined ? <WarningLinedIcon size={14} aria-hidden /> : icon;
+  const next = queue && count > 1 ? queue.next : null;
   return (
     <div {...props} className={`notice-banner type-small ${className}`} data-tone={tone}>
-      <div className="notice-banner__lead">
-        {icon ?? <WarningLinedIcon size={14} aria-hidden />}
-        {queue && count > 1 && (
-          <Button type="button" variant="ghost" size="xs" className="notice-banner__next tabular-nums"
-            aria-label={t("common.chat.recovery.nextNotice", { position, count })} onClick={queue.next}>
-            {position}/{count}<ArrowRightIcon size={12} aria-hidden />
-          </Button>
-        )}
-      </div>
+      {(Boolean(leadIcon) || next) && (
+        <div className="notice-banner__lead">
+          {leadIcon}
+          {next && (
+            <Button type="button" variant="ghost" size="xs" className="notice-banner__next tabular-nums"
+              aria-label={t("common.chat.recovery.nextNotice", { position, count })} onClick={next}>
+              {position}/{count}<ArrowRightIcon size={12} aria-hidden />
+            </Button>
+          )}
+        </div>
+      )}
       {children}
-      {!required && (
+      {!required && dismissible && (
         <BareIconButton className="notice-banner__close" aria-label={closeLabel ?? t("common.actions.close")}
           onClick={onDismiss ?? (() => setHidden(true))}>
           <CloseIcon size={14} aria-hidden />

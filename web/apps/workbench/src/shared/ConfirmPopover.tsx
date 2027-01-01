@@ -6,7 +6,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@dokod/ui-system/components/popover";
-import { cn } from "@dokod/ui-system/utils";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
+import { cn, outliveMenu } from "@dokod/ui-system/utils";
 
 export interface ConfirmPopoverProps {
   readonly open: boolean;
@@ -21,6 +22,7 @@ export interface ConfirmPopoverProps {
   readonly confirmDisabled?: boolean;
   readonly tone?: "default" | "destructive";
   readonly trigger?: ReactElement;
+  readonly triggerTooltip?: ReactNode;
   readonly anchor?: ReactElement;
   readonly anchorVirtualRef?: RefObject<{ getBoundingClientRect(): DOMRect } | null>;
   readonly align?: "start" | "center" | "end";
@@ -54,6 +56,7 @@ export function ConfirmPopover({
   confirmDisabled = false,
   tone = "default",
   trigger,
+  triggerTooltip,
   anchor,
   anchorVirtualRef,
   align = "end",
@@ -65,7 +68,17 @@ export function ConfirmPopover({
   toggleElement,
   children,
 }: ConfirmPopoverProps) {
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const menuItemRef = useRef<Element | null>(null);
+
+  const focusDefaultAction = () => {
+    const button = (tone === "destructive" ? cancelButtonRef : confirmButtonRef).current;
+    if (!button || button.disabled) return false;
+    button.focus({ preventScroll: true });
+    return true;
+  };
 
   return (
     <Popover
@@ -75,7 +88,15 @@ export function ConfirmPopover({
         onOpenChange(nextOpen);
       }}
     >
-      {trigger ? <PopoverTrigger asChild>{trigger}</PopoverTrigger> : null}
+      {trigger ? (
+        triggerTooltip ? (
+          <QuickTooltip label={triggerTooltip} disabled={open}>
+            <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+          </QuickTooltip>
+        ) : (
+          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+        )
+      ) : null}
       {!trigger && anchor ? <PopoverAnchor asChild>{anchor}</PopoverAnchor> : null}
       {!trigger && !anchor && anchorVirtualRef ? (
         <PopoverAnchor virtualRef={anchorVirtualRef} />
@@ -92,15 +113,34 @@ export function ConfirmPopover({
         }}
         className={cn("w-64 gap-2.5 p-3.5", className)}
         onOpenAutoFocus={(event) => {
-          const btn = confirmButtonRef.current;
-          if (btn && !btn.disabled) {
-            event.preventDefault();
-            btn.focus({ preventScroll: true });
-          }
+          const active = toggleElement ?? document.activeElement;
+          openerRef.current = active instanceof HTMLElement ? outliveMenu(active) : null;
+          menuItemRef.current = openerRef.current === active ? null : active;
+          if (focusDefaultAction()) event.preventDefault();
         }}
-        // Imperative popovers opened from a DropdownMenu outlive the menu's close animation;
-        // ignore focus moving back to a closing trigger so the confirmation bubble stays open.
-        onFocusOutside={(event) => event.preventDefault()}
+        // Radix returns focus only to its own trigger, which imperative popovers do not have.
+        onCloseAutoFocus={(event) => {
+          if (trigger) return;
+          event.preventDefault();
+          const active = document.activeElement;
+          if (active && active !== document.body) return;
+          openerRef.current?.focus({ preventScroll: true });
+        }}
+        // Imperative popovers opened from a DropdownMenu outlive the menu's close animation.
+        // Keep the bubble open, and take the focus again when the closing menu follows the
+        // pointer or, once, when it hands focus back to its trigger.
+        onFocusOutside={(event) => {
+          event.preventDefault();
+          if (!menuItemRef.current) return;
+          const inClosingMenu =
+            event.target instanceof Element &&
+            event.target.closest('[role="menu"][data-state="closed"]') !== null;
+          if (!inClosingMenu) {
+            if (menuItemRef.current.isConnected) return;
+            menuItemRef.current = null;
+          }
+          focusDefaultAction();
+        }}
         onClick={(event) => event.stopPropagation()}
         onPointerDown={(event) => event.stopPropagation()}
       >
@@ -117,9 +157,10 @@ export function ConfirmPopover({
         {children}
         <div className="flex items-center justify-end gap-1.5 pt-0.5">
           <Button
+            ref={cancelButtonRef}
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             disabled={confirmBusy}
             onClick={() => {
               onCancel?.();
@@ -132,7 +173,7 @@ export function ConfirmPopover({
             ref={confirmButtonRef}
             type="button"
             variant={tone === "destructive" ? "destructive" : "default"}
-            size="xs"
+            size="sm"
             disabled={confirmBusy || confirmDisabled}
             onClick={onConfirm}
           >

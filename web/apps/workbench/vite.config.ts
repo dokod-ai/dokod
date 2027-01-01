@@ -633,6 +633,10 @@ export default defineConfig({
     outDir,
     emptyOutDir: true,
     cssCodeSplit: true,
+    // Agent badges can be cached independently of the shell, including on pages without agents.
+    assetsInlineLimit(path) {
+      if (path.endsWith("-solid-badge.svg")) return false;
+    },
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -652,16 +656,24 @@ export default defineConfig({
               priority: 29,
             },
             {
+              // These controls are only used in secondary panels.
+              name: (id) => "vendor-ui-" + id.split(/[\\/]/).at(-2),
+              includeDependenciesRecursively: false,
+              test: /packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:empty|image-with-fallback|progress|search-input)[\\/]/,
+              priority: 29,
+              minSize: 0,
+            },
+            {
               name: "vendor-ui",
               test(id) {
-                return /(node_modules[\\/](radix-ui|@radix-ui|@floating-ui|sonner|class-variance-authority|clsx|tailwind-merge)[\\/]|packages[\\/]ui-i18n-runtime[\\/]|packages[\\/]ui-rich-text[\\/]src[\\/](core[\\/]|extensions[\\/]names\.ts)|packages[\\/]ui-system[\\/]src[\\/](components[\\/](avatar|badge|bare-icon-button|button|card|confirmation-dialog|content-loading-skeleton|context-menu|copy-feedback|dialog|dropdown-menu|empty|highlighted-code[\\/]codeHighlighter\.ts|image-with-fallback|input|mention-pill|menu-surface|page-header|popover|progress|rolling-number|search-input|segment-bar|select|separator|skeleton|sonner|spinner|status-dot|switch|textarea|themed-image|toast|tooltip|underline-tabs[\\/]horizontalTabDrag|viewport-menu-surface)|icons[\\/](linear-icons|runtime-location-icons)\.tsx|lib[\\/]))/.test(id);
+                return /(node_modules[\\/](radix-ui|@radix-ui|@floating-ui|sonner|class-variance-authority|clsx|tailwind-merge)[\\/]|packages[\\/]ui-i18n-runtime[\\/]|packages[\\/]ui-rich-text[\\/]src[\\/](core[\\/]|extensions[\\/]names\.ts)|packages[\\/]ui-system[\\/]src[\\/](components[\\/](avatar|badge|bare-icon-button|button|card|confirmation-dialog|content-loading-skeleton|context-menu|copy-feedback|dialog|dropdown-menu|highlighted-code[\\/]codeHighlighter\.ts|input|mention-pill|menu-surface|page-header|popover|rolling-number|segment-bar|select|separator|skeleton|sonner|spinner|status-dot|switch|textarea|themed-image|toast|tooltip|underline-tabs[\\/]horizontalTabDrag|viewport-menu-surface)|icons[\\/](linear-icons|runtime-location-icons)\.tsx|lib[\\/]))/.test(id);
               },
               priority: 28,
             },
             {
               name: "vendor-state",
               test(id) {
-                if (/clients[\\/]sdk[\\/](?:src|output)[\\/](?:workspace[\\/]actions(?:-transport|-schema)?|browser[\\/]live|assistant[\\/]matters)\.[cm]?[jt]s$/.test(id)) {
+                if (/clients[\\/]sdk[\\/](?:src|output)[\\/](?:workspace[\\/]actions(?:-transport|-schema)?|browser[\\/]live|assistant[\\/]matters|account[\\/]center)\.[cm]?[jt]s$/.test(id)) {
                   return false;
                 }
                 return /(node_modules[\\/](valtio|proxy-compare|@dokod[\\/]infra|@dokod[\\/]ws-client)[\\/]|clients[\\/]sdk[\\/])/.test(id);
@@ -730,8 +742,9 @@ export default defineConfig({
               // The shell maps cloud Browser tabs, and holds the pool of their views, before the conversation opens.
               // transientError is shared by Workbench services and lazy channel services; unclaimed, it drags lazy-channels into the shell.
               // githubConnection is shared by the Workbench services and GitHub's callback page; unclaimed, it drags the callback pages into the shell.
+              // Tab indicators use needsYouItems before the Home panels and chat editor load.
               name: "app-shell-core",
-              test: /(packages[\\/]ui-react-hooks[\\/]|packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:radio-indicator|page-hint)[\\/]|apps[\\/]workbench[\\/]src[\\/](shared[\\/]chat[\\/]artwork[\\/]models[\\/](?:claude-color|grok|openai)\.svg|shared[\\/](?:ConfirmPopover|RunningBars|copyImage|voiceInput[\\/]microphoneHold|formatFileSize|windowFocus|localeAffinity|websitePreconnect|agentSpotlight|agentSignInToast|useSurfaceBootReady|workspaceSpotlight|openComputerStatusContext|taskWorkspaceLocation|deferredForegroundTask|channelPresentation|imConnectionState|paintMatches|transientError|githubConnection|AssistantRoutingInlineLink|chat[\\/](?:agentArtwork|draftAttachments|videoPosterCache|promptThreadPeekContext|workflowPaletteIntent|GitHubPullRequestCard|quickPromptLibraryLazy|promptTemplatesIntent|mentions|conversation|defaultModelSelection|sendMotion|taskPromptHistory|skillChipCatalog|workflowSkill|markdownPlugins|longImage|workspaceNameContext|threadReadPosition|compactModelLabel|ModelLabel))\.tsx?|modules[\\/](?:[^\\/]+[\\/]contract\.ts|browser[\\/]application[\\/](?:openPanel|cloudBrowserTab|cloudLiveTabPool)\.ts|command-palette[\\/](?:application[\\/]commandPaletteService|domain[\\/](?:actions|highlight|paletteOutputs|query))\.ts|computer-directory[\\/]presentation(?:\.ts|[\\/]useCloudComputers\.ts)|computers[\\/](?:connectorCallbackComposition|domain[\\/](?:connector|computer))\.ts|agent[\\/](?:presentation[\\/](?:composerExtensionMentions\.ts|composerAskAssistantContext\.ts|websiteCommentImagesContext\.ts|inputMentionsContext\.ts|conversationFindLazy\.ts|sidebarCite\.ts|AgentWorkbench\.tsx|WorkbenchFrame\.tsx)|application[\\/]citeSidebarAttachment\.ts|domain[\\/](?:durableChoiceAnswers|conversationInputs|localRunFile|replies|stop)\.ts)|workspaces[\\/]domain[\\/](?:usage|telemetrySparkline)\.ts|drive[\\/](?:presentation\.ts|presentation[\\/]driveDocumentViewerPreload\.ts)|settings[\\/]presentation\.ts|voice-call[\\/]presentation\.tsx|assistant[\\/](?:presentation\.ts|domain[\\/](?:workspaceOverload|setup|routerTabActivity|handoffExecutionStatus|taskPeekActions|stopCommand|homeTaskStatus|homeTaskPeek|taskRunTiming|handoff-anchor|questionBinding|computerMemoryRecovery|hostMemoryRecovery)\.ts|presentation[\\/](?:createAssistantProjectIntent|locateAssistantConversationIntent|LocalGitDiffDrawerGate|InboxItemDetailDrawerGate|inboxOrigin|AssistantHostedIntegrations|RouterMigrationSection)\.tsx?|application[\\/](?:router-conversations-service|right-pane-coordinator|lazy-channel-services)\.ts))))/,
+              test: /(packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:radio-indicator|page-hint)[\\/]|apps[\\/]workbench[\\/]src[\\/](shared[\\/]chat[\\/]artwork[\\/]models[\\/](?:claude-color|grok|openai)\.svg|shared[\\/](?:ConfirmPopover|RunningBars|copyImage|voiceInput[\\/]microphoneHold|formatFileSize|windowFocus|localeAffinity|websitePreconnect|agentSpotlight|agentSignInToast|useSurfaceBootReady|workspaceSpotlight|openComputerStatusContext|taskWorkspaceLocation|deferredForegroundTask|channelPresentation|imConnectionState|paintMatches|transientError|githubConnection|AssistantRoutingInlineLink|chat[\\/](?:agentArtwork|draftAttachments|videoPosterCache|promptThreadPeekContext|workflowPaletteIntent|GitHubPullRequestCard|quickPromptLibraryLazy|promptTemplatesIntent|mentions|conversation|defaultModelSelection|sendMotion|taskPromptHistory|skillChipCatalog|workflowSkill|markdownPlugins|longImage|workspaceNameContext|threadReadPosition|compactModelLabel|ModelLabel))\.tsx?|modules[\\/](?:[^\\/]+[\\/]contract\.ts|browser[\\/]application[\\/](?:openPanel|cloudBrowserTab|cloudLiveTabPool)\.ts|command-palette[\\/](?:application[\\/]commandPaletteService|domain[\\/](?:actions|highlight|paletteOutputs|query))\.ts|computer-directory[\\/]presentation(?:\.ts|[\\/]useCloudComputers\.ts)|computers[\\/](?:connectorCallbackComposition|domain[\\/](?:connector|computer))\.ts|agent[\\/](?:presentation[\\/](?:composerExtensionMentions\.ts|composerAskAssistantContext\.ts|websiteCommentImagesContext\.ts|inputMentionsContext\.ts|conversationFindLazy\.ts|sidebarCite\.ts|AgentWorkbench\.tsx|WorkbenchFrame\.tsx)|application[\\/]citeSidebarAttachment\.ts|domain[\\/](?:durableChoiceAnswers|conversationInputs|localRunFile|replies|stop)\.ts)|workspaces[\\/]domain[\\/](?:usage|telemetrySparkline)\.ts|drive[\\/](?:presentation\.ts|presentation[\\/]driveDocumentViewerPreload\.ts)|settings[\\/]presentation\.ts|voice-call[\\/]presentation\.tsx|assistant[\\/](?:presentation\.ts|domain[\\/](?:workspaceOverload|setup|routerTabActivity|handoffExecutionStatus|taskPeekActions|stopCommand|homeTaskStatus|homeTaskPeek|taskRunTiming|handoff-anchor|questionBinding|needsYouItems|computerMemoryRecovery|hostMemoryRecovery)\.ts|presentation[\\/](?:createAssistantProjectIntent|locateAssistantConversationIntent|LocalGitDiffDrawerGate|InboxItemDetailDrawerGate|inboxOrigin|AssistantHostedIntegrations|RouterMigrationSection)\.tsx?|application[\\/](?:router-conversations-service|right-pane-coordinator|lazy-channel-services)\.ts))))/,
               priority: 14,
             },
             {
@@ -740,6 +753,12 @@ export default defineConfig({
               name: "computer-notices",
               test: /(?:shared[\\/](?:NoticeBanner|IdleDeletionNotice)|account-credits[\\/]presentation[\\/]PaywallActions|agent[\\/]presentation[\\/]useLocalHandoff)\.tsx?$/,
               priority: 14,
+              minSize: 0,
+            },
+            {
+              name: "composed-input",
+              test: /packages[\\/]ui-react-hooks[\\/]/,
+              priority: 20,
               minSize: 0,
             },
             {
@@ -872,7 +891,7 @@ export default defineConfig({
             {
               // Keep the Home panels and Agent setup separate from the route entry.
               name: "assistant-home",
-              test: /modules[\\/]assistant[\\/](?:presentation[\\/](?:(?:HomeTasksPanel|HomeTaskCard|HomeTaskRailContextMenu|HomeTaskRailPeekHost|HomeTasksBackgroundDriver|HomeTasksTabVisibilityDriver|homeTaskRailShared|InboxPanel|AssistantAgentInstall|AssistantNeedsYouSection)\.tsx|(?:AssistantComputerCatalog|useHomeTaskArtifactActions|useHomeTaskHoverPeek|useHomeTaskRailProjection)\.ts)|domain[\\/](?:inboxTaskBacklinks|lightTrialConversation|needsYouItems|homeTaskPeekEquality)\.ts)$/,
+              test: /modules[\\/]assistant[\\/](?:presentation[\\/](?:(?:HomeTasksPanel|HomeTaskCard|HomeTaskRailContextMenu|HomeTaskRailPeekHost|HomeTasksBackgroundDriver|HomeTasksTabVisibilityDriver|homeTaskRailShared|InboxPanel|AssistantAgentInstall|AssistantNeedsYouSection)\.tsx|(?:AssistantComputerCatalog|useHomeTaskArtifactActions|useHomeTaskHoverPeek|useHomeTaskRailProjection)\.ts)|domain[\\/](?:inboxTaskBacklinks|lightTrialConversation|homeTaskPeekEquality)\.ts)$/,
               priority: 12,
             },
             {

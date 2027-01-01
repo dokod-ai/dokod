@@ -144,6 +144,7 @@ const fixtures: Record<string, string> = {
 const result = await esbuild.build({
   stdin: {
     contents: `
+      export { NeedsYouTasksContext } from "../../../shared/needsYouTasks";
       export { HomeTasksBackgroundDriver } from "./HomeTasksBackgroundDriver";
       export { useTaskArchive } from "./useTaskArchive";
       export { HomeTasksPanel } from "./HomeTasksPanel";
@@ -211,6 +212,7 @@ after(() => hooks.deregister());
 
 const {
   HomeTasksBackgroundDriver,
+  NeedsYouTasksContext,
   useTaskArchive,
   HomeTasksPanel,
   WorkbenchTaskDetailDrawers,
@@ -371,6 +373,8 @@ function setup(threads: Thread[] = [], options?: {
         }
       : null,
     routerViews: {} as Record<string, { handoffs: never[]; runLinks: readonly RouterRunTaskLink[] }>,
+    pendingQuestions: [],
+    pendingSetupRequests: [],
     dismissingQuestionReplyIds: {},
     answeringQuestionOptionIds: {},
   });
@@ -605,7 +609,11 @@ describe("HomeTasksBackgroundDriver", () => {
   it("highlights a task newly waiting for input without adding a completion badge", async (t) => {
     host.activeTab = "inbox";
     const { store } = setup([task("review", "Review the draft", "running")]);
-    await mount(t, h(HomeTasksBackgroundDriver));
+    await mount(t, h(
+      NeedsYouTasksContext.Provider,
+      { value: { count: 1, taskIds: new Set(["review"]) } },
+      h(HomeTasksBackgroundDriver),
+    ));
     assert.deepEqual({ ...homeTasksUnreadStore.highlightToneById }, {});
 
     await act(async () => {

@@ -11,7 +11,7 @@ import { formatVersionedModelLabel } from "../../../shared/chat/compactModelLabe
 import { ReasoningDialPicker } from "../../../shared/chat/ReasoningDial";
 import { SpeedPicker } from "../../../shared/chat/SpeedPicker";
 import { normalizeSpeedChoices } from "../../../shared/chat/speedOption";
-import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
+import { OverflowTooltip, QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { Button } from "@dokod/ui-system/components/button";
 import { FormField, fieldTriggerClassName } from "@dokod/ui-system/components/form-field";
 import { Separator } from "@dokod/ui-system/components/separator";
@@ -308,11 +308,8 @@ function RouterSlotStatusIndicator({
   if (!status) return null;
   const label = t(status.labelKey);
   const resolvedTitle = title || label;
-  return (
-    <span
-      className="inline-flex shrink-0 items-center gap-1.5 type-meta text-[var(--text-secondary)]"
-      title={resolvedTitle}
-    >
+  const indicator = (
+    <span className="inline-flex shrink-0 items-center gap-1.5 type-meta text-[var(--text-secondary)]">
       <StatusDot
         size="xs"
         tone={status.tone}
@@ -321,6 +318,11 @@ function RouterSlotStatusIndicator({
       />
       <span>{label}</span>
     </span>
+  );
+  return title && title !== label ? (
+    <QuickTooltip label={title}>{indicator}</QuickTooltip>
+  ) : (
+    indicator
   );
 }
 

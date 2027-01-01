@@ -81,6 +81,7 @@ export const deAgent = {
     liveOverview: "Live-Aufgabenübersicht",
     trailing: {
       waiting: "Eingabe nötig",
+      later: "Wartet auf dich",
       failed: "Fehlgeschlagen",
       pinned: "Pin",
     },
@@ -436,6 +437,8 @@ export const deAgent = {
     downloadAria: "{{name}} herunterladen",
     openInSidePanel: "In Seitenleiste öffnen",
     openInSidePanelAria: "{{name}} in der Seitenleiste öffnen",
+    globalPreview: "Globale Vorschau",
+    globalPreviewAria: "{{name}} in der globalen Vorschau öffnen",
     cite: "Zitieren",
     cited: "Ins Eingabefeld übernommen",
     citeAria: "{{name}} im Eingabefeld zitieren",

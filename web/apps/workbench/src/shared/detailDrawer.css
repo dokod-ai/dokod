@@ -8,7 +8,7 @@
   touch-action: none;
   user-select: none;
 }
-.dokod-assistant-rail-handle[aria-expanded="true"]:enabled {
+.dokod-assistant-rail-handle:is([aria-expanded="true"], [role="separator"]):enabled {
   cursor: col-resize;
 }
 .dokod-assistant-rail-handle[data-resizable="false"]:enabled {
@@ -36,7 +36,7 @@
     background-color 140ms ease,
     opacity 140ms ease;
 }
-.dokod-drawer-resize-handle[aria-expanded="true"]:enabled::after {
+.dokod-drawer-resize-handle:is([aria-expanded="true"], [role="separator"]):enabled::after {
   opacity: 1;
   background: var(--text-tertiary);
 }

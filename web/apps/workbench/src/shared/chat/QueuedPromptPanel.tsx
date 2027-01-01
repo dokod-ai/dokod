@@ -429,11 +429,11 @@ export function AgentQueuedPromptPanel({
                       <ConfirmRetry
                         disabled={isDraining || sendQueuedPromptDisabled}
                         onRetry={() => onRetryQueuedPrompt(queuedPrompt.id)}
+                        triggerTooltip={queuedPrompt.failureDetail}
                         trigger={
                           <button
                             type="button"
                             className="chat-queue-send-button"
-                            title={queuedPrompt.failureDetail}
                             disabled={isDraining || sendQueuedPromptDisabled}
                           >
                             <span>{labels.retryQueuedPrompt}</span>

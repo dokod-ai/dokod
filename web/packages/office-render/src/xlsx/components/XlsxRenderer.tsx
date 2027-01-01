@@ -1,4 +1,5 @@
 import { Button } from "@dokod/ui-system/components/button";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   type CSSProperties,
   type MouseEvent,
@@ -1410,38 +1411,46 @@ export function XlsxRenderer({
         />
         {hyperlinkOverlays.length > 0 ? (
           <div className="tsh-xlsx-link-layer">
-            {hyperlinkOverlays.map((item) => (
-              <a
-                aria-disabled={item.href ? undefined : true}
-                aria-label={item.ariaLabel}
-                className="tsh-xlsx-link-hit"
-                href={item.href ?? "#"}
-                key={item.id}
-                onClick={
-                  item.locationTarget
-                    ? (event) => {
-                        event.preventDefault();
-                        handleHyperlinkLocation(item.locationTarget!);
-                      }
-                    : item.href
-                      ? undefined
-                      : (event) => event.preventDefault()
-                }
-                rel={item.newWindow ? "noreferrer" : undefined}
-                style={
-                  {
-                    height: item.rect.height,
-                    left: item.rect.x,
-                    top: item.rect.y,
-                    width: item.rect.width
-                  } satisfies CSSProperties
-                }
-                target={item.newWindow ? "_blank" : undefined}
-                title={item.title}
-              >
-                <span className="tsh-xlsx-link-label">{item.ariaLabel}</span>
-              </a>
-            ))}
+            {hyperlinkOverlays.map((item) => {
+              const link = (
+                <a
+                  aria-disabled={item.href ? undefined : true}
+                  aria-label={item.ariaLabel}
+                  className="tsh-xlsx-link-hit"
+                  href={item.href ?? "#"}
+                  key={item.title ? undefined : item.id}
+                  onClick={
+                    item.locationTarget
+                      ? (event) => {
+                          event.preventDefault();
+                          handleHyperlinkLocation(item.locationTarget!);
+                        }
+                      : item.href
+                        ? undefined
+                        : (event) => event.preventDefault()
+                  }
+                  rel={item.newWindow ? "noreferrer" : undefined}
+                  style={
+                    {
+                      height: item.rect.height,
+                      left: item.rect.x,
+                      top: item.rect.y,
+                      width: item.rect.width
+                    } satisfies CSSProperties
+                  }
+                  target={item.newWindow ? "_blank" : undefined}
+                >
+                  <span className="tsh-xlsx-link-label">{item.ariaLabel}</span>
+                </a>
+              );
+              return item.title ? (
+                <QuickTooltip key={item.id} label={item.title}>
+                  {link}
+                </QuickTooltip>
+              ) : (
+                link
+              );
+            })}
           </div>
         ) : null}
       </div>

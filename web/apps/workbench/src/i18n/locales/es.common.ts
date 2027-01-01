@@ -34,6 +34,13 @@ export const esCommon = {
     connectAction: "Conectar canal de chat",
     dismiss: "Ahora no",
   },
+  githubStarPrompt: {
+    title: "¿Te gusta dokod?",
+    description: "Si dokod te ha ahorrado algo de tiempo, danos una estrella en GitHub para que más gente lo descubra.",
+    starAction: "Dar una estrella en GitHub",
+    laterAction: "Quizá más tarde",
+    menuAction: "Dar una estrella en GitHub",
+  },
   computer: {
     defaultName: "Equipo",
     label: "Equipo ({{shortId}})",

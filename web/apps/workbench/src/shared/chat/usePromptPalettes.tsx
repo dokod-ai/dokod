@@ -830,7 +830,7 @@ export function usePromptPalettes({
         (relatedTarget instanceof Element &&
           Boolean(
             relatedTarget.closest(
-              '[data-composer-palette-portal="true"], [data-composer-palette-trigger], .dokod-home-task-peek, .dokod-home-task-peek__deliverable-preview, .dokod-home-task-peek__followup-popover, .dokod-home-task-peek__actions-menu, [data-interaction-boundary="task-peek-overlay"], .drive-lightbox-shell, .drive-lightbox-overlay',
+              '[data-composer-palette-portal="true"], [data-composer-palette-trigger], .dokod-home-task-peek, .dokod-home-task-peek__deliverable-preview, .dokod-home-task-peek__followup-popover, [data-interaction-boundary="task-peek-overlay"], .drive-lightbox-shell, .drive-lightbox-overlay',
             ),
           )))
     ) {

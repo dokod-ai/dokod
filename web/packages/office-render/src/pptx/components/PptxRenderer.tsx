@@ -1,3 +1,4 @@
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { useId, useMemo } from "react";
 import { runsBetweenBlanks } from "../../shared/chart-runs";
 import {
@@ -1202,7 +1203,25 @@ function PptxTextRunPartRenderer({
   const title = run.hyperlink?.tooltip ?? run.hyperlink?.action;
   const href = safeHyperlinkHref(run.hyperlink?.action);
   if (run.hyperlink) {
-    return (
+    const link = (
+      <a
+        className="tsh-pptx-hyperlink"
+        data-tsh-pptx-hyperlink-action={run.hyperlink.action}
+        data-tsh-pptx-hyperlink-relationship-id={run.hyperlink.relationshipId}
+        href={href}
+        rel={href ? "noreferrer" : undefined}
+        role={href ? undefined : "link"}
+        style={style}
+        target={href ? "_blank" : undefined}
+      >
+        {part.text}
+      </a>
+    );
+    return title ? (
+      <QuickTooltip key={`${run.id}-text-${part.offset}`} label={title}>
+        {link}
+      </QuickTooltip>
+    ) : (
       <a
         className="tsh-pptx-hyperlink"
         data-tsh-pptx-hyperlink-action={run.hyperlink.action}
@@ -1213,7 +1232,6 @@ function PptxTextRunPartRenderer({
         role={href ? undefined : "link"}
         style={style}
         target={href ? "_blank" : undefined}
-        title={title}
       >
         {part.text}
       </a>
@@ -1221,7 +1239,7 @@ function PptxTextRunPartRenderer({
   }
 
   return (
-    <span key={`${run.id}-text-${part.offset}`} style={style} title={title}>
+    <span key={`${run.id}-text-${part.offset}`} style={style}>
       {part.text}
     </span>
   );

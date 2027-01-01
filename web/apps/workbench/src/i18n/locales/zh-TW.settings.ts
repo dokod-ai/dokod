@@ -30,10 +30,6 @@ export const zhTWSettings = {
       defaultHint: "隱藏後仍可輸入 @、$ 或 /。",
       hiddenHint: "按鈕已隱藏。仍可輸入 {{marks}}。",
     },
-    outputs: {
-      label: "在首頁顯示產出",
-      description: "在收件匣旁新增產出分頁，瀏覽對話中產生的檔案。",
-    },
     feedback: {
       sidebarShown: "已將 {{name}} 移回側邊欄",
       sidebarMoved: "已將 {{name}} 移至帳號選單",
@@ -53,10 +49,6 @@ export const zhTWSettings = {
     appearance: "訊息",
     faq: "常見問題",
     developer: "開發者",
-  },
-  mattersView: {
-    label: "事項與進展檢視",
-    description: "以「事項」清單、合併進展時間軸與各事項的專屬對話取代經典右側任務欄，可隨時切回舊檢視。",
   },
   billingPreview: {
     label: "試用方案計費",
@@ -197,5 +189,9 @@ export const zhTWSettings = {
   },
   assistantLink: {
     label: "doko 設定",
+  },
+  githubStarPreview: {
+    label: "預覽 GitHub Star 邀請卡",
+    description: "立即在左下角顯示邀請卡供反覆試用，不影響正式觸發條件與本機記錄。",
   },
 } as const satisfies DeepTranslationShape<typeof enSettings>;

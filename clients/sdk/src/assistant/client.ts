@@ -190,7 +190,7 @@ export function createAssistantClient(transport: DokodTransport<"assistant">, fr
     agentPreference: createAssistantAgentPreferenceClient(transport),
     personas: createAssistantPersonasClient(transport),
     routerProfile: createAssistantRouterProfileClient(transport),
-    /** Matters are behind a switch: their client comes from `@dokod/sdk/assistant-matters` when it is on. */
+    /** The Matters client loads on demand from `@dokod/sdk/assistant-matters`. */
     matters: <T>(create: (from: DokodTransport<"assistant">) => T): T => create(transport),
     timeZone: createAssistantTimeZoneClient(transport),
     locale: createAssistantLocaleClient(transport),

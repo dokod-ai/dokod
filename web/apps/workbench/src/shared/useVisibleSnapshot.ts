@@ -143,3 +143,20 @@ export function useVisibleDerivedStoreFields<
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
+
+/**
+ * Like `useVisibleDerivedStoreFields`, but a hidden reader keeps the last live
+ * value, the way `useVisibleSnapshot` does, so leaving a page and coming back
+ * does not reset what it shows.
+ */
+export function useRetainedStoreFields<
+  T extends object,
+  const K extends keyof T,
+  R,
+>(store: T, fields: readonly K[], visible: boolean, derive: () => R): R {
+  const lastRef = useRef<{ readonly store: T; readonly value: R } | null>(null);
+  if (lastRef.current?.store !== store) lastRef.current = { store, value: derive() };
+  const value = useVisibleDerivedStoreFields(store, fields, visible, derive, lastRef.current.value);
+  if (!Object.is(lastRef.current.value, value)) lastRef.current = { store, value };
+  return value;
+}

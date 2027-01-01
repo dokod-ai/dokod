@@ -24,6 +24,7 @@ import {
 } from "@dokod/ui-system/components/drawer";
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { useDokodI18n } from "../../../i18n";
 import { formatEntityDocumentTitle, useSurfaceDocumentTitle } from "../../../host/documentTitle";
@@ -377,14 +378,16 @@ export function WorkspacesPage({
   ) : localMac.phase === "initializing" ? (
     <LocalInitializingBadge progress={localMac.progress} />
   ) : localMac.phase === "started" && (localMac.disk === "denied" || localMac.disk === "opening") ? (
-    <Button
-      variant="outline" size="xs" data-testid="local-mac-disk-access"
-      className="max-w-full"
-      disabled={localMac.disk === "opening"}
-      onClick={(event) => { event.stopPropagation(); void mac.openDiskSettings(); }}
-    >
-      <span className="truncate" title={t("workspaces.local.diskAccess")}>{t("workspaces.local.diskAccess")}</span>
-    </Button>
+    <OverflowTooltip label={t("workspaces.local.diskAccess")} targetSelector=".truncate">
+      <Button
+        variant="outline" size="xs" data-testid="local-mac-disk-access"
+        className="max-w-full"
+        disabled={localMac.disk === "opening"}
+        onClick={(event) => { event.stopPropagation(); void mac.openDiskSettings(); }}
+      >
+        <span className="truncate">{t("workspaces.local.diskAccess")}</span>
+      </Button>
+    </OverflowTooltip>
   ) : undefined;
   const pendingMac = !listedMac && macStatus && localMac?.phase !== "started" ? (
     <div className="dokod-computer-unit">

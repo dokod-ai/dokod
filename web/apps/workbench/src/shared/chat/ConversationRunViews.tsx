@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { proxy } from "valtio/vanilla";
 import { Button } from "@dokod/ui-system/components/button";
@@ -259,7 +260,7 @@ export function SystemNoticeView({
 }) {
   const { t, locale } = useDokodI18n();
   const config = useContext(ConversationMessagesConfigContext);
-  const { routerBackup } = useContext(RunFooterContext);
+  const { routerBackup, renderRunFailureActions } = useContext(RunFooterContext);
   const localRemedy = useContext(LocalComputerRemedyContext);
   const accountPlan = usePaneSnapshot(accountPlanStore);
   const [loadedDetail, setLoadedDetail] = useState<string | null>(null);
@@ -374,8 +375,8 @@ export function SystemNoticeView({
             },
           );
     const resetsAtUnixMs = Number(itemNotice.failure?.resetsAtUnixMs);
-    const failureActions = config?.renderRunFailureActions
-      ? config.renderRunFailureActions({
+    const failureActions = config && renderRunFailureActions
+      ? renderRunFailureActions({
           id: runId || (isLatest ? "" : "__stale_notice__"),
           threadId: config.threadId,
           order: "0",
@@ -894,6 +895,39 @@ function useCommentaryLabel(commentary: DokodTranscriptMessage | undefined) {
   return current ? describeRunningActivity([current], current.runId, t).label : undefined;
 }
 
+const paneConfirmingCounts = new WeakMap<HTMLElement, number>();
+
+/**
+ * Mirrors `[data-run-confirming="true"]` onto the enclosing `.chat-pane` so CSS
+ * can suppress the duplicate dock notice without putting `:has([data-run-confirming])`
+ * on `.chat-pane` (which forces Chromium to re-check the whole conversation subtree
+ * on streaming mutations while `.chat-run-confirming` is mounted).
+ */
+function usePaneRunConfirming(
+  ref: RefObject<HTMLElement | null>,
+  confirming: boolean,
+): void {
+  useLayoutEffect(() => {
+    if (!confirming) return;
+    const pane = ref.current?.closest<HTMLElement>(".chat-pane");
+    if (!pane) return;
+    const next = (paneConfirmingCounts.get(pane) ?? 0) + 1;
+    paneConfirmingCounts.set(pane, next);
+    if (next === 1) {
+      pane.setAttribute("data-conversation-run-confirming", "true");
+    }
+    return () => {
+      const prev = paneConfirmingCounts.get(pane) ?? 0;
+      if (prev <= 1) {
+        paneConfirmingCounts.delete(pane);
+        pane.removeAttribute("data-conversation-run-confirming");
+      } else {
+        paneConfirmingCounts.set(pane, prev - 1);
+      }
+    };
+  }, [confirming, ref]);
+}
+
 export function ProcessingStatus({
   commentary, label, confirmingLabel, transition, children,
 }: {
@@ -904,24 +938,29 @@ export function ProcessingStatus({
   children: ReactNode;
 }) {
   const activityLabel = useCommentaryLabel(commentary) || label;
+  const confirming = Boolean(activityLabel && activityLabel === confirmingLabel);
+  const statusRef = useRef<HTMLDivElement | null>(null);
+  usePaneRunConfirming(statusRef, confirming);
   return (
-    <div
-      role="status"
-      aria-label={activityLabel}
-      data-run-confirming={activityLabel && activityLabel === confirmingLabel ? "true" : undefined}
-      title={transition?.tooltip || undefined}
-      data-transition={transition?.kind}
-      data-transition-count={transition?.count ? String(transition.count) : undefined}
-      className="thread-processing inline-flex min-w-0 max-w-full items-center gap-2"
-    >
-      {children}
-      <span className="agent-processing-typing-bubble" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </span>
-      {activityLabel ? <ScanlightStatusLabel label={activityLabel} /> : null}
-    </div>
+    <QuickTooltip label={transition?.tooltip || undefined}>
+      <div
+        ref={statusRef}
+        role="status"
+        aria-label={activityLabel}
+        data-run-confirming={confirming ? "true" : undefined}
+        data-transition={transition?.kind}
+        data-transition-count={transition?.count ? String(transition.count) : undefined}
+        className="thread-processing inline-flex min-w-0 max-w-full items-center gap-2"
+      >
+        {children}
+        <span className="agent-processing-typing-bubble" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+        {activityLabel ? <ScanlightStatusLabel label={activityLabel} /> : null}
+      </div>
+    </QuickTooltip>
   );
 }
 
@@ -977,10 +1016,14 @@ export const LiveWorkRow = memo(function LiveWorkRow({
       ? activityToWorkLogIcon(activityKind)
       : (workSummary?.iconKind ?? activityToWorkLogIcon(activityKind));
   const canExpand = messages.length > 0;
+  const confirming = Boolean(displayLabel && displayLabel === confirmingLabel);
+  const groupRef = useRef<HTMLDivElement | null>(null);
+  usePaneRunConfirming(groupRef, confirming);
   return (
     <div
+      ref={groupRef}
       className="chat-worklog-group chat-worklog-group--live"
-      data-run-confirming={displayLabel && displayLabel === confirmingLabel ? "true" : undefined}
+      data-run-confirming={confirming ? "true" : undefined}
       data-expanded={expanded && canExpand ? "true" : undefined}
     >
       {canExpand ? (

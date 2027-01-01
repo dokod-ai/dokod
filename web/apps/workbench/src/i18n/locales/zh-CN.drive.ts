@@ -113,7 +113,7 @@ export const zhCNDrive = {
     nameLabel: "名称",
     createNamePlaceholder: "例如：项目资料",
     renamePlaceholder: "输入新名称",
-    nameHint: "名称不能超过 255 字节，且不能包含 / 等特殊字符。",
+    nameHint: "名称最多 255 字节（约 85 个常用汉字），不能包含 / 等特殊字符。",
     destinationPathAria: "目标目录路径",
     loadingDestination: "正在加载目标文件夹…",
     loadMoreFolders: "加载更多目录",

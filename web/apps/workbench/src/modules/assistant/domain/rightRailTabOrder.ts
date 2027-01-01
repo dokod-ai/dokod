@@ -9,7 +9,7 @@ export type AssistantRail = AssistantPrimaryRail | "outputs";
 export type AssistantPanelTabOrder = HomeRightRailTabOrder;
 
 export const ASSISTANT_HOME_LAYOUT_STORAGE_KEY = "dokod.assistant.home-layout";
-export const ASSISTANT_RAIL_DOCK_MIN_COLUMN_WIDTH = 440 + 290;
+export const ASSISTANT_RAIL_DOCK_MIN_COLUMN_WIDTH = 440 + 300;
 export const RIGHT_RAIL_TAB_DRAG_THRESHOLD_PX = 5;
 export const RIGHT_RAIL_TAB_SWAP_THRESHOLD_RATIO = 0.55;
 

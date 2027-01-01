@@ -12,7 +12,7 @@
 }
 .ac-token-kpi { display: grid; align-content: start; gap: 5px; padding: 0 20px; overflow-wrap: anywhere; }
 .ac-token-kpi + .ac-token-kpi:not(.ac-token-kpi-split) { border-inline-start: 1px solid var(--account-divider); }
-.ac-token-kpi-value[title] { color: var(--text-tertiary); cursor: help; }
+.ac-token-kpi-value[data-missing] { color: var(--text-tertiary); cursor: help; }
 .ac-token-kpi-split { grid-column: 1 / -1; border-top: 1px solid var(--border-1); margin: 16px 20px 0; padding: 13px 0 14px; }
 .ac-token-trend [data-slot=empty] {
   margin-top: 12px;
@@ -38,7 +38,7 @@
 .ac-token-kpi-split dl > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .ac-token-kpi-split dt { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 21px; color: var(--text-secondary); }
 .ac-token-kpi-split dd { margin: 0; font-size: 14px; line-height: 21px; font-weight: 650; white-space: nowrap; color: var(--text-primary); }
-.ac-token .usage-series-icon { flex: none; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.ac-token .usage-series-icon { flex: none; color: var(--tone); }
 .ac-token-trend { min-width: 0; }
 .ac-token-details { margin-bottom: var(--space-2); }
 .ac-table button.ac-token-toggle {

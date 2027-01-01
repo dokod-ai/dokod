@@ -282,6 +282,7 @@ export interface ThreadService {
   configureRouterConversation(routerConversationId: string): void;
   /** Opens the main conversation on a Matter ("" for all of it): sends go there, and the composer shows its draft. */
   focusMatter?(matterId: string): void;
+  hasMatterDraft?(matterId: string): boolean;
   /** Adds the draft of one Matter to another's, or to the whole conversation's. */
   moveMatterDraft?(from: string, to: string): void;
   /** Optional override for conversation page reads (e.g. Router hydrated timeline endpoints). */
@@ -325,10 +326,25 @@ export interface ThreadService {
   cancelLocate(): void;
   /** Clears any temporarily revealed hidden message. */
   clearRevealedMessage(): void;
+  /** Clears a pending in-page scroll target (optionally only if matching `revision`). */
+  clearScrollTarget?(revision?: number): void;
   returnToConversation(): void;
-  revealMessage(messageId: string, terms?: readonly string[], quote?: ConversationQuotePayload): void;
+  revealMessage(
+    messageId: string,
+    terms?: readonly string[],
+    quote?: ConversationQuotePayload,
+    options?: import("./domain/models").RevealMessageRequestOptions,
+  ): void;
   returnToLatest(): Promise<boolean>;
-  changeText(text: string, composerEdit?: boolean): void;
+  /**
+   * Changes the open draft. A composer names its own `draft` and the text it last saw there:
+   * once set aside, it may only change a draft that is still the one it knows.
+   */
+  changeText(
+    text: string,
+    composerEdit?: boolean,
+    draft?: { readonly matterId: string; readonly seenText: string },
+  ): void;
   addFiles(files: File[]): void;
   addResourceAttachment(input: {
     readonly name: string;

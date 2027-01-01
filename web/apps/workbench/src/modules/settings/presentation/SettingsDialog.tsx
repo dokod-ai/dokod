@@ -1,4 +1,4 @@
-import { Fragment, Suspense, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useSnapshot } from "valtio";
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
@@ -31,6 +31,11 @@ import { SurfaceErrorBoundary } from "../../../shared/SurfaceErrorBoundary";
 import { VoiceInputSetting } from "../../../shared/voiceInput/VoiceInputSetting";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { useSettingsNavigation } from "../../../shared/useSettingsNavigation";
+import {
+  isGitHubStarPreviewVisible,
+  setGitHubStarPreviewVisible,
+  subscribeGitHubStarPreview,
+} from "../../../shared/githubStarPrompt";
 import {
   dokodLocaleRegistry,
   useDokodI18n,
@@ -325,6 +330,11 @@ export function SettingsDialog({
 }) {
   const { locale, setLocale, t } = useDokodI18n();
   const state = useSnapshot(service.store);
+  const githubStarPreview = useSyncExternalStore(
+    subscribeGitHubStarPreview,
+    isGitHubStarPreviewVisible,
+    () => false,
+  );
   const tabRefs = useRef<Partial<Record<SettingsSection, HTMLButtonElement | null>>>({});
   const paneBodyRef = useRef<HTMLDivElement>(null);
 
@@ -761,6 +771,25 @@ export function SettingsDialog({
                     </Button>
                   </div>
                 ) : null}
+                <div className="dokod-settings-row">
+                  <div className="min-w-0">
+                    <p id="setting-githubStarPreview" className="type-small-strong">
+                      {t("settings.githubStarPreview.label")}
+                    </p>
+                    <p id="setting-githubStarPreview-description" className="mt-1 type-meta text-[var(--text-tertiary)]">
+                      {t("settings.githubStarPreview.description")}
+                    </p>
+                  </div>
+                  <Switch
+                    aria-labelledby="setting-githubStarPreview"
+                    aria-describedby="setting-githubStarPreview-description"
+                    checked={githubStarPreview}
+                    onCheckedChange={(checked) => {
+                      playUiSound("tick");
+                      setGitHubStarPreviewVisible(checked);
+                    }}
+                  />
+                </div>
                 {import.meta.env.DEV ? (
                   <div className="dokod-settings-row">
                     <div className="min-w-0">

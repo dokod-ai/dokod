@@ -15,6 +15,7 @@ import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useDokodI18n } from "../../i18n";
+import { shortModelLabel } from "./compactModelLabel";
 import { ModelLabel } from "./ModelLabel";
 import { formatReasoningEffortLabel, resolveReasoningEffortLabel } from "./reasoningEffortLabel";
 import {
@@ -542,9 +543,14 @@ function ComposerReasoningSlider({
             )}
           </div>
           {subtitle ? (
-            <div className="composer-reasoning-slider__subtitle" title={subtitle}>
-              {modelLabel ? <ModelLabel label={modelLabel} /> : subtitle}
-            </div>
+            <OverflowTooltip
+              label={subtitle}
+              alwaysShow={Boolean(modelLabel && subtitle !== shortModelLabel(modelLabel))}
+            >
+              <div className="composer-reasoning-slider__subtitle">
+                {modelLabel ? <ModelLabel label={modelLabel} title={null} /> : subtitle}
+              </div>
+            </OverflowTooltip>
           ) : null}
           <div
             key={modelScanCount}

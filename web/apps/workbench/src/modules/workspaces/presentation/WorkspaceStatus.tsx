@@ -3,7 +3,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { RollingText } from "@dokod/ui-system/components/rolling-number";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
-import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
+import { OverflowTooltip, QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   CpuLinedIcon,
   MemoryStickLinedIcon,
@@ -458,19 +458,20 @@ function ResourceCard({
             <span className="dokod-ws-status-card-title-text">{title}</span>
           </h3>
           {action ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              data-testid={action.testId}
-              aria-label={action.ariaLabel}
-              title={action.ariaLabel}
-              className="dokod-ws-card-ask-btn"
-              onClick={action.onClick}
-            >
-              <AssistantMonochromeIcon aria-hidden size={12} className="shrink-0" />
-              <span className="truncate">{action.label}</span>
-            </Button>
+            <QuickTooltip label={action.ariaLabel}>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                data-testid={action.testId}
+                aria-label={action.ariaLabel}
+                className="dokod-ws-card-ask-btn"
+                onClick={action.onClick}
+              >
+                <AssistantMonochromeIcon aria-hidden size={12} className="shrink-0" />
+                <span className="truncate">{action.label}</span>
+              </Button>
+            </QuickTooltip>
           ) : null}
         </div>
         <div className="dokod-ws-status-card-value">

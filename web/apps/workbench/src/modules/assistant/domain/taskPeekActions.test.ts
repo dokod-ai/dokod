@@ -32,10 +32,7 @@ registerHooks({
 
 const { resolveHomeTaskStatus } = await import("./homeTaskStatus.ts");
 const {
-  isTaskPeekHeldOpen,
-  resolveTaskPeekActionState,
   resolveTaskPeekLiveThread,
-  resolveTaskPeekMenuSections,
 } = await import("./taskPeekActions.ts");
 
 function makeThread(overrides: Partial<Thread> = {}): Thread {
@@ -56,35 +53,6 @@ function makeThread(overrides: Partial<Thread> = {}): Thread {
 }
 
 describe("taskPeekActions", () => {
-
-  it("hides handoff and archive for guest-dispatched read-only tasks while allowing pin and stop on waiting active runs", () => {
-    const state = resolveTaskPeekActionState({
-      thread: {
-        id: "t-guest",
-        status: "open",
-        pinned: false,
-        readOnlyReason: "guest_conversation",
-        currentRunState: "running",
-      },
-      status: "waiting",
-      stoppingThreadIds: [],
-    });
-    assert.deepEqual(state, {
-      pinned: false,
-      archived: false,
-      canStop: true,
-      stopping: false,
-      canHandoff: false,
-      canArchive: false,
-    });
-    const sections = resolveTaskPeekMenuSections(state, false);
-    assert.deepEqual(sections, {
-      primary: [{ id: "viewDetails" }],
-      manage: [{ id: "pin" }],
-      lifecycle: [],
-      destructive: [{ id: "stop", disabled: false, destructive: true }],
-    });
-  });
 
   it("distinguishes cancel_requested as stopping and converges terminal run states cleanly", () => {
     const stoppingWithProgress = makeThread({
@@ -248,15 +216,6 @@ describe("taskPeekActions", () => {
     assert.equal(merged.preview?.currentRun?.reply?.excerpt, "previous summary");
     const status = resolveHomeTaskStatus(merged);
     assert.equal(status, "running");
-    assert.equal(
-      resolveTaskPeekActionState({
-        thread: merged,
-        status,
-        stoppingThreadIds: [],
-      }).canStop,
-      true,
-    );
-
     // Loaded thread with an active run resolves as running even before directory refresh.
     const activeLoadedRunMerged = resolveTaskPeekLiveThread({
       fetchedMetadata: staleMetadata,

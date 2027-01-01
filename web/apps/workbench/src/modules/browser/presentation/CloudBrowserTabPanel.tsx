@@ -200,15 +200,13 @@ function ConnectionNotice({
       <div className="max-w-[360px]">
         <p className="m-0 type-small text-[var(--text-primary)]">{title}</p>
         {detail ? (
-          <p
-            title={connection === "paused" ? detail : undefined}
-            className={`m-0 mt-1 type-meta text-[var(--text-secondary)] [overflow-wrap:anywhere]${connection === "paused" ? " line-clamp-2" : ""}`}
-          >
-            {detail}
-          </p>
-        ) : null}
-        {connection === "paused" ? (
-          <p className="m-0 type-meta text-[var(--text-secondary)]">{cloudText(t, "pausedDetail")}</p>
+          <OverflowTooltip label={connection === "paused" ? detail : undefined}>
+            <p
+              className={`m-0 mt-1 type-meta text-[var(--text-secondary)] [overflow-wrap:anywhere]${connection === "paused" ? " line-clamp-2" : ""}`}
+            >
+              {detail}
+            </p>
+          </OverflowTooltip>
         ) : null}
       </div>
       {connection === "paused" ? (

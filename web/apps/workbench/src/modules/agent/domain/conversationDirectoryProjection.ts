@@ -14,10 +14,6 @@ export interface DirectoryStoreShape {
 }
 
 export interface TaskProgressStoreShape {
-  readonly counts: {
-    readonly working?: number;
-    readonly needs_me?: number;
-  };
   readonly sections: {
     readonly active: { readonly ids: readonly string[] };
     readonly completed: { readonly ids: readonly string[] };
@@ -47,7 +43,6 @@ export interface ReferencedTaskThreadProjection {
 export interface ConversationDirectorySlice {
   readonly surface: string;
   readonly isTaskDrawerLocateTarget: boolean;
-  readonly hasActiveTaskProgress: boolean;
   readonly referencedTasks: ReadonlyMap<string, ReferencedTaskThreadProjection>;
   readonly stoppingTaskIds: ReadonlySet<string>;
 }
@@ -95,14 +90,12 @@ export function projectConversationDirectorySlice(input: {
   readonly taskProgress: TaskProgressStoreShape;
   readonly currentThreadId: string;
   readonly isRouterThread?: boolean;
-  readonly dialogueOnly: boolean;
   readonly referencedTaskThreadIds: ReadonlySet<string>;
 }): ConversationDirectorySlice {
   const {
     directory,
     taskProgress,
     currentThreadId,
-    dialogueOnly,
     referencedTaskThreadIds,
   } = input;
 
@@ -110,10 +103,6 @@ export function projectConversationDirectorySlice(input: {
   const isTaskDrawerLocateTarget = Boolean(
     directory.taskDrawerLocate && directory.taskDrawerLocate.threadId === currentThreadId,
   );
-  const hasActiveTaskProgress =
-    dialogueOnly &&
-    ((taskProgress.counts.working ?? 0) > 0 || (taskProgress.counts.needs_me ?? 0) > 0);
-
   const referencedTasks = new Map<string, ReferencedTaskThreadProjection>();
   const stoppingTaskIds = new Set<string>();
   if (referencedTaskThreadIds.size > 0) {
@@ -153,7 +142,6 @@ export function projectConversationDirectorySlice(input: {
   return {
     surface,
     isTaskDrawerLocateTarget,
-    hasActiveTaskProgress,
     referencedTasks,
     stoppingTaskIds,
   };
@@ -167,7 +155,6 @@ export function sameConversationDirectorySlice(
   if (
     prev.surface !== next.surface ||
     prev.isTaskDrawerLocateTarget !== next.isTaskDrawerLocateTarget ||
-    prev.hasActiveTaskProgress !== next.hasActiveTaskProgress ||
     prev.referencedTasks.size !== next.referencedTasks.size ||
     !sameStringSet(prev.stoppingTaskIds, next.stoppingTaskIds)
   ) {

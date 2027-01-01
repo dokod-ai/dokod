@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useSnapshot } from "valtio";
 import { DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator } from "@dokod/ui-system/components/dropdown-menu";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { billingText, isTier, useTierBilling } from "./tierBilling";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { RetryLinedIcon } from "@dokod/ui-system/icons/system-icons";
@@ -182,18 +183,19 @@ function CreditsRow({ service }: { service: AccountCreditsService }) {
         {error ? (
           <>
             <span role="status" className="sr-only">{error}</span>
-            <DropdownMenuItem
-              className="dokod-credits-card__retry"
-              aria-label={t("common.credits.retryAriaLabel")}
-              title={error}
-              disabled={refreshing}
-              onSelect={event => {
-                event.preventDefault();
-                void service.refresh();
-              }}
-            >
-              <RetryLinedIcon aria-hidden="true" size={12} />
-            </DropdownMenuItem>
+            <QuickTooltip label={error}>
+              <DropdownMenuItem
+                className="dokod-credits-card__retry"
+                aria-label={t("common.credits.retryAriaLabel")}
+                disabled={refreshing}
+                onSelect={event => {
+                  event.preventDefault();
+                  void service.refresh();
+                }}
+              >
+                <RetryLinedIcon aria-hidden="true" size={12} />
+              </DropdownMenuItem>
+            </QuickTooltip>
           </>
         ) : null}
       </span>

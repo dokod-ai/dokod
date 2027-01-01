@@ -14,7 +14,7 @@ import {
   RestoreIcon,
   TaskIcon,
 } from "@dokod/ui-system/icons/system-icons";
-import { IDriveItemViewer } from "../../drive/contract";
+import { IDriveItemViewer, isPreviewImageResource } from "../../drive/contract";
 import { preloadDriveItemViewerDialog } from "../../drive/presentation";
 import { IWebPreview } from "../../web-preview/contract";
 import { preloadAttachmentPreviewPanel } from "../../web-preview/presentation";
@@ -369,10 +369,37 @@ export function SubTaskSidebarPanel({
   const artifactFooter = useCallback<
     NonNullable<ContextType<typeof AgentMarkdownArtifactFooterContext>>
   >(
-    ({ fileName, previewArtifactId: _previewArtifactId, ...props }) => (
-      <ArtifactCardFooter {...props} name={fileName} attachments={workbench.previewAttachments} />
-    ),
-    [workbench.previewAttachments],
+    ({ fileName, previewArtifactId, onOpen, ...props }) => {
+      const activeId = previewArtifactId ?? props.artifactId;
+      return (
+        <ArtifactCardFooter
+          {...props}
+          name={fileName}
+          attachments={workbench.previewAttachments}
+          onOpen={onOpen}
+          onGlobalPreview={
+            onOpen && activeId
+              ? () => {
+                  preloadDriveItemViewerDialog({
+                    includeDocumentViewer: !isPreviewImageResource(fileName, props.mimeType),
+                  });
+                  const current = workbench.previewAttachments.peekContent(activeId);
+                  driveViewer.openAttachment({
+                    attachmentId: activeId,
+                    name: fileName,
+                    mimeType: props.mimeType || "",
+                    initialUrl: current?.url || undefined,
+                    thumbnailUrl:
+                      current?.previewUrl === current?.url ? undefined : current?.previewUrl,
+                    resolver: workbench.previewAttachments,
+                  });
+                }
+              : undefined
+          }
+        />
+      );
+    },
+    [driveViewer, workbench.previewAttachments],
   );
   const artifactContext = useMemo<
     NonNullable<ContextType<typeof AgentMarkdownArtifactContext>>

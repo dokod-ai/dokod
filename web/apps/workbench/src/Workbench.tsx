@@ -9,10 +9,11 @@ import type { AssistantPageVisibility } from "./modules/assistant/contract";
 import { AssistantScope } from "./host/assistant-scope";
 import { bindRightPaneCoordination, createAssistantDraftPort, registerAssistantSettingsService, registerRouterMigrationService, RIGHT_PANE_SUSPEND_INBOX_DETAIL, RIGHT_PANE_SUSPEND_PR_DRAWER } from "./modules/assistant/composition";
 import { RailSettingsButton, warmGeneralSettingsData } from "./host/RailSettingsButton";
-import { AssistantChannelsPage, AssistantPage, AssistantPageSkeleton, AssistantFeishuDialogs, AssistantFeishuIntegrationsProvider, AssistantHostedConnectorsProvider, AssistantSettingsDialog, AssistantTimeZoneSettings, AssistantTopbarRouterConversations, DeveloperSettings, InboxItemDetailDrawer, LocalGitDiffDrawer, PrimaryRouterDialog, ThreadMentionPeekProvider, WorkbenchTaskDetailDrawers, loadTaskDetailDrawers, preloadAssistantSettingsDialog, preloadPrimaryRouterDialog, requestLocateAssistantConversation, requestOpenCreateAssistantProject, type OpenRouterThread } from "./modules/assistant/presentation";
+import { AssistantChannelsPage, AssistantPage, AssistantPageSkeleton, AssistantFeishuDialogs, AssistantFeishuIntegrationsProvider, AssistantHostedConnectorsProvider, AssistantSettingsDialog, AssistantTimeZoneSettings, AssistantTopbarRouterConversations, DeveloperSettings, InboxItemDetailDrawer, LocalGitDiffDrawer, NeedsYouTasksDriver, PrimaryRouterDialog, ThreadMentionPeekProvider, WorkbenchTaskDetailDrawers, loadTaskDetailDrawers, preloadAssistantSettingsDialog, preloadPrimaryRouterDialog, requestLocateAssistantConversation, requestOpenCreateAssistantProject, type OpenRouterThread } from "./modules/assistant/presentation";
 import { ServiceRegistry, type IInstantiationService } from "@dokod/infra/di";
 import { type ComponentProps, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { WorkbenchProactiveHintHost } from "./host/WorkbenchProactiveHintHost";
+import { isGitHubStarPreviewVisible, resolveGitHubStarRepoUrl, subscribeGitHubStarPreview } from "./shared/githubStarPrompt";
 import { useLocation, useNavigate } from "react-router";
 import { useSnapshot } from "valtio";
 import { proxy, subscribe } from "valtio/vanilla";
@@ -80,7 +81,7 @@ import {
 } from "./shared/bootPrefetch";
 import { prefetchAssistantLastScreenPreview } from "./shared/assistantLastScreenCache";
 import type { WorkbenchSurfacePrewarmer } from "./shared/workbenchSurfacePrewarm";
-import { retryDynamicImport } from "./shared/preloadableLazy";
+import { preloadableLazy, retryDynamicImport } from "./shared/preloadableLazy";
 import { OverlayErrorBoundary, SurfaceErrorBoundary } from "./shared/SurfaceErrorBoundary";
 import { requestOpenPromptTemplatesModal } from "./shared/chat/promptTemplatesIntent";
 import { requestOpenWorkflowPalette } from "./shared/chat/workflowPaletteIntent";
@@ -114,6 +115,7 @@ import {
   type PullRequestLinkTab,
   type QuoteOriginLocate,
 } from "./shared/chat/MarkdownPullRequestContext";
+import { NeedsYouTasksContext, NO_NEEDS_YOU_TASKS } from "./shared/needsYouTasks";
 import { OpenComputerStatusContext } from "./shared/openComputerStatusContext";
 import { WorkspaceNameContext } from "./shared/chat/workspaceNameContext";
 import { scheduleDeferredWhenVisible } from "./shared/deferredForegroundTask";
@@ -170,6 +172,8 @@ export function Workbench({
   initialThreadId,
   initialAttachmentId,
   onConsumedInitialThread,
+  initialMatterId,
+  onConsumedInitialMatter,
   connectorGuidance = null,
   onDismissConnector = () => {},
   onOpenDriveFolder,
@@ -202,6 +206,8 @@ export function Workbench({
   initialThreadId?: string;
   initialAttachmentId?: string;
   onConsumedInitialThread?(): void;
+  initialMatterId?: string;
+  onConsumedInitialMatter?(): void;
   connectorGuidance?: ConnectorReference | null;
   onDismissConnector?(): void;
   onOpenDriveFolder?(folderId: string, trashed: boolean): void;
@@ -1634,6 +1640,8 @@ export function Workbench({
             accountScope={accountScope}
             assistant={lease.assistant}
             location={location}
+            initialMatterId={initialMatterId}
+            onConsumedInitialMatter={onConsumedInitialMatter}
             onOpenRouterThread={lease.openRouterThread}
             onOpenSettings={openAssistantSettings}
             onPreloadSettings={preloadAssistantSettings}
@@ -1741,6 +1749,10 @@ function VoiceLanguagePickerHost({ modalState }: { modalState: { open: boolean }
   return <VoiceInputPickerGate open={open} onOpenChange={next => { modalState.open = next; }} />;
 }
 
+const githubStarPrompt = preloadableLazy(() =>
+  import("./host/GitHubStarPromptHost").then(({ GitHubStarPromptHost }) => ({ default: GitHubStarPromptHost })),
+);
+
 function WorkbenchProactiveHintHostGate({
   accountId,
   modalStore,
@@ -1765,14 +1777,22 @@ function WorkbenchProactiveHintHostGate({
     modal.primaryRouter.open ||
     modal.createWorkspace.open ||
     modal.voiceLanguage.open;
+  const previewStar = useSyncExternalStore(subscribeGitHubStarPreview, isGitHubStarPreviewVisible);
   return (
-    <WorkbenchProactiveHintHost
-      accountId={accountId}
-      externalModalOpen={externalModalOpen}
-      onConnectLocal={onConnectLocal}
-      onPreloadConnectLocal={onPreloadConnectLocal}
-      onOpenChannels={onOpenChannels}
-    />
+    <>
+      <WorkbenchProactiveHintHost
+        accountId={accountId}
+        externalModalOpen={externalModalOpen}
+        onConnectLocal={onConnectLocal}
+        onPreloadConnectLocal={onPreloadConnectLocal}
+        onOpenChannels={onOpenChannels}
+      />
+      {(previewStar || resolveGitHubStarRepoUrl()) && (
+        <Suspense fallback={null}>
+          <githubStarPrompt.Component accountId={accountId} externalModalOpen={externalModalOpen} />
+        </Suspense>
+      )}
+    </>
   );
 }
 
@@ -1799,7 +1819,16 @@ function WorkbenchHostedConnectorsBridge({
     [assistant],
   );
   const getAssistantScope = useCallback(() => assistant.open(), [assistant]);
+  const [needsYouTasks, setNeedsYouTasks] = useState(NO_NEEDS_YOU_TASKS);
   return (
+    <NeedsYouTasksContext.Provider value={needsYouTasks}>
+    {scope ? (
+      <InstantiationContext instantiationService={scope}>
+        <Suspense fallback={null}>
+          <NeedsYouTasksDriver onChange={setNeedsYouTasks} />
+        </Suspense>
+      </InstantiationContext>
+    ) : null}
     <AssistantHostedConnectorsProvider service={service} onEnsureService={ensureService}>
       <ThreadMentionPeekProvider
         assistantService={service ?? undefined}
@@ -1809,6 +1838,7 @@ function WorkbenchHostedConnectorsBridge({
         {children}
       </ThreadMentionPeekProvider>
     </AssistantHostedConnectorsProvider>
+    </NeedsYouTasksContext.Provider>
   );
 }
 
@@ -1968,6 +1998,8 @@ function AssistantHome({
   accountScope,
   assistant,
   location,
+  initialMatterId,
+  onConsumedInitialMatter,
   onOpenRouterThread,
   onOpenSettings,
   onPreloadSettings,
@@ -1976,6 +2008,8 @@ function AssistantHome({
   assistant: AssistantScope;
   location: WorkbenchLocation;
   pageVisibility: React.Ref<AssistantPageVisibility>;
+  initialMatterId?: string;
+  onConsumedInitialMatter?(): void;
   onOpenRouterThread: OpenRouterThread;
   onOpenSettings(section?: AssistantSettingsSection): void;
   onPreloadSettings(): void;
@@ -1998,6 +2032,8 @@ function AssistantHome({
       <Suspense fallback={location.surface === "home" ? <AssistantPageSkeleton /> : null}>
         <AssistantPage
           visibilityRef={pageVisibility}
+          initialMatterId={initialMatterId}
+          onConsumedInitialMatter={onConsumedInitialMatter}
           onOpenRouterThread={onOpenRouterThread}
           onOpenSettings={onOpenSettings}
           onPreloadSettings={onPreloadSettings}

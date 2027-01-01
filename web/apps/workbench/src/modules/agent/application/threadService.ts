@@ -752,10 +752,14 @@ export class ThreadService implements ThreadContract {
     if (next === this.focusedMatterId || this.disposed) return;
     this.setDraftAside();
     this.focusedMatterId = next;
+    this.store.draftMatterId = next;
     this.bindDraftSlot(this.draftKey());
     this.showThreadMeta(this.takeAsideThreadMeta(next));
     this.prewarm.cancel();
     this.activeDraft.startPendingUploads();
+  }
+  hasMatterDraft(matterId: string): boolean {
+    return this.draftRegistry.get(this.draftKey(matterId), this.draftSlotConfig()).hasContent();
   }
   /** Adds the draft of one Matter to another's, or to the whole conversation's. */
   moveMatterDraft(from: string, to: string): void {
@@ -1843,10 +1847,20 @@ export class ThreadService implements ThreadContract {
   clearRevealedMessage(): void {
     this.store.revealedMessageId = undefined;
   }
+  clearScrollTarget(revision?: number): void {
+    if (revision === undefined || this.store.scrollTarget?.revision === revision) {
+      this.store.scrollTarget = undefined;
+    }
+  }
   /** Scrolls the live transcript to one of its loaded messages, without entering
    *  the history focus view. Aborts any in-flight off-page locate so it cannot
    *  overwrite the user's newer in-page navigation. */
-  revealMessage(messageId: string, terms?: readonly string[], quote?: ConversationQuotePayload): void {
+  revealMessage(
+    messageId: string,
+    terms?: readonly string[],
+    quote?: ConversationQuotePayload,
+    options?: import("../domain/models").RevealMessageRequestOptions,
+  ): void {
     const target = parseMessageContextTarget(messageId);
     if (!this.store.messages.some((item) => matchesMessageContextTarget(item, target))) return;
     this.cancelLocate();
@@ -1856,7 +1870,13 @@ export class ThreadService implements ThreadContract {
     }
     this.store.locateQuote = quote;
     nextScrollTargetRevision += 1;
-    this.store.scrollTarget = { messageId, revision: nextScrollTargetRevision };
+    this.store.scrollTarget = {
+      messageId,
+      revision: nextScrollTargetRevision,
+      ...(options?.align ? { align: options.align } : {}),
+      ...(options?.instant ? { instant: true } : {}),
+      ...(options?.oneWay ? { oneWay: true } : {}),
+    };
   }
   private clearHistoryFocus(options?: { readonly preserveHead?: boolean }): void {
     if (this.focusedSlice || this.store.historyFocus) {
@@ -2133,8 +2153,21 @@ export class ThreadService implements ThreadContract {
     }
     return result.ok;
   }
-  changeText(value: string, composerEdit = false): void {
-    if (!this.takesInput() || value === this.store.text) return;
+  changeText(
+    value: string,
+    composerEdit = false,
+    draft?: { readonly matterId: string; readonly seenText: string },
+  ): void {
+    if (!this.takesInput()) return;
+    if (draft && draft.matterId !== this.focusedMatterId) {
+      // A composer set aside can still finish work of its own, such as taking back dictated words.
+      // It must not overwrite what reached its draft since, such as a refused message.
+      const slot = this.draftRegistry.peek(this.draftKey(draft.matterId));
+      if (slot?.store.text !== draft.seenText) return;
+      slot.setText(value, { persist: composerEdit, clearPersistedIfEmpty: true });
+      return;
+    }
+    if (value === this.store.text) return;
     const hadManualDraft =
       Boolean(this.store.text.trim()) &&
       !isComposerSlashMenuPrefix(this.store.text);

@@ -23,6 +23,7 @@ export class CompanionSidebarService implements ICompanionSidebar {
   readonly store = proxy<CompanionSidebarSnapshot>({
     scopeKey: null,
     open: false,
+    openRevision: 0,
     content: null,
     canGoBack: false,
     catalog: [],
@@ -242,6 +243,7 @@ export class CompanionSidebarService implements ICompanionSidebar {
     this.pendingFocusRestore = null;
     this.store.content = content;
     this.store.open = true;
+    this.store.openRevision++;
     this.store.canGoBack = this.history.length > 0;
     for (const item of discarded) {
       this.emitDiscarded(item, scopeKey);
@@ -272,6 +274,7 @@ export class CompanionSidebarService implements ICompanionSidebar {
     }
     this.pendingFocusRestore = null;
     this.store.open = true;
+    this.store.openRevision++;
   }
 
   showHome(): void {
@@ -284,6 +287,7 @@ export class CompanionSidebarService implements ICompanionSidebar {
     this.pendingFocusRestore = null;
     this.store.content = null;
     this.store.open = true;
+    this.store.openRevision++;
     this.store.canGoBack = false;
     this.emitDiscarded(previous, activeScope);
     for (const item of oldHistory) this.emitDiscarded(item, activeScope);

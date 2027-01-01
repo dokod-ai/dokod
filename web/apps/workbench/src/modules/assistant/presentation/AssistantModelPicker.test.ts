@@ -163,8 +163,16 @@ const DROPDOWN_STUB_URL = `data:text/javascript,${encodeURIComponent(`
   }
 `)}`;
 
-const TOOLTIP_STUB_URL =
-  "data:text/javascript,export function OverflowTooltip({ children }){ return children; } export function QuickTooltip({ children }){ return children; }";
+const TOOLTIP_STUB_URL = `data:text/javascript,${encodeURIComponent(`
+  const React = globalThis.__TEST_REACT__;
+  function attach(label, children) {
+    return typeof label === "string" && React.isValidElement(children)
+      ? React.cloneElement(children, { "data-tooltip": label })
+      : children;
+  }
+  export function OverflowTooltip({ label, children }) { return attach(label, children); }
+  export function QuickTooltip({ label, children }) { return attach(label, children); }
+`)}`;
 const SONNER_STUB_URL =
   "data:text/javascript,const push = kind => message => globalThis.__TEST_TOASTS__.push([kind, message]); export const toast = { success: push('success'), info: push('info'), error: push('error') };";
 const toasts: [string, string][] = [];
@@ -637,7 +645,7 @@ describe("AssistantModelPicker source tabs, tab resets, requestedTab, and auto-s
       assert.match(trigger()?.textContent ?? "", /Opus 5\.6$/);
 
       await act(async () => trigger()?.click());
-      const alias = content()?.querySelector('[title="Claude Opus 5.6 — claude-opus-5-6"]');
+      const alias = content()?.querySelector('[data-tooltip="Claude Opus 5.6 — claude-opus-5-6"]');
       assert.ok(alias);
       assert.equal(alias.querySelector('[aria-hidden="true"]')?.textContent, "Opus 5.6");
       assert.equal(content()?.textContent?.split("assistant.settings.modelConfig.followsLatestVersion").length, 2);

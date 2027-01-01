@@ -173,6 +173,7 @@ def resolve_all() -> tuple[dict[str, str], dict[str, str]]:
 def resolve_backdrops() -> dict[str, tuple[dict[str, str], dict[str, str]]]:
     light, dark = collect(SOURCES, LIGHT, DARK)
     chat_light, chat_dark = collect([WORKBENCH_CHAT_CSS], CHAT_LIGHT, CHAT_DARK)
+    chat_root_light, chat_root_dark = collect([WORKBENCH_CHAT_CSS], LIGHT, DARK)
 
     def values(
         overrides: dict[str, str], scopes: list[dict[str, str]]
@@ -184,8 +185,11 @@ def resolve_backdrops() -> dict[str, tuple[dict[str, str], dict[str, str]]]:
 
     return {
         name: (
-            values(light_overrides, [chat_light, light]),
-            values(dark_overrides, [chat_dark, chat_light, dark, light]),
+            values(light_overrides, [chat_light, chat_root_light, light]),
+            values(
+                dark_overrides,
+                [chat_dark, chat_light, chat_root_dark, chat_root_light, dark, light],
+            ),
         )
         for name, (light_overrides, dark_overrides) in BACKDROPS.items()
     }

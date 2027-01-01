@@ -1,3 +1,4 @@
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import type { CSSProperties } from "react";
 import {
   drawingMlVisualFillFromMetadata,
@@ -108,7 +109,6 @@ interface RevisionProps {
   "data-revision-date"?: string;
   "data-revision-id"?: string;
   "data-revision-type"?: string;
-  title?: string;
 }
 
 interface SpecialCharacterProps {
@@ -603,17 +603,21 @@ export function rubyProps(ruby: DocxRenderRuby): RubyProps {
   };
 }
 
+export function revisionTooltipLabel(revision: DocxRenderRevision): string | undefined {
+  return (
+    [revision.changeType, revision.author, revision.date]
+      .filter(Boolean)
+      .join(" ") || undefined
+  );
+}
+
 export function revisionProps(revision: DocxRenderRevision): RevisionProps {
   return {
     "data-displaced-by-custom-xml": revision.displacedByCustomXml,
     "data-revision-author": revision.author,
     "data-revision-date": revision.date,
     "data-revision-id": revision.id,
-    "data-revision-type": revision.changeType,
-    title:
-      [revision.changeType, revision.author, revision.date]
-        .filter(Boolean)
-        .join(" ") || undefined
+    "data-revision-type": revision.changeType
   };
 }
 
@@ -667,13 +671,14 @@ export function DocxInlineRenderer({
       }
 
       return (
-        <sup
-          className="tsh-docx-comment-reference"
-          data-comment-id={inline.commentId}
-          title="Comment"
-        >
-          [{inline.commentId ?? "*"}]
-        </sup>
+        <QuickTooltip label="Comment">
+          <sup
+            className="tsh-docx-comment-reference"
+            data-comment-id={inline.commentId}
+          >
+            [{inline.commentId ?? "*"}]
+          </sup>
+        </QuickTooltip>
       );
     case "contentControl":
       return (
@@ -769,17 +774,17 @@ export function DocxInlineRenderer({
     case "image":
       if (!inline.src) {
         if (renderableInlineShape(inline)) {
-          return (
+          const shapeNode = (
             <span
               aria-label={inline.alt ?? inline.title ?? "Drawing shape"}
               className="tsh-docx-image tsh-docx-inline-shape"
               role="img"
               style={imageStyle(inline)}
-              title={inline.title}
             >
               <InlinePresetGeometryShape image={inline} />
             </span>
           );
+          return inline.title ? <QuickTooltip label={inline.title}>{shapeNode}</QuickTooltip> : shapeNode;
         }
 
         if (isDrawingSpacer(inline)) {
@@ -807,11 +812,10 @@ export function DocxInlineRenderer({
         if (effectFrameStyle) {
           const effectCropFrameStyle = imageEffectCropFrameStyle(inline);
           if (effectCropFrameStyle) {
-            return (
+            const node = (
               <span
                 className="tsh-docx-image tsh-docx-image-effect-frame"
                 style={effectFrameStyle}
-                title={inline.title}
               >
                 <span
                   className="tsh-docx-image-crop-frame tsh-docx-image-effect-content"
@@ -826,13 +830,13 @@ export function DocxInlineRenderer({
                 </span>
               </span>
             );
+            return inline.title ? <QuickTooltip label={inline.title}>{node}</QuickTooltip> : node;
           }
 
-          return (
+          const effectNode = (
             <span
               className="tsh-docx-image tsh-docx-image-effect-frame"
               style={effectFrameStyle}
-              title={inline.title}
             >
               <img
                 alt={inline.alt ?? ""}
@@ -842,15 +846,15 @@ export function DocxInlineRenderer({
               />
             </span>
           );
+          return inline.title ? <QuickTooltip label={inline.title}>{effectNode}</QuickTooltip> : effectNode;
         }
 
         const cropFrameStyle = imageCropFrameStyle(inline);
         if (cropFrameStyle) {
-          return (
+          const cropNode = (
             <span
               className="tsh-docx-image tsh-docx-image-crop-frame"
               style={cropFrameStyle}
-              title={inline.title}
             >
               <img
                 alt={inline.alt ?? ""}
@@ -860,18 +864,19 @@ export function DocxInlineRenderer({
               />
             </span>
           );
+          return inline.title ? <QuickTooltip label={inline.title}>{cropNode}</QuickTooltip> : cropNode;
         }
       }
 
-      return (
+      const imageNode = (
         <img
           alt={inline.alt ?? ""}
           className="tsh-docx-image"
           src={inline.src}
           style={imageStyle(inline)}
-          title={inline.title}
         />
       );
+      return inline.title ? <QuickTooltip label={inline.title}>{imageNode}</QuickTooltip> : imageNode;
     case "lineBreak":
       return <br {...lineBreakProps(inline)} />;
     case "math":
@@ -923,8 +928,9 @@ export function DocxInlineRenderer({
           <rt className="tsh-docx-ruby-text">{inline.rubyText}</rt>
         </ruby>
       );
-    case "revision":
-      return (
+    case "revision": {
+      const revisionLabel = revisionTooltipLabel(inline);
+      const revisionNode = (
         <span
           className={`tsh-docx-revision tsh-docx-revision-${inline.changeType ?? "change"}`}
           {...revisionProps(inline)}
@@ -939,6 +945,12 @@ export function DocxInlineRenderer({
           ))}
         </span>
       );
+      return revisionLabel ? (
+        <QuickTooltip label={revisionLabel}>{revisionNode}</QuickTooltip>
+      ) : (
+        revisionNode
+      );
+    }
     case "noteReference":
       return (
         <sup

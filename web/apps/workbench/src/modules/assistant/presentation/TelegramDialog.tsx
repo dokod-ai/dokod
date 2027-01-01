@@ -41,6 +41,7 @@ import {
   type TelegramTakeOverIssue,
 } from "../domain/telegram";
 import { telegramManagedError } from "../application/telegram-service";
+import { DialogBackButton } from "../../../shared/DialogBackButton";
 import { InlineLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { preloadNewComputerDialog } from "../../computers/presentation";
@@ -130,16 +131,16 @@ export function TelegramDialog({
       >
         <DialogHeader>
           {manualMode && state.managedEnabled ? (
-            <Button
-              type="button"
+            <DialogBackButton
               variant="ghost"
               size="xs"
               className="-ml-2 mb-1 w-fit text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-              onClick={() => service.switchMode("managed")}
+              disabled={state.busy}
+              onBack={() => service.switchMode("managed")}
             >
               <ArrowLeftIcon aria-hidden size={14} />
               {t("assistant.channels.telegram.managed.useQuickCreate")}
-            </Button>
+            </DialogBackButton>
           ) : null}
           {showQuickShell ? (
             <div className="flex items-center gap-2.5">

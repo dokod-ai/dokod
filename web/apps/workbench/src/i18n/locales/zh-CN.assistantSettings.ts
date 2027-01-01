@@ -117,9 +117,9 @@ export const zhCNAssistantSettings = {
         denoise: "描述收件箱需要置顶、折叠或隐藏的规则…",
       },
       errors: {
-        hostNotReady: "请先配置默认助理与可用的 Agent 主机。",
+        hostNotReady: "请先为 doko 选好 Agent 和可用的电脑。",
         quotaExhausted: "模型额度或速率受限，请稍后重试。",
-        authFailed: "模型鉴权失败，请检查模型源配置。",
+        authFailed: "模型身份验证失败，请检查登录状态或 API Key。",
         sandboxUnavailable: "无法连接到 Agent 沙盒，请稍后重试。",
         conflict: "记忆在更新期间被其他会话修改，请重试。",
         timeout: "更新记忆超时，请重试。",

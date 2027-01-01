@@ -37,6 +37,8 @@ export interface CompanionSidebarCatalogItem extends CompanionSidebarCatalogEntr
 export interface CompanionSidebarSnapshot {
   scopeKey: CompanionSidebarScopeKey | null;
   open: boolean;
+  /** Explicit requests to open or reveal content, including the already visible item. */
+  openRevision: number;
   content: CompanionSidebarContent | null;
   canGoBack: boolean;
   catalog: CompanionSidebarCatalogEntry[];

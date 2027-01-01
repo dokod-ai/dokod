@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@dokod/ui-system/components/dropdown-menu";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -559,29 +560,33 @@ export default function InlineHtmlEmbed({
     showSurface && showChrome ? (
       <span data-inline-html-actions="" className="inline-html-floating-actions">
         {renderThemeMenu(INLINE_ACTION_BUTTON)}
-        <BareIconButton
-          aria-label={t("agent.deliverables.openInSidePanel")}
-          title={t("agent.deliverables.openInSidePanel")}
-          className={INLINE_ACTION_BUTTON}
-          onPointerDown={(event) => {
-            if (event.pointerType === "mouse" && event.button !== 0) return;
-            onWarmSidePanel?.();
-          }}
-          onClick={(event) => openInSidePanel(event.currentTarget)}
-        >
-          <PanelIcon />
-        </BareIconButton>
-        <BareIconButton
-          aria-label={t("common.chat.markdown.inlineHtmlExpand")}
-          title={t("common.chat.markdown.inlineHtmlExpand")}
-          className={INLINE_ACTION_BUTTON}
-          disabled={!hasLoadedPage}
-          onClick={() => {
-            if (hasLoadedPage) setExpanded(true);
-          }}
-        >
-          <MaximizeIcon />
-        </BareIconButton>
+        <QuickTooltip label={t("agent.deliverables.openInSidePanel")}>
+          <BareIconButton
+            aria-label={t("agent.deliverables.openInSidePanel")}
+            className={INLINE_ACTION_BUTTON}
+            onPointerDown={(event) => {
+              if (event.pointerType === "mouse" && event.button !== 0) return;
+              onWarmSidePanel?.();
+            }}
+            onClick={(event) => openInSidePanel(event.currentTarget)}
+          >
+            <PanelIcon />
+          </BareIconButton>
+        </QuickTooltip>
+        <QuickTooltip label={t("common.chat.markdown.inlineHtmlExpand")}>
+          <span className="inline-flex">
+            <BareIconButton
+              aria-label={t("common.chat.markdown.inlineHtmlExpand")}
+              className={INLINE_ACTION_BUTTON}
+              disabled={!hasLoadedPage}
+              onClick={() => {
+                if (hasLoadedPage) setExpanded(true);
+              }}
+            >
+              <MaximizeIcon />
+            </BareIconButton>
+          </span>
+        </QuickTooltip>
       </span>
     ) : null;
 
@@ -697,17 +702,19 @@ function InlineHtmlThemeMenu({
   buttonClassName: string;
 }) {
   const { t } = useDokodI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <BareIconButton
-          aria-label={t("common.chat.markdown.inlineHtmlTheme")}
-          title={t("common.chat.markdown.inlineHtmlTheme")}
-          className={buttonClassName}
-        >
-          {theme === "dark" ? <MoonIcon /> : <SunIcon />}
-        </BareIconButton>
-      </DropdownMenuTrigger>
+    <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
+      <QuickTooltip label={t("common.chat.markdown.inlineHtmlTheme")} disabled={menuOpen}>
+        <DropdownMenuTrigger asChild>
+          <BareIconButton
+            aria-label={t("common.chat.markdown.inlineHtmlTheme")}
+            className={buttonClassName}
+          >
+            {theme === "dark" ? <MoonIcon /> : <SunIcon />}
+          </BareIconButton>
+        </DropdownMenuTrigger>
+      </QuickTooltip>
       <DropdownMenuContent align="end" className="min-w-[160px]">
         <DropdownMenuRadioGroup
           value={preference}
@@ -769,15 +776,16 @@ function InlineHtmlLightbox({
           {t("common.chat.markdown.inlineHtmlExpandedTitle", { title })}
         </DialogTitle>
         <div className="flex w-full justify-end">
-          <BareIconButton
-            aria-label={t("common.chat.markdown.inlineHtmlClose")}
-            title={t("common.chat.markdown.inlineHtmlClose")}
-            className={GLASS_BUTTON}
-            sound="off"
-            onClick={onClose}
-          >
-            <CloseIcon />
-          </BareIconButton>
+          <QuickTooltip label={t("common.chat.markdown.inlineHtmlClose")}>
+            <BareIconButton
+              aria-label={t("common.chat.markdown.inlineHtmlClose")}
+              className={GLASS_BUTTON}
+              sound="off"
+              onClick={onClose}
+            >
+              <CloseIcon />
+            </BareIconButton>
+          </QuickTooltip>
         </div>
         <div
           data-inline-html-lightbox-surface=""
@@ -828,33 +836,40 @@ function InlineHtmlLightbox({
           <span className="max-w-[240px] truncate px-2 type-small text-[var(--text-primary)]">
             {title}
           </span>
-          <BareIconButton
-            aria-label={t("common.chat.markdown.inlineHtmlZoomOut")}
-            title={t("common.chat.markdown.inlineHtmlZoomOut")}
-            className={LIGHTBOX_TOOLBAR_BUTTON}
-            disabled={zoom <= MIN_ZOOM}
-            onClick={() => setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))}
-          >
-            <ZoomOutIcon />
-          </BareIconButton>
-          <button
-            type="button"
-            aria-label={t("common.chat.markdown.inlineHtmlZoomReset")}
-            title={t("common.chat.markdown.inlineHtmlZoomReset")}
-            className="h-8 min-w-12 rounded-[var(--radius-control)] px-2 type-small tabular-nums text-[var(--text-secondary)] hover:bg-[var(--surface-accent-subtle)] hover:text-[var(--text-primary)]"
-            onClick={() => setZoom(1)}
-          >
-            <RollingNumber value={Math.round(zoom * 100)} />%
-          </button>
-          <BareIconButton
-            aria-label={t("common.chat.markdown.inlineHtmlZoomIn")}
-            title={t("common.chat.markdown.inlineHtmlZoomIn")}
-            className={LIGHTBOX_TOOLBAR_BUTTON}
-            disabled={zoom >= MAX_ZOOM}
-            onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))}
-          >
-            <ZoomInIcon />
-          </BareIconButton>
+          <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomOut")}>
+            <span className="inline-flex">
+              <BareIconButton
+                aria-label={t("common.chat.markdown.inlineHtmlZoomOut")}
+                className={LIGHTBOX_TOOLBAR_BUTTON}
+                disabled={zoom <= MIN_ZOOM}
+                onClick={() => setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))}
+              >
+                <ZoomOutIcon />
+              </BareIconButton>
+            </span>
+          </QuickTooltip>
+          <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomReset")}>
+            <button
+              type="button"
+              aria-label={t("common.chat.markdown.inlineHtmlZoomReset")}
+              className="h-8 min-w-12 rounded-[var(--radius-control)] px-2 type-small tabular-nums text-[var(--text-secondary)] hover:bg-[var(--surface-accent-subtle)] hover:text-[var(--text-primary)]"
+              onClick={() => setZoom(1)}
+            >
+              <RollingNumber value={Math.round(zoom * 100)} />%
+            </button>
+          </QuickTooltip>
+          <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomIn")}>
+            <span className="inline-flex">
+              <BareIconButton
+                aria-label={t("common.chat.markdown.inlineHtmlZoomIn")}
+                className={LIGHTBOX_TOOLBAR_BUTTON}
+                disabled={zoom >= MAX_ZOOM}
+                onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))}
+              >
+                <ZoomInIcon />
+              </BareIconButton>
+            </span>
+          </QuickTooltip>
           {themeMenu}
         </div>
       </DialogContent>

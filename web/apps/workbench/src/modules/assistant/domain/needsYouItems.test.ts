@@ -27,6 +27,7 @@ registerHooks({
 const {
   foldNeedsYouItems,
   formatNeedsYouItemTitle,
+  needsYouOutsideMatter,
   selectNeedsYouItems,
   setupRequestKey,
 } = await import("./needsYouItems.ts");
@@ -179,6 +180,25 @@ describe("selectNeedsYouItems", () => {
     );
   });
 
+  it("names the Task behind a setup request without loaded handoffs, but never the Router itself", () => {
+    const items = selectNeedsYouItems({
+      routerGroups: [
+        {
+          routerConversationId: "router-main",
+          pendingQuestions: [],
+          pendingSetupRequests: [
+            makeSetup({ requestId: "env-task", kind: "environment_variable", sourceThreadId: "task-1" }),
+            makeSetup({ requestId: "env-router", kind: "environment_variable", sourceThreadId: "router-main" }),
+          ],
+        },
+      ],
+    });
+    assert.deepEqual(
+      Object.fromEntries(items.map((item) => [item.kind === "setup-request" && item.requestId, item.taskThreadId])),
+      { "env-task": "task-1", "env-router": undefined },
+    );
+  });
+
   it("deduplicates questions and setup requests across router groups", () => {
     const items = selectNeedsYouItems({
       routerGroups: [
@@ -290,4 +310,36 @@ describe("foldNeedsYouItems", () => {
       timestamp: `2026-04-20T10:0${idx}:00.000Z`,
     }));
 
+});
+
+describe("needsYouOutsideMatter", () => {
+  it("leaves out what belongs to the open Matter by Task, question, or Run", () => {
+    const items = selectNeedsYouItems({
+      routerGroups: [
+        {
+          routerConversationId: "router-main",
+          pendingQuestions: [
+            makeQuestion({ id: "own-question" }),
+            makeQuestion({ id: "own-task-question", taskThreadId: "task-own" }),
+            makeQuestion({ id: "other-question" }),
+          ],
+          pendingSetupRequests: [
+            makeSetup({ requestId: "own-setup", kind: "connector", runId: "run-own" }),
+            makeSetup({ requestId: "other-setup", kind: "connector", runId: "run-other" }),
+          ],
+        },
+      ],
+    });
+    const outside = needsYouOutsideMatter(items, {
+      taskThreadIds: ["task-own"],
+      milestones: [
+        { id: "own-question", kind: "owner_decision" },
+        { id: "step-1", kind: "task_step", sourceRunId: "run-own" },
+      ],
+    });
+    assert.deepEqual(
+      outside.map((item) => (item.kind === "question" ? item.replyId : item.requestId)).sort(),
+      ["other-question", "other-setup"],
+    );
+  });
 });

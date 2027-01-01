@@ -397,7 +397,7 @@
       "FAILURE_CLASS_MODEL_PROVIDER_ERROR": "模型服务出错，请稍后重发。",
       "FAILURE_CLASS_MODEL_SOURCE": "模型来源不可用，请修改模型来源后重发。",
       "FAILURE_CLASS_MODEL_UNAVAILABLE": "当前账号不能使用这个模型，请更换模型后重发。",
-      "FAILURE_CLASS_NATIVE_SESSION_LOST": "当前会话上下文已失效，重发将重新开始。",
+      "FAILURE_CLASS_NATIVE_SESSION_LOST": "Agent 暂时无法接着之前的对话继续。重新发送后，会从新的对话开始。",
       "FAILURE_CLASS_NETWORK": "网络连接失败，请稍后重发。",
       "FAILURE_CLASS_PERMISSION": "当前账号或模型受限，请更换模型或账号后重发。",
       "FAILURE_CLASS_PLAN_LIMIT": "已达到当前套餐的云电脑上限。升级套餐，或停掉一台运行中的云电脑后再试。 套餐与用量：https://dokod.ai/profile/plan",

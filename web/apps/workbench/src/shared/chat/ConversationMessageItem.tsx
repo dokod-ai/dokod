@@ -7,6 +7,7 @@ import {
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { MessageActionTooltip, messageCopyFeedback } from "./MessageActionTooltip";
 import { useBubbleMatterAttribution } from "./bubbleMatterContext";
@@ -284,13 +285,14 @@ export const Message = memo(function Message() {
         </span>
       )}
       {showFooterTime && (
-        <time
-          className="chat-message-time"
-          dateTime={footerTimeIso}
-          title={footerTimeTitle || undefined}
-        >
-          {footerTimeLabel}
-        </time>
+        <QuickTooltip label={footerTimeTitle || undefined}>
+          <time
+            className="chat-message-time"
+            dateTime={footerTimeIso}
+          >
+            {footerTimeLabel}
+          </time>
+        </QuickTooltip>
       )}
     </>
   ) : null;
@@ -473,13 +475,14 @@ export const Message = memo(function Message() {
         />
       )}
       {replyAgentKey && (
-        <span
-          className="chat-assistant-agent-icon"
-          data-agent-annotation-exclude="true"
-          title={replyAgentLabel}
-        >
-          <AgentAvatar agentKey={replyAgentKey} label={replyAgentLabel} size={22} />
-        </span>
+        <QuickTooltip label={replyAgentLabel}>
+          <span
+            className="chat-assistant-agent-icon"
+            data-agent-annotation-exclude="true"
+          >
+            <AgentAvatar agentKey={replyAgentKey} label={replyAgentLabel} size={22} />
+          </span>
+        </QuickTooltip>
       )}
       <div className="chat-message-anchor">
         <QuoteSource
@@ -512,7 +515,7 @@ export const Message = memo(function Message() {
                 ) : m.kind === "reasoning" ? (
                   <ReasoningDetails
                     messageId={m.id}
-                    label={config.labels.thinkingLabel}
+                    label={config.thinkingLabel}
                     content={text}
                     onLinkClick={link}
                     minimal={config.minimalTimeline}

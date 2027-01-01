@@ -31,10 +31,15 @@ registerHooks({
 });
 
 const {
+  hasUnreadFailure,
   matterLocationToLocateTarget,
   resolveMatterLatestMessage,
   resolveMatterRowStatus,
   selectMatterPeekTasks,
+  selectMatterPrimaryTask,
+  selectMatterSeenTasks,
+  withKnownFailure,
+  withMilestoneFailure,
 } = await import("./matterPeek.ts");
 
 type Segment = MatterConversationReply["segments"][number];
@@ -87,6 +92,76 @@ describe("matter rows and hover cards", () => {
       resolveMatterRowStatus({ hasWaitingInput: false, hasRunningTask: false, hasUnreadDone: false }),
       null,
     );
+  });
+
+  it("shows a failure nobody looked at yet over running work, but not over a question", () => {
+    const running = { hasWaitingInput: false, hasRunningTask: true, hasUnreadDone: true };
+    assert.equal(resolveMatterRowStatus(running, true), "failed");
+    assert.equal(resolveMatterRowStatus({ ...running, hasWaitingInput: true }, true), "waiting");
+  });
+
+  it("lets one Task speak for the card: a question, a wait, an unseen failure, running work, the newest", () => {
+    const failed = { ...task("failed", "finished", "2026-12-30T08:00:00Z", true), currentRunState: "failed" } as Thread;
+    const asks = task("asks", "finished", "2026-12-30T06:00:00Z");
+    const waits = task("waits", "waiting", "2026-12-30T07:00:00Z");
+    const runs = task("runs", "working", "2026-12-30T09:00:00Z");
+    const newest = task("newest", "finished", "2026-12-30T10:00:00Z");
+    const none = new Set<string>();
+    const primary = (tasks: readonly Thread[], asking: ReadonlySet<string> = none) =>
+      selectMatterPrimaryTask(tasks, asking)?.id;
+    assert.equal(primary([newest, runs, failed, waits, asks], new Set(["asks"])), "asks");
+    assert.equal(primary([newest, runs, failed, waits, asks]), "waits");
+    assert.equal(primary([newest, runs, failed]), "failed");
+    assert.equal(primary([newest, runs]), "runs");
+    assert.equal(primary([asks, newest]), "newest");
+    assert.equal(primary([]), undefined);
+  });
+
+  it("counts only the finished Tasks on the card as seen", () => {
+    const done = [1, 2, 3, 4].map((n) => task(`done_${n}`, "finished", `2026-12-30T1${9 - n}:00:00Z`, true));
+    const failed = { ...task("failed", "finished", "2026-12-30T20:00:00Z", true), currentRunState: "failed" } as Thread;
+    assert.deepEqual(
+      selectMatterSeenTasks([...done, failed], new Set()).map((item) => item.id),
+      ["done_1", "done_2"],
+    );
+  });
+
+  it("keeps the order of an open card once a hover has marked its Tasks", () => {
+    const done = (unread: readonly number[]) =>
+      [1, 2, 3, 4].map((n) => task(`done_${n}`, "finished", `2026-12-30T1${9 - n}:00:00Z`, unread.includes(n)));
+    const ids = (tasks: readonly Thread[], held?: ReadonlySet<string>) =>
+      selectMatterPeekTasks(tasks, held).shown.map(({ thread }) => thread.id);
+    const held = new Set(["done_1", "done_2", "done_3", "done_4"]);
+    assert.deepEqual(ids(done([1, 2, 3, 4])), ["done_1", "done_2", "done_3"]);
+    assert.deepEqual(ids(done([4]), held), ["done_1", "done_2", "done_3"]);
+    assert.deepEqual(ids(done([4])), ["done_4", "done_1", "done_2"]);
+  });
+
+  it("takes a failure from the step that holds the latest Run, so a hover leaves it unread", () => {
+    const ended = { ...task("t_1", "finished", "2026-12-30T10:00:00Z", true), currentRunState: "" } as Thread;
+    const step = (status: "failed" | "complete", taskRunIds: readonly string[]) => [{ status, taskRunIds }];
+    const seen = (milestones: ReturnType<typeof step>) =>
+      selectMatterSeenTasks([withMilestoneFailure(ended, milestones)], new Set()).length;
+    assert.equal(seen(step("failed", ["run_0", "run_t_1"])), 0);
+    assert.equal(seen(step("failed", ["run_0"])), 1);
+    assert.equal(seen(step("complete", ["run_t_1"])), 1);
+  });
+
+  it("counts a failure until it was looked at, and takes it over only for the same Run", () => {
+    const at = "2026-12-30T10:00:00Z";
+    const failed = { ...task("t_1", "finished", at, true), currentRunState: "failed" } as Thread;
+    assert.equal(hasUnreadFailure([task("t_2", "finished", at, true)]), false);
+    assert.equal(hasUnreadFailure([failed]), true);
+    assert.equal(
+      hasUnreadFailure([{ ...failed, progress: { ...failed.progress!, canMarkDone: false } }]),
+      false,
+    );
+
+    const carried = { ...task("t_1", "finished", at, true), currentRunState: "" } as Thread;
+    assert.equal(withKnownFailure(carried, failed).currentRunState, "failed");
+    assert.equal(withKnownFailure(carried, undefined), carried);
+    const laterRun = { ...carried, progress: { ...carried.progress!, runId: "run_later" } };
+    assert.equal(withKnownFailure(laterRun, failed), laterRun);
   });
 
   it("finds the newest reply, and the owner's message while no reply came yet", () => {

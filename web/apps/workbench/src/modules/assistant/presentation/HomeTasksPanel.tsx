@@ -3,6 +3,7 @@ import { useNeedsYouItems } from "./useNeedsYouItems";
 import {
   foldNeedsYouItems,
   formatNeedsYouItemTitle,
+  needsYouRowKey,
   type NeedsYouItem,
 } from "../domain/needsYouItems";
 import {
@@ -17,10 +18,6 @@ import "./assistant.css";
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type Ref, type TransitionEvent as ReactTransitionEvent } from "react";
 import { subscribe } from "valtio";
 import { useService } from "@dokod/infra/di";
-import { IConnectorGuidance } from "../../computers/contract";
-import { ICustomMCP } from "../../custom-mcp/contract";
-import { IBrowserSignIns } from "../../browser/contract";
-import { IEnvironmentVariable } from "../../environment-variables/contract";
 import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { toast } from "@dokod/ui-system/components/sonner";
@@ -36,6 +33,7 @@ import { RunningBars } from "../../../shared/RunningBars";
 import { StopTaskConfirmPopover, togglePendingTaskStop, type PendingTaskStop } from "../../../shared/StopTaskConfirmPopover";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { useDetachedCallback } from "../../../shared/useDetachedCallback";
+import { useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { taskHandoffMention } from "./TaskPeekCard";
 import { HomeTaskLoadMore } from "./HomeTaskListPaging";
@@ -136,10 +134,6 @@ const ARCHIVING_ROW_FADE_MS = 120;
 
 const homeTaskEntryId = (entry: HomeTaskEntry) => entry.thread.id;
 
-function needsYouRowKey(item: NeedsYouItem): string {
-  return `needs-you:${item.attachmentId}`;
-}
-
 export const HomeTasksPanel = memo(function HomeTasksPanel({
   locateTaskRef,
   locatingTaskId,
@@ -161,10 +155,6 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
   const activePanelTab = useAssistantPanelActiveTab();
   const homeVisible = usePaneVisibility();
   const assistant = useService(IAssistantService);
-  const environmentVariableService = useService(IEnvironmentVariable);
-  const connectorGuidance = useService(IConnectorGuidance);
-  const customMCPService = useService(ICustomMCP);
-  const browserSignIns = useService(IBrowserSignIns);
   const inbox = useService(IAssistantInbox);
   const pullRequestViewer = useService(IPullRequestViewerService);
   const localGitDiff = useService(ILocalGitDiffDrawer);
@@ -190,10 +180,6 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     [],
   );
   const assistantState = useVisibleSnapshot(assistant.store, homeVisible);
-  const envDismissingIds = useVisibleSnapshot(environmentVariableService.store, homeVisible).dismissingIds;
-  const connectorDismissingIds = useVisibleSnapshot(connectorGuidance.store, homeVisible).dismissingRequestIds;
-  const customMCPDismissingIds = useVisibleSnapshot(customMCPService.store, homeVisible).dismissingRequestIds;
-  const signInAnsweringIds = useVisibleSnapshot(browserSignIns.store, homeVisible).answeringIds;
   const handoffsState = useVisibleSnapshot(assistant.handoffs.store, homeVisible);
   const workbenchState = useVisibleSnapshot(workbench.store, homeVisible);
   const viewState = useVisibleSnapshot(workbench.view.store, homeVisible);
@@ -211,6 +197,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
   );
   const needsYouByKeyRef = useRef(needsYouByKey);
   needsYouByKeyRef.current = needsYouByKey;
+  const needsYouItemsRef = useRef(needsYouItems);
+  needsYouItemsRef.current = needsYouItems;
+  const needsYouTasks = useNeedsYouTasks();
   const isAnyRightDrawerOpen = useCallback(
     () =>
       Boolean(
@@ -372,7 +361,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     workbenchThreadById,
     allHandoffs,
     entries,
-    activeEntries,
+    activeEntries: allActiveEntries,
     completedEntries,
     unpinnedCompletedEntries,
     entryById,
@@ -397,6 +386,13 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     locale,
     t,
   });
+
+  // A Task stopped on a question or setup request shows once, in "Needs you", until that is settled.
+  const activeEntries = useMemo(
+    () => allActiveEntries.filter(({ status, thread }) => status !== "waiting" || !needsYouTasks.taskIds.has(thread.id)),
+    [allActiveEntries, needsYouTasks],
+  );
+  const unlistedNeedsYouCount = [...needsYouTasks.taskIds].filter((id) => !entryById.has(id)).length;
 
   const listedRowIds = useMemo(
     () =>
@@ -461,7 +457,6 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     suspendPeekForDrawer,
     handleCardPeekCancelOpen,
     handlePeekCancelClose,
-    handlePeekMenuOpenChange,
     handlePeekRequestOpen,
     handlePeekClose,
     handlePeekRequestClose,
@@ -767,7 +762,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       }
 
       let prompt: ArchiveUndoPrompt | undefined;
-      let archived: Promise<number> | undefined;
+      let archived: Promise<readonly string[]> | undefined;
       let archiveSettled = false;
       const commitArchive = () => {
         exitTimersRef.current.delete(threadId);
@@ -775,9 +770,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
         if (!prompt) markRecentlyArchived([threadId]);
         settleExit();
         archived = taskArchive.archive([threadId], { quiet: prompt !== undefined });
-        void archived.then((count) => {
+        void archived.then((archivedIds) => {
           archiveSettled = true;
-          if (count === 0) {
+          if (archivedIds.length === 0) {
             prompt?.close();
             inbox.archiveUndo.withdraw(undoKey);
           }
@@ -810,8 +805,8 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
           }
           undone = true;
           // Reopening overtakes an archive still on its way to the server unless it waits for it.
-          void archived.then((count) => {
-            if (count > 0) void taskArchive.unarchive([threadId], { fromUndo: true });
+          void archived.then((archivedIds) => {
+            if (archivedIds.length > 0) void taskArchive.unarchive([threadId], { fromUndo: true });
             prompt?.close();
           });
           return true;
@@ -876,16 +871,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     handleDismissNeedsYou,
   } = useHomeTaskNeedsYouActions({
     needsYouByKeyRef,
-    assistant,
-    assistantState,
-    environmentVariableService,
-    envDismissingIds,
-    connectorGuidance,
-    connectorDismissingIds,
-    customMCPService,
-    customMCPDismissingIds,
-    browserSignIns,
-    signInAnsweringIds,
+    visible: homeVisible,
     onLocateNeedsYouItem,
     t,
   });
@@ -976,18 +962,27 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       const inCompleted =
         !inActive &&
         completedEntriesRef.current.some((entry) => entry.thread.id === targetThreadId);
-      if (!inActive && !inCompleted) {
+      const needsYouItem =
+        inActive || inCompleted
+          ? undefined
+          : needsYouItemsRef.current.find((item) => item.taskThreadId === targetThreadId);
+      if (!inActive && !inCompleted && !needsYouItem) {
         return false;
       }
 
       dismissPeekAndRowTooltip();
-      const nextCollapsed = revealHomeTaskSectionEphemerally(
-        collapsedSectionsRef.current,
-        inActive ? "active" : "completed",
-      );
-      if (nextCollapsed !== collapsedSectionsRef.current) {
-        collapsedSectionsRef.current = nextCollapsed;
-        setCollapsedSections(nextCollapsed);
+      const rowId = needsYouItem ? needsYouRowKey(needsYouItem) : targetThreadId;
+      if (needsYouItem) {
+        if (!needsYouByKeyRef.current.has(rowId)) setNeedsYouExpanded(true);
+      } else {
+        const nextCollapsed = revealHomeTaskSectionEphemerally(
+          collapsedSectionsRef.current,
+          inActive ? "active" : "completed",
+        );
+        if (nextCollapsed !== collapsedSectionsRef.current) {
+          collapsedSectionsRef.current = nextCollapsed;
+          setCollapsedSections(nextCollapsed);
+        }
       }
 
       const nonce = ++locateNonceRef.current;
@@ -995,7 +990,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
         options?.settleDelayMs ??
         (!getIsTasksTabVisible() ? TASK_LOCATE_RAIL_SETTLE_DELAY_MS : 0);
       setLocateRequest({
-        threadId: targetThreadId,
+        threadId: rowId,
         nonce,
         settleDelayMs,
         requestedAt: Date.now(),
@@ -1047,13 +1042,14 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
 
   const renderNeedsYouRow = (item: NeedsYouItem) => {
     const key = needsYouRowKey(item);
+    const sourceTitle = needsYouSourceTitle(item);
     return (
       <HomeTaskCard
         key={key}
         threadId={key}
         needsYouKind={item.kind}
         title={formatNeedsYouItemTitle(item, t)}
-        sourceTaskTitle={needsYouSourceTitle(item) || undefined}
+        detail={sourceTitle ? t("assistant.needsYou.fromTask", { task: sourceTitle }) : undefined}
         restingTimeLabel={item.timestamp ? progressTimeLabel(item.timestamp) : ""}
         status="waiting"
         stopping={false}
@@ -1285,7 +1281,12 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     snapshot.filter(({ thread }) => !archivedRowById.has(thread.id) || entryById.get(thread.id)?.archived === false).length;
   const activeDisplayCount = resolveHomeTaskSectionDisplayCount({
     listed: countListed(activeSection.snapshot),
-    total: progressState.counts.active,
+    total:
+      progressState.counts.active === undefined
+        ? undefined
+        : progressState.counts.active -
+          (allActiveEntries.length - activeEntries.length) -
+          unlistedNeedsYouCount,
     incomplete:
       !progressState.sections.active.loaded || Boolean(progressState.sections.active.cursor),
     exiting: activeSection.phase === "exiting",
@@ -1681,24 +1682,17 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
               onAnswerNeedsYouInConversation={handleAnswerNeedsYouInConversation}
               answeringQuestionOptionIds={assistantState.answeringQuestionOptionIds}
               isPeekHeldOpen={isPeekHeldOpen}
-              stoppingThreadIds={workbenchState.stoppingThreadIds}
               previewAttachments={workbench.previewAttachments}
               onPeekClose={handlePeekClose}
               onPeekDismiss={dismissPeekAndRowTooltip}
               onPeekSuspendForDrawer={suspendPeekForDrawer}
               onPeekCancelClose={handlePeekCancelClose}
               onPeekRequestClose={handlePeekRequestClose}
-              onPeekMenuOpenChange={handlePeekMenuOpenChange}
               onSelectThread={handleSelectThreadStable}
-              onPrefetchThread={handlePrefetchThreadStable}
               onOpenDeliverable={handleOpenDeliverable}
               onOpenArtifact={handleOpenArtifact}
               onOpenAgent={handleOpenAgent}
               onOpenWorkspace={handleOpenWorkspace}
-              onHandoffTask={handleHandoffTask}
-              onTogglePinned={handleTogglePinned}
-              onStopTask={requestStopTask}
-              onToggleArchive={handleToggleArchive}
             />
             <HomeTaskRailContextMenu
               menu={contextMenu}

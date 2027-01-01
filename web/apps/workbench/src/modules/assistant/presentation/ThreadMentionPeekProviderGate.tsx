@@ -27,10 +27,7 @@ import {
   IPullRequestViewerService,
   type IAssistantService,
 } from "../contract";
-import {
-  TASK_PEEK_ACTIONS_MENU_CLASS,
-  TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR,
-} from "../domain/taskPeekActions";
+import { TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR } from "../domain/taskPeekActions";
 
 const taskPeekOverlay = preloadableLazy(() =>
   import("./TaskPeekOverlay").then(({ TaskPeekOverlay }) => ({
@@ -48,8 +45,6 @@ interface ActiveTaskPeekTarget {
   readonly openNonce: number;
   readonly pointerX?: number;
   readonly onDismissPalette?: () => void;
-  readonly onRestoreFocus?: () => void;
-  readonly onLocateLatest?: () => void;
 }
 
 interface SuspendedTaskPeekState {
@@ -69,7 +64,7 @@ const TASK_PEEK_CLOSE_DELAY_MS = 190;
 const TASK_PEEK_CLOSE_UNMOUNT_MS = 220;
 
 const PEEK_KEEP_OPEN_SELECTOR =
-  `.dokod-home-task-peek, .dokod-home-task-peek__deliverable-preview, .dokod-home-task-peek__followup-popover, .${TASK_PEEK_ACTIONS_MENU_CLASS}, ${TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR}, .drive-lightbox-shell, .drive-lightbox-overlay`;
+  `.dokod-home-task-peek, .dokod-home-task-peek__deliverable-preview, .dokod-home-task-peek__followup-popover, ${TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR}, .drive-lightbox-shell, .drive-lightbox-overlay`;
 
 function isAnchorVisibleInViewport(element: HTMLElement | null | undefined): element is HTMLElement {
   if (!element || !element.isConnected || typeof window === "undefined") return false;
@@ -122,8 +117,6 @@ function ActiveTaskPeekHost({
             onRequestClose={onRequestClose}
             onDismissImmediate={onDismissImmediate}
             onDismissAll={onDismissAll}
-            onRestoreFocus={target.onRestoreFocus}
-            onLocateLatest={target.onLocateLatest}
             onSuspendForDrawer={onSuspendForDrawer}
             onHoldOpenChange={onHoldOpenChange}
             onNavigateLocation={onNavigateLocation}
@@ -556,8 +549,6 @@ export function ThreadMentionPeekProvider({
             openNonce: openNonceRef.current,
             pointerX: options?.pointerX?.(),
             onDismissPalette: options?.onDismissPalette,
-            onRestoreFocus: options?.onRestoreFocus,
-            onLocateLatest: options?.onLocateLatest,
           });
           setIsOpen(true);
         }, delayMs);

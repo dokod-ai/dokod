@@ -1,6 +1,5 @@
 import { ContentLoadingSkeleton } from "@dokod/ui-system/components/content-loading-skeleton";
 import { useDokodI18n } from "../../../i18n";
-import { readShowHomeOutputsTabPref } from "../../../shared/assistantBootPrefs";
 import { AssistantHomeLayout, readAssistantPanelTab } from "./AssistantHomeLayout";
 
 /**
@@ -10,8 +9,7 @@ import { AssistantHomeLayout, readAssistantPanelTab } from "./AssistantHomeLayou
  */
 export function AssistantPageSkeleton() {
   const { t } = useDokodI18n();
-  const showHomeOutputsTab = readShowHomeOutputsTabPref();
-  const skeletonTab = readAssistantPanelTab(undefined, { allowOutputs: showHomeOutputsTab });
+  const skeletonTab = readAssistantPanelTab();
   const label = t("assistant.conversation.loadingTranscript");
   return (
     <AssistantHomeLayout
@@ -19,7 +17,7 @@ export function AssistantPageSkeleton() {
       activeTab={skeletonTab}
       inbox={null}
       tasks={null}
-      outputs={showHomeOutputsTab ? null : undefined}
+      mattersEnabled
     >
       <div className="chat-viewport">
         <div className="chat-column">

@@ -506,7 +506,6 @@ function DocxFloatingObjectRenderer({
           <div
             className="tsh-docx-floating-object tsh-docx-floating-image tsh-docx-floating-image-effect-frame"
             style={frameStyle}
-            title={object.title}
             {...metadataProps}
           >
             <span
@@ -528,7 +527,6 @@ function DocxFloatingObjectRenderer({
         <div
           className="tsh-docx-floating-object tsh-docx-floating-image tsh-docx-floating-image-effect-frame"
           style={frameStyle}
-          title={object.title}
           {...metadataProps}
         >
           <img
@@ -547,7 +545,6 @@ function DocxFloatingObjectRenderer({
         <div
           className="tsh-docx-floating-object tsh-docx-floating-image tsh-docx-floating-image-crop-frame"
           style={{ ...style, overflow: "hidden" }}
-          title={object.title}
           {...metadataProps}
         >
           <img
@@ -566,7 +563,6 @@ function DocxFloatingObjectRenderer({
         className="tsh-docx-floating-object tsh-docx-floating-image"
         src={object.src}
         style={style}
-        title={object.title}
         {...metadataProps}
       />
     );
@@ -633,7 +629,6 @@ function DocxFloatingObjectRenderer({
       <div
         className="tsh-docx-floating-object tsh-docx-floating-shape"
         style={style}
-        title={object.title}
         {...metadataProps}
       >
         {customGeometry}
@@ -652,7 +647,6 @@ function DocxFloatingObjectRenderer({
         <div
           className="tsh-docx-floating-object tsh-docx-floating-placeholder"
           style={style}
-          title={object.title}
           {...metadataProps}
         >
           {placeholderLabel}

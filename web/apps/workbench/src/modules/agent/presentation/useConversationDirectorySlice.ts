@@ -13,7 +13,6 @@ export function useConversationDirectorySlice(input: {
   readonly accountStore: DirectoryStoreShape;
   readonly taskProgressStore: TaskProgressStoreShape;
   readonly currentThreadId: string;
-  readonly dialogueOnly: boolean;
   readonly referencedTaskThreadIds: ReadonlySet<string>;
 }): ConversationDirectorySlice {
   const visible = usePaneVisibility();
@@ -26,7 +25,6 @@ export function useConversationDirectorySlice(input: {
     dirSnap: DirectoryStoreShape | null;
     progressSnap: TaskProgressStoreShape | null;
     currentThreadId: string;
-    dialogueOnly: boolean;
     referencedTaskThreadIds: ReadonlySet<string>;
     slice: ConversationDirectorySlice | null;
   }>({
@@ -35,7 +33,6 @@ export function useConversationDirectorySlice(input: {
     dirSnap: null,
     progressSnap: null,
     currentThreadId: input.currentThreadId,
-    dialogueOnly: input.dialogueOnly,
     referencedTaskThreadIds: input.referencedTaskThreadIds,
     slice: null,
   });
@@ -57,7 +54,6 @@ export function useConversationDirectorySlice(input: {
       cache.dirSnap === dirSnap &&
       cache.progressSnap === progressSnap &&
       cache.currentThreadId === cur.currentThreadId &&
-      cache.dialogueOnly === cur.dialogueOnly &&
       cache.referencedTaskThreadIds === cur.referencedTaskThreadIds
     ) {
       return cache.slice;
@@ -66,7 +62,6 @@ export function useConversationDirectorySlice(input: {
       directory: dirSnap,
       taskProgress: progressSnap,
       currentThreadId: cur.currentThreadId,
-      dialogueOnly: cur.dialogueOnly,
       referencedTaskThreadIds: cur.referencedTaskThreadIds,
     });
     cache.accountStore = cur.accountStore;
@@ -74,7 +69,6 @@ export function useConversationDirectorySlice(input: {
     cache.dirSnap = dirSnap;
     cache.progressSnap = progressSnap;
     cache.currentThreadId = cur.currentThreadId;
-    cache.dialogueOnly = cur.dialogueOnly;
     cache.referencedTaskThreadIds = cur.referencedTaskThreadIds;
     if (cache.slice && sameConversationDirectorySlice(cache.slice, nextSlice)) {
       return cache.slice;

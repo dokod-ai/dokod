@@ -302,7 +302,7 @@ export interface IAssistantService {
   /** Opens or closes the Web main-Router reset confirmation dialog for a specific main conversation ID. */
   requestResetMain?(routerConversationId?: string): void;
   cancelResetMain?(): void;
-  /** Gates client-side Matter input hydration on the experimental Matters switch. */
+  /** Starts or stops client-side Matter input hydration. */
   configureMattersEnabled?(enabled: boolean, visible?: boolean): void;
   /** Sends a clickable empty-state starter choice through the real send flow with settle motion. */
   sendStarterPrompt(
