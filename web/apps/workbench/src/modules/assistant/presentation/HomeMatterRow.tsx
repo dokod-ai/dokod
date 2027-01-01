@@ -27,7 +27,6 @@ import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
 import { resolveMatterRowStatus, type MatterRowStatus } from "../domain/matterPeek";
 import type { ArchivePress } from "./ArchivedRows";
 import type { MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
-import type { MatterLiveProgressInput } from "./MatterCardLiveProgress";
 import { TaskPullRequestBadge } from "./TaskPullRequests";
 import { recordTaskListPointerY } from "./homeTaskRailShared";
 import type { useHomeTaskHoverPeek } from "./useHomeTaskHoverPeek";
@@ -99,7 +98,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   summaryMode = "always",
   taskProgressSummary,
   suppressAssistantReply = false,
-  liveProgress,
+  runningLive = false,
   holdRunningVisual = false,
   unreadFailure,
   hoverRead = false,
@@ -126,7 +125,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   readonly summaryMode?: "always" | "hover";
   readonly taskProgressSummary?: string;
   readonly suppressAssistantReply?: boolean;
-  readonly liveProgress?: MatterLiveProgressInput;
+  readonly runningLive?: boolean;
   readonly holdRunningVisual?: boolean;
   readonly unreadFailure: boolean;
   readonly hoverRead?: boolean;
@@ -165,8 +164,11 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   const archived = Boolean(item.archivedAt);
   const title = item.title || t("assistant.matters.untitled");
   const assistantReply = useMemo(
-    () => (item.latestAssistantReply ? stripMarkdownForPlainText(item.latestAssistantReply) : ""),
-    [item.latestAssistantReply],
+    () =>
+      useHoverSummary || suppressAssistantReply || !item.latestAssistantReply
+        ? ""
+        : stripMarkdownForPlainText(item.latestAssistantReply),
+    [item.latestAssistantReply, suppressAssistantReply, useHoverSummary],
   );
   const summaryLine =
     (suppressAssistantReply ? "" : assistantReply) || taskProgressSummary?.trim() || "";
@@ -190,9 +192,9 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   }, [item.previewTasks, item.taskThreadIds]);
   const canHandoff = item.taskThreadIds.length > 0;
   const trailActionCount = canHandoff ? 2 : 1;
-  const hasRunningElapsed = Boolean(liveProgress);
+  const hasRunningElapsed = Boolean(runningLive);
   const hasRunningAgents = Boolean(
-    (liveProgress || holdRunningVisual) && runningAgentKeys && runningAgentKeys.length > 0,
+    (runningLive || holdRunningVisual) && runningAgentKeys && runningAgentKeys.length > 0,
   );
   const showMetaRow =
     !useHoverSummary && !hasRunningElapsed && Boolean(summaryLine || hasPullRequests);
