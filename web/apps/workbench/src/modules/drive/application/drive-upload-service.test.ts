@@ -589,10 +589,9 @@ describe("DriveUploadService upload orchestration", () => {
     }
   });
 
-  for (const [name, inUse, item, expected, uploads] of [
-    ["returns the file an earlier save created without its response", { item_id: "item-1", is_current_revision: true }, "active", "item-1", 1],
-    ["saves anew when that file is in the trash", { item_id: "item-1", is_current_revision: true, trashed_root_id: "item-1" }, "trashed", "item-2", 2],
-    ["saves anew when that file has a newer version", { item_id: "item-1", is_current_revision: false }, "active", "item-2", 2],
+  for (const [name, inUse, expected, uploads] of [
+    ["returns the file an earlier save created without its response", false, "item-1", 1],
+    ["saves anew when that file was since replaced or removed", true, "item-2", 2],
   ] as const) {
     it(name, async () => {
       const file = new File([new Uint8Array(6)], "photo.png", { type: "image/png" });
@@ -616,12 +615,14 @@ describe("DriveUploadService upload orchestration", () => {
       const drive = {
         ...createStubDrive("photo.png"),
         create: async ({ resourceId }: { resourceId: string }) => {
-          if (items.has(resourceId)) throw new DokodServerError("in use", 200, "DRIVE_RESOURCE_IN_USE", false, inUse);
+          if (items.has(resourceId)) {
+            if (inUse) throw new DokodServerError("in use", 200, "DRIVE_RESOURCE_IN_USE", false, null);
+            return { id: items.get(resourceId), state: "active" };
+          }
           items.set(resourceId, `item-${items.size + 1}`);
           if (items.size === 1) throw new Error("response lost");
           return { id: items.get(resourceId), state: "active" };
         },
-        item: async (id: string) => ({ id, state: item }),
       };
       const service = new DriveUploadService(api, drive as never, transfer);
       const { signal } = new AbortController();
