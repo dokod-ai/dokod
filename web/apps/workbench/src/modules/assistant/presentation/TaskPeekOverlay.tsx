@@ -581,9 +581,14 @@ export function TaskPeekOverlay({
   const handleSelectThread = useCallback(
     (targetThreadId: string) => {
       onDismissAll();
+      if (anchorElement.closest(".dokod-matter-dialog") && matters.store.selectedMatterId) {
+        matters.controller?.selectTaskDetail(targetThreadId);
+        return;
+      }
+      if (matters.store.selectedMatterId) matters.exitMatter();
       void workbench.openById(targetThreadId, { forceDrawer: true });
     },
-    [onDismissAll, workbench],
+    [anchorElement, matters, onDismissAll, workbench],
   );
   const handlePrefetchThread = useCallback(
     (targetThreadId: string) => {
@@ -596,6 +601,7 @@ export function TaskPeekOverlay({
     (targetThreadId: string, artifact: HomeTaskPrimaryArtifact) => {
       if (artifact.kind === "git-diff") {
         onSuspendForDrawer(threadId);
+        if (matters.store.selectedMatterId) matters.exitMatter();
         openHomeTaskGitArtifact({
           artifact,
           thread,
@@ -664,6 +670,7 @@ export function TaskPeekOverlay({
     [
       handleSelectThread,
       localGitDiff,
+      matters,
       meta,
       onDismissImmediate,
       onSuspendForDrawer,
@@ -832,6 +839,10 @@ export function TaskPeekOverlay({
     [fetchedMetadata, onDismissAll, status, taskArchive, workbench],
   );
 
+  // The multi-task menu is portaled outside the matter dialog.
+  const inMatterOverflow =
+    Boolean(useSnapshot(matters.store).selectedMatterId) &&
+    anchorElement.matches(".dokod-origin-header__task-menu-item");
   const taskActions = useMemo<TaskPeekActions>(() => {
     const state = thread
       ? resolveTaskPeekActionState({
@@ -847,6 +858,7 @@ export function TaskPeekOverlay({
         };
     return {
       ...state,
+      canViewDetails: !inMatterOverflow,
       onHandoffTask: handleHandoffTask,
       handoffMention: taskHandoffMention,
       onTogglePinned: handleTogglePinned,
@@ -860,6 +872,7 @@ export function TaskPeekOverlay({
     handleHandoffTask,
     handleToggleArchive,
     handleTogglePinned,
+    inMatterOverflow,
     onLocateLatest,
     status,
     thread,

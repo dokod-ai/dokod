@@ -205,3 +205,83 @@ export function revealTaskConversationTarget(input: {
   thread.revealMessage(target, input.terms);
   return true;
 }
+
+/**
+ * Resolves the opening message ID of a milestone's Task round inside a Task Thread.
+ *
+ * `taskRunIds` is ordered oldest-first (matching `attributeTaskRuns`). When
+ * `allowFallback` is false and `hasMore` is true, waits for older pages whenever
+ * the oldest loaded message still belongs to `taskRunIds[0]`, so a mid-run steer
+ * cannot be mistaken for the opening user prompt of that round.
+ */
+export function resolveTaskRoundStartMessageId(
+  store: Pick<ThreadService["store"], "messages" | "conversationRuns" | "thread" | "hasMore">,
+  taskRunIds: readonly string[],
+  options?: { readonly allowFallback?: boolean },
+): string | null {
+  const orderedRunIds = taskRunIds.filter(Boolean);
+  if (orderedRunIds.length === 0) return null;
+  const firstRunId = orderedRunIds[0]!;
+  const runSet = new Set(orderedRunIds);
+  const allowFallback = Boolean(options?.allowFallback);
+
+  let earliestRawOrdinal = Infinity;
+  let earliestRawRunId = "";
+  let hasAnyMessageForFirstRun = false;
+  for (const msg of store.messages) {
+    if (msg.runId === firstRunId) hasAnyMessageForFirstRun = true;
+    const ord = Number(msg.ordinal);
+    if (Number.isFinite(ord) && ord > 0) {
+      if (ord < earliestRawOrdinal) {
+        earliestRawOrdinal = ord;
+        earliestRawRunId = msg.runId || "";
+      }
+    } else if (!earliestRawRunId && earliestRawOrdinal === Infinity) {
+      earliestRawRunId = msg.runId || "";
+    }
+  }
+
+  const firstRunMayBeClipped = Boolean(store.hasMore && earliestRawRunId === firstRunId);
+  if (firstRunMayBeClipped && !allowFallback) {
+    return null;
+  }
+
+  const { messages } = projectDokodConversation({
+    thread: store.thread,
+    runs: store.conversationRuns,
+    messages: store.messages,
+  });
+
+  for (const msg of messages) {
+    if (msg.child) continue;
+    if (msg.runId === firstRunId && msg.role === "user") {
+      return msg.id;
+    }
+  }
+
+  const canFallback =
+    allowFallback ||
+    !store.hasMore ||
+    (hasAnyMessageForFirstRun && earliestRawRunId !== firstRunId);
+  if (!canFallback) return null;
+
+  for (const msg of messages) {
+    if (msg.child) continue;
+    if (runSet.has(msg.runId) && msg.role === "user") {
+      return msg.id;
+    }
+  }
+  for (const msg of messages) {
+    if (msg.child) continue;
+    if (msg.runId === firstRunId) {
+      return msg.id;
+    }
+  }
+  for (const msg of messages) {
+    if (msg.child) continue;
+    if (runSet.has(msg.runId)) {
+      return msg.id;
+    }
+  }
+  return null;
+}

@@ -33,12 +33,17 @@ export function StopTaskConfirmPopover({
   pending,
   interactionBoundary,
   zIndex,
+  title,
+  description,
   onClose,
   onConfirm,
 }: {
   readonly pending: PendingTaskStop | null;
   readonly interactionBoundary?: string;
   readonly zIndex?: string;
+  /** Names what stops when it is more than one task. */
+  readonly title?: string;
+  readonly description?: string;
   readonly onClose: () => void;
   readonly onConfirm: (targetId: string) => void;
 }) {
@@ -57,8 +62,8 @@ export function StopTaskConfirmPopover({
       toggleElement={pending?.anchor.contextElement}
       zIndex={zIndex}
       tone="destructive"
-      title={t("common.chat.tool.actions.stopTaskConfirmTitle")}
-      description={t("common.chat.tool.actions.stopTaskConfirmDesc")}
+      title={title ?? t("common.chat.tool.actions.stopTaskConfirmTitle")}
+      description={description ?? t("common.chat.tool.actions.stopTaskConfirmDesc")}
       cancelLabel={t("common.actions.cancel")}
       confirmLabel={t("common.chat.tool.actions.stopTask")}
       onConfirm={() => {

@@ -10,7 +10,7 @@
 @property --assistant-panel-width {
   syntax: "<length>";
   inherits: false;
-  initial-value: 350px;
+  initial-value: 360px;
 }
 @property --dokod-handle-track {
   syntax: "<length>";

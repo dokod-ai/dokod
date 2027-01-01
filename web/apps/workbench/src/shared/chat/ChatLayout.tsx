@@ -23,11 +23,6 @@ export {
 function applyChatDockHeight(pane: HTMLElement, next: { dock: number; transcript: number } | null): boolean {
   const viewport = pane.querySelector<HTMLElement>(":scope > .chat-viewport");
   const floating = pane.querySelector<HTMLElement>(":scope > .chat-floating-bottom");
-  const focusPane = pane.querySelector<HTMLElement>(
-    ":scope > .dokod-matter-focus-layer > .dokod-matter-focus-pane",
-  );
-  const focusViewport = focusPane?.querySelector<HTMLElement>(":scope > .chat-viewport") ?? null;
-  const focusFloating = focusPane?.querySelector<HTMLElement>(":scope > .chat-floating-bottom") ?? null;
   const apply = (target: HTMLElement | null, height: number | undefined): boolean => {
     if (!target) return false;
     if (height === undefined) {
@@ -40,10 +35,7 @@ function applyChatDockHeight(pane: HTMLElement, next: { dock: number; transcript
   };
   apply(pane, next?.dock);
   apply(floating, next?.dock);
-  apply(focusFloating, next?.dock);
-  const groundChanged = apply(viewport, next?.transcript);
-  const focusChanged = apply(focusViewport, next?.transcript);
-  return groundChanged || focusChanged;
+  return apply(viewport, next?.transcript);
 }
 
 /** How much taller the quote being replied to makes the composer; the transcript has room for it (workbench.css). */
@@ -90,7 +82,8 @@ export function syncChatComposerDockHeight(node: HTMLElement | null) {
   }
 }
 
-export function AgentComposerDock({ children }: { children: ReactNode }) {
+/** A reserved dock keeps its measured transcript inset while a dialog owns the editor. */
+export function AgentComposerDock({ children, reserved = false }: { children: ReactNode; reserved?: boolean }) {
   const dockRef = useRef<HTMLDivElement | null>(null);
   const paneVisible = usePaneVisibility();
   useLayoutEffect(() => {
@@ -102,7 +95,7 @@ export function AgentComposerDock({ children }: { children: ReactNode }) {
     };
   }, []);
   useLayoutEffect(() => {
-    if (!paneVisible) return;
+    if (!paneVisible || reserved) return;
     const dock = dockRef.current;
     const pane = dock?.parentElement;
     if (!dock || !pane?.classList.contains("chat-pane")) return;
@@ -145,9 +138,9 @@ export function AgentComposerDock({ children }: { children: ReactNode }) {
       unsubscribeSplit();
       observer?.disconnect();
     };
-  }, [paneVisible]);
+  }, [paneVisible, reserved]);
   return (
-    <div ref={dockRef} className="chat-dock">
+    <div ref={dockRef} className="chat-dock" hidden={reserved}>
       {children}
     </div>
   );
@@ -270,10 +263,7 @@ export function AgentTimelineViewport(p: {
     if (!floating) return;
     // The dock can finish sizing before a scroll or cue mounts the floating controls.
     // Its non-inherited height is already current on the pane.
-    const hostPane =
-      floating.parentElement?.classList.contains("dokod-matter-focus-pane")
-        ? floating.closest<HTMLElement>(".dokod-assistant-router-pane")
-        : floating.parentElement;
+    const hostPane = floating.parentElement;
     const height = hostPane?.style.getPropertyValue("--chat-dock-height");
     if (height) {
       if (floating.style.getPropertyValue("--chat-dock-height") !== height) {

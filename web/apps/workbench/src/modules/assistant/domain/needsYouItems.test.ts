@@ -27,6 +27,7 @@ registerHooks({
 const {
   foldNeedsYouItems,
   formatNeedsYouItemTitle,
+  needsYouOutsideMatter,
   selectNeedsYouItems,
   setupRequestKey,
 } = await import("./needsYouItems.ts");
@@ -290,4 +291,36 @@ describe("foldNeedsYouItems", () => {
       timestamp: `2026-04-20T10:0${idx}:00.000Z`,
     }));
 
+});
+
+describe("needsYouOutsideMatter", () => {
+  it("leaves out what belongs to the open Matter by Task, question, or Run", () => {
+    const items = selectNeedsYouItems({
+      routerGroups: [
+        {
+          routerConversationId: "router-main",
+          pendingQuestions: [
+            makeQuestion({ id: "own-question" }),
+            makeQuestion({ id: "own-task-question", taskThreadId: "task-own" }),
+            makeQuestion({ id: "other-question" }),
+          ],
+          pendingSetupRequests: [
+            makeSetup({ requestId: "own-setup", kind: "connector", runId: "run-own" }),
+            makeSetup({ requestId: "other-setup", kind: "connector", runId: "run-other" }),
+          ],
+        },
+      ],
+    });
+    const outside = needsYouOutsideMatter(items, {
+      taskThreadIds: ["task-own"],
+      milestones: [
+        { id: "own-question", kind: "owner_decision" },
+        { id: "step-1", kind: "task_step", sourceRunId: "run-own" },
+      ],
+    });
+    assert.deepEqual(
+      outside.map((item) => (item.kind === "question" ? item.replyId : item.requestId)).sort(),
+      ["other-question", "other-setup"],
+    );
+  });
 });

@@ -379,21 +379,23 @@ const ThreadReplyQuote = memo(function ThreadReplyQuote({
   quote,
   service,
   onJumpToQuote,
+  disableJump = false,
 }: {
   quote: NonNullable<ReturnType<typeof messageReply>>;
   service: ThreadService;
   onJumpToQuote?: (messageId: string) => void;
+  disableJump?: boolean;
 }) {
   const preview = useReplyQuotePreview(service, quote.target.messageId);
   const handleJump = useCallback(
     () => jumpToMessage(service, quote.target.messageId, onJumpToQuote),
     [onJumpToQuote, quote.target.messageId, service],
   );
-  return <ReplyQuote quote={quote} preview={preview} onJump={handleJump} />;
+  return <ReplyQuote quote={quote} preview={preview} onJump={disableJump ? undefined : handleJump} />;
 });
 
 /** Renders the host's input receipt alongside the original user content. */
-export const ThreadUserInput = memo(function ThreadUserInput({ message, service, onLinkClick, onJumpToQuote, inputOrigin, silentlyCompleted, locatingSource = false, onLocateSource, footer }: {
+export const ThreadUserInput = memo(function ThreadUserInput({ message, service, onLinkClick, onJumpToQuote, disableReplyQuoteJump = false, hideGuidanceWaitingStatus = false, inputOrigin, silentlyCompleted, locatingSource = false, onLocateSource, footer }: {
   inputOrigin?: MarkedInputOrigin;
   /** An automation input whose Run completed with nothing shown after it. */
   silentlyCompleted?: boolean;
@@ -404,6 +406,9 @@ export const ThreadUserInput = memo(function ThreadUserInput({ message, service,
   service: ThreadService;
   onLinkClick(href: string): void;
   onJumpToQuote?(messageId: string): void;
+  disableReplyQuoteJump?: boolean;
+  /** Leaves out the "waiting to be read" line; delivery failures still show. */
+  hideGuidanceWaitingStatus?: boolean;
   footer?: ReactNode;
 }) {
   const { t } = useDokodI18n();
@@ -454,6 +459,7 @@ export const ThreadUserInput = memo(function ThreadUserInput({ message, service,
       quote={quote}
       service={service}
       onJumpToQuote={onJumpToQuote}
+      disableJump={disableReplyQuoteJump}
     />
   ) : null;
   const historicalBlocks = message.optimisticPrompt === true ? null : historicalInput(message);
@@ -519,6 +525,8 @@ export const ThreadUserInput = memo(function ThreadUserInput({ message, service,
         service={service}
         body={body}
         onLinkClick={onLinkClick}
+        disableReplyQuoteJump={disableReplyQuoteJump}
+        hideGuidanceWaitingStatus={hideGuidanceWaitingStatus}
         bodyTruncated={bodyTruncated}
         bodyBytes={bodyBytes}
         onLoadFull={onLoadFull}
@@ -530,6 +538,7 @@ export const ThreadUserInput = memo(function ThreadUserInput({ message, service,
     );
   }
   const isUnreadGuidance =
+    !hideGuidanceWaitingStatus &&
     message.guidance?.outcome === "CONVERSATION_GUIDANCE_OUTCOME_UNSPECIFIED";
   const receipt = silentlyCompleted ? <AutomationSilentReceipt message={message} /> : null;
   const guidanceStatus = isUnreadGuidance ? <GuidanceWaitingStatus label={t("agent.composer.queue.guidanceWaiting")} /> : null;
@@ -559,6 +568,7 @@ export const ThreadUserInput = memo(function ThreadUserInput({ message, service,
               service={service.historicalAttachments}
               documentCacheKey={message.id}
               onLinkClick={onLinkClick}
+              disableQuoteJump={disableReplyQuoteJump}
               bodyTruncated={bodyTruncated}
               bodyBytes={bodyBytes}
               onLoadFull={onLoadFull}
@@ -570,6 +580,7 @@ export const ThreadUserInput = memo(function ThreadUserInput({ message, service,
               content={body}
               documentCacheKey={message.id}
               onLinkClick={onLinkClick}
+              disableQuoteJump={disableReplyQuoteJump}
               bodyTruncated={bodyTruncated}
               bodyBytes={bodyBytes}
               onLoadFull={onLoadFull}
@@ -590,6 +601,8 @@ function OptimisticUserInputShell({
   service,
   body,
   onLinkClick,
+  disableReplyQuoteJump,
+  hideGuidanceWaitingStatus,
   bodyTruncated,
   bodyBytes,
   onLoadFull,
@@ -602,6 +615,8 @@ function OptimisticUserInputShell({
   service: ThreadService;
   body: string;
   onLinkClick(href: string): void;
+  disableReplyQuoteJump: boolean;
+  hideGuidanceWaitingStatus: boolean;
   bodyTruncated: boolean;
   bodyBytes?: number;
   onLoadFull?: () => Promise<void>;
@@ -651,6 +666,7 @@ function OptimisticUserInputShell({
     const fallbackBlocks = historicalInput(message);
     const seatFooter = shouldSeatFooterInHistoricalText(fallbackBlocks, message.input, footer);
     const waitingGuidance =
+      !hideGuidanceWaitingStatus &&
       message.guidance?.outcome === "CONVERSATION_GUIDANCE_OUTCOME_UNSPECIFIED";
     return (
       <>
@@ -664,6 +680,7 @@ function OptimisticUserInputShell({
                 service={service.historicalAttachments}
                 documentCacheKey={message.id}
                 onLinkClick={onLinkClick}
+                disableQuoteJump={disableReplyQuoteJump}
                 bodyTruncated={bodyTruncated}
                 bodyBytes={bodyBytes}
                 onLoadFull={onLoadFull}
@@ -677,6 +694,7 @@ function OptimisticUserInputShell({
                   content={body}
                   documentCacheKey={message.id}
                   onLinkClick={onLinkClick}
+                  disableQuoteJump={disableReplyQuoteJump}
                   bodyTruncated={bodyTruncated}
                   bodyBytes={bodyBytes}
                   onLoadFull={onLoadFull}
@@ -696,6 +714,7 @@ function OptimisticUserInputShell({
   const accepted = pending.status === "accepted";
   const isUnconfirmed = pending.status === "unconfirmed" && !pending.reconciling;
   const isWaitingGuidance =
+    !hideGuidanceWaitingStatus &&
     !isUnconfirmed &&
     (message.guidance?.outcome === "CONVERSATION_GUIDANCE_OUTCOME_UNSPECIFIED" ||
       (pending.queuedInput?.state === "queued" &&
@@ -883,14 +902,14 @@ function OptimisticUserInputShell({
                     <div className="dokod-input-text-anchor">
                       <div className="dokod-input-text">
                         {optimisticQuotesInside ? quoteNode : null}
-                        <CollapsibleUserMarkdown content={body} documentCacheKey={message.id} onLinkClick={onLinkClick} />
+                        <CollapsibleUserMarkdown content={body} documentCacheKey={message.id} onLinkClick={onLinkClick} disableQuoteJump={disableReplyQuoteJump} />
                       </div>
                       {footer}
                     </div>
                   ) : (
                     <div className="dokod-input-text">
                       {optimisticQuotesInside ? quoteNode : null}
-                      <CollapsibleUserMarkdown content={body} documentCacheKey={message.id} onLinkClick={onLinkClick} />
+                      <CollapsibleUserMarkdown content={body} documentCacheKey={message.id} onLinkClick={onLinkClick} disableQuoteJump={disableReplyQuoteJump} />
                     </div>
                   )
                 ) : null}
@@ -899,7 +918,7 @@ function OptimisticUserInputShell({
               body ? (
                 <>
                   {optimisticQuotesInside ? quoteNode : null}
-                  <CollapsibleUserMarkdown content={body} documentCacheKey={message.id} onLinkClick={onLinkClick} />
+                  <CollapsibleUserMarkdown content={body} documentCacheKey={message.id} onLinkClick={onLinkClick} disableQuoteJump={disableReplyQuoteJump} />
                 </>
               ) : null
             )}

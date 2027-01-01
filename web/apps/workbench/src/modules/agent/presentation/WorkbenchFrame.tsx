@@ -4,12 +4,9 @@ import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { useDokodI18n } from "../../../i18n";
 import { Toaster } from "@dokod/ui-system/components/sonner";
-import { PageHeaderTrailing } from "@dokod/ui-system/components/page-header";
 import { SearchIcon } from "@dokod/ui-system/icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
-import { usePaneVisibility } from "../../../shared/useVisibleSnapshot";
-import { desktopWindowChromeBridge } from "../../desktop-window/contract";
 import { VoiceCall, useTopbarVoiceCall } from "../../voice-call/presentation";
 import type { AgentWorkbenchService, WorkbenchSurface } from "../contract";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
@@ -22,10 +19,8 @@ import {
   desktopBrowserBridge,
 } from "../../browser/contract";
 import {
-  DesktopBrowserOrb,
   createCloudBrowserTabSidebarConfig,
   createDesktopBrowserSidebarConfig,
-  useDesktopBrowserOrbActive,
 } from "../../browser/presentation";
 import {
   blankLinkIntent,
@@ -88,11 +83,6 @@ function HomeOpenedContentToggle() {
   return <OpenedContentToggle idleThreadIds={useListedThreads(listIdleThreadIds, true)} />;
 }
 
-/** The browser activity in the title row of the page on screen; pages kept alive behind it show none. */
-function PageBrowserOrb() {
-  return usePaneVisibility() ? <DesktopBrowserOrb /> : null;
-}
-
 /** Geometry and temporary panel visibility are presentation concerns. */
 export function WorkbenchFrame({
   service,
@@ -135,22 +125,11 @@ export function WorkbenchFrame({
   const home = state.surface === "home";
   const sidebarOpen = Boolean(sidebarState.scopeKey && sidebarState.open);
   const { rightRailDocked, activeDetailDrawerWidth } = useWorkbenchDetailTrack();
-  const browserOrbActive = useDesktopBrowserOrbActive();
-  // On Home the entry to the opened content tells of it.
-  const showTopbarBrowserOrb = browserOrbActive && !home;
   const showTopbarVoiceCall = useTopbarVoiceCall({
     inRail: home && rightRailDocked === true && activeDetailDrawerWidth <= 0,
     // Null until Home knows whether its rail fits.
     withEntry: home && rightRailDocked !== null,
   });
-  // A call keeps its row: its controls stay in reach while the page scrolls. A desktop window has the row on every page.
-  const hasTopbar =
-    home || Boolean(headerCenter) || Boolean(headerActions) || showTopbarVoiceCall || Boolean(desktopWindowChromeBridge());
-  // Without a row, the browser activity joins the page's title row: one that comes and goes would move the title.
-  const pageStatus = useMemo(
-    () => (showTopbarBrowserOrb && !hasTopbar ? <PageBrowserOrb /> : null),
-    [hasTopbar, showTopbarBrowserOrb],
-  );
   const { sidebarRegistry, sidebarHome } = useMemo(() => {
     const webPreview = createWebPreviewSidebarConfigs({ annotations });
     const subTaskConfig = createSubTaskSidebarConfig({
@@ -256,17 +235,15 @@ export function WorkbenchFrame({
           }
         }}
         header={
-          hasTopbar &&
-          (home || headerCenter || headerActions || showTopbarVoiceCall || showTopbarBrowserOrb) ? (
+          home || headerCenter || headerActions || showTopbarVoiceCall ? (
             <header className="dokod-topbar">
               {headerCenter ? (
                 <div className="dokod-topbar-center">{headerCenter}</div>
               ) : null}
-              {home || headerActions || showTopbarVoiceCall || showTopbarBrowserOrb ? (
+              {home || headerActions || showTopbarVoiceCall ? (
                 <div className="dokod-topbar-actions">
                   {headerActions}
                   {showTopbarVoiceCall ? <VoiceCall placement="topbar" /> : null}
-                  {showTopbarBrowserOrb ? <DesktopBrowserOrb /> : null}
                   {home ? <HomeOpenedContentToggle /> : null}
                 </div>
               ) : null}
@@ -311,7 +288,7 @@ export function WorkbenchFrame({
                   className="dokod-workbench-main relative"
                   aria-label={home ? t("agent.navigation.workThreadAria") : undefined}
                 >
-                  <PageHeaderTrailing.Provider value={pageStatus}>{children}</PageHeaderTrailing.Provider>
+                  {children}
                 </main>
               </div>
             </div>

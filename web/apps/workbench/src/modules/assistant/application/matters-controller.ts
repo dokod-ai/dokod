@@ -233,6 +233,7 @@ export class AssistantMattersController {
   private selectionSeq = 0;
   private sliceLocateSeq = 0;
   private sliceLocateRevision = 0;
+  private detailTaskLocateNonce = 0;
   /** The click whose message and timeline entry are still being looked for. */
   private locating: { readonly matterId: string; readonly source: MatterLocateSource } | null = null;
   /** The latest read of the open Matter. */
@@ -811,6 +812,8 @@ export class AssistantMattersController {
     }
     if (this.state.selectedMatterId !== id) this.selectedLoad = null;
     if (locate || this.state.selectedMatterId !== id) this.clearLocate();
+    this.state.detailTaskThreadId = undefined;
+    this.state.detailTaskLocate = undefined;
     this.state.selectedMatterId = id;
     if (locate) {
       this.state.sliceLocateTarget = {
@@ -839,6 +842,40 @@ export class AssistantMattersController {
     if (locate) void this.locateSource(id, locate);
   }
 
+  selectTaskDetail(
+    threadId?: string,
+    locate?: { readonly taskRunIds?: readonly string[]; readonly followLive?: boolean },
+  ): void {
+    if (!this.state.selectedMatterId) return;
+    this.state.detailTaskThreadId = threadId;
+    if (!threadId) {
+      this.state.detailTaskLocate = undefined;
+      return;
+    }
+    const taskRunIds = locate?.taskRunIds?.filter(Boolean);
+    if (locate?.followLive) {
+      this.state.detailTaskLocate = {
+        nonce: ++this.detailTaskLocateNonce,
+        threadId,
+        followLive: true,
+      };
+    } else if (taskRunIds && taskRunIds.length > 0) {
+      this.state.detailTaskLocate = {
+        nonce: ++this.detailTaskLocateNonce,
+        threadId,
+        taskRunIds,
+      };
+    } else {
+      this.state.detailTaskLocate = undefined;
+    }
+  }
+
+  consumeTaskDetailLocate(nonce: number): void {
+    if (this.state.detailTaskLocate?.nonce === nonce) {
+      this.state.detailTaskLocate = undefined;
+    }
+  }
+
   exitMatter(): void {
     this.selectionSeq += 1;
     this.clearLocate();
@@ -846,6 +883,8 @@ export class AssistantMattersController {
       clearTimeout(this.detailReloadTimer);
       this.detailReloadTimer = null;
     }
+    this.state.detailTaskThreadId = undefined;
+    this.state.detailTaskLocate = undefined;
     this.state.selectedMatterId = "";
     this.state.detailLoading = false;
     this.state.detailError = "";
@@ -969,6 +1008,22 @@ export class AssistantMattersController {
       revision: this.sliceLocateRevision,
     };
     return "located";
+  }
+
+  /** Jumps the open Matter conversation to a message already present in its slice. */
+  locateSliceMessage(matterId: string, messageId: string): void {
+    const id = matterId.trim();
+    const msgId = messageId.trim();
+    if (!id || !msgId || this.lifetime.signal.aborted || this.state.selectedMatterId !== id) {
+      return;
+    }
+    this.clearLocate();
+    this.sliceLocateRevision += 1;
+    this.state.sliceLocateTarget = {
+      matterId: id,
+      messageId: msgId,
+      revision: this.sliceLocateRevision,
+    };
   }
 
   /** Synchronous fast path: latest message target from loaded summary or cached slice. */
@@ -1145,20 +1200,48 @@ export class AssistantMattersController {
     return this.update(matterId, { pinned }, () => void this.refresh());
   }
 
-  setArchived(matterId: string, archived: boolean): Promise<boolean> {
-    return this.update(matterId, { archived }, () => {
-      if (archived && this.state.selectedMatterId === matterId) this.exitMatter();
-      return this.refresh();
-    });
+  /**
+   * A running Task keeps its Matter on the list even once archived, so `stopTasks` gets the Matter's Tasks as
+   * they are now and stops them first; when it cannot, nothing is archived.
+   */
+  setArchived(
+    matterId: string,
+    archived: boolean,
+    stopTasks?: (tasks: MatterDetail["tasks"]) => Promise<boolean>,
+  ): Promise<boolean> {
+    return this.update(
+      matterId,
+      { archived },
+      () => {
+        if (archived && this.state.selectedMatterId === matterId) this.exitMatter();
+        return this.refresh();
+      },
+      stopTasks &&
+        (async () => {
+          const tasks = await this.readTasksToStop(matterId);
+          return tasks ? stopTasks(tasks) : false;
+        }),
+    );
+  }
+
+  /** Every Task of a Matter as Server has it now; the lists hold only the newest ones. */
+  async readTasksToStop(matterId: string): Promise<MatterDetail["tasks"] | null> {
+    const { matter, tasks } = await this.api.get(matterId, this.lifetime.signal);
+    if (matter.id === matterId) return tasks;
+    // Merged on another page meanwhile: these are the Tasks of the target, which nobody asked to stop.
+    this.follow(matterId, matter.id);
+    return null;
   }
 
   private async update(
     matterId: string,
     change: UpdateMatterInput,
     then?: () => Promise<void> | void,
+    first?: () => Promise<boolean>,
   ): Promise<boolean> {
     if (!matterId) return false;
     return this.withMatterBusy(matterId, async () => {
+      if (first && !(await first())) return false;
       const updated = await this.api.update(matterId, change, this.lifetime.signal);
       this.upsertSummary(updated);
       const detail = this.state.detailById[matterId];

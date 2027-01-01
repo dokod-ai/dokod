@@ -573,6 +573,8 @@ function setupServices(opts: {
       command: null,
       routerThreadRevision: 0,
       routerViews: {},
+      pendingQuestions: [],
+      pendingSetupRequests: [],
       locallyAnsweredQuestions: {},
       dismissingQuestionReplyIds: {},
       answeringQuestionOptionIds: {},

@@ -259,7 +259,7 @@ export function SystemNoticeView({
 }) {
   const { t, locale } = useDokodI18n();
   const config = useContext(ConversationMessagesConfigContext);
-  const { routerBackup } = useContext(RunFooterContext);
+  const { routerBackup, renderRunFailureActions } = useContext(RunFooterContext);
   const localRemedy = useContext(LocalComputerRemedyContext);
   const accountPlan = usePaneSnapshot(accountPlanStore);
   const [loadedDetail, setLoadedDetail] = useState<string | null>(null);
@@ -374,8 +374,8 @@ export function SystemNoticeView({
             },
           );
     const resetsAtUnixMs = Number(itemNotice.failure?.resetsAtUnixMs);
-    const failureActions = config?.renderRunFailureActions
-      ? config.renderRunFailureActions({
+    const failureActions = config && renderRunFailureActions
+      ? renderRunFailureActions({
           id: runId || (isLatest ? "" : "__stale_notice__"),
           threadId: config.threadId,
           order: "0",

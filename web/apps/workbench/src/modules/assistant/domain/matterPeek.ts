@@ -12,15 +12,44 @@ import { resolveHomeTaskStatus } from "./homeTaskStatus";
 import type { ConversationLocateTarget } from "./taskConversationTarget";
 
 /** What a Matter asks the owner to notice, or `null` when nothing is new. */
-export type MatterRowStatus = "waiting" | "running" | "unread-done" | null;
+export type MatterRowStatus = "waiting" | "failed" | "running" | "unread-done" | null;
 
 export function resolveMatterRowStatus(
   matter: Pick<MatterSummary, "hasWaitingInput" | "hasRunningTask" | "hasUnreadDone">,
+  unreadFailure = false,
 ): MatterRowStatus {
   if (matter.hasWaitingInput) return "waiting";
+  if (unreadFailure) return "failed";
   if (matter.hasRunningTask) return "running";
   if (matter.hasUnreadDone) return "unread-done";
   return null;
+}
+
+/** Whether one of these Tasks failed and the owner has not looked at it yet. */
+export function hasUnreadFailure(tasks: readonly Thread[]): boolean {
+  return tasks.some(
+    (task) => Boolean(task.progress?.canMarkDone) && resolveHomeTaskStatus(task) === "failed",
+  );
+}
+
+/**
+ * The Tasks a Matter carries say that a Run ended, not how. The Task directory knows, for the Tasks it has
+ * loaded, so a failure is taken over from there.
+ */
+export function withKnownFailure(task: Thread, listed: Thread | undefined): Thread {
+  if (
+    !listed ||
+    listed.progress?.runId !== task.progress?.runId ||
+    resolveHomeTaskStatus(listed) !== "failed"
+  ) {
+    return task;
+  }
+  return {
+    ...task,
+    currentRunState: listed.currentRunState,
+    activity: listed.activity,
+    preview: listed.preview,
+  };
 }
 
 /** The newest message of a Matter: what it says and where it stands in its conversation. */

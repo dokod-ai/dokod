@@ -28,10 +28,12 @@
   grid-template-columns: minmax(0, 1fr) var(--assistant-panel-track, 0px);
   grid-template-rows: var(--dokod-home-topbar-offset, 0px) auto minmax(0, 1fr);
 }
-.dokod-assistant-conversation {
-  position: relative;
+.dokod-assistant-page > .dokod-assistant-conversation {
   grid-column: 1;
   grid-row: 3;
+}
+.dokod-assistant-conversation {
+  position: relative;
   min-width: 0;
   min-height: 0;
   isolation: isolate;
@@ -78,7 +80,7 @@
 }
 .dokod-assistant-rail--tasks:not([data-overlay]) > .dokod-assistant-tasks-pane {
   width: 100%;
-  min-width: var(--assistant-panel-width, 350px);
+  min-width: var(--assistant-panel-width, 360px);
 }
 .dokod-assistant-rail--tasks:not([data-collapsed="true"]):not([data-detail-covered="true"]):not([data-overlay]) > .dokod-assistant-tasks-pane {
   transform: translate3d(0, 0, 0);
@@ -107,7 +109,7 @@
   top: 0;
   right: 0;
   bottom: 0;
-  width: var(--assistant-panel-width, 350px);
+  width: var(--assistant-panel-width, 360px);
   z-index: 32;
   background: transparent;
   pointer-events: none;

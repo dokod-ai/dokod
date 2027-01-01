@@ -98,6 +98,8 @@ type Props = { service: ThreadService; settings?: ThreadSettingsService; onSend?
   disabledReason?: string;
   /** Incrementing revision from the caller to focus the composer input. */
   focusRevision?: number;
+  /** A dialog taking or returning focus must not replay a past focus request on remount. */
+  ignoreInitialFocusRevision?: boolean;
   /** True while a Router message may be written before its Agent is installed. */
   allowInstallDraft?: boolean;
   /** Optional direct action to open Assistant settings when a Router target is missing or uninstalled. */
@@ -115,9 +117,22 @@ type Props = { service: ThreadService; settings?: ThreadSettingsService; onSend?
 };
 
 /** One composer owns ordinary Thread input, queue, steer, cancellation and retries. */
-export const ThreadComposer = memo(function ThreadComposer({ service, settings, computerCatalog, setupAction, isControlCommand, onSend, onFocusedChange, dockLeading, leading, voiceInput, toolbar, extraNote, notedRefusal, nextExecutionTarget, visibleTaskThreadId = null, controlsPlacement = "footer", composerLayout, showPaletteTriggers, toolbarPlacement, cancellable = true, disabled = false, disabledReason: disabledReasonOverride, focusRevision = 0, allowInstallDraft = false, onOpenAssistantSettings, placeholder, placeholderOverride, sendLabelOverride, onJumpToQuote }: Props) {
+export const ThreadComposer = memo(function ThreadComposer({
+  reserveDock = false,
+  ...props
+}: Props & { readonly reserveDock?: boolean }) {
+  return (
+    <AgentComposerDock reserved={reserveDock}>
+      {reserveDock ? null : <ThreadComposerContent {...props} />}
+    </AgentComposerDock>
+  );
+});
+
+function ThreadComposerContent({ service, settings, computerCatalog, setupAction, isControlCommand, onSend, onFocusedChange, dockLeading, leading, voiceInput, toolbar, extraNote, notedRefusal, nextExecutionTarget, visibleTaskThreadId = null, controlsPlacement = "footer", composerLayout, showPaletteTriggers, toolbarPlacement, cancellable = true, disabled = false, disabledReason: disabledReasonOverride, focusRevision = 0, ignoreInitialFocusRevision = false, allowInstallDraft = false, onOpenAssistantSettings, placeholder, placeholderOverride, sendLabelOverride, onJumpToQuote }: Props) {
   const { t } = useDokodI18n();
   const state = usePaneSnapshot(service.store);
+  const requestedFocus = state.composerFocusRevision + focusRevision;
+  const initialFocus = useRef(ignoreInitialFocusRevision ? requestedFocus : 0);
   const pullRequestBridge = useContext(MarkdownPullRequestContext);
   const handleComposerMentionClick = useCallback(
     (href: string) => {
@@ -489,7 +504,6 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
   return (
       <AgentThreadCreatorPresentationProvider lookup={lookupThreadCreator}>
       <WebsiteCommentImagesContext.Provider value={draftWebsiteImageSources.size ? draftWebsiteImageSources : null}>
-      <AgentComposerDock>
         <ThreadPromptTextBridge
           service={service}
           promptSuggestions={promptSuggestions}
@@ -565,7 +579,7 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
           </NoticeGroup>}
           disabledReason={disabledReason || undefined}
           replyPreview={state.replyTo ? <ReplyQuote quote={state.replyTo} onClear={() => service.clearReply()} /> : undefined}
-          focusRevision={state.composerFocusRevision + focusRevision}
+          focusRevision={requestedFocus === initialFocus.current ? 0 : requestedFocus}
           takePendingInsert={state.composerInsert ? () => service.takeComposerInsert() : undefined}
           onMentionClick={handleComposerMentionClick}
           onCancelReply={state.replyTo ? () => service.clearReply() : undefined}
@@ -653,11 +667,10 @@ export const ThreadComposer = memo(function ThreadComposer({ service, settings, 
           }
           labels={composerLabels}
         />
-      </AgentComposerDock>
       </WebsiteCommentImagesContext.Provider>
       </AgentThreadCreatorPresentationProvider>
   );
-});
+}
 
 const PROMPT_SUGGESTION_MAX_AGE_MS = 10 * 60 * 1000;
 const EMPTY_PROMPT_SUGGESTIONS_STATE: PromptSuggestionsState = proxy({

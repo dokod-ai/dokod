@@ -467,6 +467,52 @@ describe("AssistantMattersController", () => {
     svc.dispose();
   });
 
+  it("stops a Matter's Tasks before it archives, and archives nothing when they do not stop", async () => {
+    const matter = makeSummary({ id: "mat_1", section: "active", hasRunningTask: true });
+    const calls: string[] = [];
+    const api = {
+      list: async () => ({ matters: [], nextCursor: "", activeCount: 0, recentCount: 0 }),
+      get: async () => ({ matter, milestones: [], tasks: [{ id: "task_1" }] }),
+      update: async () => {
+        calls.push("archive");
+        return { ...matter, archivedAt: "2026-12-30T10:00:00Z" };
+      },
+    } as unknown as AssistantMattersClient;
+    const controller = new AssistantMattersController(createMattersState(), api);
+    const stop = (stopped: boolean) => async (tasks: MatterDetail["tasks"]) => {
+      calls.push(`stop ${tasks.map((task) => task.id).join()}`);
+      return stopped;
+    };
+
+    assert.equal(await controller.setArchived("mat_1", true, stop(false)), false);
+    assert.deepEqual(calls, ["stop task_1"]);
+    assert.equal(await controller.setArchived("mat_1", true, stop(true)), true);
+    assert.deepEqual(calls, ["stop task_1", "stop task_1", "archive"]);
+    assert.deepEqual((await controller.readTasksToStop("mat_1"))?.map((task) => task.id), ["task_1"]);
+    controller.dispose();
+  });
+
+  it("stops nothing when the Matter was merged into another one meanwhile", async () => {
+    const calls: string[] = [];
+    const api = {
+      list: async () => ({ matters: [], nextCursor: "", activeCount: 0, recentCount: 0 }),
+      get: async () => ({ matter: makeSummary({ id: "mat_target" }), milestones: [], tasks: [{ id: "task_target" }] }),
+      update: async () => {
+        calls.push("archive");
+        return makeSummary({ id: "mat_target" });
+      },
+    } as unknown as AssistantMattersClient;
+    const controller = new AssistantMattersController(createMattersState(), api);
+    const archived = await controller.setArchived("mat_1", true, async () => {
+      calls.push("stop");
+      return true;
+    });
+    assert.equal(archived, false);
+    assert.equal(await controller.readTasksToStop("mat_1"), null);
+    assert.deepEqual(calls, []);
+    controller.dispose();
+  });
+
   it("keeps loaded older messages when the newest page is read again", async () => {
     const newestPages = [
       { segments: [makeRun("run_3", "typing")], nextCursor: "before-3" },

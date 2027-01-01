@@ -31,10 +31,12 @@ registerHooks({
 });
 
 const {
+  hasUnreadFailure,
   matterLocationToLocateTarget,
   resolveMatterLatestMessage,
   resolveMatterRowStatus,
   selectMatterPeekTasks,
+  withKnownFailure,
 } = await import("./matterPeek.ts");
 
 type Segment = MatterConversationReply["segments"][number];
@@ -87,6 +89,29 @@ describe("matter rows and hover cards", () => {
       resolveMatterRowStatus({ hasWaitingInput: false, hasRunningTask: false, hasUnreadDone: false }),
       null,
     );
+  });
+
+  it("shows a failure nobody looked at yet over running work, but not over a question", () => {
+    const running = { hasWaitingInput: false, hasRunningTask: true, hasUnreadDone: true };
+    assert.equal(resolveMatterRowStatus(running, true), "failed");
+    assert.equal(resolveMatterRowStatus({ ...running, hasWaitingInput: true }, true), "waiting");
+  });
+
+  it("counts a failure until it was looked at, and takes it over only for the same Run", () => {
+    const at = "2026-12-30T10:00:00Z";
+    const failed = { ...task("t_1", "finished", at, true), currentRunState: "failed" } as Thread;
+    assert.equal(hasUnreadFailure([task("t_2", "finished", at, true)]), false);
+    assert.equal(hasUnreadFailure([failed]), true);
+    assert.equal(
+      hasUnreadFailure([{ ...failed, progress: { ...failed.progress!, canMarkDone: false } }]),
+      false,
+    );
+
+    const carried = { ...task("t_1", "finished", at, true), currentRunState: "" } as Thread;
+    assert.equal(withKnownFailure(carried, failed).currentRunState, "failed");
+    assert.equal(withKnownFailure(carried, undefined), carried);
+    const laterRun = { ...carried, progress: { ...carried.progress!, runId: "run_later" } };
+    assert.equal(withKnownFailure(laterRun, failed), laterRun);
   });
 
   it("finds the newest reply, and the owner's message while no reply came yet", () => {

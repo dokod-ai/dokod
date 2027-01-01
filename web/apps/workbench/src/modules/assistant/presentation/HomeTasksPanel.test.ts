@@ -371,6 +371,8 @@ function setup(threads: Thread[] = [], options?: {
         }
       : null,
     routerViews: {} as Record<string, { handoffs: never[]; runLinks: readonly RouterRunTaskLink[] }>,
+    pendingQuestions: [],
+    pendingSetupRequests: [],
     dismissingQuestionReplyIds: {},
     answeringQuestionOptionIds: {},
   });
