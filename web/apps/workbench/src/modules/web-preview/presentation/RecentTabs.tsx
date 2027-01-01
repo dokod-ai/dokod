@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useService } from "@dokod/infra/di";
+import { toast } from "@dokod/ui-system/components/sonner";
 import { WebIcon } from "@dokod/ui-system/icons/system-icons";
 import { useSnapshot } from "valtio";
 import { useDokodI18n } from "../../../i18n";
-import { openBrowserTab } from "../../browser/application/openPanel";
+import { getDesktopBrowserMonitorStore } from "../../browser/application/desktopBrowserMonitor";
+import { openBrowserTab, openCloudBrowserLink } from "../../browser/application/openPanel";
 import { stripTabKey } from "../../browser/application/stripTabOrder";
-import { desktopBrowserTabLabel } from "../../browser/application/tabs";
-import { cloudBrowserTabFromLink, desktopBrowserBridge, type DesktopBrowserTabSummary } from "../../browser/contract";
+import { desktopBrowserTabLabel, isBlankUserTab } from "../../browser/application/tabs";
+import { DESKTOP_BROWSER_SIDEBAR_KIND, desktopBrowserBridge, type DesktopBrowserTabSummary } from "../../browser/contract";
 import { ICompanionSidebar, type CompanionSidebarCatalogEntry } from "../../companion-sidebar/contract";
 import { isPreviewImageResource } from "../../drive/contract";
 import { IWebPreview, NEW_TAB_SIDEBAR_KIND, WEBSITE_SIDEBAR_KIND, previewTabKey, previewTabKeyOf } from "../contract";
@@ -28,6 +30,7 @@ function normalizedUrl(raw: string): string {
 
 /** A local blank already has a native tab. A web blank has a slot in the preview list. */
 export function useNewTabPage(browserTabs: readonly DesktopBrowserTabSummary[], localBlank?: string) {
+  const { t } = useDokodI18n();
   const previews = useService(IWebPreview);
   const sidebar = useService(ICompanionSidebar);
   const bridge = desktopBrowserBridge();
@@ -50,13 +53,22 @@ export function useNewTabPage(browserTabs: readonly DesktopBrowserTabSummary[], 
     const { scopeKey } = sidebar.store;
     if (!scopeKey) return false;
     const url = normalizedUrl(raw);
-    const live = cloudBrowserTabFromLink(url, window.location.origin);
+    const blank = sidebar.store.content;
+    if (openCloudBrowserLink(url, (content) => {
+      // The user may have navigated away while the shell connected to the proxy.
+      if (!sidebar.isOpenFor(scopeKey) || sidebar.store.content !== blank) return false;
+      if (localBlank && content.kind === DESKTOP_BROWSER_SIDEBAR_KIND) {
+        const tab = getDesktopBrowserMonitorStore().snapshot?.tabs.find((tab) => tab.tabId === localBlank);
+        if (!isBlankUserTab(tab)) return false;
+      }
+      fill(() => sidebar.open(scopeKey, content));
+      return true;
+    })) return true;
     const browser = browserTabs.find((tab) =>
       !tab.isEphemeral && /^https?:\/\//i.test(tab.url) && normalizedUrl(tab.url) === url,
     );
-    const target = live ? { tabId: live.tabId, cloudContextId: live.contextId } : browser;
-    if (target) {
-      fill(() => openBrowserTab(sidebar, scopeKey, target));
+    if (browser) {
+      fill(() => openBrowserTab(sidebar, scopeKey, browser));
       return true;
     }
     const key = previewTabKey({ kind: WEBSITE_SIDEBAR_KIND, id: url });
@@ -79,7 +91,9 @@ export function useNewTabPage(browserTabs: readonly DesktopBrowserTabSummary[], 
     if (item.kind === "website") {
       if (switchToOpenPage(item.subtitle)) return;
       if (localBlank && bridge) {
-        void bridge.navigate(item.subtitle);
+        void bridge.navigate(item.subtitle).catch(() => false).then((opened) => {
+          if (!opened) toast.error(t("workspaces.preview.service.invalidHttpsUrl"));
+        });
         return;
       }
     }

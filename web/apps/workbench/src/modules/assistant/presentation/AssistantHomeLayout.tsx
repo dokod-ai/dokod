@@ -268,7 +268,7 @@ export function AssistantHomeLayout({
   tasksSummary?: HomeTasksTabSummary;
   inboxUnreadCount?: number;
   renderInboxUnreadBadge?: (variant: "pill" | "overlay") => ReactNode;
-  renderTasksTabBadge?: (fallback: ReactNode) => ReactNode;
+  renderTasksTabBadge?: (fallback: ReactNode, variant: "pill" | "overlay") => ReactNode;
   renderProfileAvatar?: (input: AssistantRailAvatarProps) => ReactNode;
   profileAccessory?: ReactNode;
   assistantName?: string;
@@ -537,6 +537,13 @@ export function AssistantHomeLayout({
       else if (rail === "inbox") void preloadInboxItemDetailDrawer().catch(() => undefined);
       else onPreloadOutputs?.();
     };
+    const tasksBadge = rail === "tasks" && !expanded ? (
+      <AssistantTasksCountBadge
+        count={tasksActiveCount}
+        needsYou={tasksHasWaiting}
+        unreadDoneCount={tasksSummary.unreadDoneCount}
+      />
+    ) : null;
     return (
       <Button
         ref={(element) => {
@@ -570,13 +577,9 @@ export function AssistantHomeLayout({
             <AssistantTasksCountBadge count={inboxUnreadCount} tone="neutral" />
           ) : null
         ) : null}
-        {rail === "tasks" && !expanded ? (
-          <AssistantTasksCountBadge
-            count={tasksActiveCount}
-            needsYou={needsYouCount > 0}
-            unreadDoneCount={tasksSummary.unreadDoneCount}
-          />
-        ) : null}
+        {tasksBadge && mattersEnabled && renderTasksTabBadge
+          ? renderTasksTabBadge(tasksBadge, "overlay")
+          : tasksBadge}
       </Button>
     );
   }
@@ -1481,7 +1484,7 @@ export function AssistantHomeLayout({
                         <span>{pillTabTitles[tab]}</span>
                         {tab === "tasks" && effectiveTab !== "tasks"
                           ? renderTasksTabBadge
-                            ? renderTasksTabBadge(tasksSummaryBadge)
+                            ? renderTasksTabBadge(tasksSummaryBadge, "pill")
                             : tasksSummaryBadge
                           : null}
                         {tab === "inbox" && effectiveTab !== "inbox" ? (

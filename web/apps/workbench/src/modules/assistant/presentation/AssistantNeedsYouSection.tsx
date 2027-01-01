@@ -9,6 +9,7 @@ import { IAssistantMatters } from "../contract";
 import { computeActiveMattersCount } from "../domain/matterPeek";
 import type { NeedsYouFoldResult, NeedsYouItem } from "../domain/needsYouItems";
 import { formatTabBadgeCount, useAssistantPanelVisible } from "./AssistantHomeLayout";
+import { AssistantTasksCountBadge } from "./AssistantRailHandle";
 import { useNeedsYouItems } from "./useNeedsYouItems";
 
 export interface AssistantNeedsYouSectionProps {
@@ -21,14 +22,16 @@ export interface AssistantNeedsYouSectionProps {
 
 /**
  * Pending count next to the Matters/Tasks tab label, or the active-Matter / unread-done
- * badge when nothing is pending. Mounted only while another tab is active.
+ * badge when nothing is pending. Shared by the tab and the narrow-window trigger.
  */
 export const AssistantNeedsYouTabBadge = memo(function AssistantNeedsYouTabBadge({
   fallback,
+  variant,
   mattersEnabled = false,
   unreadDoneCount = 0,
 }: {
   readonly fallback: ReactNode;
+  readonly variant: "pill" | "overlay";
   readonly mattersEnabled?: boolean;
   readonly unreadDoneCount?: number;
 }) {
@@ -38,27 +41,18 @@ export const AssistantNeedsYouTabBadge = memo(function AssistantNeedsYouTabBadge
   const items = useNeedsYouItems({ visible });
   const matters = useService(IAssistantMatters);
   const mattersState = useVisibleSnapshot(matters.store, visible && mattersEnabled);
-  if (items.length > 0) {
-    return (
-      <span className="dokod-muse-tab-badge is-waiting" aria-hidden="true">
-        <RollingNumber value={items.length} format={formatTabBadgeCount} />
-      </span>
-    );
+  const waiting = items.length > 0;
+  if (!waiting && (!mattersEnabled || !mattersState.loaded)) return fallback;
+  const count = waiting ? items.length : computeActiveMattersCount(mattersState) || unreadDoneCount;
+  if (variant === "overlay") {
+    return <AssistantTasksCountBadge count={count} needsYou={waiting} unreadDoneCount={unreadDoneCount} />;
   }
-  if (mattersEnabled && mattersState.loaded) {
-    const activeMattersCount = computeActiveMattersCount({
-      active: mattersState.active,
-      activeTotalCount: mattersState.activeTotalCount,
-    });
-    const badgeCount = activeMattersCount > 0 ? activeMattersCount : unreadDoneCount;
-    if (badgeCount <= 0) return null;
-    return (
-      <span className="dokod-muse-tab-badge is-unread" aria-hidden="true">
-        <RollingNumber value={badgeCount} format={formatTabBadgeCount} />
-      </span>
-    );
-  }
-  return fallback;
+  if (count <= 0) return null;
+  return (
+    <span className={`dokod-muse-tab-badge ${waiting ? "is-waiting" : "is-unread"}`} aria-hidden="true">
+      <RollingNumber value={count} format={formatTabBadgeCount} />
+    </span>
+  );
 });
 
 export function AssistantNeedsYouSection({

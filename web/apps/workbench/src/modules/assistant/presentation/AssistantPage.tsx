@@ -1052,8 +1052,9 @@ export function AssistantPage({
     unreadDoneCount: 0,
   });
   const renderAssistantTasksTabBadge = useCallback(
-    (fallback: ReactNode) => (
+    (fallback: ReactNode, variant: "pill" | "overlay") => (
       <AssistantNeedsYouTabBadge
+        variant={variant}
         fallback={fallback}
         mattersEnabled={mattersEnabled}
         unreadDoneCount={tasksSummary.unreadDoneCount}
