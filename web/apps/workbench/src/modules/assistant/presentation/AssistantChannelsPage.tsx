@@ -1,6 +1,6 @@
 import "./assistantSettingsSurface.css";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import { useSnapshot } from "valtio";
+import { subscribe, useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { Avatar } from "@dokod/ui-system/components/avatar";
 import { Badge } from "@dokod/ui-system/components/badge";
@@ -1352,6 +1352,98 @@ function BindingAlertStrip({
   return null;
 }
 
+/** What the bot and the owner's personal authorization can each do on a Feishu or Lark card. */
+function ChannelIdentityRows({
+  binding,
+  status,
+  onPreloadPanel,
+  onOpenPanel,
+}: {
+  binding: AssistantBinding;
+  status: ReturnType<typeof bindingStatus>;
+  onPreloadPanel: () => void;
+  onOpenPanel: () => void;
+}) {
+  const { t } = useDokodI18n();
+  const { feishuResources } = useService(IAssistantService);
+  const authorized = binding.resourceStatus === "connected";
+  const expired = binding.resourceStatus === "expired";
+  const botCapability = authorized
+    ? t("assistant.settings.channels.identity.botMessages")
+    : t("assistant.settings.channels.identity.botMessagesOnly");
+  const resourceLabel = resourceStatusLabel(binding.resourceStatus, t);
+  const personalCapability = t("assistant.settings.channels.identity.personalResources");
+
+  const startAuthorization = () => {
+    onOpenPanel();
+    // The panel reads the current grant when it opens and ignores authorization until then.
+    const start = () => {
+      if (feishuResources.store.busy) return;
+      unsubscribe();
+      const current = feishuResources.store.authorization;
+      // Same rule as the panel's own button: keep a finished grant or a code already on screen.
+      if (!current || current.status === "connected" || current.flowStatus === "pending") return;
+      if (expired) feishuResources.reauthorize();
+      else feishuResources.authorize();
+    };
+    const unsubscribe = subscribe(feishuResources.store, start);
+    start();
+  };
+
+  return (
+    <div className="flex min-w-0 flex-col gap-2 border-t border-[var(--border-1)] pt-2.5 text-[12px] leading-4">
+      <div className="flex min-h-6 min-w-0 items-center gap-2">
+        <span className="shrink-0 font-medium text-[var(--surface-ink)]">
+          {t("assistant.settings.channels.identity.bot")}
+        </span>
+        <StatusBadge tone={statusToBadgeTone(status.tone)} size="sm" label={status.label} />
+        {status.tone === "success" ? (
+          <OverflowTooltip label={botCapability}>
+            <span className="min-w-0 flex-1 truncate text-[var(--surface-ink-2)]">{botCapability}</span>
+          </OverflowTooltip>
+        ) : null}
+      </div>
+      <div className="flex min-h-6 min-w-0 flex-wrap items-center gap-2">
+        <span className="flex min-w-0 flex-[1_1_12rem] items-center gap-1.5">
+          <StatusDot tone={authorized ? "green" : "amber"} size="xs" className="shrink-0" />
+          <OverflowTooltip label={resourceLabel}>
+            <span
+              className={`min-w-0 truncate font-medium ${
+                authorized ? "text-[var(--surface-ink)]" : "text-[var(--status-warning-strong)]"
+              }`}
+            >
+              {resourceLabel}
+            </span>
+          </OverflowTooltip>
+          {authorized ? (
+            <>
+              <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-2)]" />
+              <OverflowTooltip label={personalCapability}>
+                <span className="min-w-0 truncate text-[var(--surface-ink-2)]">{personalCapability}</span>
+              </OverflowTooltip>
+            </>
+          ) : null}
+        </span>
+        {authorized ? null : (
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            className="shrink-0"
+            onPointerEnter={onPreloadPanel}
+            onFocus={onPreloadPanel}
+            onClick={startAuthorization}
+          >
+            {expired
+              ? t("assistant.channels.feishuResources.reauthorize")
+              : t("assistant.channels.feishuResources.authorize")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function PlatformCard({
   binding,
   actions,
@@ -1382,8 +1474,6 @@ function PlatformCard({
     bindingDisplayName && slackTeamName && bindingDisplayName !== slackTeamName
       ? slackTeamName
       : "";
-  const resourceLabel = feishu ? resourceStatusLabel(binding.resourceStatus, t) : "";
-  const resourceNeedsAttention = feishu && binding.resourceStatus === "expired";
 
   const preloadSettings = () => {
     if (feishu) {
@@ -1432,7 +1522,9 @@ function PlatformCard({
               <div className="truncate text-[14px] font-semibold leading-5 text-[var(--surface-ink)]">
                 {brand}
               </div>
-              <StatusBadge tone={statusToBadgeTone(status.tone)} size="sm" label={status.label} />
+              {feishu ? null : (
+                <StatusBadge tone={statusToBadgeTone(status.tone)} size="sm" label={status.label} />
+              )}
             </div>
             <div className="mt-1.5 flex min-w-0 items-center gap-2 type-small">
               <OverflowTooltip label={accountLabel}>
@@ -1448,23 +1540,6 @@ function PlatformCard({
                       {secondaryTeamLabel}
                     </span>
                   </OverflowTooltip>
-                </>
-              ) : null}
-              {resourceLabel ? (
-                <>
-                  <span aria-hidden="true" className="h-3 w-px shrink-0 bg-[var(--border-2)]" />
-                  <QuickTooltip label={t("assistant.settings.channels.resourceStatusTooltip")}>
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap ${
-                        resourceNeedsAttention
-                          ? "font-medium text-[var(--status-warning-strong)]"
-                          : "text-[var(--surface-ink-3)]"
-                      }`}
-                    >
-                      {resourceNeedsAttention ? <StatusDot tone="amber" size="xs" /> : null}
-                      <span>{resourceLabel}</span>
-                    </span>
-                  </QuickTooltip>
                 </>
               ) : null}
             </div>
@@ -1493,6 +1568,15 @@ function PlatformCard({
           />
         </div>
       </div>
+
+      {feishu ? (
+        <ChannelIdentityRows
+          binding={binding}
+          status={status}
+          onPreloadPanel={preloadSettings}
+          onOpenPanel={openSettings}
+        />
+      ) : null}
 
       <BindingAlertStrip
         binding={binding}

@@ -633,7 +633,6 @@ export const koAssistant = {
       disconnectTitle: "{{brand}} 연결을 해제할까요?",
       disconnectDescription: "doko가 더 이상 {{brand}}에서 메시지를 받지 않습니다. 다른 채널에는 영향이 없습니다.",
       cancel: "취소",
-      resourceStatusTooltip: "문서, 캘린더, 메일, 작업, 회의에 대한 개인 리소스 액세스 권한입니다. 채팅 연결과는 독립적입니다.",
       status: {
         error: "연결 오류",
         credentialsInvalid: "자격 증명 만료",
@@ -658,6 +657,12 @@ export const koAssistant = {
         unauthorized: "개인 리소스 미승인",
         expired: "개인 리소스 승인 만료",
         unconfigured: "개인 리소스 미설정",
+      },
+      identity: {
+        bot: "봇",
+        botMessagesOnly: "메시지를 보내고 받는 것만 가능합니다.",
+        botMessages: "메시지를 보내고 받을 수 있습니다.",
+        personalResources: "문서를 만들고 파일을 업로드할 수 있습니다.",
       },
       permissionsUpdateNotice: "새 권한 {{count}}개를 추가할 수 있습니다",
       eventsUpdateNotice: "새 기능이 있습니다. 앱을 업데이트해야 봇이 응답할 수 있습니다",

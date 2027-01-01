@@ -633,7 +633,6 @@ export const jaAssistant = {
       disconnectTitle: "{{brand}} の接続を解除しますか？",
       disconnectDescription: "解除すると doko は {{brand}} からのメッセージを受信しなくなります。他のチャネルには影響しません。",
       cancel: "キャンセル",
-      resourceStatusTooltip: "ドキュメント、カレンダー、メール、タスク、会議への個人アクセス認可です。チャット接続とは独立しています。",
       status: {
         error: "接続エラー",
         credentialsInvalid: "認証情報が無効",
@@ -658,6 +657,12 @@ export const jaAssistant = {
         unauthorized: "個人リソース未認可",
         expired: "個人リソース認可の期限切れ",
         unconfigured: "個人リソース未設定",
+      },
+      identity: {
+        bot: "ボット",
+        botMessagesOnly: "メッセージの送受信のみできます。",
+        botMessages: "メッセージを送受信できます。",
+        personalResources: "ドキュメントの作成とファイルのアップロードができます。",
       },
       permissionsUpdateNotice: "{{count}} 件の新しい権限が利用可能です",
       eventsUpdateNotice: "新機能があります。アプリを更新するとボットが応答できるようになります",

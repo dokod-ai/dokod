@@ -635,7 +635,6 @@ export const ptBRAssistant = {
       disconnectTitle: "Desconectar {{brand}}?",
       disconnectDescription: "doko deixará de receber mensagens do {{brand}}. Outros canais não serão afetados.",
       cancel: "Cancelar",
-      resourceStatusTooltip: "Acesso pessoal a documentos, calendário, e-mail, tarefas e reuniões. A conexão de chat funciona de forma independente.",
       status: {
         error: "Erro de conexão",
         credentialsInvalid: "Credenciais inválidas",
@@ -660,6 +659,12 @@ export const ptBRAssistant = {
         unauthorized: "Recursos pessoais não autorizados",
         expired: "Recursos pessoais expirados",
         unconfigured: "Recursos pessoais não configurados",
+      },
+      identity: {
+        bot: "Bot",
+        botMessagesOnly: "Só pode enviar e receber mensagens.",
+        botMessages: "Pode enviar e receber mensagens.",
+        personalResources: "Pode criar documentos e enviar arquivos.",
       },
       permissionsUpdateNotice: "{{count}} novas permissões disponíveis",
       eventsUpdateNotice: "Há novos recursos: atualize o app para que o bot possa responder a eles",

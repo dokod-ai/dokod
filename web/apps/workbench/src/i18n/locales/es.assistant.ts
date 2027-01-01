@@ -635,7 +635,6 @@ export const esAssistant = {
       disconnectTitle: "¿Desconectar {{brand}}?",
       disconnectDescription: "doko dejará de recibir mensajes desde {{brand}}. Los demás canales no se verán afectados.",
       cancel: "Cancelar",
-      resourceStatusTooltip: "Acceso personal a documentos, calendario, correo, tareas y reuniones. La conexión de chat funciona de forma independiente.",
       status: {
         error: "Error de conexión",
         credentialsInvalid: "Credenciales no válidas",
@@ -660,6 +659,12 @@ export const esAssistant = {
         unauthorized: "Recursos personales sin autorizar",
         expired: "Recursos personales caducados",
         unconfigured: "Recursos personales sin configurar",
+      },
+      identity: {
+        bot: "Bot",
+        botMessagesOnly: "Solo puede enviar y recibir mensajes.",
+        botMessages: "Puede enviar y recibir mensajes.",
+        personalResources: "Puede crear documentos y subir archivos.",
       },
       permissionsUpdateNotice: "{{count}} permisos nuevos disponibles",
       eventsUpdateNotice: "Hay funciones nuevas: actualiza la app para que el bot pueda responder a ellas",
