@@ -113,7 +113,7 @@ func openData(path string) (*os.File, error) {
 	return f, nil
 }
 
-func manage(c net.Conn, boot json.RawMessage, hostDial bool) error {
+func manage(c net.Conn, boot json.RawMessage, hostDial bool, facts *runFacts) error {
 	in, out := json.NewDecoder(c), json.NewEncoder(c)
 	var msg struct {
 		Type string `json:"type"`
@@ -124,6 +124,7 @@ func manage(c net.Conn, boot json.RawMessage, hostDial bool) error {
 	if msg.Type != "booted" {
 		return errors.New("expected booted")
 	}
+	facts.stepDone()
 	roots, err := trustedRoots()
 	if err != nil {
 		return err
@@ -146,13 +147,13 @@ func manage(c net.Conn, boot json.RawMessage, hostDial bool) error {
 	return nil
 }
 
-func start(ctx context.Context, image, data, tunnel string, boot json.RawMessage, gateway *workspaceGateway, readyFunc func(*vz.VirtioSocketDevice)) error {
+func start(ctx context.Context, image, data, tunnel string, boot json.RawMessage, gateway *workspaceGateway, facts *runFacts, readyFunc func(*vz.VirtioSocketDevice)) error {
 	return network(func(link vmNetwork) error {
-		return launch(ctx, image, data, tunnel, boot, gateway, link, readyFunc)
+		return launch(ctx, image, data, tunnel, boot, gateway, link, facts, readyFunc)
 	})
 }
 
-func launch(ctx context.Context, image, data, tunnel string, boot json.RawMessage, gateway *workspaceGateway, link vmNetwork, readyFunc func(*vz.VirtioSocketDevice)) error {
+func launch(ctx context.Context, image, data, tunnel string, boot json.RawMessage, gateway *workspaceGateway, link vmNetwork, facts *runFacts, readyFunc func(*vz.VirtioSocketDevice)) error {
 	dir := filepath.Dir(data)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return vmFailure("data_dir", err)
@@ -185,6 +186,7 @@ func launch(ctx context.Context, image, data, tunnel string, boot json.RawMessag
 		return vmFailure("clone", err)
 	}
 
+	others := vmProcesses()
 	vm, err := machine(image, root, data, filepath.Join(dir, "console.log"), link.nic)
 	if err != nil {
 		return vmFailure("configure", err)
@@ -213,6 +215,8 @@ func launch(ctx context.Context, image, data, tunnel string, boot json.RawMessag
 	if err = vm.Start(); err != nil {
 		return vmFailure("start", err)
 	}
+	facts.stepDone()
+	facts.findProcess(others)
 	defer func() {
 		if vm.CanStop() {
 			if err := vm.Stop(); err != nil {
@@ -238,7 +242,7 @@ func launch(ctx context.Context, image, data, tunnel string, boot json.RawMessag
 	go func() {
 		c, err := listener.Accept()
 		if err == nil {
-			err = manage(c, boot, tunnel != "")
+			err = manage(c, boot, tunnel != "", facts)
 		}
 		ready <- result{c, err}
 	}()
@@ -329,7 +333,7 @@ func main() {
 	}
 
 	begin := time.Now()
-	if err := start(ctx, *image, *data, *tunnel, boot, &workspaceGateway{}, func(*vz.VirtioSocketDevice) { fmt.Printf("ready %d ms\n", time.Since(begin).Milliseconds()) }); err != nil {
+	if err := start(ctx, *image, *data, *tunnel, boot, &workspaceGateway{}, &runFacts{}, func(*vz.VirtioSocketDevice) { fmt.Printf("ready %d ms\n", time.Since(begin).Milliseconds()) }); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
