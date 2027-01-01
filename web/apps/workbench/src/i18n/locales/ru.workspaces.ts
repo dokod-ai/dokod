@@ -167,7 +167,6 @@ export const ruWorkspaces = {
   card: {
     refreshMetrics: "Обновить данные об использовании ресурсов",
     metricsRefreshed: "Данные об использовании ресурсов обновлены",
-    metricsNotUpdated: "Более свежих данных пока нет",
     metricsRefreshFailed: "Не удалось обновить данные об использовании ресурсов",
     moreActionsAria: "Ещё действия для «{{name}}»",
     rename: "Переименовать",

@@ -158,7 +158,6 @@ export const ptBRWorkspaces = {
   card: {
     refreshMetrics: "Atualizar o uso de recursos",
     metricsRefreshed: "Uso de recursos atualizado",
-    metricsNotUpdated: "Ainda não há dados mais recentes",
     metricsRefreshFailed: "Não foi possível atualizar o uso de recursos",
     moreActionsAria: "Mais ações para {{name}}",
     rename: "Renomear",

@@ -158,7 +158,6 @@ export const trWorkspaces = {
   card: {
     refreshMetrics: "Kaynak kullanımını yenile",
     metricsRefreshed: "Kaynak kullanımı güncellendi",
-    metricsNotUpdated: "Henüz daha yeni veri yok",
     metricsRefreshFailed: "Kaynak kullanımı yenilenemedi",
     moreActionsAria: "{{name}} için diğer işlemler",
     rename: "Yeniden adlandır",

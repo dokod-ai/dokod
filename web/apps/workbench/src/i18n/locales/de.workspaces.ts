@@ -158,7 +158,6 @@ export const deWorkspaces = {
   card: {
     refreshMetrics: "Ressourcenauslastung aktualisieren",
     metricsRefreshed: "Ressourcenauslastung aktualisiert",
-    metricsNotUpdated: "Noch keine neueren Messwerte verfügbar",
     metricsRefreshFailed: "Ressourcenauslastung konnte nicht aktualisiert werden",
     moreActionsAria: "Mehr Aktionen für {{name}}",
     rename: "Umbenennen",

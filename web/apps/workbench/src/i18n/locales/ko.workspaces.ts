@@ -158,7 +158,6 @@ export const koWorkspaces = {
   card: {
     refreshMetrics: "리소스 사용량 새로 고침",
     metricsRefreshed: "리소스 사용량을 새로 고쳤습니다",
-    metricsNotUpdated: "아직 더 최신 데이터가 없습니다",
     metricsRefreshFailed: "리소스 사용량을 새로 고치지 못했습니다",
     moreActionsAria: "{{name}} 추가 작업",
     rename: "이름 변경",
