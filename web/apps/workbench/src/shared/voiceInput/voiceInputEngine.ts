@@ -16,7 +16,13 @@
  */
 
 import { shouldSkipBackgroundPreload } from "../backgroundPreloadPolicy";
-import { addCaptureWorklet, CAPTURE_PROCESSOR, MICROPHONE_CONSTRAINTS, microphoneFailure } from "./microphone";
+import {
+  addCaptureWorklet,
+  CAPTURE_PROCESSOR,
+  MICROPHONE_CONSTRAINTS,
+  microphoneFailure,
+  releaseCapture,
+} from "./microphone";
 import { createBrowserVoiceInputBridge, type BrowserVoiceInputBridge } from "./voiceInputBrowserBridge";
 import { browserCanStoreVoiceInput, desktopVoiceInputBridge } from "./voiceInputSupport";
 
@@ -955,19 +961,24 @@ async function openVoiceInput(
     throw new VoiceInputError(microphoneFailure(error));
   }
   let context: AudioContext | null = null;
+  let source: MediaStreamAudioSourceNode | undefined;
+  let capture: AudioWorkletNode | undefined;
   const stopCapture = () => {
-    for (const track of stream.getTracks()) track.stop();
-    if (context && context.state !== "closed") void context.close();
+    for (const track of stream.getTracks()) {
+      track.onended = null;
+      track.stop();
+    }
+    if (context) releaseCapture(context, capture, source);
+    context = null;
   };
   let sampleRate: number;
-  let capture: AudioWorkletNode;
   let analyser: AnalyserNode;
   try {
     context = new AudioContext();
     sampleRate = context.sampleRate;
     await step(addCaptureWorklet(context));
     await step(context.resume());
-    const source = context.createMediaStreamSource(stream);
+    source = context.createMediaStreamSource(stream);
     analyser = context.createAnalyser();
     analyser.fftSize = 1024;
     capture = new AudioWorkletNode(context, CAPTURE_PROCESSOR, {
@@ -1017,14 +1028,14 @@ async function openVoiceInput(
     if (end) flushed?.();
   };
   for (const track of stream.getAudioTracks()) {
-    track.addEventListener("ended", () => {
+    track.onended = () => {
       if (ended || active !== session) return;
       ended = true;
       stopCapture();
       active = null;
       if (!postToRecognizer({ type: "cancel", session: session.id })) dropHeldSession(session.id);
       onFailure(new VoiceInputError("microphone-failed"));
-    });
+    };
   }
 
   const waveform = new Float32Array(analyser.fftSize);

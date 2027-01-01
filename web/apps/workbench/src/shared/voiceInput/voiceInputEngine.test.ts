@@ -222,6 +222,7 @@ function installShell(bridge: unknown): void {
 interface WorkletPort {
   onmessage: ((event: { data: unknown }) => void) | null;
   postMessage(data: unknown): void;
+  close(): void;
   deliver(data: unknown): void;
 }
 
@@ -248,12 +249,14 @@ function installBrowser(): void {
       const port: WorkletPort = {
         onmessage: null,
         postMessage() {},
+        close() {},
         deliver: (data) => port.onmessage?.({ data }),
       };
       this.port = port;
       worklets.push(port);
     }
     connect(): void {}
+    disconnect(): void {}
   };
   (globalThis as { AudioContext?: unknown }).AudioContext = class {
     readonly sampleRate = 48000;
@@ -261,7 +264,7 @@ function installBrowser(): void {
     readonly destination = {};
     readonly audioWorklet = { addModule: async () => {} };
     createMediaStreamSource() {
-      return { connect() {} };
+      return { connect() {}, disconnect() {} };
     }
     createAnalyser() {
       return { fftSize: 1024, getFloatTimeDomainData() {} };
