@@ -89,7 +89,7 @@ export const en = {
     'dl.local': 'You can use dokod on your Mac without a cloud computer.',
     'dl.note': 'Requires a Mac with Apple silicon and macOS 14 or later.',
     'dl.mac': 'Download for Mac',
-    'dl.ios.note': 'Scan · Requires TestFlight',
+    'dl.ios.note': 'Scan to join via TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Scan to download APK',
     'dl.soon': 'Coming soon',

@@ -107,7 +107,7 @@ export const ru: Dictionary = {
     'dl.local': 'dokod можно использовать на вашем Mac и без облачного компьютера.',
     'dl.note': 'Для Mac с чипом Apple, macOS 14 или новее',
     'dl.mac': 'Скачать для Mac',
-    'dl.ios.note': 'Отсканируйте код · Нужен TestFlight',
+    'dl.ios.note': 'Отсканируйте код — Нужен TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Отсканируйте код для загрузки APK',
     'dl.soon': 'Скоро',

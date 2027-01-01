@@ -108,7 +108,7 @@ export const tr: Dictionary = {
     'dl.local': 'Bulut bilgisayar olmadan da dokod’u kendi Mac’inizde kullanabilirsiniz.',
     'dl.note': 'Apple çipli Mac’ler için, macOS 14 veya üzeri',
     'dl.mac': 'Mac için indir',
-    'dl.ios.note': 'Kodu tarayın · TestFlight gerekir',
+    'dl.ios.note': 'Kodu tarayın — TestFlight gerekir',
     'dl.android': 'Android',
     'dl.android.note': 'APK indirmek için tarayın',
     'dl.soon': 'Yakında',

@@ -108,7 +108,7 @@ export const ptBR: Dictionary = {
     'dl.local': 'Você pode usar o dokod no seu Mac sem um computador em nuvem.',
     'dl.note': 'Para Mac com chip da Apple e macOS 14 ou posterior',
     'dl.mac': 'Baixar para Mac',
-    'dl.ios.note': 'Escaneie o código · Requer TestFlight',
+    'dl.ios.note': 'Escaneie o código — Requer TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Escaneie para baixar o APK',
     'dl.soon': 'Em breve',
