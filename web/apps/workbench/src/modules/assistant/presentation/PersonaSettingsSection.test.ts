@@ -333,7 +333,7 @@ describe("PersonaSettingsSection", () => {
     };
     try {
       await editAndSave("preset:candid", "Name the biggest risk first.");
-      // The card reads "坦率" here, but the copy keeps the server's name.
+      // The card reads "直球" here, but the copy keeps the server's name.
       assert.equal(h.savedInputs[0]?.id, undefined);
       assert.equal(h.savedInputs[0]?.name, "Candid assistant.personas.duplicateNameSuffix".slice(0, 40));
       assert.equal(h.savedInputs[0]?.prompt, "Name the biggest risk first.");
@@ -351,19 +351,19 @@ describe("PersonaSettingsSection", () => {
     }
   });
 
-  it("keeps editing separate from Apply and previews a saved copy before switching", async () => {
+  it("keeps editing separate from switching and applies clicked personas immediately", async () => {
     const h = createHarness();
     await h.service.refresh();
     const view = await mountSection();
     try {
-      await view.click("persona-radio-preset:candid");
       await view.click("persona-edit-preset:candid");
       const prompt = view.query<HTMLTextAreaElement>("persona-prompt-preset:candid")!;
       assert.equal(document.activeElement?.getAttribute("data-testid"), "persona-prompt-preset:candid");
+      assert.deepEqual(h.selectedIds, []);
+      assert.ok(view.query("persona-in-use-preset:balanced"));
+      assert.equal(view.query("persona-preview-bar"), null);
       await act(async () => setInputValue(prompt, "Explain the biggest risk first."));
-      assert.ok(!view.query("persona-apply"));
       await view.click("persona-edit-preset:candid");
-      assert.ok(view.query("persona-apply"));
       assert.match(view.query("persona-radio-preset:candid")!.textContent, /assistant.taskPreference.statusDirty/);
       await view.click("persona-edit-preset:candid");
       assert.equal(prompt.value, "Explain the biggest risk first.");
@@ -372,15 +372,15 @@ describe("PersonaSettingsSection", () => {
       await view.click("persona-cancel-preset:candid");
       assert.equal(document.activeElement?.getAttribute("data-testid"), "persona-prompt-preset:candid");
       await act(async () => setInputValue(prompt, "Explain the biggest risk first."));
-      view.query("persona-save-preset:candid")!.focus();
       await view.click("persona-save-preset:candid");
-      await view.nextFrame();
-      assert.equal(document.activeElement?.getAttribute("data-testid"), "persona-radio-custom:c-1");
+      await view.flush();
       assert.deepEqual(h.selectedIds, []);
       assert.ok(view.query("persona-in-use-preset:balanced"));
-      assert.equal(view.query("persona-radio-custom:c-1")?.getAttribute("aria-checked"), "true");
-      await view.click("persona-apply");
+      await view.click("persona-radio-custom:c-1");
+      await view.flush();
       assert.deepEqual(h.selectedIds, ["custom:c-1"]);
+      assert.ok(view.query("persona-in-use-custom:c-1"));
+      assert.equal(view.query("persona-radio-custom:c-1")?.getAttribute("aria-checked"), "true");
     } finally {
       await view.unmount();
       h.service.dispose();
@@ -432,67 +432,92 @@ describe("PersonaSettingsSection", () => {
     }
   });
 
-  it("keeps the current persona and the preview when Apply fails, then retries in place", async () => {
+  it("rolls back to the previous persona with an error toast when switching fails", async () => {
     const h = createHarness();
     await h.service.refresh();
     const view = await mountSection();
     try {
       h.failNextSelect();
       await view.click("persona-radio-preset:concise");
-      const apply = view.query<HTMLButtonElement>("persona-apply")!;
-      apply.focus();
-      await view.click("persona-apply");
-      await view.nextFrame();
-      assert.ok(view.query("persona-apply-error"));
+      await view.flush();
       assert.ok(view.query("persona-in-use-preset:balanced"));
-      assert.equal(view.query("persona-preset-preset:concise")?.getAttribute("data-selected"), "true");
-      // The button that failed is the one that retries, so keyboard focus never moves.
-      assert.equal(view.query("persona-apply"), apply);
-      assert.equal(document.activeElement, apply);
-      assert.equal(apply.getAttribute("aria-label"), "assistant.settings.retry 精简");
+      assert.equal(view.query("persona-preset-preset:concise")?.getAttribute("data-selected"), "false");
+      assert.equal(view.query("persona-preset-preset:balanced")?.getAttribute("data-selected"), "true");
+      const toasts = (globalThis as Record<string, unknown>).__toasts as [string, string][];
+      assert.equal(toasts.at(-1)?.[0], "error");
 
-      await view.click("persona-apply");
-      await view.nextFrame();
+      await view.click("persona-radio-preset:concise");
+      await view.flush();
       assert.deepEqual(h.selectedIds, ["preset:concise", "preset:concise"]);
-      assert.equal(view.query("persona-apply-error"), null);
       assert.ok(view.query("persona-in-use-preset:concise"));
+      assert.equal(toasts.at(-1)?.[0], "success");
     } finally {
       await view.unmount();
       h.service.dispose();
     }
   });
 
-  it("still allows browsing while a switch is being saved, but sends one switch at a time", async () => {
-    const h = createHarness();
-    await h.service.refresh();
-    let finish = () => {};
-    const gate = new Promise<void>((resolve) => { finish = resolve; });
-    const select = h.service.select.bind(h.service);
-    const sent: string[] = [];
-    h.service.select = async (id: string) => {
-      sent.push(id);
-      h.service.store.selectingId = id;
-      await gate;
-      h.service.store.selectingId = "";
-      return select(id);
-    };
+  it("keeps the latest selection across rapid clicks and moves focus without switching on arrow keys", async () => {
+    let finishFirst = () => {};
+    const firstGate = new Promise<void>((resolve) => { finishFirst = resolve; });
+    let finishLast = () => {};
+    const lastGate = new Promise<void>((resolve) => { finishLast = resolve; });
+    let current = samplePersonas();
+    const calls: string[] = [];
+    const service = new AssistantPersonasService({
+      async get() {
+        return structuredClone(current);
+      },
+      async select(personaId) {
+        calls.push(personaId);
+        if (calls.length === 1) await firstGate;
+        else await lastGate;
+        current = { ...current, activePersonaId: personaId };
+        return structuredClone(current);
+      },
+      async saveCustom() {
+        return structuredClone(current);
+      },
+      async deleteCustom() {
+        return structuredClone(current);
+      },
+    });
+    (globalThis as Record<string, unknown>).__testPersonasService = service;
+    (globalThis as Record<string, unknown>).__toasts = [];
+    await service.refresh();
     const view = await mountSection();
     try {
-      await view.click("persona-radio-preset:concise");
-      await view.click("persona-apply");
-      await view.click("persona-radio-preset:candid");
-      assert.equal(view.query("persona-apply")?.getAttribute("aria-disabled"), "true");
-      await view.click("persona-apply");
-      assert.deepEqual(sent, ["preset:concise"]);
+      const balancedRadio = view.query<HTMLButtonElement>("persona-radio-preset:balanced")!;
+      balancedRadio.focus();
+      await act(async () => {
+        balancedRadio.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+      });
+      assert.equal(document.activeElement?.getAttribute("data-testid"), "persona-radio-preset:concise");
+      assert.deepEqual(calls, []);
+      assert.ok(view.query("persona-in-use-preset:balanced"));
 
-      finish();
-      await view.nextFrame();
-      assert.ok(view.query("persona-in-use-preset:concise"));
-      assert.equal(view.query("persona-preset-preset:candid")?.getAttribute("data-selected"), "true");
-      assert.equal(view.query("persona-apply")?.getAttribute("aria-disabled"), "false");
+      await view.click("persona-radio-preset:concise");
+      await view.click("persona-radio-preset:candid");
+      await view.click("persona-radio-preset:explanatory");
+      assert.ok(view.query("persona-in-use-preset:explanatory"));
+      assert.equal(view.query("persona-preset-preset:explanatory")?.getAttribute("data-selected"), "true");
+
+      finishFirst();
+      await view.flush();
+      // Earlier request resolving must not overwrite the latest click or emit a stale toast.
+      assert.ok(view.query("persona-in-use-preset:explanatory"));
+      const toasts = (globalThis as Record<string, unknown>).__toasts as [string, string][];
+      assert.equal(toasts.length, 0);
+
+      finishLast();
+      await view.flush();
+      assert.deepEqual(calls, ["preset:concise", "preset:explanatory"]);
+      assert.ok(view.query("persona-in-use-preset:explanatory"));
+      assert.equal(toasts.length, 1);
+      assert.equal(toasts[0]?.[0], "success");
     } finally {
       await view.unmount();
-      h.service.dispose();
+      service.dispose();
     }
   });
 

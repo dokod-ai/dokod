@@ -24,8 +24,6 @@ import {
   resolveAssistantAvatar,
   resolveAssistantLocalizedNameSuffix,
 } from "../domain/assistantIdentity";
-import { personaGreeting } from "../domain/personaGreetings";
-import { personaCat } from "../domain/personaCats";
 import { AssistantAvatar } from "./AssistantAvatar";
 import { useCurrentPersonaCat } from "./useCurrentPersonaCat";
 import { MemorySettingsSection } from "./MemorySettingsSection";
@@ -137,7 +135,6 @@ export function AssistantSettingsDialog({
   const service = useService(IAssistantService);
   const state = useSnapshot(service.store);
   void state.routerThreadRevision;
-  const savedProfile = useSnapshot(assistantIdentityProfileStore);
   const documents = useService(IAssistantDocuments);
   const { memoryFilesLoaded } = useSnapshot(documents.store);
   const assistantSettings = useService(IAssistantSettings);
@@ -167,9 +164,6 @@ export function AssistantSettingsDialog({
       void routerProfile.refresh();
     }
   }, [open, hasActiveRouters, routerProfile]);
-
-  const darkTheme = useDocumentDarkTheme();
-  const previewAvatar = resolveAssistantAvatar(savedProfile, { darkTheme });
 
   const navItems: readonly AssistantSettingsNavItem[] = [
     {
@@ -227,9 +221,6 @@ export function AssistantSettingsDialog({
     }
   }, [activeNav.id, open]);
 
-  const [pointedPersonaId, setPointedPersonaId] = useState("");
-  const greeting = personaGreeting(pointedPersonaId, locale);
-
   const requestSection = (next: AssistantSettingsSection) => {
     if (next === activeNav.id) return;
     playUiSound("tick");
@@ -279,27 +270,6 @@ export function AssistantSettingsDialog({
         }}
       >
         <aside className="dokod-settings-nav">
-          <div className="dokod-assistant-settings-nav-header">
-            <span
-              className="dokod-assistant-settings-nav-avatar"
-              data-speaking={greeting ? "true" : undefined}
-              aria-hidden="true"
-            >
-              <AssistantAvatar
-                size={34}
-                cat={greeting ? personaCat(pointedPersonaId) : undefined}
-                colorId={previewAvatar.colorId}
-                animated
-                animateOnHover
-              />
-            </span>
-            {greeting ? (
-              <span key={pointedPersonaId} className="dokod-assistant-settings-greeting" aria-hidden="true">
-                {greeting}
-              </span>
-            ) : null}
-          </div>
-
           <AssistantSettingsNavList
             open={open}
             locale={locale}
@@ -375,7 +345,6 @@ export function AssistantSettingsDialog({
                 ) : (
                   <IdentitySection
                     personaRequested={section === "persona"}
-                    onPointPreset={setPointedPersonaId}
                     agentPending={needsAgent ? agentPending : null}
                   />
                 )}
@@ -388,9 +357,8 @@ export function AssistantSettingsDialog({
   );
 }
 
-function AssistantProfile({ requested, onPointPreset }: {
+function AssistantProfile({ requested }: {
   readonly requested: boolean;
-  readonly onPointPreset: (personaId: string) => void;
 }) {
   const cat = useCurrentPersonaCat();
   const { t } = useDokodI18n();
@@ -405,7 +373,6 @@ function AssistantProfile({ requested, onPointPreset }: {
   return (
     <PersonaSettingsDisclosure
       requested={requested}
-      onPointPreset={onPointPreset}
       portrait={
         <AssistantAvatar
           size={62}
@@ -433,15 +400,14 @@ function AssistantProfile({ requested, onPointPreset }: {
   );
 }
 
-function IdentitySection({ personaRequested, onPointPreset, agentPending }: {
+function IdentitySection({ personaRequested, agentPending }: {
   readonly personaRequested: boolean;
-  readonly onPointPreset: (personaId: string) => void;
   /** Stands in for the Agent settings until the Agent is available. */
   readonly agentPending: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-7">
-      <AssistantProfile requested={personaRequested} onPointPreset={onPointPreset} />
+      <AssistantProfile requested={personaRequested} />
       <Separator />
       {agentPending ?? <AgentModelCard />}
     </div>
