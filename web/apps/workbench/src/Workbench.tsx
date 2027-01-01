@@ -12,7 +12,7 @@ import { RailSettingsButton, warmGeneralSettingsData } from "./host/RailSettings
 import { AssistantChannelsPage, AssistantPage, AssistantPageSkeleton, AssistantFeishuDialogs, AssistantFeishuIntegrationsProvider, AssistantHostedConnectorsProvider, AssistantSettingsDialog, AssistantTimeZoneSettings, AssistantTopbarRouterConversations, DeveloperSettings, InboxItemDetailDrawer, LocalGitDiffDrawer, NeedsYouTasksDriver, PrimaryRouterDialog, ThreadMentionPeekProvider, WorkbenchTaskDetailDrawers, loadTaskDetailDrawers, preloadAssistantSettingsDialog, preloadPrimaryRouterDialog, requestLocateAssistantConversation, requestOpenCreateAssistantProject, type OpenRouterThread } from "./modules/assistant/presentation";
 import { ServiceRegistry, type IInstantiationService } from "@dokod/infra/di";
 import { type ComponentProps, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { WorkbenchProactiveHintHost } from "./host/WorkbenchProactiveHintHost";
+import { RecoverableSilentHintBoundary, WorkbenchProactiveHintHost } from "./host/WorkbenchProactiveHintHost";
 import { isGitHubStarPreviewVisible, resolveGitHubStarRepoUrl, subscribeGitHubStarPreview } from "./shared/githubStarPrompt";
 import { useLocation, useNavigate } from "react-router";
 import { useSnapshot } from "valtio";
@@ -81,7 +81,7 @@ import {
 } from "./shared/bootPrefetch";
 import { prefetchAssistantLastScreenPreview } from "./shared/assistantLastScreenCache";
 import type { WorkbenchSurfacePrewarmer } from "./shared/workbenchSurfacePrewarm";
-import { preloadableLazy, retryDynamicImport } from "./shared/preloadableLazy";
+import { allowReloadAfter, preloadableLazy, retryDynamicImport } from "./shared/preloadableLazy";
 import { OverlayErrorBoundary, SurfaceErrorBoundary } from "./shared/SurfaceErrorBoundary";
 import { requestOpenPromptTemplatesModal } from "./shared/chat/promptTemplatesIntent";
 import { requestOpenWorkflowPalette } from "./shared/chat/workflowPaletteIntent";
@@ -1788,9 +1788,11 @@ function WorkbenchProactiveHintHostGate({
         onOpenChannels={onOpenChannels}
       />
       {(previewStar || resolveGitHubStarRepoUrl()) && (
-        <Suspense fallback={null}>
-          <githubStarPrompt.Component accountId={accountId} externalModalOpen={externalModalOpen} />
-        </Suspense>
+        <RecoverableSilentHintBoundary resetKey={accountId} onError={allowReloadAfter}>
+          <Suspense fallback={null}>
+            <githubStarPrompt.Component accountId={accountId} externalModalOpen={externalModalOpen} />
+          </Suspense>
+        </RecoverableSilentHintBoundary>
       )}
     </>
   );

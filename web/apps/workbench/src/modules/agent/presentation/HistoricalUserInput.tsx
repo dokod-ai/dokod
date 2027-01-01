@@ -813,7 +813,8 @@ function HistoricalImage({
           : peekImageMetrics(preferredEntry.url, artifactKey)),
     ),
   );
-  useEffect(() => () => service.releaseLocalPreview(attachmentId), [attachmentId, service]);
+  // Unmounting keeps the local preview: the message may mount again before the server's copy has loaded.
+  // It is released once that copy is on screen, or by the service's own limits.
   // One automatic re-sign after a load failure; further retries are the user's.
   const [failed, setFailed] = useState(false);
   const [retryFailed, setRetryFailed] = useState(false);

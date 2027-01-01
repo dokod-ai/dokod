@@ -154,15 +154,24 @@
   pointer-events: auto;
 }
 
-.dokod-matter-row[data-trail-slot-overlay="true"]:is(
+.dokod-matter-row[data-trail-slot-overlay="true"][data-trail-action-count]:is(
   :hover,
   :focus-visible,
   :has(:focus-visible),
   [data-menu-open="true"]
 ) .dokod-home-task-card__trail-slot {
   width: auto;
-  margin-inline: 0;
+  margin-inline: 0 -2px;
   pointer-events: auto;
+}
+
+.dokod-home-task-card.dokod-matter-row[data-trail-slot-overlay="true"][data-trail-action-count]:is(
+  :hover,
+  :focus-visible,
+  :has(:focus-visible),
+  [data-menu-open="true"]
+) .dokod-home-task-card__actions {
+  position: static;
 }
 
 .dokod-matter-row[data-trail-slot-overlay="true"][data-trail-action-count]:is(
@@ -172,6 +181,20 @@
   [data-menu-open="true"]
 ) .dokod-home-task-card__pin {
   display: none;
+}
+
+/* Matter rows have no fade mask on the title, so keep ellipsis instead of hard clipping on hover. */
+.dokod-home-task-card.dokod-matter-row:is(
+  [data-trail-overlay="true"],
+  [data-trail-slot-overlay="true"],
+  [data-trail-action-count="2"]
+):is(
+  :hover,
+  :focus-visible,
+  :has(:focus-visible),
+  [data-menu-open="true"]
+) .dokod-home-task-card__title {
+  text-overflow: ellipsis;
 }
 
 .dokod-matter-row__reply-wrap {
@@ -386,6 +409,38 @@
 @media (hover: hover) {
   .dokod-matter-row[data-has-trail-action="true"]:is(:hover, :focus-visible, :has(:focus-visible), [data-menu-open="true"]) .dokod-home-task-card__pin {
     visibility: hidden;
+  }
+
+  /* Pull the PR pill's end padding flush with the row edge, while reserving room for two hover actions on short PR numbers. */
+  .dokod-matter-row[data-trail-slot-overlay="true"]:not([data-trail-action-count]) .dokod-home-task-card__trail {
+    justify-content: flex-end;
+  }
+
+  .dokod-matter-row[data-trail-slot-overlay="true"]:not([data-trail-action-count]):not([data-single-action="true"]) .dokod-home-task-card__trail {
+    min-width: 48px;
+  }
+
+  .dokod-matter-row[data-trail-slot-overlay="true"] .dokod-home-task-card__trail > .dokod-home-task-pr {
+    margin-inline-end: -6px;
+  }
+
+  /* When hover actions share the title line's trailing edge with a PR badge, hide the badge in place so neither overlaps and the title width stays steady. */
+  .dokod-home-task-card.dokod-matter-row[data-trail-slot-overlay="true"][data-has-trail-action="true"]:is(
+    :hover,
+    :focus-visible,
+    :has(:focus-visible),
+    [data-menu-open="true"]
+  ):not(:has(.dokod-home-task-pr:focus-visible)) .dokod-home-task-card__trail > .dokod-home-task-pr {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
+  }
+
+  .dokod-home-task-card.dokod-matter-row[data-trail-slot-overlay="true"][data-has-trail-action="true"]:has(
+    .dokod-home-task-pr:focus-visible
+  ) .dokod-home-task-card__actions {
+    opacity: 0;
+    pointer-events: none;
   }
 }
 

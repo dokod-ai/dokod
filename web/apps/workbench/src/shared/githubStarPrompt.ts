@@ -8,7 +8,7 @@ import { resolveHomeTaskStatus } from "../modules/assistant/domain/homeTaskStatu
  * While empty, the Star prompt never displays and never records browser
  * timestamps or task counts, and AccountMenu keeps its GitHub organization link.
  */
-export const GITHUB_STAR_REPO_URL = "";
+export const GITHUB_STAR_REPO_URL = "https://github.com/dokod-ai/dokod";
 export const GITHUB_STAR_PREVIEW_FALLBACK_URL = "https://github.com/dokod-ai";
 
 export const GITHUB_STAR_MIN_AGE_MS = 3 * 24 * 60 * 60 * 1000;

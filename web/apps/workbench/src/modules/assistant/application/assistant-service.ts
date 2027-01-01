@@ -3081,7 +3081,19 @@ export class AssistantService {
           draftSlot.setText([text, draftSlot.store.text].filter(Boolean).join("\n"), { persist: true });
         }
       } else {
-        releaseDraftAttachmentBatch(captured);
+        const handedOver = new Set<string>();
+        if (selected && preloaded && captured) {
+          // The new conversation shows the sent images from here until the server's copies have loaded.
+          const saved = result.queuedInput.content.filter(block => block.attachmentId);
+          for (const [index, item] of captured.attachments.entries()) {
+            if (item.type !== "image" || !item.previewUrl) continue;
+            const block = saved[index];
+            if (block?.type !== "image" || !block.attachmentId || block.name !== item.name) continue;
+            preloaded.thread.historicalAttachments.setLocalPreview(block.attachmentId, item.previewUrl);
+            handedOver.add(item.previewUrl);
+          }
+        }
+        releaseDraftAttachmentBatch(captured, handedOver);
       }
       const keepsDraft = isStarterOverride || returned;
       this.routerListRevision++;

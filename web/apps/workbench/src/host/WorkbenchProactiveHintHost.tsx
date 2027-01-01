@@ -133,8 +133,8 @@ function hasAnyInstalledAgent(
   );
 }
 
-class RecoverableSilentHintBoundary extends Component<
-  { resetKey: string; onRetry(): void; onError?: () => void; children: ReactNode },
+export class RecoverableSilentHintBoundary extends Component<
+  { resetKey: string; onRetry?(): void; onError?: (error: unknown) => void; children: ReactNode },
   { hasError: boolean }
 > {
   override state = { hasError: false };
@@ -144,8 +144,8 @@ class RecoverableSilentHintBoundary extends Component<
     return { hasError: true };
   }
 
-  override componentDidCatch() {
-    this.props.onError?.();
+  override componentDidCatch(error: unknown) {
+    this.props.onError?.(error);
     if (this.cleanupOnline || typeof window === "undefined") return;
     const onOnline = () => this.triggerRetry();
     window.addEventListener("online", onOnline, { once: true });
@@ -170,7 +170,7 @@ class RecoverableSilentHintBoundary extends Component<
   private triggerRetry() {
     this.cleanupOnline?.();
     this.cleanupOnline = null;
-    this.props.onRetry();
+    this.props.onRetry?.();
     this.setState({ hasError: false });
   }
 

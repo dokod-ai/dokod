@@ -3495,6 +3495,13 @@
 .dokod-home-task-pr:last-child {
   margin-inline-end: -2px;
 }
+/* Pull the PR pill's start padding into the row gap so the title sits 8px from the icon instead of 14px. */
+.dokod-home-task-card__trail > .dokod-home-task-pr:first-child {
+  margin-inline-start: -6px;
+}
+.dokod-home-task-card__trail > .dokod-home-task-pr:not(:first-child) {
+  margin-inline-start: -4px;
+}
 .dokod-home-task-pr:hover,
 .dokod-home-task-pr:focus-visible {
   background: var(--background-hover);
