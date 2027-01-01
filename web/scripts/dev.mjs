@@ -87,8 +87,8 @@ const { origin: publicOrigin, hostname: publicHostname, host: publicHost } = new
 const appConfigPath = resolve(app, 'static/web-config.app.json');
 const appOrigin = new URL(JSON.parse(await readFile(appConfigPath, 'utf8')).publicOrigin);
 const whistleHostnames = [publicHostname, appOrigin.hostname];
-// Workspace preview URLs preserve `<id>-preview.dokod.dev` as the Host header.
-const allowedHosts = [...whistleHostnames, '.dokod.dev'];
+// Workspace preview URLs preserve `<id>-preview.dokod.ai` as the Host header.
+const allowedHosts = [...whistleHostnames, '.dokod.ai'];
 const publicWebSocketOrigin = `wss://${publicHost}`;
 const localOrigin = `http://127.0.0.1:${port}`;
 const require = createRequire(resolve(app, 'package.json'));

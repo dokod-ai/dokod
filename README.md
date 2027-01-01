@@ -2,6 +2,8 @@
 
 Open-source client applications, SDKs, contracts, prompts, and macOS desktop runtime for [dokod](https://dokod.ai).
 
+[Website](https://dokod.ai) · [X](https://x.com/dokod_ai) · [Discord](https://discord.gg/5CGpY3y6Vt)
+
 ## Repository Layout
 
 | Directory | Description |

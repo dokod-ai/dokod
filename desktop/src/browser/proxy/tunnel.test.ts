@@ -90,7 +90,7 @@ test("gives up when the tunnel does not answer in time", async (t) => {
 });
 
 test("sends the token to a tunnel only", () => {
-  assert.ok(isTunnelUrl("wss://t.dokod.dev/relay"));
+  assert.ok(isTunnelUrl("wss://t.dokod.ai/relay"));
   assert.ok(isTunnelUrl("ws://127.0.0.1:9/relay"));
-  for (const url of ["", "ws://t.dokod.dev/relay", "https://t.dokod.dev/relay", "wss://t.dokod.dev/", "wss://t.dokod.dev/relay?port=1", "wss://a:b@t.dokod.dev/relay"]) assert.equal(isTunnelUrl(url), false, url);
+  for (const url of ["", "ws://t.dokod.ai/relay", "https://t.dokod.ai/relay", "wss://t.dokod.ai/", "wss://t.dokod.ai/relay?port=1", "wss://a:b@t.dokod.ai/relay"]) assert.equal(isTunnelUrl(url), false, url);
 });

@@ -938,7 +938,7 @@ export function isInlineVisualMediaKind(
  * application/octet-stream, or a filename ending in a known document/archive/
  * unsupported-image extension such as .md/.pdf/.avif/.heic), so Markdown image
  * syntax can route directly to a document link/card instead of the inline media
- * loader. Free-form alt text with dots (e.g. "Screenshot of dokod.com" or
+ * loader. Free-form alt text with dots (e.g. "Screenshot of dokod.ai" or
  * "Build v2.0rc1") returns false and falls through to runtime MIME resolution.
  */
 export function isKnownNonMediaMarkdownTarget(

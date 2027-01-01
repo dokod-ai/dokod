@@ -33,7 +33,7 @@ describe("splitSoftWrapSegments", () => {
     assert.deepEqual(pathSegments, ["目录：", "/workspace/", "dokod/", "worktree"]);
     assert.equal(pathSegments.join(""), pathText);
 
-    const urlText = "查看（https://github.com/dokod-ai/dokod/pull/4328）";
+    const urlText = "查看（https://github.com/dokod-ai/dokod/pull/123）";
     const urlSegments = splitSoftWrapSegments(urlText);
     assert.deepEqual(urlSegments, [
       "查看（",
@@ -44,7 +44,7 @@ describe("splitSoftWrapSegments", () => {
       "ai/",
       "dokod/",
       "pull/",
-      "4328）",
+      "123）",
     ]);
     assert.equal(urlSegments.join(""), urlText);
   });

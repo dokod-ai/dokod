@@ -49,7 +49,7 @@ test('app serves the workbench without a session while the website keeps its lan
     });
   }
   assert.match(await read('app.dokod.ai', '/?from=test'), /@vite\/client/);
-  assert.match(await read('1c43c883d1f2a3138e79-preview.dokod.dev', '/workbench/'), /@vite\/client/);
+  assert.match(await read('1c43c883d1f2a3138e79-preview.dokod.ai', '/workbench/'), /@vite\/client/);
   await assert.rejects(() => read('evil.example.test', '/workbench/'));
   const hasher = fileURLToPath(new URL('../../clients/sdk/src/resources/hash.ts', import.meta.url));
   const module = await read('app.dokod.ai', '/workbench/@fs/' + hasher);

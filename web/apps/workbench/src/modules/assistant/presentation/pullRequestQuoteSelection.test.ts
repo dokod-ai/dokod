@@ -300,7 +300,7 @@ describe("Quoting text from the Summary tab", () => {
       const range = doc.createRange();
       range.selectNodeContents(doc.getElementById("big")!);
       const command = createPullRequestQuoteSelectionAction({
-        pullRequest: { repository: "dokod-ai/dokod", number: 3941, headSha: "", tab: "summary" },
+        pullRequest: { repository: "dokod-ai/dokod", number: 123, headSha: "", tab: "summary" },
         target: { canInsert: () => true, insert: () => true },
       }).capture({ row: doc.querySelector<HTMLElement>("[data-pr-quote-root]")!, range });
       assert.equal(command?.disabled, true);
@@ -312,8 +312,8 @@ describe("Quoting text from the Summary tab", () => {
 
 describe("Opening the place a quote comes from", () => {
   it("reads the pull request and tab from a GitHub address", () => {
-    const base = "https://github.com/dokod-ai/dokod/pull/3941";
-    const pullRequest = { repository: "dokod-ai/dokod", number: 3941, fragment: "" };
+    const base = "https://github.com/dokod-ai/dokod/pull/123";
+    const pullRequest = { repository: "dokod-ai/dokod", number: 123, fragment: "" };
     assert.deepEqual(parseGitHubPullRequestUrl(base), { ...pullRequest, tab: "summary" });
     assert.deepEqual(parseGitHubPullRequestUrl(`${base}/files`), { ...pullRequest, tab: "files" });
     assert.deepEqual(parseGitHubPullRequestUrl(`${base}/checks?x=1#diff-1`), { ...pullRequest, tab: "checks", fragment: "diff-1" });
@@ -331,9 +331,9 @@ describe("Opening the place a quote comes from", () => {
       const bridge = (opens: boolean) => ({
         openPullRequest: (repository: string, number: number, tab?: string) => { panels.push([repository, number, tab]); return opens; },
       }) as unknown as NonNullable<Parameters<typeof openQuoteOrigin>[1]>;
-      const files = "https://github.com/dokod-ai/dokod/pull/3941/files";
+      const files = "https://github.com/dokod-ai/dokod/pull/123/files";
       openQuoteOrigin(files, bridge(true));
-      assert.deepEqual(panels, [["dokod-ai/dokod", 3941, "files"]]);
+      assert.deepEqual(panels, [["dokod-ai/dokod", 123, "files"]]);
       assert.deepEqual(tabs, []);
       openQuoteOrigin(files, bridge(false));
       openQuoteOrigin(files, undefined);
@@ -385,7 +385,7 @@ function withPanel(run: (panel: {
     root.render(h("div", { "data-slot": "drawer-content" }, h("div", { "data-quote-selection-bounds": "true", id: "bounds" },
       h(AgentTranscriptSelectionActionProvider, {
         action: createPullRequestQuoteSelectionAction({
-          pullRequest: { repository: "dokod-ai/dokod", number: 3941, headSha: FILES.headSha, tab },
+          pullRequest: { repository: "dokod-ai/dokod", number: 123, headSha: FILES.headSha, tab },
           target: {
             canInsert: () => panel.accept,
             insert(payload, options) { inserted.push({ payload, label: options?.label }); return true; },
@@ -457,9 +457,9 @@ describe("The Quote button in the pull request panel", () => {
           text: "diagnostic.autoMergeActive",
           scope: "excerpt",
           origin: {
-            title: "dokod-ai/dokod#3941",
+            title: "dokod-ai/dokod#123",
             location: "src/Footer.tsx at 0123456789ab, old L120",
-            url: "https://github.com/dokod-ai/dokod/pull/3941/files",
+            url: "https://github.com/dokod-ai/dokod/pull/123/files",
           },
         },
         label: "“diagnostic.autoMergeActive”",
