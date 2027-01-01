@@ -2071,7 +2071,7 @@ export class AccountService implements AgentWorkbenchService {
         this.verifiedMacAttachmentPaths.set(attachmentId, delivery.path);
         return delivery.path;
       }
-      if (reply?.code !== "UNAVAILABLE") {
+      if (reply && reply.code !== "UNAVAILABLE") {
         this.verifiedMacAttachmentPaths.set(attachmentId, null);
       }
       return null;

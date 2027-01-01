@@ -26,7 +26,7 @@ import {
   RIGHT_PANEL_TIERS,
   resolveRightPanelSplitDefaultWidth,
 } from "../../../shared/companionLayoutGeometry";
-import { useSplitDrawerEdgeMotion, useWorkbenchShell } from "../../workbench-shell/presentation";
+import { useSplitDrawerEdgeMotion, useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
 import { useDetachedCallback } from "../../../shared/useDetachedCallback";
 import { PaneVisibilityProvider, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { previewInComposer } from "../../../shared/chat/composerPreview";
@@ -131,12 +131,12 @@ export function WorkbenchTaskDetailDrawers({
   const {
     detailDrawerPinned,
     toggleDetailDrawerPinned,
-    companionSidebarPinned,
     workbenchColumnWidth,
     detailSplitSlot,
     setActiveDetailDrawerWidth,
     setLiveDetailDrawerWidth,
   } = useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const isHomeSurface = workbenchSurface === "home";
   const taskTier = RIGHT_PANEL_TIERS.conversation;
   const liveTier = RIGHT_PANEL_TIERS["code-preview"];
@@ -201,7 +201,7 @@ export function WorkbenchTaskDetailDrawers({
   });
 
   // Under a floating preview the suspended drawer keeps its place, so the conversation keeps its width.
-  const taskHoldsSplit = Boolean(selectedThreadId) || (taskDrawerSuspended && !companionSidebarPinned);
+  const taskHoldsSplit = Boolean(selectedThreadId) || (taskDrawerSuspended && !companionSplitOpen);
   const activeHomeDrawerWidth = isHomeSurface
     ? taskHoldsSplit && taskCanSplit
       ? detailDrawerSize.width

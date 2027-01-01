@@ -312,9 +312,15 @@
         option.addEventListener("click", () => pick(index));
         return option;
       }));
-      const { left, bottom, width } = $("source").getBoundingClientRect();
+      const { left, top, bottom, width } = $("source").getBoundingClientRect();
+      const above = top - 16;
+      const below = window.innerHeight - bottom - 16;
+      const upwards = below < 120 && above > below;
       Object.assign(choices.style, {
-        left: `${left}px`, top: `${bottom + 4}px`, width: `${width}px`, maxHeight: `${window.innerHeight - bottom - 16}px`,
+        left: `${left}px`, width: `${width}px`,
+        top: upwards ? "auto" : `${bottom + 4}px`,
+        bottom: upwards ? `${window.innerHeight - top + 4}px` : "auto",
+        maxHeight: `${Math.max(0, upwards ? above : below)}px`,
       });
       choices.hidden = false;
       $("source-choice").setAttribute("aria-expanded", "true");
@@ -390,7 +396,9 @@
     // The scrim is the dialog's own: a click beside the card dismisses it.
     document.addEventListener("mousedown", (event) => {
       if (importing || !(event.target instanceof Element)) return;
-      if (!event.target.closest(".card")) bridge?.close();
+      if (event.target.closest(".card")) return;
+      if (!$("choices").hidden) closeChoices();
+      else bridge?.close();
     });
     $("confirm").addEventListener("click", async () => {
       if (!source || importing || !bridge) return;

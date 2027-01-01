@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useService } from "@dokod/infra/di";
 import { useSnapshot } from "valtio";
+import {
+  COMPANION_MAIN_MINIMUM_WIDTH,
+  RIGHT_PANEL_TIERS,
+  resolveTargetLeftRailWidth,
+} from "../../../shared/companionLayoutGeometry";
 import { CompanionSplitLayout } from "../../../shared/CompanionSplitLayout";
 import { PaneVisibilityProvider } from "../../../shared/useVisibleSnapshot";
 import { useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
@@ -49,6 +54,8 @@ export function CompanionSidebarHost({
     syncCompanionSplitTrack,
     setAutoCollapseRailForWidePanel,
     companionSidebarPinned,
+    workbenchWidth,
+    workbenchColumnWidth,
     toggleCompanionSidebarPinned,
   } = useWorkbenchShell();
   const { rightRailDocked, activeDetailDrawerWidth } = useWorkbenchDetailTrack();
@@ -211,6 +218,11 @@ export function CompanionSidebarHost({
   const minPanelWidth = activeConfig ? activeConfig.minWidth : home.minWidth;
   // Pages and files alike, so that going from one to the other leaves the conversation as wide as it was.
   const shouldAutoCollapseRail = visible && companionSidebarPinned && widthTier !== "conversation";
+  // Pinning a wide panel can free space by temporarily collapsing the navigation rail.
+  const availableWidth = !companionSidebarPinned && widthTier !== "conversation"
+    ? workbenchWidth - resolveTargetLeftRailWidth(workbenchWidth, true)
+    : workbenchColumnWidth;
+  const canPin = availableWidth >= COMPANION_MAIN_MINIMUM_WIDTH + (minPanelWidth ?? RIGHT_PANEL_TIERS[widthTier].minWidth);
   const panelPin = useMemo(
     () => ({ pinned: companionSidebarPinned, toggle: toggleCompanionSidebarPinned }),
     [companionSidebarPinned, toggleCompanionSidebarPinned],
@@ -257,7 +269,7 @@ export function CompanionSidebarHost({
           return null;
         }
         return (
-          <PanelPinContext value={compact || maximized ? null : panelPin}>
+          <PanelPinContext value={compact || maximized || !canPin ? null : panelPin}>
           <div className="flex h-full min-h-0 min-w-0 flex-col">
             {onScreen && hasTabStrip && TabStrip ? (
               <TabStrip

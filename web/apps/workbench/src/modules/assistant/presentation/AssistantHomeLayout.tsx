@@ -644,7 +644,11 @@ export function AssistantHomeLayout({
   // every card, which the first frame must not wait for.
   const [railCovered, setRailCovered] = useState(sidebarCovers);
   useEffect(() => {
-    const timer = window.setTimeout(() => setRailCovered(sidebarCovers), COMPANION_OPEN_DURATION_MS);
+    if (!sidebarCovers || prefersReducedMotion()) {
+      setRailCovered(sidebarCovers);
+      return;
+    }
+    const timer = window.setTimeout(() => setRailCovered(true), COMPANION_OPEN_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [sidebarCovers]);
   const panelVisibleRef = useRef(panelVisible);

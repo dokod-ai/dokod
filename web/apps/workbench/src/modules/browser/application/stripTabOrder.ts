@@ -118,22 +118,17 @@ export function orderBrowserStripTabs(
  * that the strip hides too: a private tab between two owners must not lose its place.
  */
 export function syncLocalStripTabOrder(localTabs: readonly DesktopBrowserTabSummary[]): void {
-  const liveLocal = new Set(localTabs.map(stripTabKey));
+  // Local context-menu actions use the desktop's order. Fill only the local slots
+  // from its snapshot so that cloud tabs keep their places across a refresh.
+  const localKeys = localTabs.map(stripTabKey);
+  const liveLocal = new Set(localKeys);
+  let index = 0;
   const next: string[] = [];
-  const seen = new Set<string>();
   for (const key of stripOrderStore.order) {
-    if (seen.has(key)) continue;
-    if (isLocalKey(key) && !liveLocal.has(key)) continue;
-    next.push(key);
-    seen.add(key);
+    if (!isLocalKey(key)) next.push(key);
+    else if (liveLocal.has(key)) next.push(localKeys[index++]!);
   }
-  for (const tab of localTabs) {
-    const key = stripTabKey(tab);
-    if (seen.has(key)) continue;
-    next.push(key);
-    seen.add(key);
-  }
-  commitOrder(next);
+  commitOrder(next.concat(localKeys.slice(index)));
 }
 
 /**
@@ -216,22 +211,17 @@ export function moveBrowserStripTab(
   const toIdx = next.indexOf(toKey);
   if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
 
-  const liveLocalKeys = new Set(
-    visibleTabs.filter((tab) => !tab.cloudContextId).map((tab) => stripTabKey(tab)),
-  );
-  const prevLocalIds = next
-    .filter((key) => liveLocalKeys.has(key))
-    .map((key) => key.slice("local:".length));
+  // A private tab can be absent from the visible strip between two owners.
+  const localIds = () => next.filter(isLocalKey).map((key) => key.slice("local:".length));
+  const prevLocalIds = localIds();
 
   const [moved] = next.splice(fromIdx, 1);
   if (!moved) return;
   next.splice(toIdx, 0, moved);
   commitOrder(next);
 
-  if (reorderLocalTabs && liveLocalKeys.size >= 2) {
-    const nextLocalIds = next
-      .filter((key) => liveLocalKeys.has(key))
-      .map((key) => key.slice("local:".length));
+  if (reorderLocalTabs && prevLocalIds.length >= 2) {
+    const nextLocalIds = localIds();
     if (!arraysEqual(prevLocalIds, nextLocalIds)) {
       void reorderLocalTabs(nextLocalIds);
     }

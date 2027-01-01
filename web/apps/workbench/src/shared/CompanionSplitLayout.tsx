@@ -185,11 +185,11 @@ export function CompanionSplitLayout({
         resolvedMinPanelWidth,
         Math.min(
           Math.max(COMPANION_FLOATING_MINIMUM_WIDTH, coveredWidth),
-          containerWidth - minMainWidth,
+          containerWidth - geometry.mainMinimumWidth,
         ),
       )
     : resolvedMinPanelWidth;
-  const maxPanelWidth = Math.max(lowestPanelWidth, containerWidth - minMainWidth);
+  const maxPanelWidth = Math.max(lowestPanelWidth, containerWidth - geometry.mainMinimumWidth);
   const effectivePanelWidth = Math.max(
     lowestPanelWidth,
     Math.min(maxPanelWidth, geometry.panelWidth),
@@ -475,7 +475,7 @@ export function CompanionSplitLayout({
       return;
     }
     if (!opened) return;
-    if (skipOpenAnimationRef.current) {
+    if (skipOpenAnimationRef.current && isSplitDocked) {
       setOpening(false);
       return;
     }

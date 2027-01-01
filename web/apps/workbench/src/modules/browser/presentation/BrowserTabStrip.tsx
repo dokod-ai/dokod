@@ -588,7 +588,7 @@ export function BrowserTabStrip({
 
             return (
               <StripTab
-                key={tab.tabId}
+                key={tabKey}
                 data-slot="desktop-browser-tab"
                 data-tab-id={tab.tabId}
                 data-owner-kind={tab.ownerKind}
@@ -598,6 +598,10 @@ export function BrowserTabStrip({
                 draggable={canDrag}
                 onDragStart={(event) => handleDragStart(tab, event)}
                 onDragOver={(event) => handleDragOver(tab, event)}
+                onDragLeave={(event) => {
+                  if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+                  if (isDropTarget) setDragOverTabKey(null);
+                }}
                 onDrop={(event) => handleDrop(tab, event)}
                 onDragEnd={clearDrag}
                 onPointerEnter={() => onHoverTab?.(tab)}

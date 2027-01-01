@@ -203,6 +203,7 @@ const fixtures: Record<string, string> = {
   `,
   "../../workbench-shell/presentation": `
     export const useWorkbenchShell = () => ({ setRightPanelOpen: () => {}, rightPanelOpen: false });
+    export const useWorkbenchDetailTrack = () => ({ companionSplitOpen: false });
     export const useWorkbenchTopbarPinHubSlot = () => null;
   `,
   "../../computer-directory/presentation": `

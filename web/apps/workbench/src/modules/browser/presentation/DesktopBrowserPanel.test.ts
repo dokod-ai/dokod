@@ -145,7 +145,7 @@ registerHooks({
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../workbench-shell/presentation") {
-      const source = "export const useWorkbenchShell = () => ({ setRightInspectorOpen() {} });";
+      const source = "export const useWorkbenchShell = () => ({ setRightInspectorOpen() {} }); export const useWorkbenchDetailTrack = () => ({ companionSplitOpen: false });";
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../../i18n") {

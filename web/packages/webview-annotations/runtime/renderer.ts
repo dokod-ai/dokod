@@ -39,7 +39,12 @@ function readableColors(): (value: string) => string {
     if (!/(?:color|color-mix|hwb|lab|lch)\(/iu.test(value)) return value;
     const converted = values.get(value);
     if (converted !== undefined) return converted;
-    const ast = cssTree.parse(value, { context: "value" });
+    let ast: cssTree.CssNode;
+    try {
+      ast = cssTree.parse(value, { context: "value" });
+    } catch {
+      return value;
+    }
     cssTree.walk(ast, {
       visit: "Function",
       enter(node, item, list) {

@@ -29,7 +29,7 @@ import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
 import { PanelWindowControls } from "../../companion-sidebar/presentation/PanelWindowControls";
 import { IWebPreview, previewTabKey } from "../../web-preview/contract";
-import { useWorkbenchShell } from "../../workbench-shell/presentation";
+import { useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
 import { useOpenedTabs } from "../../web-preview/presentation/useOpenedTabs";
 import { closeCloudTab } from "../application/closeCloudTab";
 import { tabDownloads } from "../application/downloads";
@@ -146,7 +146,8 @@ export function DesktopBrowserPanel({
   const sidebar = useService(ICompanionSidebar);
   const previews = useService(IWebPreview);
   const opened = useOpenedTabs();
-  const { companionSidebarPinned, setRightInspectorOpen } = useWorkbenchShell();
+  const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const [optimisticTabId, setOptimisticTabId] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [addressFocused, setAddressFocused] = useState(false);
@@ -424,7 +425,7 @@ export function DesktopBrowserPanel({
     else {
       close({ restoreFocus: true });
       // A floating sidebar left the rail as it was.
-      if (companionSidebarPinned) setRightInspectorOpen(true);
+      if (companionSplitOpen) setRightInspectorOpen(true);
     }
   };
 

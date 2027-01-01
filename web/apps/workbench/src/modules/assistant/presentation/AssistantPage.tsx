@@ -90,7 +90,7 @@ import { BrowserDesk } from "../../browser/presentation";
 import { IAgentWorkbench, readListedThreads, resolveRouterReplyTarget, resolveThreadExecutionStatus, subscribeListedThreads, voiceRequestWorks, workbenchSidebarScopeKey, type ConversationMessage, type ConversationQuotePayload, type ListedThreads, type MessageQuotePayload, type QuickReplySendOptions, type Thread, type ThreadService, type TaskExecutionStatus } from "../../agent/contract";
 import { IWorkspaceLiveThreads } from "../../workspaces/contract";
 import { useCreateWorkspaceDialog } from "../../workspaces/presentation/createWorkspaceDialogContext";
-import { useWorkbenchShell, useWorkbenchTopbarPinHubSlot } from "../../workbench-shell/presentation";
+import { useWorkbenchDetailTrack, useWorkbenchShell, useWorkbenchTopbarPinHubSlot } from "../../workbench-shell/presentation";
 import {
   RIGHT_PANEL_MAIN_HARD_MIN_WIDTH,
   RIGHT_PANEL_TIERS,
@@ -1005,8 +1005,9 @@ export function AssistantPage({
   const liveThreads = useService(IWorkspaceLiveThreads);
   const sidebar = useService(ICompanionSidebar);
   const { scopeKey: sidebarScopeKey, open: sidebarExpanded } = useVisibleSnapshot(sidebar.store, homeVisible);
-  const { workbenchColumnWidth, getRightInspectorOpen, detailDrawerPinned, detailSplitSlot, companionSidebarPinned } =
+  const { workbenchColumnWidth, getRightInspectorOpen, detailDrawerPinned, detailSplitSlot } =
     useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const homeTaskLocatorRef = useRef<HomeTaskRailLocator | null>(null);
   const taskDrawerOpenedFromConversationRef = useRef<string | null>(null);
   const prevTaskDrawerThreadIdRef = useRef<string>(workbench.store.taskDrawerThreadId);
@@ -2511,8 +2512,8 @@ export function AssistantPage({
   }, [shouldPreloadInitialPrimaryGuide]);
 
   const layout = <AssistantHomeLayout
-    sidebarOpen={sidebarOpen && companionSidebarPinned}
-    sidebarCovers={sidebarOpen && !companionSidebarPinned}
+    sidebarOpen={sidebarOpen && companionSplitOpen}
+    sidebarCovers={sidebarOpen && !companionSplitOpen}
     overlay={panelsAvailable ? overlay : null}
     onOverlayChange={setOverlay}
     defaultActiveTab={initialRightTab}

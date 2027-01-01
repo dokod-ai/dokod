@@ -193,7 +193,8 @@ export function companionSplitGeometry({
     };
   }
 
-  const maximum = Math.max(resolvedMinPanelWidth, containerWidth - minMainWidth);
+  const mainMinimumWidth = floating ? COMPANION_FLOATING_PAGE_MINIMUM_WIDTH : minMainWidth;
+  const maximum = Math.max(resolvedMinPanelWidth, containerWidth - mainMinimumWidth);
   const defaultWidth = resolveRightPanelSplitDefaultWidth(widthTier, containerWidth, {
     minPanelWidth: resolvedMinPanelWidth,
     minMainWidth,
@@ -207,6 +208,6 @@ export function companionSplitGeometry({
     floating,
     mainHidden: false,
     panelWidth: splitWidth,
-    mainMinimumWidth: minMainWidth,
+    mainMinimumWidth,
   };
 }

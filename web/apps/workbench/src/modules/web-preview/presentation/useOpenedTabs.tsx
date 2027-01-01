@@ -10,7 +10,7 @@ import {
   formatTabTooltipLocation,
 } from "../../browser/presentation/BrowserTabStrip";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
-import { useWorkbenchShell } from "../../workbench-shell/presentation";
+import { useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
 import {
   ATTACHMENT_SIDEBAR_KIND,
   DRIVE_ITEM_SIDEBAR_KIND,
@@ -45,7 +45,8 @@ export function useOpenedTabs(next?: DesktopBrowserTabSummary): {
   const { t } = useDokodI18n();
   const previews = useService(IWebPreview);
   const sidebar = useService(ICompanionSidebar);
-  const { companionSidebarPinned, setRightInspectorOpen } = useWorkbenchShell();
+  const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const { scopeKey, content } = useSnapshot(sidebar.store);
   const { scopes, verifiedMacPaths } = useSnapshot(previews.tabs);
   const tabs = scopeKey ? (scopes[scopeKey]?.tabs ?? []) : [];
@@ -132,7 +133,7 @@ export function useOpenedTabs(next?: DesktopBrowserTabSummary): {
                 if (next && key === shown && tabs.length === 1) void desktopBrowserBridge()?.selectTab?.(next.tabId);
                 previews.closeTab(scopeKey, key, next ? createDesktopBrowserSidebarContent() : null);
                 // In the place of a pinned sidebar the tasks come back, even when the user had collapsed them before.
-                if (!sidebar.store.open && companionSidebarPinned) setRightInspectorOpen(true);
+                if (!sidebar.store.open && companionSplitOpen) setRightInspectorOpen(true);
               }}
               closeLabel={t("common.companionSidebar.closeTab", { name: label })}
             >

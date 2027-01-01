@@ -21,7 +21,7 @@ import { useCloudBrowserTabs } from "../../browser/presentation/useCloudBrowserT
 import { useDesktopBrowserTabs } from "../../browser/presentation/useDesktopBrowserTabs";
 import { useOrbProjection } from "../../browser/presentation/useOrbProjection";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
-import { useWorkbenchShell } from "../../workbench-shell/presentation";
+import { useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
 import { IWebPreview } from "../contract";
 
 /** The tab on screen in a view of the cloud Browser, which may be a popup of the one it opened. */
@@ -58,7 +58,8 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
   const buttonRef = useRef<HTMLButtonElement>(null);
   const sidebar = useService(ICompanionSidebar);
   const previews = useService(IWebPreview);
-  const { companionSidebarPinned, setRightInspectorOpen } = useWorkbenchShell();
+  const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const { scopeKey, open, content, panelElementId } = useSnapshot(sidebar.store);
   const { scopes } = useSnapshot(previews.tabs);
   const desktop = useDesktopBrowserTabs();
@@ -118,7 +119,7 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
           return;
         }
         // A floating sidebar left the rail as it was.
-        if (shown && companionSidebarPinned) setRightInspectorOpen(true);
+        if (shown && companionSplitOpen) setRightInspectorOpen(true);
         const lastCloudTab =
           last?.kind === CLOUD_BROWSER_TAB_SIDEBAR_KIND
             ? cloudTabs.find((tab) => tab.tabId === shownCloudTabId(last))

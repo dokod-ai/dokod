@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 
 import type { DesktopBrowserTabsSnapshot, DesktopBrowserTabSummary } from "../contract";
+import { moveBrowserStripTab, stripOrderStore, syncLocalStripTabOrder } from "./stripTabOrder.ts";
 import {
   activeVisibleDesktopBrowserTab,
   agentWentOn,
@@ -103,4 +104,22 @@ it("starts alike tab names where they differ, and names pages of the same title 
   );
   assert.deepEqual(labels(["New Tab", ""], ["New Tab", ""]), ["New Tab", "New Tab"]);
   assert.deepEqual(labels(["Issue", "https://a.example/i?id=1"], ["Issue", "https://a.example/i?id=2"]), ["Issue", "Issue"]);
+});
+
+it("keeps the desktop order across a hidden local tab without moving cloud slots", () => {
+  const first = tab({ tabId: "first" });
+  const hidden = tab({ tabId: "private", isEphemeral: true });
+  const last = tab({ tabId: "last" });
+  const cloud = tab({ tabId: "remote", cloudContextId: "context" });
+  const original = stripOrderStore.order;
+  try {
+    stripOrderStore.order = ["local:first", "local:private", "cloud:context:remote", "local:last"];
+    let sent: readonly string[] = [];
+    moveBrowserStripTab(first, last, [first, cloud, last], (ids) => { sent = ids; });
+    assert.deepEqual(sent, ["private", "last", "first"]);
+    syncLocalStripTabOrder([last, hidden, first]);
+    assert.deepEqual([...stripOrderStore.order], ["local:last", "cloud:context:remote", "local:private", "local:first"]);
+  } finally {
+    stripOrderStore.order = original;
+  }
 });

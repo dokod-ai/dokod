@@ -195,11 +195,18 @@ export function usePreferenceNoteAutosize(
     };
     layout();
     container.addEventListener(PREFERENCE_NOTE_RESIZE_EVENT, layout);
-    const observer = new ResizeObserver(layout);
+    // Save bars and error messages can change the available space without a keystroke.
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(layout);
+    });
     observer.observe(scroller);
+    observer.observe(container);
     return () => {
       container.removeEventListener(PREFERENCE_NOTE_RESIZE_EVENT, layout);
       observer.disconnect();
+      cancelAnimationFrame(frame);
     };
   }, [containerRef, scrollerRef]);
 }
