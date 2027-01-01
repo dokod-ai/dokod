@@ -624,7 +624,6 @@ export const zhCNAssistant = {
       disconnectTitle: "断开 {{brand}} 连接？",
       disconnectDescription: "断开后 doko 将停止在 {{brand}} 接收消息，其他平台不受影响。",
       cancel: "取消",
-      resourceStatusTooltip: "用于读写飞书文档、日历、邮件、任务和会议的个人访问授权，不影响飞书聊天连接。",
       status: {
         error: "连接异常",
         credentialsInvalid: "凭据已失效",
@@ -649,6 +648,12 @@ export const zhCNAssistant = {
         unauthorized: "个人资源未授权",
         expired: "个人资源授权已过期",
         unconfigured: "个人资源未配置",
+      },
+      identity: {
+        bot: "机器人",
+        botMessagesOnly: "仅可收发消息。",
+        botMessages: "可收发消息。",
+        personalResources: "可创建文档、上传文件。",
       },
       permissionsUpdateNotice: "有 {{count}} 项新权限待开通",
       eventsUpdateNotice: "应用有新功能待开通，更新应用后机器人才能响应",

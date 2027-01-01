@@ -621,7 +621,6 @@ export const enAssistant = {
       disconnectTitle: "Disconnect {{brand}}?",
       disconnectDescription: "doko will stop receiving messages from {{brand}}. Other channels won't be affected.",
       cancel: "Cancel",
-      resourceStatusTooltip: "Personal access for docs, calendar, mail, tasks, and meetings. Chat connection works independently.",
       status: {
         error: "Connection error",
         credentialsInvalid: "Credentials invalid",
@@ -646,6 +645,12 @@ export const enAssistant = {
         unauthorized: "Personal resources not authorized",
         expired: "Personal resources expired",
         unconfigured: "Personal resources not set up",
+      },
+      identity: {
+        bot: "Bot",
+        botMessagesOnly: "Can only send and receive messages.",
+        botMessages: "Can send and receive messages.",
+        personalResources: "Can create documents and upload files.",
       },
       permissionsUpdateNotice: "{{count}} new permissions available",
       eventsUpdateNotice: "New features need an app update before the bot can respond to them",

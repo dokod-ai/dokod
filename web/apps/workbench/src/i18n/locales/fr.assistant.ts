@@ -633,7 +633,6 @@ export const frAssistant = {
       disconnectTitle: "Déconnecter {{brand}} ?",
       disconnectDescription: "doko ne recevra plus les messages de {{brand}}. Les autres canaux ne sont pas affectés.",
       cancel: "Annuler",
-      resourceStatusTooltip: "Accès personnel aux documents, calendriers, e-mails, tâches et réunions. La connexion de chat fonctionne indépendamment.",
       status: {
         error: "Erreur de connexion",
         credentialsInvalid: "Identifiants invalides",
@@ -658,6 +657,12 @@ export const frAssistant = {
         unauthorized: "Ressources personnelles non autorisées",
         expired: "Ressources personnelles expirées",
         unconfigured: "Ressources personnelles non configurées",
+      },
+      identity: {
+        bot: "Bot",
+        botMessagesOnly: "Peut uniquement envoyer et recevoir des messages.",
+        botMessages: "Peut envoyer et recevoir des messages.",
+        personalResources: "Peut créer des documents et importer des fichiers.",
       },
       permissionsUpdateNotice: "{{count}} nouvelles autorisations disponibles",
       eventsUpdateNotice: "De nouvelles fonctions nécessitent une mise à jour de l’application pour que le bot y réponde",

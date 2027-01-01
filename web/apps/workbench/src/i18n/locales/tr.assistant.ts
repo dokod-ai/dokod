@@ -635,7 +635,6 @@ export const trAssistant = {
       disconnectTitle: "{{brand}} bağlantısı kesilsin mi?",
       disconnectDescription: "doko {{brand}} üzerinden mesaj almayı durduracaktır. Diğer kanallar etkilenmez.",
       cancel: "İptal",
-      resourceStatusTooltip: "Belgeler, takvim, posta, görevler ve toplantılar için kişisel erişim izni. Sohbet bağlantısı bağımsız çalışır.",
       status: {
         error: "Bağlantı hatası",
         credentialsInvalid: "Kimlik bilgileri geçersiz",
@@ -660,6 +659,12 @@ export const trAssistant = {
         unauthorized: "Kişisel kaynaklar yetkilendirilmedi",
         expired: "Kişisel kaynak yetkisinin süresi doldu",
         unconfigured: "Kişisel kaynaklar ayarlanmadı",
+      },
+      identity: {
+        bot: "Bot",
+        botMessagesOnly: "Yalnızca mesaj gönderip alabilir.",
+        botMessages: "Mesaj gönderip alabilir.",
+        personalResources: "Belge oluşturabilir ve dosya yükleyebilir.",
       },
       permissionsUpdateNotice: "{{count}} yeni izin kullanılabilir",
       eventsUpdateNotice: "Yeni özellikler var: botun yanıt verebilmesi için uygulamayı güncelleyin",

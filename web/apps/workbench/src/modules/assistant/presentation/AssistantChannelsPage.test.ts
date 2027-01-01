@@ -374,3 +374,108 @@ describe("AssistantChannelsPage Feishu monthly quota", () => {
     assert.doesNotMatch(text, notice);
   });
 });
+
+describe("AssistantChannelsPage Feishu and Lark identities", () => {
+  const authorize = "assistant.channels.feishuResources.authorize";
+  const reauthorize = "assistant.channels.feishuResources.reauthorize";
+  const messagesOnly = "assistant.settings.channels.identity.botMessagesOnly";
+  const messages = "assistant.settings.channels.identity.botMessages";
+  const personal = "assistant.settings.channels.identity.personalResources";
+
+  async function withCard(
+    binding: Record<string, unknown>,
+    check: (container: HTMLElement) => Promise<void> | void,
+  ) {
+    Object.assign(assistantStore.agent, {
+      bindings: [
+        { connectionId: "c-1", displayName: "doko", bindingStatus: "active", listenerConnected: true, lastError: "", ...binding },
+      ],
+    });
+    Object.assign(assistantStore, { channelPermissions: {} });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(h(AssistantChannelsPage, {}));
+      });
+      await check(container);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      Object.assign(assistantStore.agent, { bindings: [] });
+    }
+  }
+  const texts = (container: HTMLElement, selector: string) =>
+    [...container.querySelectorAll(selector)].map((element) => element.textContent);
+
+  for (const brand of ["feishu", "lark"]) {
+    for (const { resourceStatus, button, bot } of [
+      { resourceStatus: "unauthorized", button: authorize, bot: messagesOnly },
+      { resourceStatus: "unconfigured", button: authorize, bot: messagesOnly },
+      { resourceStatus: "expired", button: reauthorize, bot: messagesOnly },
+      { resourceStatus: "connected", button: null, bot: messages },
+    ]) {
+      it(`shows what each ${brand} identity can do when personal access is ${resourceStatus}`, async () => {
+        await withCard({ brand, resourceStatus }, (container) => {
+          const buttons = texts(container, "button");
+          for (const key of [authorize, reauthorize]) assert.equal(buttons.includes(key), key === button, key);
+          const spans = texts(container, "span");
+          for (const key of [messagesOnly, messages]) assert.equal(spans.includes(key), key === bot, key);
+          const text = container.textContent ?? "";
+          assert.ok(text.includes("assistant.settings.channels.status.connected"));
+          assert.ok(text.includes(`assistant.settings.channels.resourceStatus.${resourceStatus}`));
+          assert.equal(text.includes(personal), resourceStatus === "connected");
+        });
+      });
+    }
+
+    it(`does not say what a disconnected ${brand} bot can do`, async () => {
+      await withCard({ brand, resourceStatus: "unauthorized", listenerConnected: false }, (container) => {
+        const text = container.textContent ?? "";
+        assert.ok(text.includes("assistant.settings.channels.status.disconnected"));
+        assert.ok(!text.includes(messages));
+      });
+    });
+  }
+
+  for (const { resourceStatus, button, expected } of [
+    { resourceStatus: "unauthorized", button: authorize, expected: "authorize" },
+    { resourceStatus: "expired", button: reauthorize, expected: "reauthorize" },
+  ]) {
+    it(`opens the resource panel, then runs its ${expected} action once the panel has loaded`, async () => {
+      const calls: string[] = [];
+      const store = proxy({ busy: false, authorization: null as { status: string; flowStatus: string } | null });
+      Object.assign(stubServices.assistant, {
+        feishuResources: {
+          store,
+          preload: () => {},
+          open: (id: string, brand: string) => {
+            calls.push(`open:${id}:${brand}`);
+            store.busy = true;
+          },
+          authorize: () => calls.push("authorize"),
+          reauthorize: () => calls.push("reauthorize"),
+        },
+      });
+      try {
+        await withCard({ brand: "lark", resourceStatus }, async (container) => {
+          const action = [...container.querySelectorAll("button")].find((item) => item.textContent === button);
+          assert.ok(action);
+          await act(async () => {
+            action.click();
+          });
+          assert.deepEqual(calls, ["open:c-1:lark"]);
+          await act(async () => {
+            Object.assign(store, { authorization: { status: resourceStatus, flowStatus: "" }, busy: false });
+          });
+          assert.deepEqual(calls, ["open:c-1:lark", expected]);
+        });
+      } finally {
+        Reflect.deleteProperty(stubServices.assistant, "feishuResources");
+      }
+    });
+  }
+});

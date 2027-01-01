@@ -647,7 +647,6 @@ export const ruAssistant = {
       disconnectTitle: "Отключить {{brand}}?",
       disconnectDescription: "doko перестанет получать сообщения из {{brand}}. Остальные каналы продолжат работу.",
       cancel: "Отмена",
-      resourceStatusTooltip: "Персональный доступ к документам, календарю, почте, задачам и встречам. Подключение чата работает независимо.",
       status: {
         error: "Ошибка подключения",
         credentialsInvalid: "Токен недействителен",
@@ -672,6 +671,12 @@ export const ruAssistant = {
         unauthorized: "Личные ресурсы не авторизованы",
         expired: "Доступ к личным ресурсам истёк",
         unconfigured: "Личные ресурсы не настроены",
+      },
+      identity: {
+        bot: "Бот",
+        botMessagesOnly: "Может только отправлять и получать сообщения.",
+        botMessages: "Может отправлять и получать сообщения.",
+        personalResources: "Можно создавать документы и загружать файлы.",
       },
       permissionsUpdateNotice: "Доступно новых разрешений: {{count}}",
       eventsUpdateNotice: "Есть новые функции: обновите приложение, чтобы бот мог на них отвечать",

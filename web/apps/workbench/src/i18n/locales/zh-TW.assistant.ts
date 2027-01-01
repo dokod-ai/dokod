@@ -633,7 +633,6 @@ export const zhTWAssistant = {
       disconnectTitle: "中斷 {{brand}} 連線？",
       disconnectDescription: "中斷後 doko 將停止在 {{brand}} 接收訊息，其他平台不受影響。",
       cancel: "取消",
-      resourceStatusTooltip: "用於讀寫文件、行事曆、郵件、任務與會議的個人存取授權，不影響聊天連線。",
       status: {
         error: "連線異常",
         credentialsInvalid: "憑證已失效",
@@ -658,6 +657,12 @@ export const zhTWAssistant = {
         unauthorized: "個人資源未授權",
         expired: "個人資源授權已過期",
         unconfigured: "個人資源未設定",
+      },
+      identity: {
+        bot: "機器人",
+        botMessagesOnly: "僅可收發訊息。",
+        botMessages: "可收發訊息。",
+        personalResources: "可建立文件、上傳檔案。",
       },
       permissionsUpdateNotice: "有 {{count}} 項新權限待開通",
       eventsUpdateNotice: "應用程式有新功能待開通，更新後機器人才能回應",

@@ -633,7 +633,6 @@ export const deAssistant = {
       disconnectTitle: "{{brand}} trennen?",
       disconnectDescription: "doko empfängt keine Nachrichten mehr von {{brand}}. Andere Kanäle bleiben unberührt.",
       cancel: "Abbrechen",
-      resourceStatusTooltip: "Persönlicher Zugriff auf Dokumente, Kalender, E-Mails, Aufgaben und Besprechungen. Die Chat-Verbindung funktioniert unabhängig.",
       status: {
         error: "Verbindungsfehler",
         credentialsInvalid: "Zugangsdaten ungültig",
@@ -658,6 +657,12 @@ export const deAssistant = {
         unauthorized: "Persönliche Ressourcen nicht autorisiert",
         expired: "Persönliche Ressourcen abgelaufen",
         unconfigured: "Persönliche Ressourcen nicht eingerichtet",
+      },
+      identity: {
+        bot: "Bot",
+        botMessagesOnly: "Kann nur Nachrichten senden und empfangen.",
+        botMessages: "Kann Nachrichten senden und empfangen.",
+        personalResources: "Kann Dokumente erstellen und Dateien hochladen.",
       },
       permissionsUpdateNotice: "{{count}} neue Berechtigungen verfügbar",
       eventsUpdateNotice: "Für neue Funktionen muss die App aktualisiert werden, damit der Bot darauf reagiert",
