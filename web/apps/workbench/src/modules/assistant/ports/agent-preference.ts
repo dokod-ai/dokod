@@ -1,1 +1,1 @@
-export type { ResolvedExecutionRecommendation, ResolvedRoutingSlot, ResolvedAgentRouting, AssistantAgentPreferenceInput, AssistantAgentPreference, AssistantAgentPreferenceClient as AssistantAgentPreferencePort } from "@dokod/sdk";
+export type { ResolvedExecutionRecommendation, ResolvedRoutingSlot, ResolvedAgentRouting, UsageLimitRelayPolicy, AssistantAgentPreferenceInput, AssistantAgentPreference, AssistantAgentPreferenceClient as AssistantAgentPreferencePort } from "@dokod/sdk";

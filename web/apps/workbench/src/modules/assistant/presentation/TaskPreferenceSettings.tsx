@@ -4,11 +4,13 @@ import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
+import { Skeleton } from "@dokod/ui-system/components/skeleton";
 import { toast } from "@dokod/ui-system/components/sonner";
+import { Switch } from "@dokod/ui-system/components/switch";
 import { CheckIcon } from "@dokod/ui-system/icons/system-icons";
 import {
   IAssistantAgentPreference,
-  type AssistantAgentPreferenceInput,
+  type AssistantAgentPreferenceController,
 } from "../contract";
 import {
   MAX_PREFERENCE_NOTE_LENGTH,
@@ -18,6 +20,14 @@ import {
 import { PreferenceNoteTextarea, PreferenceTemplateButton, usePreferenceNoteField } from "./PreferenceNoteField";
 import { ensureI18nNamespaces, isI18nNamespaceLoaded, useDokodI18n } from "../../../i18n";
 import { WorkbenchError } from "../../../shared/WorkbenchError";
+
+function useEnsureAgentPreference(prefService: AssistantAgentPreferenceController) {
+  useEffect(() => {
+    if (!prefService.store.loaded && !prefService.store.loading) {
+      void prefService.refresh();
+    }
+  }, [prefService]);
+}
 
 /** Auto-assign Agent preference panel for Work preferences (zero-wake read/save). */
 export function TaskPreferenceSettings({
@@ -38,11 +48,7 @@ export function TaskPreferenceSettings({
   const dirtyRef = useRef(false);
   const syncedLoadedRef = useRef(false);
 
-  useEffect(() => {
-    if (!prefService.store.loaded && !prefService.store.loading) {
-      void prefService.refresh();
-    }
-  }, [prefService]);
+  useEnsureAgentPreference(prefService);
 
   const saved = prefState.preference;
   const noteLoading = prefState.loading && !prefState.loaded;
@@ -74,10 +80,6 @@ export function TaskPreferenceSettings({
     void ensureI18nNamespaces(["assistantSettings"], locale).catch(() => undefined);
   }, [locale, templatesNamespaceLoaded]);
 
-  const nextPayload: AssistantAgentPreferenceInput = {
-    note,
-  };
-
   const dirty = prefState.loaded && note !== saved.note;
   dirtyRef.current = dirty;
   const canSave = dirty && !prefState.saving;
@@ -96,7 +98,7 @@ export function TaskPreferenceSettings({
 
   const handleSave = async () => {
     if (!canSave) return;
-    if (await prefService.save(nextPayload)) {
+    if (await prefService.save({ note })) {
       toast.success(t("assistant.taskPreference.updatedToast"));
     }
   };
@@ -207,6 +209,56 @@ export function TaskPreferenceSettings({
           </div>
         </div>
       ) : null}
+    </section>
+  );
+}
+
+export function UsageLimitRelaySettings() {
+  const { t } = useDokodI18n();
+  const prefService = useService(IAssistantAgentPreference);
+  const prefState = useSnapshot(prefService.store);
+  const loading = prefState.loading && !prefState.loaded;
+  const checked = prefState.preference.usageLimitRelayPolicy === "auto_same_agent";
+
+  useEnsureAgentPreference(prefService);
+
+  const handleCheckedChange = async (next: boolean) => {
+    const ok = await prefService.save({
+      usageLimitRelayPolicy: next ? "auto_same_agent" : "ask",
+    });
+    if (ok) {
+      toast.success(t("assistant.taskPreference.usageLimitRelay.updatedToast"));
+    } else {
+      toast.error(prefService.store.error || t("assistant.taskPreference.errors.saveFailed"));
+    }
+  };
+
+  return (
+    <section
+      className="flex items-start justify-between gap-4"
+      data-testid="usage-limit-relay-settings"
+    >
+      <div className="min-w-0 flex-1">
+        <h2 className="type-body-strong m-0 text-[var(--surface-ink)]">
+          {t("assistant.taskPreference.usageLimitRelay.title")}
+        </h2>
+        <p className="m-0 mt-1 type-meta text-[var(--text-tertiary)]">
+          {t("assistant.taskPreference.usageLimitRelay.description")}
+        </p>
+      </div>
+      <div className="flex min-h-[var(--control-md)] shrink-0 items-center">
+        {loading ? (
+          <Skeleton className="h-5 w-9 rounded-full" />
+        ) : (
+          <Switch
+            aria-label={t("assistant.taskPreference.usageLimitRelay.title")}
+            checked={checked}
+            disabled={!prefState.loaded || prefState.saving}
+            onCheckedChange={(next) => void handleCheckedChange(next)}
+            data-testid="usage-limit-relay-switch"
+          />
+        )}
+      </div>
     </section>
   );
 }

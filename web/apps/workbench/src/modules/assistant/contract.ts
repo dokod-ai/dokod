@@ -546,6 +546,7 @@ export type AssistantLocaleController = Pick<import("./application/locale-servic
 export const IAssistantLocale = createDecorator<AssistantLocaleController>("personal-assistant-locale");
 
 export type {
+  UsageLimitRelayPolicy,
   AssistantAgentPreference,
   AssistantAgentPreferenceInput,
   ResolvedAgentRouting,

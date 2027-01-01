@@ -130,6 +130,11 @@ export const koAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "에이전트 선호가 업데이트되었습니다",
+    usageLimitRelay: {
+      title: "할당량 한도 도달 시 작업 자동 전환",
+      description: "작업이 할당량 한도에 도달하면 다른 컴퓨터에 있는 같은 Agent의 공식 구독으로 자동 전환해 계속 진행합니다. 기존 Workspace와 파일은 그대로 유지되며 종량제 API는 자동으로 사용하지 않습니다. 기본 캐시는 초기화되고 절전 중인 클라우드 컴퓨터가 깨어날 수 있습니다. 사용할 수 있는 같은 구독이 없으면 먼저 확인을 요청합니다.",
+      updatedToast: "자동 전환 설정이 업데이트되었습니다",
+    },
     loading: "에이전트 선호 불러오는 중…",
     retry: "다시 시도",
     routingRulesPlaceholder: "작업 복잡도에 따라 자동 배정됩니다. 성향 추가 가능 (예: 간단한 질문은 경량 모델, 복잡한 코드는 Claude Code 우선)",

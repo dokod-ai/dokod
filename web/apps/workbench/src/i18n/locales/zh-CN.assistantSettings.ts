@@ -130,6 +130,11 @@ export const zhCNAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "已更新 Agent 偏好",
+    usageLimitRelay: {
+      title: "任务额度用完时自动接力",
+      description: "任务触发额度上限时，自动切到其他电脑上同款 Agent 的官方订阅继续执行。保留原工作区与文件，不会自动使用按量 API；会重置原生缓存，并可能唤醒休眠云电脑。没有可用同款时仍先向你确认。",
+      updatedToast: "已更新自动接力设置",
+    },
     loading: "正在读取 Agent 偏好…",
     retry: "重试",
     routingRulesPlaceholder: "默认按任务复杂度自动匹配。可补充倾向，例如：简单问答用轻量模型，复杂代码优先 Claude Code",

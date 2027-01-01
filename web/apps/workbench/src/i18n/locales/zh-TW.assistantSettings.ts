@@ -130,6 +130,11 @@ export const zhTWAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "已更新 Agent 偏好",
+    usageLimitRelay: {
+      title: "任務額度用完時自動接力",
+      description: "任務觸發額度上限時，自動切換到其他電腦上同款 Agent 的官方訂閱繼續執行。保留原工作區與檔案，不會自動使用按量 API；會重設原生快取，並可能喚醒休眠雲端電腦。沒有可用同款時仍會先向你確認。",
+      updatedToast: "已更新自動接力設定",
+    },
     loading: "正在讀取 Agent 偏好…",
     retry: "重試",
     routingRulesPlaceholder: "預設依任務複雜度自動配對。可補充傾向，例如：簡單問答用輕量模型，複雜程式碼優先 Claude Code",

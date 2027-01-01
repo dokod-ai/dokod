@@ -130,6 +130,11 @@ export const ptBRAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Preferências de Agent atualizadas",
+    usageLimitRelay: {
+      title: "Revezamento automático de tarefas ao atingir a cota",
+      description: "Quando uma tarefa atinge o limite de cota, muda automaticamente para a assinatura oficial do mesmo Agent em outro computador. Mantém o Workspace e os arquivos originais, nunca usa APIs pagas por uso, reinicia o cache nativo e pode acordar um computador na nuvem em suspensão. Se nenhum estiver disponível, pergunta antes.",
+      updatedToast: "Configuração de revezamento automático atualizada",
+    },
     loading: "Carregando preferências de Agent…",
     retry: "Tentar novamente",
     routingRulesPlaceholder: "Combinado automaticamente pela complexidade. Adicione preferências, ex. modelos leves para perguntas rápidas, Claude Code para código complexo",

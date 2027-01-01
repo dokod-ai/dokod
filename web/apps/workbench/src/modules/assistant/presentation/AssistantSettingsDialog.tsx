@@ -28,7 +28,7 @@ import { useCurrentPersonaCat } from "./useCurrentPersonaCat";
 import { MemorySettingsSection } from "./MemorySettingsSection";
 import { PersonaSettingsDisclosure } from "./PersonaSettingsSection";
 import { ProactiveSuggestionsSettingsSection } from "./ProactiveSuggestionsSettingsSection";
-import { TaskPreferenceSettings } from "./TaskPreferenceSettings";
+import { TaskPreferenceSettings, UsageLimitRelaySettings } from "./TaskPreferenceSettings";
 import { ComputerPreferenceSettings } from "./ComputerPreferenceSettings";
 import { usePreferenceNoteAutosize } from "./PreferenceNoteField";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
@@ -428,6 +428,8 @@ function PreferencesSection() {
         framed={false}
         title={t("assistant.settings.sections.computerPreferences")}
       />
+      <Separator />
+      <UsageLimitRelaySettings />
     </div>
   );
 }

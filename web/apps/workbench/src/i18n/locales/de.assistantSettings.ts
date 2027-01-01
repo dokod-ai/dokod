@@ -130,6 +130,11 @@ export const deAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Agent-Vorlieben aktualisiert",
+    usageLimitRelay: {
+      title: "Aufgaben bei Kontingentlimit automatisch weiterführen",
+      description: "Erreicht eine Aufgabe ein Kontingentlimit, wechselt sie automatisch zu einem offiziellen Abo desselben Agent auf einem anderen Computer. Workspace und Dateien bleiben erhalten, nutzungsabhängige APIs werden nicht automatisch genutzt; der native Cache wird zurückgesetzt und ein schlafender Cloud-Computer wird möglicherweise aufgeweckt. Ist kein passendes Abo verfügbar, wirst du zuerst gefragt.",
+      updatedToast: "Einstellung für automatisches Weiterführen aktualisiert",
+    },
     loading: "Agent-Vorlieben werden geladen…",
     retry: "Erneut versuchen",
     routingRulesPlaceholder: "Automatisch nach Komplexität gewählt. Eigene Hinweise möglich, z. B. leichte Modelle für kurze Fragen, Claude Code für komplexen Code",

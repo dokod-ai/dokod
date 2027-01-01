@@ -130,6 +130,11 @@ export const esAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Preferencias de Agente actualizadas",
+    usageLimitRelay: {
+      title: "Relevo automático de tareas al agotar la cuota",
+      description: "Cuando una tarea alcanza un límite de cuota, cambia automáticamente a la suscripción oficial del mismo Agent en otro equipo. Conserva el Workspace y los archivos originales, nunca usa APIs de pago por uso, reinicia la caché nativa y puede reactivar un equipo en la nube en reposo. Si no hay ninguno disponible, te pregunta primero.",
+      updatedToast: "Ajuste de relevo automático actualizado",
+    },
     loading: "Cargando preferencias de Agente…",
     retry: "Reintentar",
     routingRulesPlaceholder: "Asignado automáticamente según la complejidad. Añade preferencias, p. ej. modelos ligeros para dudas rápidas, Claude Code para código complejo",

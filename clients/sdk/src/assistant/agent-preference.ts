@@ -22,11 +22,14 @@ export interface ResolvedAgentRouting {
   readonly slots: readonly ResolvedRoutingSlot[];
 }
 
+export type UsageLimitRelayPolicy = "ask" | "auto_same_agent";
+
 export interface AssistantAgentPreferenceInput {
   note: string;
+  usageLimitRelayPolicy?: UsageLimitRelayPolicy;
 }
 
-export interface AssistantAgentPreference extends AssistantAgentPreferenceInput {
+export interface AssistantAgentPreference extends Required<AssistantAgentPreferenceInput> {
   resolved?: ResolvedAgentRouting | null;
 }
 
@@ -79,6 +82,7 @@ export function normalizeAssistantAgentPreference(
 ): AssistantAgentPreference {
   return {
     note: value?.note ?? "",
+    usageLimitRelayPolicy: value?.usageLimitRelayPolicy === "auto_same_agent" ? "auto_same_agent" : "ask",
     resolved: normalizeResolved(value?.resolved),
   };
 }
@@ -88,8 +92,9 @@ export function createAssistantAgentPreferenceClient({ api }: DokodTransport<"as
     get: async (signal, options) =>
       normalizeAssistantAgentPreference(await api.getAssistantAgentPreference(signal, { query: { savedOnly: options?.savedOnly }, timeoutMs: 8_000 })),
     save: async (value, signal) => {
-      const payload: AssistantAgentPreferenceInput = {
+      const payload: Schemas["dokod.v1.SaveAssistantAgentPreferenceRequest"] = {
         note: value.note,
+        usageLimitRelayPolicy: value.usageLimitRelayPolicy,
       };
       return normalizeAssistantAgentPreference(
         await api.saveAssistantAgentPreference(signal, { body: payload, timeoutMs: 8_000 }),
