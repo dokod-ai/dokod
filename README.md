@@ -17,7 +17,7 @@ Send several jobs in one message. dokod's assistant turns them into separate tas
 * [Discord](https://discord.gg/5CGpY3y6Vt)
 * [X](https://x.com/dokod_ai)
 
-![Illustration: one dokod chat box sends tasks to two cloud computers and two local computers, each running several agents](web/apps/landing/src/landing/og-image.png)
+![Illustration: at ×32 speed, one dokod chat box sends tasks to two cloud computers and two local computers. Agents on each computer work on many tasks at once, and finished work fills a conveyor belt](.github/readme-hero.png)
 
 > **What is open source here:** the web app, the Mac app, the client SDK and the assistant's prompts, under MIT. The Windows, iOS and Android apps are not in this repository. The backend is not open source yet and is hosted by dokod, so this repository alone is not enough to self-host. We plan to open-source it next and are cleaning up the code and microservices now. [Details below](#what-is-open-and-what-is-not).
 
