@@ -148,18 +148,25 @@ export function usePreferenceNoteAutosize(
       if (boxes.length === 0) return;
       const scrollTop = scroller.scrollTop;
       const boxScroll = boxes.map(box => box.scrollTop);
-      const needs = boxes.map(box => {
-        box.style.height = "0px";
+      const metrics = boxes.map(box => {
         const style = getComputedStyle(box);
-        return Math.max(NOTE_MIN_HEIGHT, box.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth));
+        const borderY = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+        const line = parseFloat(style.lineHeight) || 20;
+        const chrome = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + borderY;
+        return { borderY, line, chrome };
       });
-      boxes.forEach(box => {
-        box.style.height = `${NOTE_MIN_HEIGHT}px`;
-      });
-      const scrollerRect = scroller.getBoundingClientRect();
-      const top = container.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop;
       const bottomPad = parseFloat(getComputedStyle(scroller, "::after").height) || 0;
-      const free = scroller.clientHeight - top - bottomPad - container.getBoundingClientRect().height;
+      for (const box of boxes) {
+        box.style.height = "0px";
+      }
+      const needs = boxes.map((box, i) => Math.max(NOTE_MIN_HEIGHT, box.scrollHeight + metrics[i]!.borderY));
+      for (const box of boxes) {
+        box.style.height = `${NOTE_MIN_HEIGHT}px`;
+      }
+      const scrollerRect = scroller.getBoundingClientRect();
+      const containerRect = container.getBoundingClientRect();
+      const top = containerRect.top - scrollerRect.top + scroller.scrollTop;
+      const free = scroller.clientHeight - top - bottomPad - containerRect.height;
       const extra = needs.map(need => need - NOTE_MIN_HEIGHT);
       // Water-fill: find the share L such that sum(min(extra, L)) fits in the free height.
       let level = Infinity;
@@ -177,20 +184,18 @@ export function usePreferenceNoteAutosize(
           level = sorted[i];
         }
       }
-      boxes.forEach((box, i) => {
-        let height = NOTE_MIN_HEIGHT + Math.min(extra[i], level);
-        if (height < needs[i]) {
+      for (let i = 0; i < boxes.length; i += 1) {
+        let height = NOTE_MIN_HEIGHT + Math.min(extra[i]!, level);
+        if (height < needs[i]!) {
           // Capped: show whole lines so none is cut in half at the bottom border.
-          const style = getComputedStyle(box);
-          const line = parseFloat(style.lineHeight) || 20;
-          const chrome =
-            parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) +
-            parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+          const { line, chrome } = metrics[i]!;
           height = Math.max(NOTE_MIN_HEIGHT, Math.floor((height - chrome) / line) * line + chrome);
         }
-        box.style.height = `${Math.floor(height)}px`;
-        box.scrollTop = boxScroll[i];
-      });
+        boxes[i]!.style.height = `${Math.floor(height)}px`;
+      }
+      for (let i = 0; i < boxes.length; i += 1) {
+        boxes[i]!.scrollTop = boxScroll[i]!;
+      }
       scroller.scrollTop = scrollTop;
     };
     layout();

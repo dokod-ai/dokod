@@ -11,10 +11,8 @@ import {
   type Ref,
 } from "react";
 import { createPortal } from "react-dom";
-import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import type { MatterMilestone, MatterSummary, Thread } from "@dokod/sdk";
-import type { AgentHandoff, RouterRunTaskLink } from "../../handoffs/contract";
 import { createAssistantMattersClient } from "@dokod/sdk/assistant-matters";
 import { Button } from "@dokod/ui-system/components/button";
 import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dialog";
@@ -29,7 +27,6 @@ import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
-import { accountPlanStore } from "../../../shared/planUpgrade";
 import { errorMessage } from "../../../shared/errors";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { RunningBars } from "../../../shared/RunningBars";
@@ -38,8 +35,6 @@ import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { computerDisplayName } from "../../../shared/chat/mentions";
 import { normalizeAgentKey } from "../../../shared/chat/agentArtwork";
-import { runFailureMessage } from "../../../shared/chat/failure";
-import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
 import {
   StopTaskConfirmPopover,
   togglePendingTaskStop,
@@ -95,9 +90,8 @@ import { AssistantNeedsYouSection } from "./AssistantNeedsYouSection";
 import { HomeTaskCard } from "./HomeTaskCard";
 import { LiveOverviewAction } from "./HomeTasksHeaderActions";
 import type { HomeTaskRailLocator } from "./HomeTasksPanel";
-import { recordTaskListPointerY, waitingLaterLabel } from "./homeTaskRailShared";
+import { recordTaskListPointerY } from "./homeTaskRailShared";
 import { HomeMatterDetail, type MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
-import type { MatterLiveProgressInput } from "./MatterCardLiveProgress";
 import { HomeMatterContextMenu, HomeMatterPeekHost } from "./HomeMatterPeekHost";
 import { HomeMatterRow, type MatterRowHover } from "./HomeMatterRow";
 import { HomeTaskRailTooltipHost } from "./HomeTaskRailContextMenu";
@@ -124,57 +118,8 @@ function matterHoverReadToken(matter: MatterSummary): string {
   return `${matter.lastActivityAt ?? ""}|${matter.taskCount}|${matter.latestPreview ?? ""}|${taskTokens}`;
 }
 const NO_MATTER_IDS: ReadonlySet<string> = new Set();
-const MAX_HOME_LIVE_PROGRESS_SUBSCRIPTIONS = 5;
 /** Hold running look on an active Matter whose task just finished cleanly until the server moves it to recent. */
 const ACTIVE_FINISHING_HOLD_MS = 60_000;
-
-/**
- * Returns `matter.latestAssistantReply` only when causal links prove it was spoken
- * by the Router Run that dispatched this exact running Task Run (never a late report
- * or reply from an earlier round).
- */
-function resolveCurrentRoundDokoReply(input: {
-  readonly matter: MatterSummary;
-  readonly taskThreadId: string;
-  readonly taskRunId: string;
-  readonly runLinks: readonly RouterRunTaskLink[];
-  readonly handoffs: readonly AgentHandoff[];
-  readonly milestones?: readonly MatterMilestone[];
-}): string {
-  const { matter, taskThreadId, taskRunId, runLinks, handoffs, milestones } = input;
-  if (!matter.latestPreviewFromAssistant) return "";
-  const replyText = matter.latestAssistantReply.trim();
-  const replyRouterRunId = matter.latestMessageLocation?.routerRunId?.trim() || "";
-  if (!replyText || !replyRouterRunId || !taskThreadId || !taskRunId) return "";
-
-  const matchedDispatchLink = runLinks.some(
-    (link) =>
-      link.relation === "dispatch" &&
-      link.routerRunId === replyRouterRunId &&
-      link.taskThreadId === taskThreadId &&
-      link.taskRunId === taskRunId,
-  );
-  if (matchedDispatchLink) return stripMarkdownForPlainText(replyText);
-
-  const matchedHandoff = handoffs.some(
-    (handoff) =>
-      handoff.taskThreadId === taskThreadId &&
-      handoff.lastRun?.runId === taskRunId &&
-      handoff.lastRun.sourceRunId === replyRouterRunId,
-  );
-  if (matchedHandoff) return stripMarkdownForPlainText(replyText);
-
-  const matchedMilestone = Boolean(
-    milestones?.some(
-      (ms) =>
-        ms.kind === "task_step" &&
-        ms.taskThreadId === taskThreadId &&
-        ms.sourceRunId === replyRouterRunId &&
-        ms.taskRunIds.includes(taskRunId),
-    ),
-  );
-  return matchedMilestone ? stripMarkdownForPlainText(replyText) : "";
-}
 
 /** Whether a Task Thread currently has a running execution that can be stopped. */
 function isStoppableMatterTask(task: Thread): boolean {
@@ -331,7 +276,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const workbench = useService(IAgentWorkbench);
   const driveViewer = useService(IDriveItemViewer);
   const computerDirectory = useService(IComputerDirectory);
-  const accountPlan = useSnapshot(accountPlanStore);
 
   /** An open Matter shows this panel's progress in its dialog, also while the rail is folded away. */
   const panelActive = homeVisible && (panelVisible || Boolean(progressHost));
@@ -476,9 +420,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     const map = new Map<
       string,
       {
-        readonly summary: string;
-        readonly suppressAssistantReply: boolean;
-        readonly liveProgress?: MatterLiveProgressInput;
+        readonly isRunningActive: boolean;
         readonly canStop: boolean;
         readonly stopping: boolean;
         readonly waitsLater: boolean;
@@ -509,16 +451,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       const isCurrentStopping = Boolean(
         currentTask && (taskStatus === "stopping" || stoppingSet.has(currentTask.id)),
       );
-      const currentRunId =
-        currentTask?.progress?.runId || currentTask?.activity?.activeRun?.runId || "";
-      const hasMatchingCurrentRunPreview = Boolean(
-        currentTask?.preview?.currentRun &&
-          (!currentRunId || currentTask.preview.currentRun.runId === currentRunId),
-      );
-      const currentRunReplyText =
-        hasMatchingCurrentRunPreview && currentRunId
-          ? currentTask?.preview?.currentRun?.reply?.excerpt?.trim() || ""
-          : "";
       const isRunningActive = Boolean(
         matter.section === "active" &&
           currentTask &&
@@ -526,108 +458,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           !isCurrentStopping,
       );
 
-      let summary = "";
-      let suppressAssistantReply = false;
-      let liveProgress: MatterLiveProgressInput | undefined;
-
-      if (matter.section === "active" && isCurrentStopping) {
-        suppressAssistantReply = true;
-        summary = t("assistant.tasksRail.status.stopping");
-      } else if (isRunningActive && currentTask) {
-        // While a task is running, never show the previous round's Router reply.
-        suppressAssistantReply = true;
-        const bgDescription =
-          [...(currentTask.backgroundTasks ?? [])]
-            .reverse()
-            .find((item) => item.description?.trim())
-            ?.description?.trim() || "";
-        const todo = currentTask.progress?.todoProgress;
-        const todoText =
-          todo && todo.totalSteps > 0
-            ? todo.completedSteps < todo.totalSteps
-              ? t("assistant.tasksRail.peek.stepsProgressRunning", {
-                  current: Math.min(todo.completedSteps + 1, todo.totalSteps),
-                  total: todo.totalSteps,
-                })
-              : t("assistant.tasksRail.peek.stepsProgress", {
-                  completed: todo.completedSteps,
-                  total: todo.totalSteps,
-                })
-            : "";
-        const rawLive = currentRunReplyText || bgDescription || todoText;
-        const dokoReply = resolveCurrentRoundDokoReply({
-          matter,
-          taskThreadId: currentTask.id,
-          taskRunId: currentRunId,
-          runLinks: handoffsState.runLinks,
-          handoffs: handoffsState.handoffs,
-          milestones: listState.detailById[matter.id]?.milestones,
-        });
-        liveProgress = {
-          threadId: currentTask.id,
-          runId: currentRunId,
-          startedAt:
-            currentTask.progress?.runStartedAt ||
-            currentTask.activity?.activeRun?.createdAt ||
-            currentTask.progress?.workStartedAt ||
-            currentTask.createdAt ||
-            "",
-          lastActivityAt: currentTask.progress?.lastActivityAt || "",
-          label: rawLive ? stripMarkdownForPlainText(rawLive) : "",
-          dokoReply,
-          active: listVisible,
-        };
-      } else if (matter.section === "active" && waitsLater) {
-        suppressAssistantReply = true;
-        summary = waitingLaterLabel(taskStatus === "waiting" ? currentTask?.progress : undefined, t);
-      } else if (!matter.latestAssistantReply.trim()) {
-        const failure =
-          taskStatus === "failed" && hasMatchingCurrentRunPreview
-            ? currentTask?.preview?.currentRun?.failure
-            : undefined;
-        const failureText = failure
-          ? runFailureMessage(failure.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, {
-              ...accountPlan,
-              noLocal:
-                workspaceEnvByComputerId.get(currentTask?.workspaceComputerId ?? "")?.location !==
-                "local",
-            })
-          : "";
-        const completedReplyText = hasMatchingCurrentRunPreview
-          ? currentTask?.preview?.currentRun?.reply?.excerpt?.trim() || ""
-          : "";
-        const milestoneExcerpt = (() => {
-          const milestones = listState.detailById[matter.id]?.milestones;
-          if (!milestones?.length) return "";
-          for (let i = milestones.length - 1; i >= 0; i -= 1) {
-            const ms = milestones[i]!;
-            if (currentTask && ms.taskThreadId && ms.taskThreadId !== currentTask.id) continue;
-            const excerpt = ms.replyExcerpt.trim();
-            if (excerpt) return excerpt;
-          }
-          for (let i = milestones.length - 1; i >= 0; i -= 1) {
-            const excerpt = milestones[i]!.replyExcerpt.trim();
-            if (excerpt) return excerpt;
-          }
-          return "";
-        })();
-
-        const rawReal = failureText || completedReplyText || milestoneExcerpt;
-        if (rawReal) {
-          summary = stripMarkdownForPlainText(rawReal);
-        } else if (matter.section === "active") {
-          if (taskStatus === "failed" || unreadFailureIds.has(matter.id)) {
-            summary = t("assistant.tasksRail.status.failed");
-          } else {
-            summary = t("assistant.conversation.processing");
-          }
-        }
-      }
-
       map.set(matter.id, {
-        summary,
-        suppressAssistantReply,
-        liveProgress,
+        isRunningActive,
         canStop,
         stopping,
         waitsLater,
@@ -635,20 +467,13 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }
     return map;
   }, [
-    accountPlan,
-    handoffsState.handoffs,
-    handoffsState.runLinks,
     listState.active,
     listState.archived,
     listState.detailById,
     listState.recent,
-    listVisible,
     needsYouTaskIds,
     stoppingThreadIds,
-    t,
     threadsById,
-    unreadFailureIds,
-    workspaceEnvByComputerId,
   ]);
   const lastRunningAgentsRef = useRef(new Map<string, readonly string[]>());
   const finishingHoldDeadlineRef = useRef(new Map<string, number>());
@@ -667,7 +492,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     for (const matter of listState.active) {
       const meta = rowMetaByMatterId.get(matter.id);
       const runningAgents = runningAgentKeysByMatterId.get(matter.id);
-      if (meta?.liveProgress) {
+      if (meta?.isRunningActive) {
         if (runningAgents && runningAgents.length > 0) {
           lastRunningAgentsRef.current.set(matter.id, runningAgents);
         }
@@ -765,8 +590,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const [recentCollapsed, setRecentCollapsed] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const [visibleRunningIds, setVisibleRunningIds] = useState<ReadonlySet<string>>(NO_MATTER_IDS);
   const [highlightedNeedsYouKey, setHighlightedNeedsYouKey] = useState("");
   const [highlightedMatterId, setHighlightedMatterId] = useState("");
   const [highlightedTaskId, setHighlightedTaskId] = useState("");
@@ -1348,90 +1171,17 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   );
   displayedRowIdsRef.current = [...activeRows, ...recentRows].map((item) => item.id);
 
-  const runningActiveMatterIds = useMemo(
-    () =>
-      activeRows
-        .filter((item) => {
-          const lp = rowMetaByMatterId.get(item.id)?.liveProgress;
-          return Boolean(lp && lp.threadId && lp.runId);
-        })
-        .map((item) => item.id),
-    [activeRows, rowMetaByMatterId],
-  );
-  const runningActiveIdsKey = runningActiveMatterIds.join(",");
-
-  useEffect(() => {
-    if (!listVisible || activeCollapsed || runningActiveMatterIds.length === 0) {
-      setVisibleRunningIds((prev) => (prev.size === 0 ? prev : NO_MATTER_IDS));
-      return;
-    }
-    if (typeof IntersectionObserver === "undefined") {
-      setVisibleRunningIds(new Set(runningActiveMatterIds.slice(0, MAX_HOME_LIVE_PROGRESS_SUBSCRIPTIONS)));
-      return;
-    }
-    const root = scrollContainerRef.current;
-    const intersecting = new Set<string>();
-    const syncVisible = () => {
-      setVisibleRunningIds((prev) => {
-        if (prev.size === intersecting.size && [...prev].every((id) => intersecting.has(id))) {
-          return prev;
-        }
-        return new Set(intersecting);
-      });
-    };
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = (entry.target as HTMLElement).dataset.matterId;
-          if (!id) continue;
-          if (entry.isIntersecting) intersecting.add(id);
-          else intersecting.delete(id);
-        }
-        syncVisible();
-      },
-      { root, threshold: 0 },
-    );
-    for (const id of runningActiveMatterIds) {
-      const node = rowByIdRef.current.get(id);
-      if (node) observer.observe(node);
-    }
-    return () => observer.disconnect();
-  }, [activeCollapsed, listVisible, runningActiveIdsKey]);
-
-  const subscribedRunningMatterIds = useMemo(() => {
-    if (!listVisible || activeCollapsed || runningActiveMatterIds.length === 0) {
-      return NO_MATTER_IDS;
-    }
-    const ids = new Set<string>();
-    for (const id of runningActiveMatterIds) {
-      if (!visibleRunningIds.has(id)) continue;
-      ids.add(id);
-      if (ids.size >= MAX_HOME_LIVE_PROGRESS_SUBSCRIPTIONS) break;
-    }
-    return ids;
-  }, [activeCollapsed, listVisible, runningActiveMatterIds, visibleRunningIds]);
-
   const activeLocatingMatterId = fallbackLocatingMatterId || locatingMatterId;
   const renderMatterRow = (item: MatterSummary) => {
     const meta = rowMetaByMatterId.get(item.id);
     const held = item.section === "active" ? finishingHoldByMatterId.get(item.id) : undefined;
     const holdRunningVisual = Boolean(held);
-    const subscribeLive = subscribedRunningMatterIds.has(item.id);
-    const liveProgress = meta?.liveProgress
-      ? {
-          ...meta.liveProgress,
-          subscribeLive,
-          enableStaleNotice: subscribeLive,
-        }
-      : undefined;
     return (
       <HomeMatterRow
         key={item.id}
         item={item}
         summaryMode="hover"
-        taskProgressSummary={meta?.summary}
-        suppressAssistantReply={meta?.suppressAssistantReply}
-        liveProgress={liveProgress}
+        runningLive={Boolean(meta?.isRunningActive)}
         holdRunningVisual={holdRunningVisual}
         unreadFailure={unreadFailureIds.has(item.id)}
         hoverRead={
@@ -1657,7 +1407,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       )}
       <div className="dokod-matters-list">
         <div
-          ref={scrollContainerRef}
           className="dokod-home-tasks__scroll"
           onPointerOver={hoverPeek.handleRowTooltipPointerOver}
           onPointerOut={hoverPeek.handleRowTooltipPointerOut}
