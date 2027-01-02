@@ -461,7 +461,8 @@ function CitedWorkspaceFileCard({
   const renderPendingCard = useContext(AgentMarkdownPendingArtifactCardContext);
   const cached = usePreviewImage(image?.src ?? "", useContext(AgentMarkdownWorkspaceFileContext)?.runId);
   const [opening, setOpening] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [storedNotice, setNotice] = useState("");
+  const notice = t(storedNotice);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => {
     setNotice("");

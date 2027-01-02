@@ -44,7 +44,7 @@ export const coreLocaleLoaders = Object.fromEntries(
         throw new Error("core chunk failed for " + locale);
       }
       return {
-        common: { boot: { init: "core-init-" + locale, syncing: "core-sync-" + locale, ...(locale === "ko" ? {} : { late: "late-" + locale + "-{{name}}" }) } },
+        common: { boot: { init: "core-init-" + locale, syncing: "core-sync-" + locale, same: "same", sameToo: "same", ...(locale === "tr" ? { same: "a", sameToo: "b" } : {}), ...(locale === "ko" || locale === "en" ? {} : { late: "late-" + locale + "-{{name}}" }) } },
         agent: {},
         assistant: {},
         settings: {},
@@ -208,13 +208,19 @@ describe("initDokodI18n core vs optional route namespace isolation", () => {
     try {
       await setDokodLocale("ko");
       const storedKey = t("common.boot.late", { name: "A" });
-      assert.equal(storedKey, "common.boot.late", "the dictionary does not have it yet");
+      const otherKey = t("common.boot.late", { name: "B" });
+      const nested = t("common.boot.late", { name: "common.boot.sync" + "ing" });
+      assert.match(storedKey, /^common\.boot\.late/, "the dictionary does not have it yet");
       const storedText = t("common.boot.syncing");
       assert.equal(storedText, "core-sync-ko");
 
       await setDokodLocale("it");
       assert.equal(t(storedText), "core-sync-it");
       assert.equal(t(storedKey), "late-it-A", "a stored key keeps its params");
+      assert.equal(t(otherKey), "late-it-B");
+      assert.equal(t(nested), "late-it-core-sync-it", "a param that is a key is translated");
+      const shared = t("common.boot.same");
+      t("common.boot.sameToo");
       const storedWithParams = t(storedKey);
 
       await setDokodLocale("tr");
@@ -222,6 +228,7 @@ describe("initDokodI18n core vs optional route namespace isolation", () => {
       assert.equal(t(storedWithParams), "late-tr-A");
       assert.equal(t("A name the user typed"), "A name the user typed");
       assert.equal(t(""), "");
+      assert.equal(t(shared), "same", "keys that now disagree leave the text as it is");
     } finally {
       if (prevDocument) Object.defineProperty(globalThis, "document", prevDocument);
       else Reflect.deleteProperty(globalThis, "document");

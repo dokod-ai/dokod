@@ -1,6 +1,7 @@
 import {
   assistantSettingsSectionSet,
   coreLocaleLoaders as initialCoreLoaders,
+  deferredI18nNamespaceSet,
   isDeferredI18nNamespace,
   namespaceLocaleLoaders as initialNamespaceLoaders,
   namespacesForPathname,
@@ -260,6 +261,7 @@ function detectDeferredNamespaceForKey(key: string): DeferredI18nNamespace | nul
 function maybeAutoLoadDeferredNamespace(locale: DokodLocale, key: string): void {
   const namespace = detectDeferredNamespaceForKey(key);
   if (!namespace) return;
+  activeNamespaces.add(namespace);
   if (getLoadedNamespaceSet(locale).has(namespace)) return;
   void ensureI18nNamespaces([namespace], locale).catch(() => undefined);
 }
@@ -293,6 +295,22 @@ export async function ensureI18nNamespaces(
   if (results.some(Boolean) && locale === dokodI18nStore.locale) {
     dokodI18nStore.revision += 1;
   }
+}
+
+let preloadsNamespaces = false;
+
+/**
+ * Loads the dictionaries no page has asked for yet, so a toast finds its text. They do
+ * not become active: one that fails to load must not stop a language switch.
+ */
+export async function preloadI18nNamespaces(): Promise<void> {
+  preloadsNamespaces = true;
+  const locale = dokodI18nStore.locale;
+  const results = await Promise.allSettled(
+    [...deferredI18nNamespaceSet].map((ns) => loadLocaleNamespace(locale, ns as DeferredI18nNamespace)),
+  );
+  const loaded = results.some((result) => result.status === "fulfilled" && result.value);
+  if (loaded && locale === dokodI18nStore.locale) dokodI18nStore.revision += 1;
 }
 
 function runtimeForLocale(locale: DokodLocale): I18nRuntime<string> {
@@ -364,36 +382,85 @@ interface TextOrigin {
   readonly params?: DokodTranslateParams;
 }
 
-const MAX_PARAM_TEXT_ORIGINS = 2000;
+const MAX_PARAM_TEXTS = 5000;
+// Every key a text came from: two keys can share a text in one language and not in another.
+const textOrigins = new Map<string, TextOrigin[]>();
 // Text without params is bounded by the dictionaries; text with params is not, so it is capped.
-const plainTextOrigins = new Map<string, TextOrigin>();
-const paramTextOrigins = new Map<string, TextOrigin>();
+const paramTexts = new Set<string>();
+/** Separates an unresolved key from its params, which have to stay with it until it resolves. */
+const UNRESOLVED_PARAMS = "\u2063";
+/** Params that hold a message `t` gave. Any other param can be a name the user chose. */
+const messageParams: ReadonlySet<string> = new Set(["error", "message", "reason"]);
+
+function rememberOrigin(text: string, key: string, params?: DokodTranslateParams): void {
+  const known = textOrigins.get(text);
+  if (known) {
+    if (!known.some((origin) => origin.key === key)) known.push({ key, params });
+    return;
+  }
+  if (!text) return;
+  textOrigins.set(text, [{ key, params }]);
+  if (!params) return;
+  paramTexts.add(text);
+  if (paramTexts.size > MAX_PARAM_TEXTS) {
+    const oldest = paramTexts.values().next().value!;
+    paramTexts.delete(oldest);
+    textOrigins.delete(oldest);
+  }
+}
+
+/** A param can be a key, or a key that had not resolved yet; both are given in the language of the text. */
+function translateParams(locale: DokodLocale, params: DokodTranslateParams): DokodTranslateParams {
+  let translated: Record<string, unknown> | undefined;
+  for (const [name, value] of Object.entries(params)) {
+    if (typeof value !== "string" || !value) continue;
+    const isText = messageParams.has(name) || value.includes(UNRESOLVED_PARAMS);
+    if (!isText && !(value.includes(".") && runtimeForLocale(locale).has(value))) continue;
+    const text = translateText(locale, value);
+    if (text !== value) (translated ??= { ...params })[name] = text;
+  }
+  return (translated as DokodTranslateParams | undefined) ?? params;
+}
 
 /**
- * Services store the text they got, which may be a key whose dictionary had not
- * loaded yet, or text in the language active at that time. Passing such text back
- * as `key` gives it in the active language; text that came from nowhere here is
- * returned as it is.
+ * Services store the text they got: a key whose dictionary had not loaded yet, or
+ * text in the language active at that time. Such text given back as `key` comes out
+ * in the active language. A key that resolves is never looked up this way, and text
+ * that did not come from here, or whose keys now disagree, is returned as it is.
+ * Do not pass names the user chose.
  */
 function translateText(locale: DokodLocale, key: string, params?: DokodTranslateParams): string {
   maybeAutoLoadDeferredNamespace(locale, key);
-  const origin = params ? undefined : plainTextOrigins.get(key) ?? paramTextOrigins.get(key);
-  const source = origin ?? { key, params };
-  const text = runtimeForLocale(locale).t(source.key, source.params);
-  // The dictionary this text came from is not loaded in this language: keep the text.
-  if (origin && text === origin.key) return key;
-  if (source.params) {
-    // An unresolved key stands for its latest params.
-    if (text === source.key || !paramTextOrigins.has(text)) {
-      if (paramTextOrigins.size >= MAX_PARAM_TEXT_ORIGINS) {
-        paramTextOrigins.delete(paramTextOrigins.keys().next().value!);
-      }
-      paramTextOrigins.set(text, source);
-    }
-  } else if (text !== source.key && !plainTextOrigins.has(text)) {
-    plainTextOrigins.set(text, source);
+  const runtime = runtimeForLocale(locale);
+  const text = runtime.t(key, params && translateParams(locale, params));
+  if (text !== key) {
+    rememberOrigin(text, key, params);
+    return text;
   }
-  return text;
+  if (params) return runtime.has(key) ? key : key + UNRESOLVED_PARAMS + JSON.stringify(params);
+  const separator = key.indexOf(UNRESOLVED_PARAMS);
+  if (separator > 0) {
+    try {
+      const resolved = translateText(
+        locale,
+        key.slice(0, separator),
+        JSON.parse(key.slice(separator + 1)) as DokodTranslateParams,
+      );
+      return resolved.startsWith(key.slice(0, separator + 1)) ? key : resolved;
+    } catch {
+      return key;
+    }
+  }
+  const origins = textOrigins.get(key);
+  if (!origins) return key;
+  const texts = new Set(
+    origins.map((origin) => runtime.t(origin.key, origin.params && translateParams(locale, origin.params))),
+  );
+  const [only] = texts;
+  // A single answer that is a key means its dictionary is not loaded in this language.
+  if (texts.size !== 1 || only === origins[0]!.key) return key;
+  for (const origin of origins) rememberOrigin(only!, origin.key, origin.params);
+  return only!;
 }
 
 const localeListeners = new Set<(locale: DokodLocale) => void>();
@@ -489,6 +556,7 @@ export async function setDokodLocale(next: DokodLocale): Promise<void> {
       // Ignore subscriber errors.
     }
   }
+  if (preloadsNamespaces) void preloadI18nNamespaces();
 }
 
 /** Reactive React hook bound to the active dokod locale. */

@@ -9,7 +9,7 @@ import {
 } from "../../ports/computerPort";
 
 function invalid(whatKey: string): never {
-  throw new Error(t("computers.connectors.invalidResponse", { what: t(whatKey) }));
+  throw new Error(t("computers.connectors.invalidResponse", { what: whatKey }));
 }
 
 const connectorAccountMessageKeys: Readonly<Record<string, string>> = {

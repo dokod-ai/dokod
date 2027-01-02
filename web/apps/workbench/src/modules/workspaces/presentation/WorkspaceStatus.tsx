@@ -174,7 +174,7 @@ export function WorkspaceStatus({
     ? t("workspaces.metrics.expandDiskPendingMessage")
     : busy && !sample
       ? ""
-      : t(assessment.message);
+      : assessment.message;
 
   return (
     <div className="dokod-ws-status-root mx-auto flex w-full max-w-5xl flex-col gap-6 pb-4">
@@ -201,7 +201,7 @@ export function WorkspaceStatus({
             ) : (
               <>
                 <StatusDot tone={tones[assessment.tone]} size="sm" />
-                <span>{t(assessment.label)}</span>
+                <span>{assessment.label}</span>
               </>
             )}
           </div>

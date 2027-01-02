@@ -19,12 +19,12 @@ export function AgentBusyPrompt({
       role="alert"
       className="flex flex-wrap items-center gap-2 type-meta text-[var(--text-secondary)]"
     >
-      <span>{t(view.message)}</span>
+      <span>{view.message}</span>
       <Button variant="ghost" size="xs" disabled={disabled} onClick={onLater}>
         {t("computers.management.busy.tryLater")}
       </Button>
       <Button variant="outline" size="xs" disabled={disabled} onClick={onInterrupt}>
-        {t(view.interruptLabel)}
+        {view.interruptLabel}
       </Button>
     </div>
   );

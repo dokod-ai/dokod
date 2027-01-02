@@ -105,8 +105,7 @@ import {
   type OpenPrimaryRouterOptions, type PrimaryRouterTarget,
   type SwitchActiveModelToOfficialResult,
 } from "./shared/AssistantRoutingInlineLink";
-import { ensureI18nNamespaces, useDokodI18n } from "./i18n";
-import { deferredI18nNamespaceSet, isDeferredI18nNamespace } from "./i18n/namespaceLoaders";
+import { preloadI18nNamespaces, useDokodI18n } from "./i18n";
 import {
   MarkdownPullRequestContext,
   openPullRequestWithGitHubCheck,
@@ -892,7 +891,7 @@ export function Workbench({
             preloadCommandPaletteModal(),
             preloadInlineCards(),
             // A toast keeps the text it was shown with, so its dictionary has to load before it.
-            ensureI18nNamespaces([...deferredI18nNamespaceSet].filter(isDeferredI18nNamespace)),
+            preloadI18nNamespaces(),
           ]),
           signal: accountScope.lifetime,
           getDeferDelayMs: () => typingActivity.getDeferDelayMs(),

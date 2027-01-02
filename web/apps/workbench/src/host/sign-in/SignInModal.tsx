@@ -1106,7 +1106,7 @@ export function SignInModal({
                             {emailError ? (
                               <p className="dokod-signin-error" role="alert">
                                 <WarningLinedIcon size={14} aria-hidden="true" />
-                                <span>{emailError}</span>
+                                <span>{t(emailError)}</span>
                               </p>
                             ) : requestError ? (
                               <WorkbenchError layout="compact" message={requestError} />
@@ -1260,7 +1260,7 @@ export function SignInModal({
                       ) : formError ? (
                         <p className="dokod-signin-error" role="alert">
                           <WarningLinedIcon size={14} aria-hidden="true" />
-                          <span>{formError}</span>
+                          <span>{t(formError)}</span>
                         </p>
                       ) : null}
                     </div>

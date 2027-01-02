@@ -96,10 +96,10 @@ export function planUpgradeRefusalOf(error: unknown): PlanRefusal {
 }
 
 const planTiers = new Set(["free", "lite", "plus", "ultra"]);
-const planName = (group: "planTier" | "planSubject", plan: string) =>
-  planTiers.has(plan) ? t(`common.requestErrors.${group}.${plan as "free"}`) : plan;
+const planNameKey = (group: "planTier" | "planSubject", plan: string) =>
+  planTiers.has(plan) ? `common.requestErrors.${group}.${plan}` : plan;
 /** A plan's name as the user knows it. */
-export const planTierName = (plan: string) => planName("planTier", plan);
+export const planTierName = (plan: string) => t(planNameKey("planTier", plan));
 
 /** The plan limit a refusal names, in the user's words: the tier's limit and, when one exists, the tier that lifts it. */
 export function planLimitMessage(limit: PlanLimit): string {
@@ -107,9 +107,10 @@ export function planLimitMessage(limit: PlanLimit): string {
   // A size limit is a size weight; the user knows it as the machine minutes one hour of the size uses.
   const scale = limit.kind === "spec" ? 60 : 1;
   const values = {
-    plan: planName("planSubject", limit.plan),
+    // Keys, so the name follows the language of the sentence.
+    plan: planNameKey("planSubject", limit.plan),
     limit: limit.limit * scale,
-    required: planTierName(limit.requiredPlan),
+    required: planNameKey("planTier", limit.requiredPlan),
     requiredLimit: limit.requiredLimit * scale,
   };
   return limit.requiredPlan

@@ -318,7 +318,7 @@ export function CreateWorkspaceDialog({
   useEffect(() => setRefused(""), [open, plan]);
   const countUpgrade = Boolean(countLimit?.requiredPlan);
   const cloudSubmitDisabled = createDisabled || submitting || !acceptedCloudName.ok || Boolean(countLimit);
-  const cloudNotice = countLimit ? planLimitMessage(countLimit) : refused;
+  const cloudNotice = countLimit ? planLimitMessage(countLimit) : t(refused);
 
   const handleCloudSubmit = async () => {
     if (cloudSubmitDisabled || !acceptedCloudName.ok) return;
