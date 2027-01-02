@@ -183,6 +183,7 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 #desktop h3 { font-size: 28px; line-height: 1.25; font-weight: 500; margin-bottom: 8px; }
 #desktop .dl-sub { margin: 0 0 20px; font-size: var(--t5); line-height: 1.5; color: var(--sub); }
 #desktop .btn { width: 100%; height: auto; min-height: calc(var(--cell) + 2 * var(--gap)); padding: 12px var(--gap) 12px 20px; gap: 14px; line-height: 1.2; white-space: normal; text-align: left; }
+#desktop .btn + .btn { margin-top: 10px; }
 #desktop .dl-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 #desktop .dl-copy small { font-size: 12px; font-weight: 400; line-height: 1.35; opacity: 0.72; overflow-wrap: anywhere; }
 #desktop .dl-mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }

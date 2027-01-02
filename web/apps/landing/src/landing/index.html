@@ -248,7 +248,8 @@
   <button type="button" class="dismiss" popovertarget="desktop" popovertargetaction="hide" aria-label="{{close}}" data-ia="aria-label:close"><svg class="i" aria-hidden="true"><use href="#clear"/></svg></button>
   <h3 id="t-desktop" data-i="dl.title">{{dl.title}}</h3>
   <p class="dl-sub" data-i="dl.sub">{{dl.sub}}</p>
-  <a href="https://dokod.ai/download/mac" class="btn ink" autofocus><span class="dl-copy"><span data-i="dl.mac">{{dl.mac}}</span><small data-i="dl.note">{{dl.note}}</small></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
+  <a href="{{@downloadMac}}" class="btn ink" autofocus><span class="dl-copy"><span data-i="dl.mac">{{dl.mac}}</span><small data-i="dl.note">{{dl.note}}</small></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
+  <a href="{{@downloadWindows}}" class="btn ink"><span class="dl-copy"><span data-i="dl.windows">{{dl.windows}}</span></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
   <div class="dl-mobile">
     <a href="https://testflight.apple.com/join/Rr96bFP8" target="_blank" rel="noopener noreferrer" class="dl-qr">
       <img src="/landing/qr-ios.jpg" alt="iOS TestFlight" width="136" height="136" loading="lazy" decoding="async">
@@ -261,9 +262,6 @@
       <small data-i="dl.android.note">{{dl.android.note}}</small>
     </a>
   </div>
-  <ul class="dl-soon">
-    <li><span>Windows</span> <small data-i="dl.soon">{{dl.soon}}</small></li>
-  </ul>
   <p class="alt"><span data-i="dl.local">{{dl.local}}</span><br><span data-i="dl.alt">{{dl.alt}}</span></p>
 </div>
 <script type="module" src="/landing/main.mjs"></script>

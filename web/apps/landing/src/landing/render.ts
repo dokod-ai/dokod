@@ -12,6 +12,8 @@ const link = (locale: Locale, current: Locale): string =>
 const MOCK = /<section\b[^>]* data-mock\b[\s\S]*?<\/section>\n*/g;
 const SITE = 'https://dokod.ai';
 export const GITHUB_URL = 'https://github.com/dokod-ai/dokod';
+export const MAC_DOWNLOAD_URL = 'https://dokod.ai/download/mac';
+export const WINDOWS_DOWNLOAD_URL = MAC_DOWNLOAD_URL;
 const ALTERNATES = [
   `<link rel="alternate" hreflang="x-default" href="${SITE}/" />`,
   ...LOCALES.map(locale => `<link rel="alternate" hreflang="${locale.code}" href="${SITE}${route(locale)}" />`),
@@ -27,6 +29,8 @@ export function render(template: string, locale: Locale): string {
     '@url': SITE + route(locale),
     '@blog': blogRoute(locale),
     '@github': GITHUB_URL,
+    '@downloadMac': MAC_DOWNLOAD_URL,
+    '@downloadWindows': WINDOWS_DOWNLOAD_URL,
     '@alternates': ALTERNATES,
     ...Object.fromEntries(Object.entries(faqGroups(locale.code)).map(([group, items]) => [`@faqCount.${group}`, String(items.length)])),
     '@faq': (faq as Record<string, string>)[locale.code],

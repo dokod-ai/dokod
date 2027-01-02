@@ -90,6 +90,7 @@ export const en = {
     'dl.local': 'You can use dokod on your Mac without a cloud computer.',
     'dl.note': 'Requires a Mac with Apple silicon and macOS 14 or later.',
     'dl.mac': 'Download for Mac',
+    'dl.windows': 'Download for Windows',
     'dl.ios.note': 'Scan to join via TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Scan to download APK',
@@ -257,5 +258,5 @@ export const en = {
 
 /* 缺键、多键、类型不对，check:next 都会拦下 */
 export type Dictionary = Omit<typeof en, 'page'> & {
-  page: Omit<typeof en.page, 'dl.sub'> & Partial<Pick<typeof en.page, 'dl.sub'>>;
+  page: Omit<typeof en.page, 'dl.sub' | 'dl.windows'> & Partial<Pick<typeof en.page, 'dl.sub' | 'dl.windows'>>;
 };
