@@ -101,7 +101,8 @@ const ownerValues = {
 export function ownerRecord(data: Record<string, unknown> | null | undefined) {
   if (data?.type !== "event" || !ownerEvents.has(data.event as string)) return;
   const fields: Record<string, number | string> = {};
-  for (const key of ["connection", "candidates", "tx_bytes", "rx_bytes", "rtt_ms"]) {
+  for (const key of ["connection", "candidates", "tx_bytes", "rx_bytes", "rtt_ms",
+    "sent_packets", "lost_packets", "congestion_events", "cwnd"]) {
     const value = data[key];
     if (Number.isSafeInteger(value) && (value as number) >= 0) fields[key] = value as number;
   }
