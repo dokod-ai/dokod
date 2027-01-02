@@ -21,6 +21,7 @@ import type { Snapshot } from "valtio/vanilla";
 import { accountPlanStore } from "../../../shared/planUpgrade";
 import { errorMessage } from "../../../shared/errors";
 import { getHoverPrefetcher, isMouseHoverPointer } from "../../../shared/hoverPrefetch";
+import { isMouseTravel, watchScrollAround } from "../../../shared/hoverScroll";
 import type {
   MatterConversationReply,
   MatterMilestone,
@@ -729,6 +730,9 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   const [hoveredFile, setHoveredFile] = useState<HoveredMatterFile | null>(null);
   const fileHoverOpenTimerRef = useRef<number | null>(null);
   const fileHoverCloseTimerRef = useRef<number | null>(null);
+  /** The mouse is over a file, but has not moved there by itself yet. */
+  const fileHoverAwaitsMoveRef = useRef(false);
+  const fileHoverUnwatchRef = useRef<(() => void) | null>(null);
 
   const clearFileHoverTimers = useCallback(() => {
     if (fileHoverOpenTimerRef.current !== null) {
@@ -799,7 +803,13 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
     dismissFileHover();
   }, [dismissFileHover, matterId]);
 
-  useEffect(() => clearFileHoverTimers, [clearFileHoverTimers]);
+  useEffect(
+    () => () => {
+      clearFileHoverTimers();
+      fileHoverUnwatchRef.current?.();
+    },
+    [clearFileHoverTimers],
+  );
 
   const handleOpenWebPreview = useCallback(
     (preview: ThreadWebPreview) => {
@@ -1261,6 +1271,16 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                 onPointerEnter={(event) => {
                                   preloadDriveItemViewerDialog({ includeDocumentViewer: true });
                                   if (!isMouseHoverPointer(event)) return;
+                                  fileHoverAwaitsMoveRef.current = true;
+                                  fileHoverUnwatchRef.current?.();
+                                  fileHoverUnwatchRef.current = watchScrollAround(event.currentTarget, () => {
+                                    dismissFileHover();
+                                    fileHoverAwaitsMoveRef.current = true;
+                                  });
+                                }}
+                                onPointerMove={(event) => {
+                                  if (!fileHoverAwaitsMoveRef.current || !isMouseTravel(event)) return;
+                                  fileHoverAwaitsMoveRef.current = false;
                                   scheduleFileHoverOpen(
                                     file,
                                     row.shownFiles,
@@ -1269,11 +1289,14 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                   );
                                 }}
                                 onPointerLeave={(event) => {
+                                  fileHoverUnwatchRef.current?.();
+                                  fileHoverAwaitsMoveRef.current = false;
                                   if (!isMouseHoverPointer(event)) return;
                                   scheduleFileHoverClose(event);
                                 }}
                                 onFocus={() => preloadDriveItemViewerDialog()}
                                 onClick={() => {
+                                  fileHoverAwaitsMoveRef.current = false;
                                   dismissFileHover();
                                   handleOpenFile(row.shownFiles, fileIndex);
                                 }}
