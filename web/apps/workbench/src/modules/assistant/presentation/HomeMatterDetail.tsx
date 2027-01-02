@@ -86,8 +86,9 @@ import { useVisibleInterval } from "../../../shared/useVisibleInterval";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { IAccountProfile } from "../../account-profile/contract";
 import { IAgentWorkbench } from "../../agent/contract";
-import { openDesktopBrowserPanel } from "../../browser/application/openPanel";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
+import { IWebPreview } from "../../web-preview/contract";
+import { openTaskWebPreview } from "./openTaskWebPreview";
 import {
   IDriveItemViewer,
   resolveDriveFileIconKey,
@@ -160,14 +161,6 @@ function resolveMilestoneStatus(status: MatterMilestone["status"]): HomeTaskStat
       return "running";
     default:
       return "done";
-  }
-}
-
-function webPreviewHostLabel(rawUrl: string): string {
-  try {
-    return new URL(rawUrl).host || rawUrl;
-  } catch {
-    return rawUrl;
   }
 }
 
@@ -346,6 +339,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   const workbench = useService(IAgentWorkbench);
   const driveViewer = useService(IDriveItemViewer);
   const sidebar = useService(ICompanionSidebar);
+  const webPreview = useService(IWebPreview);
   const accountPlan = useSnapshot(accountPlanStore);
   const pullRequestBridge = useContext(MarkdownPullRequestContext);
   const { account: ownerAccount } = useVisibleSnapshot(accountProfile.store, visible);
@@ -814,11 +808,9 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   const handleOpenWebPreview = useCallback(
     (preview: ThreadWebPreview) => {
       playUiSound("tick");
-      if (!openDesktopBrowserPanel(sidebar, sidebar.store.scopeKey, preview.url)) {
-        window.open(preview.url, "_blank", "noopener,noreferrer");
-      }
+      openTaskWebPreview(sidebar, webPreview, preview.url);
     },
-    [sidebar],
+    [sidebar, webPreview],
   );
 
   const handleOpenPullRequest = useCallback(
@@ -1238,7 +1230,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                           })}
 
                           {row.stepWebPreviews.map((wp) => {
-                            const label = wp.title || webPreviewHostLabel(wp.url);
+                            const label = wp.title?.trim() || t("common.commandPalette.outputs.kinds.webPreview");
                             return (
                               <QuickTooltip key={`wp:${wp.url}`} label={wp.url} side="top">
                                 <button

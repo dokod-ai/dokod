@@ -76,6 +76,7 @@ export type HomeTaskDeliverable =
   | {
       readonly key: string;
       readonly kind: "web-preview";
+      /** Empty when the page has no title. */
       readonly label: string;
       readonly subtitle: string;
       readonly url: string;
@@ -452,7 +453,7 @@ function collectStructuredDeliverables(input: {
     const url = preview.url?.trim();
     if (!url || !HTTP_URL_RE.test(url)) return;
     const subtitle = safeHostFromUrl(url);
-    const label = preview.title?.trim() || subtitle;
+    const label = preview.title?.trim() || "";
     push({
       key: `web:${url}`,
       kind: "web-preview",

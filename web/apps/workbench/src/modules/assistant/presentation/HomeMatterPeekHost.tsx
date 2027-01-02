@@ -41,6 +41,8 @@ import {
 } from "../../agent/contract";
 import { agentRefKey } from "../../agent-management/contract";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
+import { IWebPreview } from "../../web-preview/contract";
+import { openTaskWebPreview } from "./openTaskWebPreview";
 import { IDriveItemViewer, isPreviewImageResource, type DriveViewerEntry } from "../../drive/contract";
 import { IAssistantInbox, IAssistantService, ILocalGitDiffDrawer } from "../contract";
 import {
@@ -226,6 +228,7 @@ function MatterPeekCardContent({
   const workbench = useService(IAgentWorkbench);
   const driveViewer = useService(IDriveItemViewer);
   const sidebar = useService(ICompanionSidebar);
+  const webPreview = useService(IWebPreview);
   const localGitDiff = useService(ILocalGitDiffDrawer);
   const homeComputers = useHomeTaskComputers(true);
   const handoffs = useSnapshot(assistantService.handoffs.store).handoffs;
@@ -580,7 +583,11 @@ function MatterPeekCardContent({
   const handleOpenDeliverable = useCallback(
     (deliverable: HomeTaskDeliverable) => {
       playUiSound("tick");
-      if (deliverable.kind === "web-preview" || deliverable.kind === "external-link") {
+      if (deliverable.kind === "web-preview") {
+        openTaskWebPreview(sidebar, webPreview, deliverable.url);
+        return;
+      }
+      if (deliverable.kind === "external-link") {
         if (!openDesktopBrowserPanel(sidebar, sidebar.store.scopeKey, deliverable.url)) {
           window.open(deliverable.url, "_blank", "noopener,noreferrer");
         }
@@ -619,7 +626,7 @@ function MatterPeekCardContent({
         onSelectTask(deliverablesTask.id);
       }
     },
-    [deliverables, deliverablesTask, driveViewer, inbox, onSelectTask, sidebar, workbench.previewAttachments],
+    [deliverables, deliverablesTask, driveViewer, inbox, onSelectTask, sidebar, webPreview, workbench.previewAttachments],
   );
 
   const WorkspaceIcon =

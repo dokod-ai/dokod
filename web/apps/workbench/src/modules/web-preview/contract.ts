@@ -20,6 +20,7 @@ export {
   MAX_WEBSITE_COMMENTS,
   websiteCommentTextError,
 } from "./domain/annotations";
+export { classifyWebsiteEmbedPolicy } from "./domain/embedPolicy";
 
 export type WebsitePreviewContext = {
   readonly kind: "assistant" | "thread";

@@ -33,7 +33,7 @@ import {
   type DriveSidebarPreviewResult,
 } from "../../drive/contract";
 import { preloadDriveItemViewerDialog, useDriveSave } from "../../drive/presentation";
-import { useDokodI18n } from "../../../i18n";
+import { t, useDokodI18n } from "../../../i18n";
 import { evictDecodedImage, preloadChatImageUrl } from "../../../shared/chat/imagePreloadCache";
 import { useLightboxOriginalPreload } from "../../../shared/chat/lightboxOriginalPreload";
 import {
@@ -659,7 +659,7 @@ export function resolveDeliverableVisual(
   if (item.kind === "web-preview") {
     const shot = item.screenshotId ? attachments.peekContent(item.screenshotId) : null;
     return {
-      label: item.label,
+      label: item.label || t("common.commandPalette.outputs.kinds.webPreview"),
       isImage: false,
       isVideo: false,
       isFolder: false,
