@@ -59,6 +59,7 @@ import {
   groupInputBlocks,
   HistoricalUserInput,
   loneImageSize,
+  useAttachmentDownload,
 } from "./HistoricalUserInput";
 import { channelPresentation, inputOriginPresentation, markedInputOrigin, type MarkedInputOrigin } from "../../../shared/channelPresentation";
 import {
@@ -625,6 +626,7 @@ function OptimisticUserInputShell({
 }) {
   const { t } = useDokodI18n();
   const driveViewer = useService(IDriveItemViewer);
+  const downloadAttachment = useAttachmentDownload(service.historicalAttachments);
   const artifactContext = useContext(AgentMarkdownArtifactContext);
   const mediaPreview = useContext(AgentMarkdownMediaPreviewContext);
   const pendingInputs = useSnapshot(service.store.pendingInputs);
@@ -773,9 +775,10 @@ function OptimisticUserInputShell({
           });
         }
       : undefined;
+    const menuAttachmentId = !accepted || isUploading || isError ? undefined : attachmentId;
     const renderCard = () => (
       <UserFileAttachmentCard
-        attachmentId={!accepted || isUploading || isError ? undefined : attachmentId}
+        attachmentId={menuAttachmentId}
         key={item.id}
         name={item.name}
         mimeType={item.mimeType}
@@ -783,6 +786,9 @@ function OptimisticUserInputShell({
         error={item.error}
         onWarm={onWarm}
         onPreview={onPreview}
+        onDownload={
+          menuAttachmentId ? () => void downloadAttachment(menuAttachmentId, item.name) : undefined
+        }
       />
     );
     return { attachmentId, onWarm, onPreview, renderCard };

@@ -1,10 +1,11 @@
-import { DriveSaveAction } from "../../modules/drive/presentation";
+import type { KeyboardEvent } from "react";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { bootstrapArtifactIconUrls } from "@dokod/ui-system/icons/icon-assets";
 import { useDokodI18n } from "../../i18n";
 import { resolveDriveFileIconKey } from "../../modules/drive/contract";
 import { WorkbenchError } from "../WorkbenchError";
+import { ConversationImageContextMenu } from "./ConversationMessages";
 import { resolveUserAttachmentTypeLabel } from "./userAttachmentPresentation";
 
 export interface UserFileAttachmentCardProps {
@@ -15,13 +16,14 @@ export interface UserFileAttachmentCardProps {
   readonly error?: string;
   readonly onWarm?: (priority: "high" | "intent") => void;
   readonly onPreview?: (opener: HTMLElement | null) => void;
+  readonly onDownload?: () => void;
   readonly onRetry?: () => void;
 }
 
 /**
  * Shared horizontal file card for user-uploaded attachments across optimistic
  * (uploading / accepted) and canonical historical messages. Clicking opens
- * preview; download lives inside the preview panel / lightbox header.
+ * preview; download and save to Drive live in the context menu.
  */
 export function UserFileAttachmentCard({
   attachmentId,
@@ -31,6 +33,7 @@ export function UserFileAttachmentCard({
   error,
   onWarm,
   onPreview,
+  onDownload,
   onRetry,
 }: UserFileAttachmentCardProps) {
   const { t } = useDokodI18n();
@@ -47,6 +50,22 @@ export function UserFileAttachmentCard({
   const uploadingMeta = `${uploadingLabel}, ${typeLabel}`;
   const dot = name.lastIndexOf(".");
   const hasExtension = dot > 0 && dot < name.length - 1;
+  const hasMenu = Boolean(attachmentId || onDownload);
+
+  // macOS browsers have no key that opens a context menu, so Shift+F10 is handled here.
+  const openMenuFromKeyboard = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!hasMenu || event.key !== "F10" || !event.shiftKey) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: rect.left,
+        clientY: rect.bottom,
+      }),
+    );
+  };
 
   const cardBody = (
     <>
@@ -86,57 +105,65 @@ export function UserFileAttachmentCard({
   );
 
   return (
-    <div
-      className="dokod-historical-attachment"
-      data-uploading={isUploading ? "true" : undefined}
-      data-error={isError ? "true" : undefined}
-      data-previewable={onPreview ? "true" : undefined}
-      data-agent-annotation-exclude="true"
+    <ConversationImageContextMenu
+      attachmentId={attachmentId}
+      onDownload={onDownload}
+      downloadLabel={t("drive.preview.downloadFile")}
+      disabled={!hasMenu}
+      asChild
     >
-      <OverflowTooltip
-        label={name}
-        targetSelector=".dokod-historical-attachment__name > span.truncate"
+      <div
+        className="dokod-historical-attachment"
+        data-uploading={isUploading ? "true" : undefined}
+        data-error={isError ? "true" : undefined}
+        data-previewable={onPreview ? "true" : undefined}
+        data-agent-annotation-exclude="true"
+        onKeyDown={openMenuFromKeyboard}
       >
-        {onPreview ? (
-          <button
-            type="button"
-            className="dokod-historical-attachment__preview"
-            aria-label={t("agent.historicalInput.previewAria", { name })}
-            onPointerEnter={(event) => {
-              if (event.pointerType === "mouse") onWarm?.("intent");
-            }}
-            onPointerDown={(event) => {
-              if (event.pointerType === "mouse" && event.button !== 0) return;
-              onWarm?.("high");
-            }}
-            onFocus={() => onWarm?.("intent")}
-            onClick={(event) => onPreview(event.currentTarget)}
-          >
-            {cardBody}
-          </button>
-        ) : (
-          <div className="dokod-historical-attachment__preview dokod-historical-attachment__preview--static">
-            {cardBody}
-          </div>
-        )}
-      </OverflowTooltip>
-      {attachmentId ? <DriveSaveAction input={{ kind: "attachment", id: attachmentId }} /> : null}
-      {isError ? (
-        <WorkbenchError
-          layout="compact"
-          live="off"
-          className="dokod-historical-attachment__failure"
-          message={error || t("agent.composer.uploadFailed")}
-          retryLabel={t("agent.historicalInput.retryFetch")}
-          onRetry={onRetry}
-        />
-      ) : isLoading ? (
-        <span className="dokod-historical-attachment__actions">
-          <span className="dokod-historical-attachment__status" aria-hidden="true">
-            <Spinner size={13} aria-hidden />
+        <OverflowTooltip
+          label={name}
+          targetSelector=".dokod-historical-attachment__name > span.truncate"
+        >
+          {onPreview ? (
+            <button
+              type="button"
+              className="dokod-historical-attachment__preview"
+              aria-label={t("agent.historicalInput.previewAria", { name })}
+              onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") onWarm?.("intent");
+              }}
+              onPointerDown={(event) => {
+                if (event.pointerType === "mouse" && event.button !== 0) return;
+                onWarm?.("high");
+              }}
+              onFocus={() => onWarm?.("intent")}
+              onClick={(event) => onPreview(event.currentTarget)}
+            >
+              {cardBody}
+            </button>
+          ) : (
+            <div className="dokod-historical-attachment__preview dokod-historical-attachment__preview--static">
+              {cardBody}
+            </div>
+          )}
+        </OverflowTooltip>
+        {isError ? (
+          <WorkbenchError
+            layout="compact"
+            live="off"
+            className="dokod-historical-attachment__failure"
+            message={error || t("agent.composer.uploadFailed")}
+            retryLabel={t("agent.historicalInput.retryFetch")}
+            onRetry={onRetry}
+          />
+        ) : isLoading ? (
+          <span className="dokod-historical-attachment__actions">
+            <span className="dokod-historical-attachment__status" aria-hidden="true">
+              <Spinner size={13} aria-hidden />
+            </span>
           </span>
-        </span>
-      ) : null}
-    </div>
+        ) : null}
+      </div>
+    </ConversationImageContextMenu>
   );
 }
