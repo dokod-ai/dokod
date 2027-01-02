@@ -4562,10 +4562,6 @@
   width: calc(var(--chat-message-action-offset) + 6px);
   z-index: -1;
 }
-/* Copy, the first action, sits against the bubble, so reaching it never crosses the others. */
-.chat-viewport :where(.chat-user) .chat-message-footer .chat-message-actions {
-  flex-direction: row-reverse;
-}
 /* From the foot of a tall message the pointer reaches the actions at an angle; the gutter beside the
    whole message keeps them there until it arrives. */
 .chat-viewport .chat-user:hover > .chat-message-anchor:has(.chat-message-footer)::before {

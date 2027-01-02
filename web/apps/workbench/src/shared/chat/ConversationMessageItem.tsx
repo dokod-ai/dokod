@@ -253,7 +253,8 @@ export const Message = memo(function Message() {
     <>
       {hasActions && (
         <span className="chat-message-actions" role="group" data-copied={copied || undefined}>
-          {!user && customAction}
+          {user && bubbleMatterNode}
+          {customAction}
           {canCopy && (
             <button
               type="button"
@@ -270,7 +271,6 @@ export const Message = memo(function Message() {
               />
             </button>
           )}
-          {user && customAction}
           {canSaveToInbox ? (
             <SaveToInboxButton
               label={saveToInboxLabel}
@@ -279,7 +279,7 @@ export const Message = memo(function Message() {
               onSave={() => config.onSaveToInbox?.(m)}
             />
           ) : null}
-          {bubbleMatterNode}
+          {!user && bubbleMatterNode}
         </span>
       )}
       {showFooterTime && (
