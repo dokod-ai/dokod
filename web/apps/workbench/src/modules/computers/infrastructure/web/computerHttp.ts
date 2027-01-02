@@ -1,6 +1,7 @@
 import { watchConnectorMCPReturn } from "./connectorMCPReturn";
 import { type DokodClient, DokodServerError } from "@dokod/sdk";
 import { t } from "../../../../i18n";
+import { keyParam } from "../../../../i18n/keyParam";
 import { localizeError } from "../../../../shared/errors";
 import { retryDynamicImport } from "../../../../shared/preloadableLazy";
 import {
@@ -9,7 +10,7 @@ import {
 } from "../../ports/computerPort";
 
 function invalid(whatKey: string): never {
-  throw new Error(t("computers.connectors.invalidResponse", { what: t(whatKey) }));
+  throw new Error(t("computers.connectors.invalidResponse", { what: keyParam(whatKey) }));
 }
 
 const connectorAccountMessageKeys: Readonly<Record<string, string>> = {

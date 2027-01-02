@@ -329,8 +329,11 @@ export function useThreadUnreadAndConfirmationCues({
     unreadDigest,
     announcedReplies.threadId === state.thread.id ? announcedReplies.ids : EMPTY_STRING_SET,
   );
-  const choicesToPointAt = unseenChoices.offScreen.filter(({ id }) => !newRepliesBelow?.ids.includes(id));
-  const firstChoices = choicesToPointAt[0];
+  // Choices further down are reached by reading on; only those already passed can be missed.
+  const choicesToPointAt = unseenChoices.offScreen.filter(
+    ({ id, side }) => side === "above" && !newRepliesBelow?.ids.includes(id),
+  );
+  const nearestChoices = choicesToPointAt.at(-1);
   const down = resolveDownControl({
     awayFromEnd:
       scroll.scrolledPastScreen ||
@@ -362,10 +365,10 @@ export function useThreadUnreadAndConfirmationCues({
   return {
     choicesToPointAt,
     down,
-    firstChoices,
     handleGoDown,
     handleJumpToBlockingConfirmation,
     handleUnreadDigestChange,
+    nearestChoices,
     showPendingConfirmationCue,
     unreadDigest,
     unreadDivider,

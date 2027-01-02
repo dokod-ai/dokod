@@ -606,6 +606,7 @@ export const enAssistant = {
     },
     channels: {
       connect: "Connect",
+      comingSoon: "Coming soon",
       manageChannel: "Manage channel",
       guestPermissions: "Group & guest permissions",
       guestPermissionsTitle: "{{brand}} group & guest permissions",
@@ -615,6 +616,8 @@ export const enAssistant = {
         discord: "Chat with doko in DMs and your servers",
         feishu: "Team chat and document workflows",
         lark: "Global team chat and document workflows",
+        teams: "Assign tasks from your Teams chats",
+        line: "Assign tasks from your LINE chats",
       },
       moreActionsAria: "More actions for {{brand}}",
       disconnect: "Disconnect",
@@ -882,6 +885,7 @@ export const enAssistant = {
     actions: {
       archive: "Archive",
       unarchive: "Unarchive",
+      markDone: "Mark as done",
       locateInChat: "Go to original message",
       locating: "Finding linked message",
       locateFailed: "Couldn’t load the linked message. Try again.",
@@ -1250,6 +1254,7 @@ export const enAssistant = {
     copyLinkFailed: "Couldn't copy matter link",
     taskCount: "{{count}} tasks",
     moreTasks: "{{count}} more",
+    severalComputers: "{{computer}}, {{count}} in all",
     deliverablesFrom: "From “{{title}}”",
     openMatter: "Open matter: {{title}}",
     moreMatters: "More matters ({{count}})",

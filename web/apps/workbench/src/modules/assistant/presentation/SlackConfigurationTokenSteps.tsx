@@ -133,7 +133,7 @@ export function SlackConfigurationTokenSteps({
           />
           {error ? (
             <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">
-              {error}
+              {t(error)}
             </p>
           ) : (
             <p className="m-0 type-meta text-[var(--text-tertiary)]">

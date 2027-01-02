@@ -209,6 +209,8 @@ export const esAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      teams: "Microsoft Teams",
+      line: "LINE",
       assistantFallback: "doko",
     },
     remainingSeconds: "Quedan {{count}}s",

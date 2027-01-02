@@ -23,7 +23,14 @@ import type {
   AutomationTrigger,
   AutomationTriggerDraft,
 } from "../domain/models";
-import { MAX_AUTOMATION_PROMPT_LENGTH, matchesAutomationFilter } from "../domain/models";
+import {
+  AUTOMATION_PAGE_SIZE,
+  DEFAULT_AUTOMATION_FILTER,
+  LAST_SELECTED_AUTOMATION_STORAGE_KEY,
+  MAX_AUTOMATION_PROMPT_LENGTH,
+  matchesAutomationFilter,
+  selectDefaultAutomation,
+} from "../domain/models";
 import { isGitHubArrayField, isGitHubBooleanField, writableGitHubTrigger } from "../domain/github";
 import { browserTimezone, changeFrequency, decodeSchedule, encodeSchedule, estimateNextRuns, validateSchedule, type ScheduleForm } from "../domain/schedule";
 import {
@@ -34,9 +41,6 @@ import { attachmentProblem } from "../domain/attachments";
 import type { AutomationPort } from "../ports/automationPort";
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-/** The largest page the server returns: the tabs and search split one list, so it should be complete. */
-const AUTOMATION_PAGE_SIZE = 100;
-const LAST_SELECTED_STORAGE_KEY = "dokod.automations.lastSelectedId";
 const OPTIMISTIC_RUN_ID_PREFIX = "__optimistic_run__:";
 function isOptimisticRunId(runId: string): boolean {
   return runId.startsWith(OPTIMISTIC_RUN_ID_PREFIX);
@@ -44,7 +48,7 @@ function isOptimisticRunId(runId: string): boolean {
 function readLastSelectedId(): string {
   try {
     return typeof window !== "undefined"
-      ? (window.sessionStorage.getItem(LAST_SELECTED_STORAGE_KEY) ?? "")
+      ? (window.sessionStorage.getItem(LAST_SELECTED_AUTOMATION_STORAGE_KEY) ?? "")
       : "";
   } catch {
     return "";
@@ -53,8 +57,8 @@ function readLastSelectedId(): string {
 function writeLastSelectedId(id: string): void {
   try {
     if (typeof window === "undefined") return;
-    if (id) window.sessionStorage.setItem(LAST_SELECTED_STORAGE_KEY, id);
-    else window.sessionStorage.removeItem(LAST_SELECTED_STORAGE_KEY);
+    if (id) window.sessionStorage.setItem(LAST_SELECTED_AUTOMATION_STORAGE_KEY, id);
+    else window.sessionStorage.removeItem(LAST_SELECTED_AUTOMATION_STORAGE_KEY);
   } catch {
     // Storage may be unavailable in restricted contexts.
   }
@@ -156,7 +160,7 @@ export class AutomationService implements Contract {
     notice: "",
     items: [],
     nextPageToken: "",
-    filter: "time",
+    filter: DEFAULT_AUTOMATION_FILTER,
     draft: null,
     saving: false,
     draftError: "",
@@ -870,9 +874,11 @@ export class AutomationService implements Contract {
     ) {
       return;
     }
-    const remembered = readLastSelectedId();
-    const visible = this.visibleItems();
-    const target = visible.find((item) => item.id === remembered) ?? visible[0];
+    const target = selectDefaultAutomation(
+      this.store.items,
+      this.store.filter,
+      readLastSelectedId(),
+    );
     if (!target) return;
     this.store.selectedId = target.id;
     writeLastSelectedId(target.id);

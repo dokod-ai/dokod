@@ -76,7 +76,7 @@ export function WorkbenchError({
   testId,
 }: WorkbenchErrorProps) {
   const { t } = useDokodI18n();
-  const text = describeErrorText(message, title);
+  const text = describeErrorText(t(message), title);
   const technical = mergeErrorDetails(text.detail, detail);
   return (
     <ErrorState

@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const koCommon = {
   driveSave: {
     choose: "다운로드한 파일을 선택해 드라이브에 업로드",
+    wrongFile: {
+      name: "다운로드한 파일은 {{downloaded}}인데 {{picked}} 파일을 선택했습니다.",
+      size: "선택한 {{picked}} 파일의 크기가 다운로드한 파일과 다릅니다.",
+    },
+    chooseAgain: "다시 선택",
+    uploadSeparately: "이 파일을 따로 업로드",
     imageUnavailable: "원본 이미지를 읽을 수 없습니다. 직접 링크와 교차 출처 접근 권한을 확인하세요.",
   },
   desktopUpdate: {

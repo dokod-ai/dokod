@@ -512,16 +512,16 @@ it("does not freeze first-visit baseline while a kept-alive pane is hidden", (t)
 });
 
 it("treats choices covered by an overlapping floating nav pill as occluded, but ignores non-overlapping pills", (t) => {
-  // Choices sit on left 0..200 at y 525..565; dock is at 560..600 (40px).
-  // Without pills: 35px visible (87.5% >= 35%). With overlapping pill at 524..552: only 0px above pill -> occluded.
-  const view = mountChoices(t, { top: 525, choicesLeft: 0, choicesWidth: 200, dockHeight: 40 });
-  view.setFloatingPill({ top: 524, height: 28, left: 100, width: 140 });
+  // Choices sit on left 0..200 at y 515..555, whole above the dock at 560..600 (40px).
+  // With an overlapping pill at 514..542: 0px above the pill -> occluded.
+  const view = mountChoices(t, { top: 515, choicesLeft: 0, choicesWidth: 200, dockHeight: 40 });
+  view.setFloatingPill({ top: 514, height: 28, left: 100, width: 140 });
   view.show();
   view.advance(UNREAD_SHIMMER_DWELL_MS + 40);
   assert.equal(view.sideOf(), "below", "overlapping pill prevents false dwell and flags choices as below");
 
   // Move pill to the right (220..360) so it no longer overlaps choices horizontally (0..200).
-  view.setFloatingPill({ top: 524, height: 28, left: 220, width: 140 });
+  view.setFloatingPill({ top: 514, height: 28, left: 220, width: 140 });
   view.advance(UNREAD_SHIMMER_DWELL_MS + 40);
   view.scrollTo(-200, 0);
   assert.equal(view.pointedTo(), false, "non-overlapping right-aligned pill does not block dwell");

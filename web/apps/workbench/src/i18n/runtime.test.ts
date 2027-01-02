@@ -44,7 +44,7 @@ export const coreLocaleLoaders = Object.fromEntries(
         throw new Error("core chunk failed for " + locale);
       }
       return {
-        common: { boot: { init: "core-init-" + locale, syncing: "core-sync-" + locale } },
+        common: { boot: { init: "core-init-" + locale, syncing: "core-sync-" + locale, same: "same", sameToo: "same", ...(locale === "tr" ? { same: "a", sameToo: "b" } : {}), ...(locale === "ko" || locale === "en" ? {} : { late: "late-" + locale + "-{{name}}" }) } },
         agent: {},
         assistant: {},
         settings: {},
@@ -104,6 +104,7 @@ const {
   setDokodLocale,
   t,
 } = await import("./runtime.ts");
+const { keyParam } = await import("./keyParam.ts");
 
 describe("initDokodI18n core vs optional route namespace isolation", () => {
   it("resolves cleanly when an optional route namespace fails fast while core loads slowly, while setDokodLocale stays atomic", async () => {
@@ -192,6 +193,53 @@ describe("initDokodI18n core vs optional route namespace isolation", () => {
       restore("window", prevWindow);
       restore("document", prevDocument);
       restore("navigator", prevNavigator);
+    }
+  });
+
+  it("gives text that was stored earlier in the active language", async () => {
+    const prevDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { cookie: "", title: "", documentElement: { lang: "", setAttribute() {} } },
+    });
+    loaderBehavior.coreDelayMs = 5;
+    loaderBehavior.coreFailLocales.clear();
+    loaderBehavior.failNamespaces.clear();
+    loaderBehavior.failLocaleNamespaces.clear();
+    try {
+      await setDokodLocale("ko");
+      const storedKey = t("common.boot.late", { name: "A" });
+      const otherKey = t("common.boot.late", { name: "B" });
+      const nested = t("common.boot.late", { name: keyParam("common.boot.syncing") });
+      assert.match(storedKey, /^common\.boot\.late/, "the dictionary does not have it yet");
+      const storedText = t("common.boot.syncing");
+      assert.equal(storedText, "core-sync-ko");
+
+      await setDokodLocale("it");
+      assert.equal(t(storedText), "core-sync-it");
+      assert.equal(t(storedKey), "late-it-A", "a stored key keeps its params");
+      assert.equal(t(otherKey), "late-it-B");
+      assert.equal(t(nested), "late-it-core-sync-it", "a param marked as a key is translated");
+      assert.equal(
+        t("common.boot.late", { name: "common.boot.syncing" }),
+        "late-it-common.boot.syncing",
+        "a name that reads like a key stays as the user wrote it",
+      );
+      assert.equal(t("common.boot.late", { name: storedText }), "late-it-core-sync-ko", "so does one that reads like copy");
+      const shared = t("common.boot.same");
+      t("common.boot.sameToo");
+      const storedWithParams = t(storedKey);
+
+      await setDokodLocale("tr");
+      assert.equal(t(storedText), "core-sync-tr");
+      assert.equal(t(storedWithParams), "late-tr-A");
+      assert.equal(t("A name the user typed"), "A name the user typed");
+      assert.equal(t(""), "");
+      assert.equal(t(undefined as unknown as string), "", "a message that is not there yet shows nothing");
+      assert.equal(t(shared), "same", "keys that now disagree leave the text as it is");
+    } finally {
+      if (prevDocument) Object.defineProperty(globalThis, "document", prevDocument);
+      else Reflect.deleteProperty(globalThis, "document");
     }
   });
 

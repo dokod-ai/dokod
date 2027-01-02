@@ -528,7 +528,7 @@ export const ruWorkspaces = {
     desktopBrowserPageForward: "Вперёд на странице",
     desktopBrowserStopLoading: "Остановить загрузку",
     desktopBrowserCloseOtherTabs: "Закрыть другие вкладки",
-    desktopBrowserCloseTabsToRight: "Закрыть вкладки справа",
+    desktopBrowserCloseTabsToRight: "Закрыть локальные вкладки справа",
     desktopBrowserReopenClosedTab: "Открыть закрытую вкладку",
     desktopBrowserTabAgentOperating: "{{agent}} работает",
     desktopBrowserCloseTabAria: "Закрыть вкладку",

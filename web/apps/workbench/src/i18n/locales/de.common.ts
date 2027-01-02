@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const deCommon = {
   driveSave: {
     choose: "Heruntergeladene Datei für Drive auswählen",
+    wrongFile: {
+      name: "Heruntergeladen wurde {{downloaded}}, ausgewählt ist {{picked}}.",
+      size: "Die ausgewählte Datei {{picked}} hat eine andere Größe als die heruntergeladene.",
+    },
+    chooseAgain: "Neu wählen",
+    uploadSeparately: "Diese Datei separat hochladen",
     imageUnavailable: "Das Originalbild ist nicht lesbar. Prüfe den Direktlink und die Freigabe für andere Domains.",
   },
   desktopUpdate: {

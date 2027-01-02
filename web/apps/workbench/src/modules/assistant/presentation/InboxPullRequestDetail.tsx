@@ -60,7 +60,7 @@ import {
   sortPullRequestChecks,
   type PullRequestDiagnosticSummary,
 } from "../domain/inbox";
-import { InboxPullRequestFiles } from "./InboxPullRequestFiles";
+import { InboxPullRequestFiles, type PullRequestFilesView } from "./InboxPullRequestFiles";
 import {
   createPullRequestQuoteSelectionAction,
   parsePullRequestLocateLocation,
@@ -776,6 +776,7 @@ export function InboxPullRequestDetail({
   const { repository, number } = pr;
   const headSha = detail?.headSha ?? "";
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const filesViewRef = useRef<PullRequestFilesView | null>(null);
   const quoteTargetRef = useRef(quoteTarget);
   quoteTargetRef.current = quoteTarget;
   const onSaveExcerptRef = useRef(onSaveExcerptToInbox);
@@ -878,6 +879,7 @@ export function InboxPullRequestDetail({
         {detail?.headSha ? (
           <InboxPullRequestFiles
             key={detail.headSha}
+            viewRef={filesViewRef}
             requestKey={requestKey}
             headSha={detail.headSha}
             totalFiles={pr.diff?.changedFiles}

@@ -620,6 +620,7 @@ export const esAssistant = {
     },
     channels: {
       connect: "Conectar",
+      comingSoon: "Próximamente",
       manageChannel: "Gestionar canal",
       guestPermissions: "Permisos de grupo e invitados",
       guestPermissionsTitle: "Permisos de grupo e invitados de {{brand}}",
@@ -629,6 +630,8 @@ export const esAssistant = {
         discord: "Chatea con doko por mensaje directo y en tus servidores",
         feishu: "Chat en equipo y flujos con documentos",
         lark: "Chat global en equipo y flujos con documentos",
+        teams: "Asigna tareas desde tus chats de Teams",
+        line: "Asigna tareas desde tus chats de LINE",
       },
       moreActionsAria: "Más acciones para {{brand}}",
       disconnect: "Desconectar",
@@ -887,6 +890,7 @@ export const esAssistant = {
     actions: {
       archive: "Archivar",
       unarchive: "Desarchivar",
+      markDone: "Marcar como completada",
       locateInChat: "Ir al mensaje original",
       locating: "Buscando el mensaje vinculado",
       locateFailed: "No se pudo cargar el mensaje vinculado. Inténtalo de nuevo.",
@@ -1252,6 +1256,7 @@ export const esAssistant = {
     copyLinkFailed: "No se pudo copiar el enlace del asunto",
     taskCount: "Tareas: {{count}}",
     moreTasks: "{{count}} más",
+    severalComputers: "{{computer}}, {{count}} en total",
     deliverablesFrom: "De «{{title}}»",
     openMatter: "Abrir asunto: {{title}}",
     moreMatters: "Más asuntos: {{count}}",

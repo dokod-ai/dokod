@@ -618,6 +618,7 @@ export const deAssistant = {
     },
     channels: {
       connect: "Verbinden",
+      comingSoon: "Demnächst",
       manageChannel: "Kanal verwalten",
       guestPermissions: "Gruppen- & Gastrechte",
       guestPermissionsTitle: "{{brand}} Gruppen- & Gastrechte",
@@ -627,6 +628,8 @@ export const deAssistant = {
         discord: "Per DM und auf deinen Servern mit doko chatten",
         feishu: "Team-Chat- und Dokument-Workflows",
         lark: "Globale Team-Chat- und Dokument-Workflows",
+        teams: "Tasks aus deinen Teams-Chats vergeben",
+        line: "Tasks aus deinen LINE-Chats vergeben",
       },
       moreActionsAria: "Weitere Aktionen für {{brand}}",
       disconnect: "Trennen",
@@ -885,6 +888,7 @@ export const deAssistant = {
     actions: {
       archive: "Archivieren",
       unarchive: "Wiederherstellen",
+      markDone: "Als erledigt markieren",
       locateInChat: "Zur ursprünglichen Nachricht",
       locating: "Verknüpfte Nachricht wird gesucht",
       locateFailed: "Die verknüpfte Nachricht konnte nicht geladen werden. Versuche es erneut.",
@@ -1249,6 +1253,7 @@ export const deAssistant = {
     copyLinkFailed: "Link zum Thema konnte nicht kopiert werden",
     taskCount: "Aufgaben: {{count}}",
     moreTasks: "{{count}} weitere",
+    severalComputers: "{{computer}}, insgesamt {{count}}",
     deliverablesFrom: "Aus „{{title}}“",
     openMatter: "Thema öffnen: {{title}}",
     moreMatters: "Weitere Themen: {{count}}",

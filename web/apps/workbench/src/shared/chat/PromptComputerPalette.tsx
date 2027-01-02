@@ -20,6 +20,7 @@ export interface PromptComputerPaletteProps {
   readonly id: string;
   readonly items: readonly PromptComputerMention[];
   readonly OverloadStatus?: PromptComputerCatalog["OverloadStatus"];
+  readonly TaskCount?: PromptComputerCatalog["TaskCount"];
   readonly query: string;
   readonly highlightedKey: string | null;
   onHighlightKey(key: string): void;
@@ -72,6 +73,7 @@ export function PromptComputerPalette({
   id,
   items,
   OverloadStatus,
+  TaskCount,
   query,
   highlightedKey,
   onHighlightKey,
@@ -156,30 +158,33 @@ export function PromptComputerPalette({
               </OverflowTooltip>
             ) : null;
           return (
-            <div
-              className="grid min-w-0 auto-cols-[minmax(0,max-content)] grid-flow-col items-center gap-2.5"
-              data-computer-id={item.computerId}
-            >
-              <span
-                className="flex size-4 shrink-0 items-center justify-center text-[var(--text-secondary)]"
-                aria-hidden
+            <>
+              <div
+                className="grid min-w-0 auto-cols-[minmax(0,max-content)] grid-flow-col items-center gap-2.5"
+                data-computer-id={item.computerId}
               >
-                <Icon size={15} />
-              </span>
-              <OverflowTooltip
-                label={item.name}
-                alwaysShow={computerDisplayName(item.name) !== item.name}
-              >
-                <span className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
-                  {computerDisplayName(item.name)}
+                <span
+                  className="flex size-4 shrink-0 items-center justify-center text-[var(--text-secondary)]"
+                  aria-hidden
+                >
+                  <Icon size={15} />
                 </span>
-              </OverflowTooltip>
-              {OverloadStatus ? (
-                <OverloadStatus computerId={item.computerId}>{status}</OverloadStatus>
-              ) : (
-                status
-              )}
-            </div>
+                <OverflowTooltip
+                  label={item.name}
+                  alwaysShow={computerDisplayName(item.name) !== item.name}
+                >
+                  <span className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
+                    {computerDisplayName(item.name)}
+                  </span>
+                </OverflowTooltip>
+                {OverloadStatus ? (
+                  <OverloadStatus computerId={item.computerId}>{status}</OverloadStatus>
+                ) : (
+                  status
+                )}
+              </div>
+              {TaskCount && item.status === "ready" ? <TaskCount computerId={item.computerId} /> : null}
+            </>
           );
         }}
         labels={{

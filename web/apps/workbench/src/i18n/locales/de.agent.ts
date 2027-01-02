@@ -371,8 +371,8 @@ export const deAgent = {
     jumpToUnread_one: "{{count}} neue Antwort",
     jumpToUnread_other: "{{count}} neue Antworten",
     jumpToUnreadOverflow: "{{count}}+ neue Antworten",
-    jumpToChoices: "Vorschläge für nächste Schritte",
-    jumpToChoicesMultiple: "Vorschläge für nächste Schritte ({{count}})",
+    jumpToChoices: "Ungesehene Vorschläge",
+    jumpToChoicesMultiple: "Ungesehene Vorschläge ({{count}})",
     needsYou_one: "{{count}} braucht deine Entscheidung",
     needsYou_other: "{{count}} brauchen deine Entscheidung",
     pendingChoice: {

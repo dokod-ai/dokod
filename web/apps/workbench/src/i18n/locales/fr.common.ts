@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const frCommon = {
   driveSave: {
     choose: "Choisir le fichier téléchargé à importer dans Drive",
+    wrongFile: {
+      name: "Vous avez téléchargé {{downloaded}}, mais choisi {{picked}}.",
+      size: "Le fichier {{picked}} choisi n’a pas la même taille que le fichier téléchargé.",
+    },
+    chooseAgain: "Choisir à nouveau",
+    uploadSeparately: "Importer ce fichier séparément",
     imageUnavailable: "Impossible de lire l’image originale. Vérifiez le lien direct et les autorisations d’accès entre domaines.",
   },
   desktopUpdate: {

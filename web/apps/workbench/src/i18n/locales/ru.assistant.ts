@@ -632,6 +632,7 @@ export const ruAssistant = {
     },
     channels: {
       connect: "Подключить",
+      comingSoon: "Скоро",
       manageChannel: "Управление каналом",
       guestPermissions: "Права групп и гостей",
       guestPermissionsTitle: "Права групп и гостей в {{brand}}",
@@ -641,6 +642,8 @@ export const ruAssistant = {
         discord: "Общайтесь с doko в личных сообщениях и на своих серверах",
         feishu: "Командные чаты и работа с документами",
         lark: "Глобальные командные чаты и работа с документами",
+        teams: "Поручайте задачи прямо из чатов Teams",
+        line: "Поручайте задачи прямо из чатов LINE",
       },
       moreActionsAria: "Ещё действия для {{brand}}",
       disconnect: "Отключить",
@@ -901,6 +904,7 @@ export const ruAssistant = {
     actions: {
       archive: "В архив",
       unarchive: "Из архива",
+      markDone: "Отметить как готовое",
       locateInChat: "Перейти к исходному сообщению",
       locating: "Поиск связанного сообщения",
       locateFailed: "Не удалось загрузить связанное сообщение. Попробуйте ещё раз.",
@@ -1268,6 +1272,7 @@ export const ruAssistant = {
     copyLinkFailed: "Не удалось скопировать ссылку на тему",
     taskCount: "Задач: {{count}}",
     moreTasks: "Ещё {{count}}",
+    severalComputers: "{{computer}}, всего {{count}}",
     deliverablesFrom: "Из «{{title}}»",
     openMatter: "Открыть тему: {{title}}",
     moreMatters: "Ещё тем: {{count}}",

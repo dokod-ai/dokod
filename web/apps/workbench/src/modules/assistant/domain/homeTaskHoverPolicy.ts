@@ -196,6 +196,8 @@ export function createHomeTaskHoverCoordinator(
   let dwellTimer: number | null = null;
   let pendingDwellThreadId: string | null = null;
   let settledThreadId: string | null = null;
+  /** A row whose dwell ran out before its card appeared. */
+  let dwelledThreadId: string | null = null;
 
   let lastScrollAt = 0;
   let scrollCooldownTimer: number | null = null;
@@ -251,6 +253,9 @@ export function createHomeTaskHoverCoordinator(
       dwellTimer = null;
     }
     pendingDwellThreadId = null;
+    if (onlyThreadId === undefined || dwelledThreadId === onlyThreadId) {
+      dwelledThreadId = null;
+    }
   };
 
   const clearScrollCooldownTimer = () => {
@@ -288,11 +293,12 @@ export function createHomeTaskHoverCoordinator(
     dwellTimer = timers.setTimeout(() => {
       dwellTimer = null;
       pendingDwellThreadId = null;
-      if (
-        !canSettleDwell() ||
-        isTaskRailScrollCoolingDown(timers.now(), lastScrollAt) ||
-        peekController.getThreadId() !== threadId
-      ) {
+      if (!canSettleDwell() || isTaskRailScrollCoolingDown(timers.now(), lastScrollAt)) {
+        return;
+      }
+      if (peekController.getThreadId() !== threadId) {
+        // Nothing is fetched or marked read until the card is on screen.
+        if (pendingPeekThreadId === threadId) dwelledThreadId = threadId;
         return;
       }
       settleThread(threadId);
@@ -363,6 +369,10 @@ export function createHomeTaskHoverCoordinator(
         threadId,
         syncEnabled: settledThreadId === threadId,
       });
+      if (dwelledThreadId === threadId) {
+        dwelledThreadId = null;
+        if (canSettleDwell()) settleThread(threadId);
+      }
     }, delayMs);
   };
 

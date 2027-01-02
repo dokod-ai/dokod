@@ -143,6 +143,22 @@
   min-width: 0;
 }
 
+.dokod-matter-row__place {
+  flex-shrink: 0;
+  font-size: var(--text-meta, 12px);
+  line-height: 20px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+}
+
+/* The row actions take its room, and the hover card names the computers in full. */
+@media (hover: hover) {
+  .dokod-matter-row:is(:hover, :focus-visible, :has(:focus-visible), [data-menu-open="true"]) .dokod-matter-row__place {
+    display: none;
+  }
+}
+
 /* Keep full title width at rest; on hover/focus/menu-open, give actions real layout space on the title line only so the title ellipsizes cleanly without moving the second line. */
 .dokod-matter-row[data-trail-overlay="true"]:is(
   :hover,
@@ -503,6 +519,40 @@
   color: var(--text-tertiary);
 }
 
+.dokod-matter-peek__task-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dokod-matter-peek__task-text > .dokod-home-task-peek__related-task-title {
+  flex: none;
+}
+
+.dokod-matter-peek__place,
+.dokod-matter-peek__online {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+.dokod-matter-peek__place {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-home-task-peek__env-bar > .dokod-matter-peek__place {
+  margin-top: 5px;
+}
+
+.dokod-home-task-peek__related-task-bar > .dokod-matter-peek__online {
+  padding: 2px 8px 3px;
+}
+
 .dokod-matter-peek__task-status {
   display: inline-flex;
   flex-shrink: 0;
@@ -589,7 +639,8 @@
 }
 
 .dokod-matter-detail__title-icon {
-  justify-self: center;
+  justify-self: start;
+  margin-inline-start: -3.5px;
   color: var(--text-tertiary);
 }
 
@@ -1920,8 +1971,40 @@
   justify-items: center;
 }
 
-.dokod-matter-dialog__body > .dokod-drawer-resize-handle::after {
-  content: none;
+.dokod-matter-dialog__body > .dokod-drawer-resize-handle::after,
+.dokod-matter-dialog__body > .dokod-drawer-resize-handle:is([aria-expanded="true"], [role="separator"]):enabled::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 7px;
+  width: 1px;
+  height: auto;
+  border-radius: 0;
+  background: var(--border-1);
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dokod-matter-dialog__body > .dokod-drawer-resize-handle::after,
+  .dokod-matter-dialog__body > .dokod-drawer-resize-handle:is([aria-expanded="true"], [role="separator"]):enabled::after {
+    transition: opacity 140ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dokod-matter-dialog__body > .dokod-drawer-resize-handle:hover:enabled::after {
+    height: auto;
+    background: var(--border-1);
+    opacity: 1;
+  }
+}
+
+.dokod-matter-dialog__body > .dokod-drawer-resize-handle:is(:focus-visible, :active, [data-resizing="true"]):enabled::after,
+.dokod-matter-dialog__body:has(.dokod-matter-dialog__task[data-state="open"]) > .dokod-drawer-resize-handle::after {
+  height: auto;
+  background: var(--border-1);
+  opacity: 1;
 }
 
 .dokod-matter-dialog__progress {
@@ -1930,7 +2013,6 @@
   container: assistant-rail / inline-size;
   min-width: 0;
   min-height: 0;
-  border-inline-start: 1px solid var(--border-1);
   background: var(--popover);
 }
 

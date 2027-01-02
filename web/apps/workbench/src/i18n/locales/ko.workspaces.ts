@@ -506,7 +506,7 @@ export const koWorkspaces = {
     desktopBrowserPageForward: "페이지 앞으로",
     desktopBrowserStopLoading: "불러오기 중지",
     desktopBrowserCloseOtherTabs: "다른 탭 닫기",
-    desktopBrowserCloseTabsToRight: "오른쪽 탭 닫기",
+    desktopBrowserCloseTabsToRight: "오른쪽 로컬 탭 닫기",
     desktopBrowserReopenClosedTab: "닫은 탭 다시 열기",
     desktopBrowserTabAgentOperating: "{{agent}} 작업 중",
     desktopBrowserCloseTabAria: "탭 닫기",

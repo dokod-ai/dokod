@@ -3917,6 +3917,7 @@
   height: 13px;
 }
 
+.dokod-home-task-card__done-btn > svg,
 .dokod-home-task-card__archive-btn > svg {
   width: 15px;
   height: 15px;
@@ -3930,6 +3931,8 @@
 .dokod-home-task-card__handoff-btn:focus-visible:not(:disabled),
 .dokod-home-task-card__stop-btn:hover:not(:disabled),
 .dokod-home-task-card__stop-btn:focus-visible:not(:disabled),
+.dokod-home-task-card__done-btn:hover:not(:disabled),
+.dokod-home-task-card__done-btn:focus-visible:not(:disabled),
 .dokod-home-task-card__archive-btn:hover:not(:disabled),
 .dokod-home-task-card__archive-btn:focus-visible:not(:disabled) {
   color: var(--text-primary);
@@ -3980,6 +3983,10 @@
 
 .dokod-home-task-card__leading-icon.is-waiting {
   color: var(--state-warning);
+}
+
+.dokod-home-task-card__leading-icon.is-later {
+  color: var(--text-tertiary);
 }
 
 .dokod-home-task-card__leading-icon.is-failed {
@@ -4065,9 +4072,9 @@
 .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"]) .dokod-home-task-card__locate-btn:disabled {
   display: none;
 }
-.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"]):hover .dokod-home-task-card__leading-icon,
-.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"])[data-locating="true"] .dokod-home-task-card__leading-icon,
-.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"]):has(.dokod-home-task-card__locate-btn:focus-visible) .dokod-home-task-card__leading-icon {
+.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"], [data-leading-status="later"]):hover .dokod-home-task-card__leading-icon,
+.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"], [data-leading-status="later"])[data-locating="true"] .dokod-home-task-card__leading-icon,
+.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"], [data-leading-status="later"]):has(.dokod-home-task-card__locate-btn:focus-visible) .dokod-home-task-card__leading-icon {
   opacity: 0;
 }
 @media (hover: hover) {

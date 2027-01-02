@@ -157,11 +157,13 @@ describe("HomeTaskHoverCoordinator", () => {
     });
 
     coordinator.requestOpen("task-0", { pointer: { x: 900, y: 100 } });
-    timers.advanceBy(149);
+    timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS - 1);
     assert.equal(peekController.get().threadId, null);
     timers.advanceBy(1);
-    assert.deepEqual(peekController.get(), { threadId: "task-0", syncEnabled: false });
-    assert.deepEqual(settledThreads, []);
+    assert.deepEqual(peekController.get(), { threadId: "task-0", syncEnabled: true });
+    assert.deepEqual(settledThreads, ["task-0"]);
+    settledThreads.length = 0;
+    syncSnapshots.length = 0;
 
     // Sweep across 10 tasks at 75ms per row (each opens peek at 45ms, never reaching 220ms dwell).
     for (let i = 1; i <= 10; i += 1) {
@@ -199,12 +201,12 @@ describe("HomeTaskHoverCoordinator", () => {
     });
 
     coordinator.requestOpen("task-a", { pointer: { x: 900, y: 120 } });
-    timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS);
-    assert.deepEqual(peekController.get(), { threadId: "task-a", syncEnabled: false });
+    timers.advanceBy(TASK_HOVER_NETWORK_DWELL_MS);
+    assert.equal(peekController.getThreadId(), null);
     assert.deepEqual(settledThreads, []);
 
-    // Dwell completes at 220ms: activates sync + unread + preview refresh once.
-    timers.advanceBy(TASK_HOVER_NETWORK_DWELL_MS - TASK_PEEK_RAIL_OPEN_DELAY_MS);
+    // The dwell ran out first, so sync + unread + preview refresh start as the card appears.
+    timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS - TASK_HOVER_NETWORK_DWELL_MS);
     assert.deepEqual(peekController.get(), { threadId: "task-a", syncEnabled: true });
     assert.deepEqual(settledThreads, ["task-a"]);
 
@@ -224,13 +226,13 @@ describe("HomeTaskHoverCoordinator", () => {
     // After closing peek completely, a brand new hover session on task-a refreshes again.
     coordinator.closePeek();
     coordinator.requestOpen("task-a", { pointer: { x: 900, y: 120 } });
-    timers.advanceBy(TASK_HOVER_NETWORK_DWELL_MS);
+    timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS);
     assert.deepEqual(settledThreads, ["task-a", "task-a"]);
 
     coordinator.dispose();
   });
 
-  it("entering the open peek card before 220ms settles immediately once and cancels the pending dwell timer", () => {
+  it("neither settles nor opens when the pointer leaves between the dwell and the card", () => {
     const timers = createFakeTimers();
     const peekController = createHomeTaskPeekController();
     const settledThreads: string[] = [];
@@ -243,20 +245,11 @@ describe("HomeTaskHoverCoordinator", () => {
     });
 
     coordinator.requestOpen("task-early", { pointer: { x: 900, y: 120 } });
-    timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS);
-    assert.deepEqual(peekController.get(), { threadId: "task-early", syncEnabled: false });
-    assert.deepEqual(settledThreads, []);
-
-    // Pointer enters peek card before 220ms -> settles once immediately.
-    coordinator.leaveRow("task-early", true);
-    coordinator.enterPeek("task-early");
-    assert.deepEqual(peekController.get(), { threadId: "task-early", syncEnabled: true });
-    assert.deepEqual(settledThreads, ["task-early"]);
-
-    // Advancing past 220ms or re-entering peek must not trigger a duplicate settle.
+    timers.advanceBy(TASK_HOVER_NETWORK_DWELL_MS);
+    coordinator.leaveRow("task-early", false);
     timers.advanceBy(300);
-    coordinator.enterPeek("task-early");
-    assert.deepEqual(settledThreads, ["task-early"]);
+    assert.equal(peekController.getThreadId(), null);
+    assert.deepEqual(settledThreads, []);
 
     coordinator.dispose();
   });
@@ -289,12 +282,8 @@ describe("HomeTaskHoverCoordinator", () => {
     assert.equal(peekController.getThreadId(), null);
     assert.equal(coordinator.hasPendingOpen(), true);
 
-    // 150ms later peek opens in memory-only mode; at 220ms dwell settles once.
+    // The card appears after the dwell ran out and settles once as it does.
     timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS);
-    assert.deepEqual(peekController.get(), { threadId: "task-new", syncEnabled: false });
-    assert.deepEqual(settledThreads, []);
-
-    timers.advanceBy(TASK_HOVER_NETWORK_DWELL_MS - TASK_PEEK_RAIL_OPEN_DELAY_MS);
     assert.deepEqual(peekController.get(), { threadId: "task-new", syncEnabled: true });
     assert.deepEqual(settledThreads, ["task-new"]);
 
@@ -335,7 +324,7 @@ describe("HomeTaskHoverCoordinator", () => {
     // First real mouse move inside that row after cooldown recovers peek open.
     coordinator.tryRecoverPostScrollHover("task-under", { x: 905, y: 212 });
     timers.advanceBy(TASK_PEEK_RAIL_OPEN_DELAY_MS);
-    assert.deepEqual(peekController.get(), { threadId: "task-under", syncEnabled: false });
+    assert.deepEqual(peekController.get(), { threadId: "task-under", syncEnabled: true });
 
     coordinator.dispose();
   });

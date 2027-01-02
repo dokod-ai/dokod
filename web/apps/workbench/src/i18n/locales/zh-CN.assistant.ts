@@ -609,6 +609,7 @@ export const zhCNAssistant = {
     },
     channels: {
       connect: "连接",
+      comingSoon: "即将上线",
       manageChannel: "管理渠道",
       guestPermissions: "群聊与访客权限",
       guestPermissionsTitle: "{{brand}} 群聊与访客权限",
@@ -618,6 +619,8 @@ export const zhCNAssistant = {
         discord: "私聊或在服务器里 @ doko 下达任务",
         feishu: "企业群聊协作与文档联动",
         lark: "国际版群聊协作与文档联动",
+        teams: "在 Teams 聊天中下达任务",
+        line: "在 LINE 聊天中下达任务",
       },
       moreActionsAria: "{{brand}} 更多操作",
       disconnect: "断开连接",
@@ -885,6 +888,7 @@ export const zhCNAssistant = {
     actions: {
       archive: "归档",
       unarchive: "恢复归档",
+      markDone: "标为完成",
       locateInChat: "定位到原消息",
       locating: "正在定位关联消息",
       locateFailed: "加载关联消息失败，请重试。",
@@ -1250,6 +1254,7 @@ export const zhCNAssistant = {
     copyLinkFailed: "复制事项链接失败",
     taskCount: "{{count}} 个任务",
     moreTasks: "还有 {{count}} 个任务",
+    severalComputers: "{{computer}} 等 {{count}} 台",
     deliverablesFrom: "来自「{{title}}」",
     openMatter: "进入事项：{{title}}",
     moreMatters: "另外 {{count}} 个事项",

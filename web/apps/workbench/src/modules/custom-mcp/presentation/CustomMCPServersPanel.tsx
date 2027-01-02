@@ -133,7 +133,7 @@ export function CustomMCPServersPanel({
       {editing ? (
         <CustomMCPDialog server={editing} open onOpenChange={open => { if (!open) setEditing(null); }} />
       ) : null}
-      {state.actionNote ? <p className="m-0 mb-3 type-meta text-[var(--text-secondary)]">{state.actionNote}</p> : null}
+      {state.actionNote ? <p className="m-0 mb-3 type-meta text-[var(--text-secondary)]">{t(state.actionNote)}</p> : null}
       {state.actionError ? (
         <WorkbenchError layout="compact" className="mb-3" message={state.actionError} />
       ) : null}

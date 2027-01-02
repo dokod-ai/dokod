@@ -7,8 +7,10 @@ import {
   CheckAllLinedIcon,
   LocateCrosshairLinedIcon,
   PinIcon,
+  RecentLinedIcon,
   SendToChatLinedIcon,
   StopIcon,
+  SuccessLinedIcon,
   WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import {
@@ -45,9 +47,11 @@ export type MatterRowHover = Pick<
 
 function MatterLeadingIcon({
   status,
+  waitingLater = false,
   workspaceEnv,
 }: {
   readonly status: MatterRowStatus;
+  readonly waitingLater?: boolean;
   readonly workspaceEnv?: MatterTaskWorkspaceEnv;
 }) {
   const { t } = useDokodI18n();
@@ -59,6 +63,17 @@ function MatterLeadingIcon({
         aria-label={t("assistant.tasksRail.status.failed")}
       >
         <WarningLinedIcon aria-hidden size={15} />
+      </span>
+    );
+  }
+  if (waitingLater) {
+    return (
+      <span
+        className="dokod-home-task-card__leading-icon is-later"
+        role="img"
+        aria-label={t("assistant.tasksRail.status.later")}
+      >
+        <RecentLinedIcon aria-hidden size={15} />
       </span>
     );
   }
@@ -100,11 +115,13 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   suppressAssistantReply = false,
   runningLive = false,
   holdRunningVisual = false,
+  waitingLater = false,
   unreadFailure,
   hoverRead = false,
   agentKey,
   runningAgentKeys,
   workspaceEnv,
+  place = "",
   highlighted,
   locating,
   busy,
@@ -119,6 +136,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   handoffMention,
   onHandoff,
   onStop,
+  onMarkDone,
   onToggleArchive,
 }: {
   readonly item: MatterSummary;
@@ -127,11 +145,14 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   readonly suppressAssistantReply?: boolean;
   readonly runningLive?: boolean;
   readonly holdRunningVisual?: boolean;
+  readonly waitingLater?: boolean;
   readonly unreadFailure: boolean;
   readonly hoverRead?: boolean;
   readonly agentKey?: string;
   readonly runningAgentKeys?: readonly string[];
   readonly workspaceEnv?: MatterTaskWorkspaceEnv;
+  /** Short names of the computers the Matter's files are on; empty with a single computer. */
+  readonly place?: string;
   readonly highlighted: boolean;
   readonly locating: boolean;
   readonly busy: boolean;
@@ -147,6 +168,8 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   readonly handoffMention: (item: MatterSummary) => string;
   readonly onHandoff: (item: MatterSummary) => void;
   readonly onStop?: (item: MatterSummary, control: Element) => void;
+  /** Sets what the Matter waits for aside; absent when it waits for something that has to be answered. */
+  readonly onMarkDone?: (item: MatterSummary) => void;
   readonly onToggleArchive: (item: MatterSummary, press?: ArchivePress) => void;
 }) {
   const { t } = useDokodI18n();
@@ -191,7 +214,6 @@ export const HomeMatterRow = memo(function HomeMatterRow({
     return ids.size > 0 ? [...ids].join(" ") : undefined;
   }, [item.previewTasks, item.taskThreadIds]);
   const canHandoff = item.taskThreadIds.length > 0;
-  const trailActionCount = canHandoff ? 2 : 1;
   const hasRunningElapsed = Boolean(runningLive);
   const hasRunningAgents = Boolean(
     (runningLive || holdRunningVisual) && runningAgentKeys && runningAgentKeys.length > 0,
@@ -211,6 +233,12 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       : null,
   );
   const showStopAction = Boolean(canStop && !archived && onStop);
+  // Archiving a Matter that waits stays in its menu.
+  const showDoneAction = !showStopAction && waitingLater && Boolean(onMarkDone);
+  const showArchiveAction = !showStopAction && !waitingLater;
+  const trailActionCount =
+    (canHandoff ? 1 : 0) + (showStopAction || showDoneAction || showArchiveAction ? 1 : 0);
+  const markDoneLabel = t("assistant.tasksRail.actions.markDone");
   const stopLabel = stopping
     ? t("assistant.tasksRail.status.stopping")
     : t("agent.conversation.taskTrace.stopTask");
@@ -273,19 +301,25 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       data-home-task-id={id}
       data-matter-id={id}
       data-matter-task-ids={matterTaskIds}
-      data-leading-status={status === "running" || status === "waiting" ? undefined : (status ?? undefined)}
+      data-leading-status={
+        waitingLater && status !== "failed"
+          ? "later"
+          : status === "running" || status === "waiting"
+            ? undefined
+            : (status ?? undefined)
+      }
       data-can-locate="true"
       data-locating={locating ? "true" : undefined}
       data-locate-highlight={highlighted ? "true" : undefined}
       data-menu-open={isMenuOpen ? "true" : undefined}
-      data-has-trail-action="true"
+      data-has-trail-action={trailActionCount > 0 ? "true" : undefined}
       data-trail-action-count={
         trailActionCount > 0 && !hasFirstLinePullRequests ? String(trailActionCount) : undefined
       }
       data-trail-overlay={isTrailOverlay ? "true" : undefined}
       data-trail-slot-overlay={isTrailSlotOverlay ? "true" : undefined}
       data-quiet={status ? undefined : "true"}
-      data-single-action={canHandoff ? undefined : "true"}
+      data-single-action={trailActionCount === 1 ? "true" : undefined}
       data-summary-mode={summaryMode}
       onPointerEnter={(event) => {
         if (!isMouseHoverPointer(event)) return;
@@ -361,7 +395,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={locate}
         >
-          <MatterLeadingIcon status={status} workspaceEnv={workspaceEnv} />
+          <MatterLeadingIcon status={status} waitingLater={waitingLater} workspaceEnv={workspaceEnv} />
           <BareIconButton
             size="sm"
             sound={false}
@@ -382,6 +416,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
         <div className="dokod-matter-row__main">
           <div className="dokod-matter-row__title-line">
             <span className="dokod-home-task-card__title">{title}</span>
+            {place ? <span className="dokod-matter-row__place">{place}</span> : null}
             <div className="dokod-home-task-card__trail">
               {showPinnedIndicator ? (
                 <span className="dokod-home-task-card__pin" aria-label={t("assistant.matters.pinned")}>
@@ -463,7 +498,29 @@ export const HomeMatterRow = memo(function HomeMatterRow({
                         {stopping ? <Spinner size={13} /> : <StopIcon size={14} />}
                       </BareIconButton>
                     </span>
-                  ) : (
+                  ) : null}
+                  {showDoneAction ? (
+                    <BareIconButton
+                      size="sm"
+                      disabled={busy}
+                      aria-label={markDoneLabel}
+                      className="dokod-home-task-card__action-btn dokod-home-task-card__done-btn"
+                      data-task-row-tooltip={markDoneLabel}
+                      data-task-row-tooltip-align="center"
+                      title=""
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        dismissPeekAndRowTooltip();
+                        onMarkDone?.(item);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+                      }}
+                    >
+                      <SuccessLinedIcon aria-hidden size={15} />
+                    </BareIconButton>
+                  ) : null}
+                  {showArchiveAction ? (
                     <BareIconButton
                       size="sm"
                       disabled={busy}
@@ -491,7 +548,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
                         <CheckAllLinedIcon aria-hidden size={15} />
                       )}
                     </BareIconButton>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </div>

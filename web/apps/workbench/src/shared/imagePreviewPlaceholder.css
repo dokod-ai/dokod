@@ -1,0 +1,38 @@
+/* Shared fit-to-container placeholder rules matching ImageFilePreview.computeFitScale
+ * (24px margin above 640px container width, 12px at or below 640px). */
+.dokod-image-preview-stage {
+  position: relative;
+  container-type: size;
+  --image-preview-fit-margin: 24px;
+}
+
+.dokod-image-preview-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  margin: auto;
+  max-width: max(1px, calc(100% - var(--image-preview-fit-margin, 24px) * 2));
+  max-height: max(1px, calc(100% - var(--image-preview-fit-margin, 24px) * 2));
+  border-radius: 6px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.dokod-image-preview-placeholder[data-known-size="true"] {
+  width: min(
+    var(--placeholder-natural-w),
+    max(1px, calc(100cqw - var(--image-preview-fit-margin, 24px) * 2)),
+    calc(
+      max(1px, calc(100cqh - var(--image-preview-fit-margin, 24px) * 2)) *
+        var(--placeholder-aspect)
+    )
+  );
+  height: auto;
+  aspect-ratio: var(--placeholder-aspect);
+}
+
+@container (max-width: 640px) {
+  .dokod-image-preview-placeholder {
+    --image-preview-fit-margin: 12px;
+  }
+}

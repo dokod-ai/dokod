@@ -68,7 +68,7 @@ export interface JumpRequest {
   readonly targetId: string;
   /** The part of the target to land on; all of it by default. */
   readonly locate?: LocateInRow;
-  readonly alignment?: Pick<RevealMessageOptions, "align" | "topOffset">;
+  readonly alignment?: Pick<RevealMessageOptions, "align" | "topOffset" | "bottomClearance">;
   readonly instant?: boolean;
   /**
    * Where to look for a target that is not on the current page:

@@ -206,6 +206,8 @@ export const enAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      teams: "Microsoft Teams",
+      line: "LINE",
       assistantFallback: "doko",
     },
     remainingSeconds: "{{count}}s left",

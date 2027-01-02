@@ -40,9 +40,18 @@ import {
   threadWorkStartMs,
 } from "../../agent/contract";
 import { agentRefKey } from "../../agent-management/contract";
+import { computerShortNames, computerUnavailable, isLocalComputer } from "../../computer-directory/contract";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
+import { IWebPreview } from "../../web-preview/contract";
+import { openTaskWebPreview } from "./openTaskWebPreview";
 import { IDriveItemViewer, isPreviewImageResource, type DriveViewerEntry } from "../../drive/contract";
 import { IAssistantInbox, IAssistantService, ILocalGitDiffDrawer } from "../contract";
+import {
+  isRunningTask,
+  selectMatterPlaceTasks,
+  taskComputerIds,
+  taskWorkspaceComputerId,
+} from "../domain/computerTasks";
 import {
   buildHomeTaskPeekData,
   type HomeTaskDeliverable,
@@ -93,6 +102,7 @@ import {
   RUNNING_ONE_MINUTE_MS,
   useHomeTaskComputers,
   useHomeTaskPeekProgress,
+  type HomeTaskComputers,
   type PeekPendingQuestion,
   type PeekRelatedTask,
 } from "./TaskPeekCard";
@@ -151,6 +161,64 @@ function MatterPeekTaskModel({
       </span>
     </QuickTooltip>
   );
+}
+
+/** Which computer a Task's Agent runs on and which one has its files. */
+function MatterPeekTaskPlace({
+  thread,
+  shortNames,
+}: {
+  readonly thread: Thread;
+  readonly shortNames: ReadonlyMap<string, string>;
+}) {
+  const { t } = useDokodI18n();
+  const computer = shortNames.get(taskWorkspaceComputerId(thread));
+  const agentComputer = shortNames.get(thread.agentComputerId?.trim() || "");
+  if (!computer || !agentComputer) return null;
+  const agentKey = thread.agentKey?.trim() || "";
+  const agent = (agentKey && resolveAgentArtwork(agentKey, "threadColorful").displayName) || "Agent";
+  const text =
+    taskComputerIds(thread).length > 1
+      ? t("assistant.tasksRail.runtimeScene.apart", { agent, agentComputer, computer })
+      : t("assistant.tasksRail.runtimeScene.together", { agent, computer });
+  return (
+    <OverflowTooltip label={text}>
+      <span className="dokod-matter-peek__place">{text}</span>
+    </OverflowTooltip>
+  );
+}
+
+/** Which of the owner's own computers the running Tasks need online; nothing while none runs. */
+function MatterPeekOnlineHint({
+  tasks,
+  computerById,
+  shortNames,
+}: {
+  readonly tasks: readonly Thread[];
+  readonly computerById: HomeTaskComputers["computerById"];
+  readonly shortNames: ReadonlyMap<string, string>;
+}) {
+  const { t } = useDokodI18n();
+  const running = tasks.filter(isRunningTask);
+  const used = [...new Set(running.flatMap(taskComputerIds))].flatMap((id) => computerById.get(id) ?? []);
+  if (used.length === 0) return null;
+  const own = used.filter((computer) => isLocalComputer(computer.kind));
+  const lines =
+    own.length > 0
+      ? own.map((computer) =>
+          t(
+            computerUnavailable(computer) === "offline"
+              ? "assistant.tasksRail.runtimeScene.offline"
+              : "assistant.tasksRail.runtimeScene.keepOnline",
+            { computer: shortNames.get(computer.computerId) ?? computer.name },
+          ),
+        )
+      : [t("assistant.tasksRail.runtimeScene.unattended")];
+  return lines.map((line) => (
+    <div key={line} className="dokod-matter-peek__online">
+      {line}
+    </div>
+  ));
 }
 
 function deliverablesFromMilestones(
@@ -226,6 +294,7 @@ function MatterPeekCardContent({
   const workbench = useService(IAgentWorkbench);
   const driveViewer = useService(IDriveItemViewer);
   const sidebar = useService(ICompanionSidebar);
+  const webPreview = useService(IWebPreview);
   const localGitDiff = useService(ILocalGitDiffDrawer);
   const homeComputers = useHomeTaskComputers(true);
   const handoffs = useSnapshot(assistantService.handoffs.store).handoffs;
@@ -238,6 +307,24 @@ function MatterPeekCardContent({
       ),
     [detail?.milestones, matter.previewTasks, tasks],
   );
+  /** Empty with a single computer: there is nothing to tell apart. */
+  const shortNames = useMemo(
+    () =>
+      computerShortNames(homeComputers.computerById.size > 1 ? [...homeComputers.computerById.values()] : []),
+    [homeComputers, locale],
+  );
+  const placeTaskIds = useMemo(
+    () => new Set(selectMatterPlaceTasks(resolvedTasks).map((task) => task.id)),
+    [resolvedTasks],
+  );
+  const onlineHint =
+    shortNames.size > 0 ? (
+      <MatterPeekOnlineHint
+        tasks={resolvedTasks}
+        computerById={homeComputers.computerById}
+        shortNames={shortNames}
+      />
+    ) : null;
   const heldUnreadIdsRef = useRef(new Set<string>());
   const shown = useMemo(() => {
     for (const task of resolvedTasks) {
@@ -580,7 +667,11 @@ function MatterPeekCardContent({
   const handleOpenDeliverable = useCallback(
     (deliverable: HomeTaskDeliverable) => {
       playUiSound("tick");
-      if (deliverable.kind === "web-preview" || deliverable.kind === "external-link") {
+      if (deliverable.kind === "web-preview") {
+        openTaskWebPreview(sidebar, webPreview, deliverable.url);
+        return;
+      }
+      if (deliverable.kind === "external-link") {
         if (!openDesktopBrowserPanel(sidebar, sidebar.store.scopeKey, deliverable.url)) {
           window.open(deliverable.url, "_blank", "noopener,noreferrer");
         }
@@ -619,7 +710,7 @@ function MatterPeekCardContent({
         onSelectTask(deliverablesTask.id);
       }
     },
-    [deliverables, deliverablesTask, driveViewer, inbox, onSelectTask, sidebar, workbench.previewAttachments],
+    [deliverables, deliverablesTask, driveViewer, inbox, onSelectTask, sidebar, webPreview, workbench.previewAttachments],
   );
 
   const WorkspaceIcon =
@@ -824,6 +915,8 @@ function MatterPeekCardContent({
               onDismiss={onPeekDismiss}
               onOpenAgent={handleOpenAgent}
             />
+            {singleTask ? <MatterPeekTaskPlace thread={singleTask} shortNames={shortNames} /> : null}
+            {onlineHint}
           </div>
         ) : null
       ) : shown.length > 0 ? (
@@ -870,7 +963,12 @@ function MatterPeekCardContent({
                     <TaskStatusIcon status={shownStatus} size={14} />
                   </span>
                 </QuickTooltip>
-                <span className="dokod-home-task-peek__related-task-title">{threadLabel(thread)}</span>
+                <span className="dokod-matter-peek__task-text">
+                  <span className="dokod-home-task-peek__related-task-title">{threadLabel(thread)}</span>
+                  {placeTaskIds.has(thread.id) ? (
+                    <MatterPeekTaskPlace thread={thread} shortNames={shortNames} />
+                  ) : null}
+                </span>
                 {showSteps ? (
                   <span className="dokod-matter-peek__task-steps">
                     {todo.completedSteps}/{todo.totalSteps}
@@ -885,6 +983,7 @@ function MatterPeekCardContent({
               {t("assistant.matters.moreTasks", { count: hiddenCount })}
             </span>
           ) : null}
+          {onlineHint}
         </div>
       ) : null}
     </>

@@ -2005,7 +2005,7 @@ function TopbarSearchDockExpanded({
                           ) : (
                             <Centered role="status">
                               {(isTasksTab || state.activeTab === "archived") && state.notice
-                                ? state.notice
+                                ? t(state.notice)
                                 : t("common.commandPalette.noResults")}
                             </Centered>
                           )
@@ -2022,7 +2022,7 @@ function TopbarSearchDockExpanded({
 
                         {(isTasksTab || state.activeTab === "archived") && items.length > 0 && state.notice ? (
                           <p className="m-0 px-3 py-2 type-meta text-[var(--text-secondary)]">
-                            {state.notice}
+                            {t(state.notice)}
                           </p>
                         ) : null}
 

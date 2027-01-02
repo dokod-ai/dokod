@@ -620,6 +620,7 @@ export const trAssistant = {
     },
     channels: {
       connect: "Bağlan",
+      comingSoon: "Yakında",
       manageChannel: "Kanalı yönet",
       guestPermissions: "Grup ve misafir izinleri",
       guestPermissionsTitle: "{{brand}} grup ve misafir izinleri",
@@ -629,6 +630,8 @@ export const trAssistant = {
         discord: "doko ile doğrudan mesajlarda ve sunucularınızda sohbet edin",
         feishu: "Ekip sohbeti ve belge iş akışları",
         lark: "Küresel ekip sohbeti ve belge iş akışları",
+        teams: "Teams sohbetlerinizden görev verin",
+        line: "LINE sohbetlerinizden görev verin",
       },
       moreActionsAria: "{{brand}} için diğer işlemler",
       disconnect: "Bağlantıyı kes",
@@ -887,6 +890,7 @@ export const trAssistant = {
     actions: {
       archive: "Arşivle",
       unarchive: "Arşivden çıkar",
+      markDone: "Tamamlandı olarak işaretle",
       locateInChat: "Orijinal mesaja git",
       locating: "Bağlantılı mesaj aranıyor",
       locateFailed: "Bağlantılı mesaj yüklenemedi. Tekrar deneyin.",
@@ -1252,6 +1256,7 @@ export const trAssistant = {
     copyLinkFailed: "Konu bağlantısı kopyalanamadı",
     taskCount: "{{count}} görev",
     moreTasks: "{{count}} daha",
+    severalComputers: "{{computer}}, toplam {{count}}",
     deliverablesFrom: "“{{title}}” konusundan",
     openMatter: "Konuyu aç: {{title}}",
     moreMatters: "{{count}} konu daha",

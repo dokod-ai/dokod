@@ -209,6 +209,8 @@ export const zhCNAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      teams: "Microsoft Teams",
+      line: "LINE",
       assistantFallback: "doko",
     },
     remainingSeconds: "剩余 {{count}} 秒",

@@ -1162,7 +1162,7 @@ export function ComputersPage({
       ) : null}
       {createError && createLimited ? (
         <NoticeBanner key={createError} tone={directoryState.activity.createLimitReached ? "warning" : "danger"} role="alert">
-          <span className="chat-recovery__text">{createError}</span>
+          <span className="chat-recovery__text">{t(createError)}</span>
           {directoryState.activity.createRefusal ? (
             <Button type="button" variant="link" size="sm" className="ml-2 h-auto p-0" onPointerEnter={() => preloadPlanUpgrade(directoryState.activity.createRefusal)} onFocus={() => preloadPlanUpgrade(directoryState.activity.createRefusal)} onClick={() => requestPlanUpgrade("computers_page", directoryState.activity.createRefusal)}>
               {t(planUpgradeLabel(directoryState.activity.createRefusal))}

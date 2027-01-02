@@ -591,7 +591,7 @@ function TaskList({
         {items.map((task) => {
           const thread = threadsById[task.id];
           const agentKey = thread?.agentKey ?? task.agentKey ?? "";
-          const title = thread?.title?.trim() || task.title;
+          const title = thread?.title?.trim() || task.title || t("workspaces.common.untitledTask");
           const agentLabel = agentKey ? agentDisplayName(agentKey) : "";
           const timestamp = task.createdAt
             ? formatLocaleDateTime(

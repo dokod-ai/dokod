@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const trCommon = {
   driveSave: {
     choose: "Drive’a yüklemek için indirilen dosyayı seç",
+    wrongFile: {
+      name: "{{downloaded}} dosyasını indirdiniz ama {{picked}} dosyasını seçtiniz.",
+      size: "Seçtiğiniz {{picked}} dosyasının boyutu indirilen dosyayla aynı değil.",
+    },
+    chooseAgain: "Yeniden seç",
+    uploadSeparately: "Bu dosyayı ayrı yükle",
     imageUnavailable: "Orijinal görsel okunamadı. Doğrudan bağlantıyı ve kaynaklar arası erişim izinlerini kontrol edin.",
   },
   desktopUpdate: {

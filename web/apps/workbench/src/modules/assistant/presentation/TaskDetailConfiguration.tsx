@@ -214,8 +214,13 @@ function TaskDetailModelControls({
   const writable = !archived && thread.status === "open" && !thread.readOnlyReason && !state.readOnly;
   const disabled = !writable || state.switchingExecution;
   const execution = state.thread ?? thread;
+  const sourceLabel = (source: { readonly label: string; readonly kind?: string }) =>
+    source.label || t(source.kind === "official_subscription"
+      ? "common.chat.modelSource.officialLabel"
+      : "common.threadSettings.currentSource");
   const groups = state.modelGroups.map(item => ({
     ...item,
+    label: sourceLabel(item),
     models: item.models ?? [],
     error: item.error ? settingsFailureMessage(item.error) : undefined,
   }));
@@ -240,7 +245,7 @@ function TaskDetailModelControls({
         modelId={model}
         compactTrigger
         triggerClassName="chat-control dokod-home-task-detail__model-trigger dokod-home-task-detail__model-trigger--model"
-        sourceLabel={group?.label}
+        sourceLabel={group && sourceLabel(group)}
         modelLabel={catalogModel?.label || model || t("assistant.settings.modelConfig.selectModelAria")}
         modelLabelLoading={modelLabelLoading}
         tooltipNote={

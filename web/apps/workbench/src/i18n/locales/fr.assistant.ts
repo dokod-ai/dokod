@@ -618,6 +618,7 @@ export const frAssistant = {
     },
     channels: {
       connect: "Connecter",
+      comingSoon: "Bientôt disponible",
       manageChannel: "Gérer le canal",
       guestPermissions: "Permissions de groupe et invités",
       guestPermissionsTitle: "Permissions de groupe et invités {{brand}}",
@@ -627,6 +628,8 @@ export const frAssistant = {
         discord: "Discutez avec doko en message privé et sur vos serveurs",
         feishu: "Chat d'équipe et workflows documentaires",
         lark: "Chat d'équipe international et workflows documentaires",
+        teams: "Confiez des tâches depuis vos discussions Teams",
+        line: "Confiez des tâches depuis vos discussions LINE",
       },
       moreActionsAria: "Plus d'actions pour {{brand}}",
       disconnect: "Déconnecter",
@@ -885,6 +888,7 @@ export const frAssistant = {
     actions: {
       archive: "Archiver",
       unarchive: "Désarchiver",
+      markDone: "Marquer comme terminée",
       locateInChat: "Aller au message d'origine",
       locating: "Recherche du message associé",
       locateFailed: "Impossible de charger le message associé. Réessayez.",
@@ -1249,6 +1253,7 @@ export const frAssistant = {
     copyLinkFailed: "Impossible de copier le lien du sujet",
     taskCount: "Tâches : {{count}}",
     moreTasks: "{{count}} de plus",
+    severalComputers: "{{computer}}, {{count}} au total",
     deliverablesFrom: "De « {{title}} »",
     openMatter: "Ouvrir le sujet : {{title}}",
     moreMatters: "Autres sujets : {{count}}",

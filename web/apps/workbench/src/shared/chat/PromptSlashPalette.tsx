@@ -375,7 +375,7 @@ export function PromptSlashPalette({
 
   const hasAnyItems = sections.length > 0;
   const effectiveLoading = loading && !hasAnyItems;
-  const effectiveError = !hasAnyItems ? error : "";
+  const effectiveError = !hasAnyItems ? t(error) : "";
 
   const emptyLabel = isDollarTrigger
     ? trimmedQuery

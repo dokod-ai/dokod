@@ -334,6 +334,7 @@ export function useTranscriptRevealMotion({
         readonly animate: boolean;
         readonly align?: "center" | "top";
         readonly topOffset?: number;
+        readonly bottomClearance?: number;
       },
     ): Promise<RevealGlideOutcome> => {
       yieldProgrammaticLayoutScroll(viewport);
@@ -347,8 +348,8 @@ export function useTranscriptRevealMotion({
       const initialTarget = resolveTarget();
       if (!isRevealTargetConnected(initialTarget)) return "none";
       const alignment: RevealAlignmentOptions | undefined =
-        options.align || options.topOffset !== undefined
-          ? { align: options.align, topOffset: options.topOffset }
+        options.align || options.topOffset !== undefined || options.bottomClearance !== undefined
+          ? { align: options.align, topOffset: options.topOffset, bottomClearance: options.bottomClearance }
           : undefined;
       const effectiveVpRect = computeEffectiveViewportRect(
         viewport.getBoundingClientRect(),

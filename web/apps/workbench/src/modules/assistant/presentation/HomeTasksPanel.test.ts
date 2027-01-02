@@ -729,6 +729,17 @@ describe("HomeTasksPanel", () => {
     assert.equal(findElement(container, ".dokod-home-tasks__group-count").textContent?.trim(), "43");
   });
 
+  it("keeps In progress in view while its running tasks are on a later page than the waiting ones", async (t) => {
+    const { progressStore } = setup([task("w-1", "Waiting task 1", "waiting")]);
+    progressStore.sections.active = { ids: ["w-1"], loaded: true, cursor: "cursor-a2", loading: false, error: "" };
+    progressStore.counts = { active: 3, completed: 0, working: 2, done: 0, needs_me: 1, pinned: 0 };
+
+    const container = await mount(t, h(HomeTasksPanel, panelProps()));
+    const activeSection = findElement(container, "section", "In progress");
+    assert.equal(findElement(activeSection, ".dokod-home-tasks__group-count").textContent?.trim(), "2");
+    assert.ok(findElement(activeSection, "button", "Load more (2 left)"));
+  });
+
   it("displays cached/server section totals without a pagination cursor while keeping Load More gated on cursor", async (t) => {
     const { store, progressStore } = setup([
       task("a-1", "Active task 1", "running"),
@@ -757,6 +768,7 @@ describe("HomeTasksPanel", () => {
     // A local realtime addition exceeding a stale total raises the displayed count immediately.
     await act(async () => {
       progressStore.counts.active = 1;
+      progressStore.counts.working = 1;
       store.threadsById["a-2"] = task("a-2", "Active task 2", "running");
     });
     assert.equal(

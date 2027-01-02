@@ -116,7 +116,7 @@ export function DriveState({
           />
         </EmptyMedia>
         <EmptyTitle asChild>
-          <h2>{invalidQuery ? error : t(content.title)}</h2>
+          <h2>{invalidQuery ? t(error ?? "") : t(content.title)}</h2>
         </EmptyTitle>
         {description && !invalidQuery ? <EmptyDescription>{description}</EmptyDescription> : null}
       </EmptyHeader>

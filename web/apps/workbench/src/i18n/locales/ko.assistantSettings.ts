@@ -209,6 +209,8 @@ export const koAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      teams: "Microsoft Teams",
+      line: "LINE",
       assistantFallback: "doko",
     },
     remainingSeconds: "{{count}}초 남음",

@@ -502,7 +502,7 @@ export const zhTWWorkspaces = {
     desktopBrowserPageForward: "網頁下一頁",
     desktopBrowserStopLoading: "停止載入",
     desktopBrowserCloseOtherTabs: "關閉其他分頁",
-    desktopBrowserCloseTabsToRight: "關閉右側分頁",
+    desktopBrowserCloseTabsToRight: "關閉右側本機網頁",
     desktopBrowserReopenClosedTab: "重新開啟已關閉的分頁",
     desktopBrowserTabAgentOperating: "{{agent}} 正在操作",
     desktopBrowserCloseTabAria: "關閉分頁",
