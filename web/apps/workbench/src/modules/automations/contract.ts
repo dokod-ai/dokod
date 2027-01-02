@@ -94,6 +94,10 @@ export interface AutomationsService {
   cancelDelete(): void;
   confirmDelete(): Promise<void>;
   preloadHistory(id: string): void;
+  /** Reads the newest runs of an automation that is not open, to learn whether one is in progress. */
+  checkRuns(id: string): Promise<void>;
+  /** The run in progress of an automation that is not open, as last read. */
+  cachedActiveRun(id: string): Snapshot<AutomationRun> | undefined;
   select(id: string): Promise<void>;
   openById(id: string): Promise<void>;
   loadMoreRuns(): Promise<void>;
