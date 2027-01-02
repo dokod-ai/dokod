@@ -16,6 +16,8 @@
   row-gap: 6px;
 }
 .notice-banner[data-tone="danger"] { --notice-color: var(--state-danger); }
+/* The shared error look brings its own drawing, so its frame stays neutral. */
+.notice-banner:has(> [data-slot="error-state"]) { --notice-color: var(--text-secondary); border-color: var(--border-1); background: var(--background-fronted); }
 .notice-banner[data-tone="warning"] { --notice-color: var(--state-warning); }
 .notice-banner[data-tone="neutral"] { --notice-color: var(--text-secondary); }
 .notice-banner[data-tone="success"] { --notice-color: var(--state-success); }

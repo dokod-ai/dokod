@@ -853,9 +853,9 @@ it("stops loading after a failed preview import and retries the same TXT attachm
   })));
   await context.waitFor(async () => {
     await React.act(async () => context.mock.timers.runAll());
-    assert.equal(container.querySelector('[role="alert"] h2')?.textContent, "common.chat.markdown.previewLoadFailed");
+    assert.equal(container.querySelector('[role="alert"]')?.textContent, "common.chat.markdown.previewLoadFailed");
   });
-  const retry = [...container.querySelectorAll<HTMLButtonElement>('[role="alert"] button')]
+  const retry = [...container.querySelectorAll<HTMLButtonElement>('[data-slot="error-state"] button')]
     .find(button => button.textContent === "common.actions.retry");
   assert.ok(retry);
   assert.equal(viewer.mountCount, 0);

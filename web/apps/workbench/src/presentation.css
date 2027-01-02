@@ -307,7 +307,6 @@
   color: var(--text-secondary);
 }
 .dokod-account-guest-avatar--sm { width: 28px; height: 28px; }
-.dokod-account-guest-avatar--md { width: 36px; height: 36px; }
 .dokod-account-guest-avatar[data-tone="signed-out"],
 .dokod-account-guest-avatar[data-tone="expired"] {
   background: var(--surface-warning-subtle);
@@ -337,39 +336,6 @@
 }
 .dokod-account-guest-avatar[data-tone="error"] .dokod-account-guest-avatar__dot {
   background: var(--status-danger-strong);
-}
-.dokod-account-guest-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 8px 10px;
-}
-.dokod-account-guest-copy {
-  min-width: 0;
-  flex: 1;
-}
-.dokod-account-guest-title-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.dokod-account-guest-title {
-  margin: 0;
-  font-size: var(--text-small);
-  font-weight: 500;
-  line-height: var(--text-small--line-height);
-  color: var(--text-primary);
-}
-.dokod-account-guest-sub {
-  margin: 2px 0 0;
-  font-size: var(--text-meta);
-  line-height: var(--text-meta--line-height);
-  color: var(--text-tertiary);
-}
-.dokod-account-guest-sub--error {
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
 }
 .dokod-account-guest-actions {
   padding: 0 4px 4px;

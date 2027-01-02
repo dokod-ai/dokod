@@ -8,10 +8,10 @@ import {
   useState,
 } from "react";
 import { isWorkspaceHtmlFile } from "@dokod/file-viewer/core";
-import { Button } from "@dokod/ui-system/components/button";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { RefreshIcon } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../i18n";
+import { ErrorStateAction, WorkbenchError } from "./WorkbenchError";
 import {
   isImageDecoded,
   markImageDecoded,
@@ -308,26 +308,25 @@ function PreviewImageStage({
 
   if (failed || !displayUrl) {
     return (
-      <div className="dokod-search-output-state" role="alert" data-testid="palette-output-image-error">
-        <p className="dokod-search-output-state__text">
-          {t("common.chat.markdown.previewLoadFailed")}
-        </p>
+      <WorkbenchError
+        layout="block"
+        className="flex-1"
+        testId="palette-output-image-error"
+        message={t("common.chat.markdown.previewLoadFailed")}
+      >
         {onForceRefresh ? (
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
+          <ErrorStateAction
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               setFailed(false);
               onForceRefresh();
             }}
           >
-            <RefreshIcon size={12} aria-hidden />
+            <RefreshIcon size={14} aria-hidden />
             {t("common.actions.retry")}
-          </Button>
+          </ErrorStateAction>
         ) : null}
-      </div>
+      </WorkbenchError>
     );
   }
 
@@ -586,21 +585,16 @@ export function OutputContentPreview({
         data-preview-kind="error"
         data-testid="palette-output-stage"
       >
-        <div className="dokod-search-output-state" role="alert">
-          <p className="dokod-search-output-state__text">
-            {t("common.chat.markdown.previewLoadFailed")}
-          </p>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={handleForceRefresh}
-          >
-            <RefreshIcon size={12} aria-hidden />
+        <WorkbenchError
+          layout="block"
+          className="flex-1"
+          message={t("common.chat.markdown.previewLoadFailed")}
+        >
+          <ErrorStateAction onMouseDown={(event) => event.preventDefault()} onClick={handleForceRefresh}>
+            <RefreshIcon size={14} aria-hidden />
             {t("common.actions.retry")}
-          </Button>
-        </div>
+          </ErrorStateAction>
+        </WorkbenchError>
       </div>
     );
   }

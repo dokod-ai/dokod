@@ -30,6 +30,7 @@ import { AddIcon, CheckIcon, ChevronDownIcon } from "@dokod/ui-system/icons/syst
 import { playUiSound } from "@dokod/ui-system/sound";
 import { preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import {
   IAssistantPersonas,
   type AssistantCustomPersona,
@@ -642,19 +643,12 @@ export function PersonaSettingsSection({ onPointPreset }: {
 
   if (!state.loaded && state.error) {
     return (
-      <div className="flex items-center justify-between gap-3" data-testid="persona-load-error">
-        <p role="alert" className="m-0 text-[12.5px] text-[var(--state-danger)]">
-          {state.error}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={() => void personasService.refresh()}
-        >
-          {t("assistant.settings.retry")}
-        </Button>
-      </div>
+      <WorkbenchError
+        testId="persona-load-error"
+        title={t("assistant.personas.errors.loadFailed")}
+        message={state.error}
+        onRetry={() => void personasService.refresh()}
+      />
     );
   }
 
@@ -885,9 +879,7 @@ export function PersonaSettingsSection({ onPointPreset }: {
               </div>
 
               {editorError ? (
-                <p role="alert" className="m-0 text-[12px] text-[var(--state-danger)]">
-                  {editorError}
-                </p>
+                <WorkbenchError message={editorError} />
               ) : null}
               </div>
 

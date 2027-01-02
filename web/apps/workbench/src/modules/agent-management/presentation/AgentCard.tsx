@@ -4,7 +4,6 @@ import { useService } from "@dokod/infra/di";
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import { Badge } from "@dokod/ui-system/components/badge";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import { Button } from "@dokod/ui-system/components/button";
 import { RollingText } from "@dokod/ui-system/components/rolling-number";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
@@ -77,6 +76,7 @@ import {
   usageRemainingLevel,
 } from "../domain/usageLimits";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAgentWorkbench } from "../../agent/contract";
 import { IComputerDirectory } from "../../computer-directory/contract";
 import type { WorkRegion } from "../../work-region/contract";
@@ -1181,31 +1181,29 @@ export function AgentCard({
               )}
             </div>
           ) : failed || refused ? (
-            <div className="my-auto flex min-h-[38px] items-center justify-between gap-2.5">
-              <div className="min-w-0 flex-1 text-[12px] leading-[17px]">
-                {refused ? (
-                  <p className="m-0 text-[var(--text-tertiary)]">{status}</p>
-                ) : null}
-                <p role="alert" className="m-0 text-[var(--status-danger-strong)]">
-                  {managedState.error ||
-                    actionErrorMessage(managedState.management.errorCode) ||
-                    t("computers.management.card.installFailedFallback")}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="xs"
-                disabled={busy}
-                onPointerDown={(event) => event.stopPropagation()}
-                onMouseDown={(event) => event.stopPropagation()}
-                onTouchStart={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  triggerAction("retry");
-                }}
+            <div className="my-auto min-w-0">
+              {refused ? <p className="m-0 mb-1 type-meta text-[var(--text-tertiary)]">{status}</p> : null}
+              <WorkbenchError
+                layout="compact"
+                message={
+                  managedState.error ||
+                  actionErrorMessage(managedState.management.errorCode) ||
+                  t("computers.management.card.installFailedFallback")
+                }
               >
-                {t("common.actions.retry")}
-              </Button>
+                <ErrorStateAction
+                  disabled={busy}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onTouchStart={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    triggerAction("retry");
+                  }}
+                >
+                  {t("common.actions.retry")}
+                </ErrorStateAction>
+              </WorkbenchError>
             </div>
           ) : installed ? (
             missingSources && !showOfficialLoginChip ? (
@@ -1387,12 +1385,7 @@ export function AgentCard({
           )}
 
           {!failed && !refused && managedState.error ? (
-            <p
-              role="alert"
-              className="m-0 type-meta text-[var(--status-danger-strong)]"
-            >
-              {managedState.error}
-            </p>
+            <WorkbenchError layout="compact" message={managedState.error} />
           ) : null}
 
           {managedState.agentBusy ? (

@@ -96,7 +96,8 @@ it("stops requesting code that keeps failing and shows the refresh notice", asyn
   assert.equal(view.textContent, "loading");
   await wait(LOAD_MS * 4);
   assert.equal(network.requests, REQUESTS_PER_LOAD);
-  assert.match(view.querySelector('[role="alert"]')?.textContent ?? "", /chunkTitle.*refreshNow/);
+  assert.match(view.querySelector('[role="alert"]')?.textContent ?? "", /chunkTitle/);
+  assert.match(view.querySelector("button")?.textContent ?? "", /refreshNow/);
 });
 
 it("stops when several places wait for the same code", async () => {

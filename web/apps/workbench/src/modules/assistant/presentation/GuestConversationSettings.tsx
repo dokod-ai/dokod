@@ -5,6 +5,7 @@ import { Checkbox } from "@dokod/ui-system/components/checkbox";
 import { SegmentBar } from "@dokod/ui-system/components/segment-bar";
 import { ArrowRightIcon, AskLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import type { IAssistantService } from "../contract";
 
@@ -99,9 +100,10 @@ export function GuestConversationSettings({
         ) : null}
       </div>
     )}
-    {settings?.error ? <div className="flex items-center gap-2">
-      <span className="dokod-alert" role="alert">{settings.error}</span>
-      <Button variant="ghost" size="sm" onClick={() => void service.loadGuestSettings(connectionId)}>{t("assistant.guest.reloadSettings")}</Button>
-    </div> : null}
+    {settings?.error ? <WorkbenchError
+      message={settings.error}
+      retryLabel={t("assistant.guest.reloadSettings")}
+      onRetry={() => void service.loadGuestSettings(connectionId)}
+    /> : null}
   </fieldset>;
 }

@@ -3,6 +3,7 @@ import { Textarea } from "@dokod/ui-system/components/textarea";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 
 const MAX_NOTE_REMARK_CHARS = 4000;
 
@@ -131,9 +132,7 @@ export function OwnerNoteRemarkInput({
         }}
       />
       {error ? (
-        <p className="dokod-inbox-note-remark-error" role="alert">
-          {error}
-        </p>
+        <WorkbenchError layout="compact" scene="mail" message={error} />
       ) : null}
     </div>
   );

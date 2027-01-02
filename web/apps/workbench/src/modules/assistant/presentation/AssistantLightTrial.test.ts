@@ -1140,7 +1140,7 @@ describe("0-computer light trial conversation, continuation safety, and slot res
       await act(async () => {
         view.container.querySelector<HTMLButtonElement>('[data-testid="send-task-b"]')!.click();
       });
-      const retryBtn = view.container.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+      const retryBtn = view.container.querySelector<HTMLButtonElement>('[data-slot="error-state"] button')!;
       assert.ok(retryBtn);
       await act(async () => {
         retryBtn.click();
@@ -1166,7 +1166,7 @@ describe("0-computer light trial conversation, continuation safety, and slot res
       });
       await settleLightTrialReply();
       await act(async () => {
-        view.container.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+        view.container.querySelector<HTMLButtonElement>('[data-slot="error-state"] button')!.click();
       });
       assert.equal(
         env.capturedCalls.length,

@@ -19,6 +19,7 @@ import {
 } from "../domain/usageLimits";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 
 const SEGMENT_COUNT = 50;
 const SEGMENT_INDICES = Array.from({ length: SEGMENT_COUNT }, (_, index) => index);
@@ -264,9 +265,7 @@ export function AgentUsageLimits({
           )}
 
           {state.usageError ? (
-            <p role="alert" className="dokod-usage-error">
-              {state.usageError}
-            </p>
+            <WorkbenchError layout="compact" message={state.usageError} />
           ) : null}
         </div>
 
@@ -368,9 +367,7 @@ export function AgentUsageLimits({
       )}
 
       {state.usageError ? (
-        <p role="alert" className="dokod-usage-error">
-          {state.usageError}
-        </p>
+        <WorkbenchError layout="compact" message={state.usageError} />
       ) : null}
 
       <span aria-live="polite" className="sr-only">

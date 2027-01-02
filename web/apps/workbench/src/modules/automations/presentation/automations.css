@@ -334,16 +334,6 @@
   width: 100%;
 }
 
-.automation-problem {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: var(--state-danger, var(--destructive));
-  font-size: var(--text-sm);
-  padding-block: 8px;
-}
-
 .automation-field-error {
   font-size: var(--text-meta, 12px);
   line-height: 16px;
@@ -1043,12 +1033,6 @@
   color: var(--status-warning-strong);
 }
 
-.automation-github-inline-alert--danger {
-  border: 1px solid color-mix(in srgb, var(--state-danger) 28%, transparent);
-  background: var(--surface-danger-subtle);
-  color: var(--status-danger-strong);
-}
-
 .automation-github-inline-alert--ok {
   border: 1px solid var(--status-ok-border);
   background: var(--status-ok-bg);
@@ -1585,6 +1569,7 @@
 
 .automation-history {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 24px;
   padding-top: 28px;

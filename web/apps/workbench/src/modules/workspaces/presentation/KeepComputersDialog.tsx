@@ -5,6 +5,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { Checkbox } from "@dokod/ui-system/components/checkbox";
 import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dialog";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { planTierName } from "../../../shared/errors";
 import { preloadPlanUpgrade, requestPlanUpgrade } from "../../../shared/planUpgrade";
 import { computerTitle, IComputerDirectory, type ComputerChoice } from "../../computer-directory/contract";
@@ -85,7 +86,7 @@ export function KeepComputersDialog({ choice, plan, onClose }: { choice: Compute
           {t("workspaces.retention.keepUpgrade")}
         </Button>
       </div>
-      {keepError ? <p role="alert" className="mt-2 text-[var(--text-primary)]">{keepError}</p> : null}
+      {keepError ? <WorkbenchError layout="compact" className="mt-2" message={keepError} /> : null}
     </ConfirmationDialog>
   );
 }

@@ -276,10 +276,6 @@
 .drive-notice > span {
   flex: 1;
 }
-.drive-notice > svg {
-  flex-shrink: 0;
-  color: var(--state-danger);
-}
 .drive-drop-progress > svg {
   color: var(--text-secondary);
 }
@@ -605,15 +601,6 @@
   color: var(--text-tertiary);
   font-size: var(--text-meta);
 }
-.drive-form-error {
-  margin: 0;
-  padding: var(--space-3);
-  border-radius: var(--radius-control);
-  color: var(--state-danger);
-  background: var(--on-danger);
-  font-size: var(--text-small);
-}
-
 .drive-action-summary {
   display: flex;
   align-items: center;

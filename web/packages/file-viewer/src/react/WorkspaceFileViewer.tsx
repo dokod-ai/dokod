@@ -1,5 +1,6 @@
 import { viewerStyles } from "./assetPaths.ts";
 import { Button } from "@dokod/ui-system/components/button";
+import { ErrorState } from "@dokod/ui-system/components/error-state";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { downloadFileBytes } from "./downloadFileBytes.ts";
@@ -1035,9 +1036,7 @@ function WorkspaceTextDocumentFileViewer({
         {markdownViewer}
       </div>
     ) : htmlFailed ? (
-      <div className="flex size-full items-center justify-center px-6 type-body text-[var(--text-secondary)]">
-        {labels.error}
-      </div>
+      <ErrorState layout="block" className="size-full" title={labels.error} />
     ) : htmlSource === null ? (
       loadingFallback ?? (
         <div
@@ -1054,6 +1053,7 @@ function WorkspaceTextDocumentFileViewer({
         endpoint={resources?.htmlEndpoint}
         previewId={resources?.previewId}
         reloadVersion={resources?.htmlReloadVersion}
+        unavailableLabel={labels.error}
         loadingFallback={loadingFallback}
         onEvent={resources?.onHtmlEvent}
         onHostRequest={resources?.onHtmlHostRequest}

@@ -1279,13 +1279,6 @@
   font-size: var(--text-small);
   color: var(--text-secondary);
 }
-.chat-tool-error {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--text-small);
-  color: var(--state-danger, var(--status-error));
-}
 .chat-tool-loading {
   color: var(--text-tertiary);
   font-size: var(--text-meta);
@@ -1558,6 +1551,13 @@
   background: var(--chroma-red);
   flex-shrink: 0;
 }
+/* The shared error drawing stands in for the marker. */
+.chat-run-error:has(> [data-slot="error-state"])::before {
+  display: none;
+}
+.chat-run-error [data-slot="error-state-actions"]:has(> .chat-run-error__actions:only-child:empty) {
+  display: none;
+}
 .chat-run-error[data-tone="warning"]::before {
   background: var(--status-warning-strong);
 }
@@ -1678,6 +1678,9 @@
   background: var(--chroma-red);
   flex-shrink: 0;
 }
+.chat-system-notice--alert:has(> [data-slot="error-state"])::before {
+  display: none;
+}
 .chat-system-notice--alert[data-notice-tone="warning"]::before {
   background: var(--status-warning-strong);
 }
@@ -1686,6 +1689,9 @@
 }
 .chat-system-notice--alert .chat-system-notice__title {
   color: var(--chat-message-strong, var(--text-primary));
+}
+.chat-system-notice__header:empty {
+  display: none;
 }
 .chat-system-notice__body {
   display: flex;
@@ -5843,12 +5849,6 @@
   overflow-y: auto;
   field-sizing: fixed;
 }
-.quick-prompt-form__error {
-  margin: 0;
-  color: var(--state-danger);
-  font-size: var(--text-meta);
-  line-height: 18px;
-}
 .quick-prompt-form__footer {
   display: flex;
   align-items: center;
@@ -8037,7 +8037,6 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
 @media (prefers-reduced-motion: reduce) {
   .chat-markdown-img,
   .dokod-historical-attachment,
-  .dokod-historical-attachment__action,
   .chat-queue-file-chip--interactive,
   .dokod-historical-image__img,
   .dokod-historical-image__zoom,
@@ -9939,7 +9938,12 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   border-color: var(--border-2);
 }
 .dokod-historical-attachment[data-error="true"] {
-  border-color: color-mix(in srgb, var(--state-danger) 42%, var(--border-1));
+  flex-wrap: wrap;
+  width: min(300px, 100%);
+}
+.dokod-historical-attachment__failure {
+  flex: 1 0 100%;
+  padding: 0 10px 10px;
 }
 .dokod-historical-attachment__preview {
   display: flex;
@@ -10011,45 +10015,11 @@ span.chat-file-mention[data-workspace-file-mention="true"]:hover {
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
-.dokod-historical-attachment[data-error="true"] .dokod-historical-attachment__meta {
-  color: var(--state-danger);
-}
 .dokod-historical-attachment__actions {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
   padding-inline-end: 8px;
-}
-.dokod-historical-attachment__action {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control, 8px);
-  background: transparent;
-  color: var(--text-tertiary);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-    color var(--duration-tactile, 120ms) var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
-    transform var(--duration-micro, 100ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
-}
-.dokod-historical-attachment__action:hover:not(:disabled) {
-  background: var(--chat-control-fill, var(--transparency-hover));
-  color: var(--text-primary);
-}
-.dokod-historical-attachment__action:active:not(:disabled) {
-  transform: scale(0.95);
-}
-.dokod-historical-attachment__action:focus-visible {
-  outline: 1px solid var(--border-focus);
-  outline-offset: 0;
-}
-.dokod-historical-attachment__action:disabled {
-  opacity: 0.6;
-  cursor: wait;
 }
 .dokod-historical-attachment__status {
   display: grid;

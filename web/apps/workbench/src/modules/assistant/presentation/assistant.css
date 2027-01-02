@@ -1105,8 +1105,7 @@
 .dokod-chat-setup__summary-lead > svg {
   color: var(--status-success-strong);
 }
-.dokod-chat-setup__step[data-state="failed"] .dokod-chat-setup__step-mark,
-.dokod-chat-setup__error {
+.dokod-chat-setup__step[data-state="failed"] .dokod-chat-setup__step-mark {
   color: var(--status-danger-strong);
 }
 .dokod-chat-setup__step-dot {
@@ -1739,8 +1738,7 @@
   opacity: 1;
   transform: translateY(0) scale(1);
 }
-.dokod-inbox-banner-reveal .dokod-inbox-reconnect,
-.dokod-inbox-banner-reveal .dokod-inbox-error {
+.dokod-inbox-banner-reveal .dokod-inbox-reconnect {
   margin: 0;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1749,9 +1747,8 @@
     transform: none;
   }
 }
-.dokod-inbox-reconnect, .dokod-inbox-error { display: flex; align-items: center; gap: 6px; margin: var(--space-2) var(--space-3) 0; padding: 6px 10px; border-radius: var(--radius-control); font-size: var(--text-meta); line-height: 1.4; flex-shrink: 0; }
+.dokod-inbox-reconnect { display: flex; align-items: center; gap: 6px; margin: var(--space-2) var(--space-3) 0; padding: 6px 10px; border-radius: var(--radius-control); font-size: var(--text-meta); line-height: 1.4; flex-shrink: 0; }
 .dokod-inbox-reconnect { border: 1px solid color-mix(in srgb, var(--status-warning-strong) 26%, transparent); background: color-mix(in srgb, var(--status-warning-strong) 8%, transparent); color: var(--text-primary); }
-.dokod-inbox-error { border: 1px solid color-mix(in srgb, var(--status-danger-strong) 26%, transparent); background: color-mix(in srgb, var(--status-danger-strong) 8%, transparent); color: var(--status-danger-strong); }
 .dokod-inbox-inline-link { padding: 0; border: 0; background: none; color: inherit; font-size: var(--text-meta); font-weight: 500; text-decoration: underline; cursor: pointer; white-space: nowrap; }
 .dokod-inbox-inline-link:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
 .dokod-inbox-empty { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; padding: var(--space-6) var(--space-3) var(--space-10); }
@@ -3089,16 +3086,7 @@
 }
 
 .dokod-home-outputs__inline-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-inline: 8px;
-  padding: 6px 8px;
-  border-radius: var(--radius-control);
-  background: var(--transparency-block);
-  color: var(--state-danger);
-  font-size: var(--text-meta);
+  padding: 6px 16px;
 }
 
 .dokod-home-outputs__footer {
@@ -3114,16 +3102,6 @@
   align-items: center;
   gap: 6px;
   color: var(--text-tertiary);
-  font-size: var(--text-meta);
-}
-
-.dokod-home-outputs__footer-error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  color: var(--state-danger);
   font-size: var(--text-meta);
 }
 
@@ -4544,26 +4522,10 @@
   max-width: 100%;
   height: auto;
   min-height: 28px;
+  padding-block: 4px;
   border-radius: 14px;
-  pointer-events: auto;
-}
-
-.dokod-workbench .dokod-assistant-load-failure-pill > .dokod-assistant-sync-pill__label {
-  min-width: 0;
   white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.dokod-workbench .dokod-assistant-load-failure-pill__icon {
-  flex-shrink: 0;
-  color: var(--status-warning-strong);
-}
-
-.dokod-workbench .dokod-assistant-load-failure-pill__action {
-  height: 22px;
-  margin-right: -8px;
-  border-radius: var(--radius-pill, 999px);
-  color: var(--text-primary);
+  pointer-events: auto;
 }
 
 .dokod-workbench .dokod-assistant-sync-pill__dot {

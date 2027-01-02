@@ -34,6 +34,7 @@ import type {
   AutomationGitHubTrigger,
 } from "@dokod/sdk";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import {
   formatGitHubFilterEditorValue,
@@ -166,26 +167,17 @@ export function GitHubTriggerFields({
         </div>
         {remove ? <div className="mt-6 shrink-0">{remove}</div> : null}
       </div>
-      {repositoryIssue ? (
-        <div
-          role="alert"
-          className={
-            repositoryIssue === "inactive"
-              ? "automation-github-inline-alert automation-github-inline-alert--danger"
-              : "automation-github-inline-alert automation-github-inline-alert--warn"
-          }
-        >
+      {repositoryIssue === "inactive" ? (
+        <WorkbenchError message={t("automations.github.repositoryInactiveAlert")}>
+          <ErrorStateAction disabled={disabled} onClick={onOpenRepositoryManager}>
+            {t("automations.github.manageRepositories")}
+          </ErrorStateAction>
+        </WorkbenchError>
+      ) : repositoryIssue ? (
+        <div role="alert" className="automation-github-inline-alert automation-github-inline-alert--warn">
           <div className="automation-github-inline-alert-lead">
-            <WarningLinedIcon
-              size={14}
-              aria-hidden
-              className="mt-0.5 shrink-0"
-            />
-            <span className="min-w-0 flex-1">
-              {repositoryIssue === "inactive"
-                ? t("automations.github.repositoryInactiveAlert")
-                : t("automations.github.repositoryDisconnectedAlert")}
-            </span>
+            <WarningLinedIcon size={14} aria-hidden className="mt-0.5 shrink-0" />
+            <span className="min-w-0 flex-1">{t("automations.github.repositoryDisconnectedAlert")}</span>
           </div>
           <div className="automation-github-inline-alert-actions">
             <Button

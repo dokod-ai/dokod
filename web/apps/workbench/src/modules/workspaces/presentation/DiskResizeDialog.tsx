@@ -4,6 +4,7 @@ import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dia
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { planLimitMessage } from "../../../shared/errors";
 import { requestPlanUpgrade } from "../../../shared/planUpgrade";
 import type { WorkspaceDiskResizeState } from "../contract";
@@ -84,12 +85,12 @@ export function DiskResizeDialog({
             ))}
           </div>
           <p className="mt-3 tabular-nums">{notice}</p>
-          {state.error ? <p role="alert" className="mt-2 text-[var(--text-primary)]">{state.error}</p> : null}
+          {state.error ? <WorkbenchError layout="compact" className="mt-2" message={state.error} /> : null}
         </>
       ) : planLimit ? (
         <p>{planLimitMessage(planLimit)}</p>
       ) : (
-        <span role="alert">{state.error || t("workspaces.errors.resizeDiskUnsupported")}</span>
+        <WorkbenchError layout="compact" message={state.error || t("workspaces.errors.resizeDiskUnsupported")} />
       )}
       {!state.loading && account ? (
         <p className="mt-2 type-meta tabular-nums text-[var(--text-secondary)]">

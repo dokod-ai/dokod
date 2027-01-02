@@ -31,6 +31,7 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
@@ -513,12 +514,7 @@ function ObservationMessage({
   }
   if (error) {
     return (
-      <p role="alert" className="m-0 type-small">
-        {error}
-        <Button variant="ghost" size="sm" className="ml-2" onClick={onRetry}>
-          {t("workspaces.page.retry")}
-        </Button>
-      </p>
+      <WorkbenchError message={error} retryLabel={t("workspaces.page.retry")} onRetry={onRetry} />
     );
   }
   if (phase === "ready") {
@@ -659,7 +655,7 @@ function TaskList({
       </ul>
       {cursor ? (
         <div className="mt-1">
-          {olderError ? <div role="alert" className="mb-1.5 type-small text-[var(--state-danger)]">{olderError}</div> : null}
+          {olderError ? <WorkbenchError layout="compact" className="mb-1.5" message={olderError} /> : null}
           <Button
             className="w-full"
             size="sm"

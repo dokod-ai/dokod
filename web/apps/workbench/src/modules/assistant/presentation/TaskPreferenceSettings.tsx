@@ -17,6 +17,7 @@ import {
 } from "../domain/preferenceNote";
 import { PreferenceNoteTextarea, PreferenceTemplateButton, usePreferenceNoteField } from "./PreferenceNoteField";
 import { ensureI18nNamespaces, isI18nNamespaceLoaded, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 
 /** Auto-assign Agent preference panel for Work preferences (zero-wake read/save). */
 export function TaskPreferenceSettings({
@@ -162,24 +163,13 @@ export function TaskPreferenceSettings({
       </div>
 
       {prefState.error ? (
-        <div
-          role="alert"
-          className={`flex w-full flex-wrap items-center justify-between gap-2 py-2.5 type-meta text-[var(--state-danger)] sm:flex-nowrap ${framed ? "border-t border-[var(--surface-divider)] px-5" : ""}`}
-        >
-          <span className="min-w-0 flex-1">{prefState.error}</span>
-          {!prefState.loaded ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              className="shrink-0"
-              disabled={prefState.loading}
-              onClick={() => void prefService.refresh()}
-            >
-              {t("assistant.taskPreference.retry")}
-            </Button>
-          ) : null}
-        </div>
+        <WorkbenchError
+          className={`py-2.5 ${framed ? "border-t border-[var(--surface-divider)] px-5" : ""}`}
+          title={t(prefState.loaded ? "assistant.taskPreference.errors.saveFailed" : "assistant.taskPreference.errors.loadFailed")}
+          message={prefState.error}
+          retrying={prefState.loading}
+          onRetry={prefState.loaded ? undefined : () => void prefService.refresh()}
+        />
       ) : null}
 
       {dirty ? (

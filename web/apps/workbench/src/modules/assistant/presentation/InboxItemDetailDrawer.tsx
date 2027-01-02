@@ -41,6 +41,7 @@ import {
 import type { InboxAsset, InboxChatContextMessage, InboxItem, InboxPullRequestCheck, InboxQuoteAttachment } from "@dokod/sdk";
 import { parseRichTextMentionHref } from "@dokod/ui-rich-text/core";
 import { formatLocaleDateTime, useDokodI18n, type DokodLocale } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAgentWorkbench } from "../../agent/contract";
 import { IComputers } from "../../computers/contract";
 import { IDriveItemViewer, isMediaResource } from "../../drive/contract";
@@ -1686,12 +1687,11 @@ export function InboxItemDetailDrawer({
                       })}
                     </ul>
                   ) : selectedEntry?.status === "error" ? (
-                    <div className="dokod-inbox-error" role="alert">
-                      <span>{t("assistant.inbox.errors.loadFailed")}</span>
-                      <button type="button" className="dokod-inbox-inline-link" onClick={() => inbox.select(item.id)}>
-                        {t("assistant.inbox.retry")}
-                      </button>
-                    </div>
+                    <WorkbenchError
+                      scene="mail"
+                      title={t("assistant.inbox.errors.loadFailed")}
+                      onRetry={() => inbox.select(item.id)}
+                    />
                   ) : (
                     <ListLoadingSkeleton label={t("assistant.inbox.loading")} rows={2} />
                   )}
@@ -1891,12 +1891,12 @@ export function InboxItemDetailDrawer({
               ) : selectedEntry?.status === "not-found" ? (
                 <p className="type-small text-[var(--text-secondary)]">{t("assistant.inbox.errors.itemNotFound")}</p>
               ) : selectedEntry?.status === "error" ? (
-                <div className="dokod-inbox-error" role="alert">
-                  <span className="min-w-0 flex-1">{t("assistant.inbox.errors.loadFailed")}</span>
-                  <button type="button" className="dokod-inbox-inline-link" onClick={() => { if (state.selectedId) inbox.ensureItem(state.selectedId); }}>
-                    {t("assistant.inbox.retry")}
-                  </button>
-                </div>
+                <WorkbenchError
+                  layout="block"
+                  scene="mail"
+                  title={t("assistant.inbox.errors.loadFailed")}
+                  onRetry={() => { if (state.selectedId) inbox.ensureItem(state.selectedId); }}
+                />
               ) : (
                 <ListLoadingSkeleton label={t("assistant.inbox.loading")} rows={3} />
               )}
@@ -2027,18 +2027,12 @@ export function InboxItemDetailDrawer({
                 mimeType={displayPreview.mimeType}
               />
             ) : displayPreview.loadFailed ? (
-              <div className="dokod-inbox-error" role="alert">
-                <span className="min-w-0 flex-1">
-                  {displayPreview.error || t("assistant.inbox.errors.openAssetFailed")}
-                </span>
-                <button
-                  type="button"
-                  className="dokod-inbox-inline-link"
-                  onClick={() => reopenPreview("inline")}
-                >
-                  {t("assistant.inbox.retry")}
-                </button>
-              </div>
+              <WorkbenchError
+                layout="block"
+                title={t("assistant.inbox.errors.openAssetFailed")}
+                message={displayPreview.error}
+                onRetry={() => reopenPreview("inline")}
+              />
             ) : (
               <InboxPreviewImage
                 key={previewImageUrl}

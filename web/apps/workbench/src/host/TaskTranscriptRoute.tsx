@@ -4,6 +4,7 @@ import type { ServiceRegistry } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import type { DokodApplication } from "../app/runtime";
 import { useDokodI18n } from "../i18n";
+import { WorkbenchError } from "../shared/WorkbenchError";
 import { registerTaskTranscript } from "../modules/task-transcript/composition";
 import { TaskTranscriptPage } from "../modules/task-transcript/presentation";
 import { useSurfaceBootReady } from "../shared/useSurfaceBootReady";
@@ -21,22 +22,31 @@ export default function TaskTranscriptRoute({ application, threadId }: { applica
   useSurfaceBootReady(!threadId || signedOut);
   return (
     <main className="dokod-workbench" data-boot-ready="true">
-      {!threadId ? <p role="alert" className="m-auto">{t("common.commandPalette.previewUnavailable")}</p>
+      {!threadId ? <WorkbenchError layout="block" scene="chat" className="m-auto" message={t("common.commandPalette.previewUnavailable")} />
         : state.phase === "ready" && account ? (
           <ScopeBoundary parent={account.container} parentLifetime={account.lifetime} register={register}>
             <div className="chat-pane dokod-home-task-detail__pane min-w-0 flex-1">
               <TaskTranscriptPage onLogin={() => application.reauthenticate()} />
             </div>
           </ScopeBoundary>
-        ) : state.phase !== "loading" && (
+        ) : signedOut ? (
           <div className="m-auto grid justify-items-center gap-4 p-6 text-center">
-            <h1>{signedOut ? t("common.auth.signInTitle") : t("common.auth.unavailableTitle")}</h1>
-            {signedOut && <p className="dokod-muted">{t("common.auth.signInRedirectHint")}</p>}
-            {state.error && <p role="alert">{state.error}</p>}
-            <Button disabled={state.signingIn} onClick={() => signedOut ? application.startLogin() : void application.refresh()}>
-              {signedOut ? t("common.actions.signIn") : t("common.actions.retry")}
+            <h1>{t("common.auth.signInTitle")}</h1>
+            <p className="dokod-muted">{t("common.auth.signInRedirectHint")}</p>
+            {state.error && <WorkbenchError layout="compact" message={state.error} />}
+            <Button disabled={state.signingIn} onClick={() => application.startLogin()}>
+              {t("common.actions.signIn")}
             </Button>
           </div>
+        ) : state.phase !== "loading" && (
+          <WorkbenchError
+            layout="block"
+            className="m-auto"
+            title={t("common.auth.unavailableTitle")}
+            message={state.error}
+            retryDisabled={state.signingIn}
+            onRetry={() => void application.refresh()}
+          />
         )}
     </main>
   );

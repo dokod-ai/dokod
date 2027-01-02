@@ -18,6 +18,7 @@ import {
   WrapTextIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import type { QuoteOriginLocate } from "../../../shared/chat/MarkdownPullRequestContext";
 import { findTextRangeInContainer } from "../../../shared/chat/previewOrigin";
@@ -738,12 +739,20 @@ export function InboxPullRequestFiles({
           wrapped={wrapped}
         />
       )}
-      {(loading ? showLoadingNote : failed || nodes.length === 0) ? (
-        <p className="dokod-inbox-pr-detail-note" role="status">{t(`${copy}.${loading ? "filesLoading" : failed ? "filesError" : "noFiles"}`)}</p>
+      {failed && !loading ? (
+        <WorkbenchError
+          className="my-2"
+          live="status"
+          title={t(`${copy}.filesError`)}
+          onRetry={() => void pullRequestViewer.loadPullRequestFiles(requestKey, headSha, "more")}
+        />
       ) : null}
-      {failed || result?.status === "ready" && result.nextPage !== null ? (
+      {(loading ? showLoadingNote : !failed && nodes.length === 0) ? (
+        <p className="dokod-inbox-pr-detail-note" role="status">{t(`${copy}.${loading ? "filesLoading" : "noFiles"}`)}</p>
+      ) : null}
+      {result?.status === "ready" && result.nextPage !== null ? (
         <Button size="xs" variant="outline" className="dokod-inbox-pr-load-files" onClick={() => void pullRequestViewer.loadPullRequestFiles(requestKey, headSha, "more")}>
-          {t(failed ? "common.actions.retry" : `${copy}.loadMoreFiles`)}
+          {t(`${copy}.loadMoreFiles`)}
         </Button>
       ) : null}
     </div>

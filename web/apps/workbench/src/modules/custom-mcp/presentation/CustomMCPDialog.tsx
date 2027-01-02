@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@dokod/ui-system/components/select";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ICustomMCP } from "../contract";
 
 export type EditableServer = Pick<
@@ -475,9 +476,7 @@ function CustomMCPForm({ server, request, onOpenChange, onCreated }: Props) {
             </>
           )}
           {conflict || message ? (
-            <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-              {conflict ? t("computers.customMcp.panel.duplicateHeader") : message}
-            </p>
+            <WorkbenchError layout="compact" message={conflict ? t("computers.customMcp.panel.duplicateHeader") : message} />
           ) : null}
           <DialogFooter className="flex-wrap gap-2 pt-1">
             {configuring && !server && (!request || probe === null) ? (

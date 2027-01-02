@@ -384,7 +384,7 @@ describe("ToolResult of a failed subagent", () => {
 
       for (const unexplained of ["FAILURE_CLASS_UNKNOWN", "FAILURE_CLASS_ADDED_LATER"]) {
         const html = render({ class: unexplained, message: raw }, item);
-        assert.match(html, /role="alert"[^>]*>common\.chat\.tool\.status\.failed</);
+        assert.match(html, /role="alert"[^>]*><div[^>]*>common\.chat\.tool\.status\.failed</);
         assert.ok(!html.includes("ENOENT"));
       }
     });

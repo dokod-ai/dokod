@@ -1,8 +1,8 @@
-import { Button } from "@dokod/ui-system/components/button";
 import { RadioIndicator } from "@dokod/ui-system/components/radio-indicator";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { CheckIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ComputerUnavailableHint, useComputerUnavailableText } from "./ComputerUnavailableHint";
 import type {
   RouterMigrationAction,
@@ -59,22 +59,11 @@ export function RouterMigrationSection({
 
   if (ownership.status === "error") {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--border-1)] bg-[var(--transparency-block)] px-3 py-2.5">
-        <span role="alert" className="type-meta text-[var(--state-danger)]">
-          {t("assistant.routerMigration.ownershipCheckFailed", {
-            reason: ownership.error,
-          })}
-        </span>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={disabled}
-          onClick={onRetryOwnership}
-        >
-          {t("assistant.conversation.retry")}
-        </Button>
-      </div>
+      <WorkbenchError
+        message={t("assistant.routerMigration.ownershipCheckFailed", { reason: ownership.error })}
+        retryDisabled={disabled}
+        onRetry={onRetryOwnership}
+      />
     );
   }
 
@@ -165,9 +154,7 @@ export function RouterMigrationSection({
         <p className="m-0 type-meta text-[var(--text-secondary)]">{emptyNotice}</p>
       )}
       {error ? (
-        <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">
-          {error}
-        </p>
+        <WorkbenchError message={error} />
       ) : null}
     </div>
   );

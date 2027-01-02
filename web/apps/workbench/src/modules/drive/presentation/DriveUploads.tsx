@@ -31,6 +31,7 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { IDriveUploads, type UploadTask } from "../contract";
@@ -303,10 +304,7 @@ export function DriveUploads() {
                     <span className="drive-upload-name">{task.name}</span>
                   </OverflowTooltip>
                   {inlineFileError ? (
-                    <p role="alert" className="drive-upload-error-inline">
-                      <WarningLinedIcon size={12} aria-hidden="true" />
-                      <span>{task.error}</span>
-                    </p>
+                    <WorkbenchError layout="compact" className="mt-1" message={task.error} />
                   ) : (
                     <>
                       <span
@@ -335,9 +333,7 @@ export function DriveUploads() {
                         </OverflowTooltip>
                       ) : null}
                       {task.error ? (
-                        <p role="alert" className="drive-upload-error">
-                          {task.error}
-                        </p>
+                        <WorkbenchError layout="compact" className="mt-1" message={task.error} />
                       ) : null}
                     </>
                   )}

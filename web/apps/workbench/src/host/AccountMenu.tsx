@@ -56,6 +56,7 @@ import { websiteUrl } from "../shared/webConfig";
 import { useCopyFeedback } from "../shared/useCopyFeedback";
 import { AccountProfileAvatar, AccountProfileHeader, AccountAvatarEditor } from "../modules/account-profile/presentation";
 import { useDokodI18n } from "../i18n";
+import { WorkbenchError } from "../shared/WorkbenchError";
 import { markGitHubStarred, resolveGitHubStarRepoUrl } from "../shared/githubStarPrompt";
 
 /** Opening preloads the account center, so it keeps its earlier rest. */
@@ -557,12 +558,7 @@ export function AccountMenu({
               );
             })()}
             {error ? (
-              <p
-                role="alert"
-                className="break-words px-3 py-2 type-small text-[var(--text-secondary)]"
-              >
-                {error}
-              </p>
+              <WorkbenchError layout="compact" className="px-3 py-2" message={error} />
             ) : null}
             {credits ? (
               <Suspense fallback={<DropdownMenuSeparator />}>
@@ -614,27 +610,7 @@ export function AccountMenu({
           </>
         ) : (
           <>
-            <div className="dokod-account-guest-header">
-              <span
-                className="dokod-account-guest-avatar dokod-account-guest-avatar--md"
-                data-tone="error"
-                aria-hidden="true"
-              >
-                <WarningLinedIcon aria-hidden="true" size={18} />
-                <span className="dokod-account-guest-avatar__dot" aria-hidden="true" />
-              </span>
-              <div className="dokod-account-guest-copy">
-                <div className="dokod-account-guest-title-row">
-                  <p className="dokod-account-guest-title truncate">{guestTitle}</p>
-                </div>
-                <p
-                  role="alert"
-                  className="dokod-account-guest-sub dokod-account-guest-sub--error"
-                >
-                  {loadErrorSubtitle}
-                </p>
-              </div>
-            </div>
+            <WorkbenchError className="px-3 py-2" title={guestTitle} message={loadErrorSubtitle} />
             <div className="dokod-account-guest-actions">
               <DropdownMenuItem
                 className="dokod-account-menu__cta"

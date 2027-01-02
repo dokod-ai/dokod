@@ -22,7 +22,6 @@ import {
   ShieldLinedIcon,
   SignOutIcon,
   UserLinedIcon,
-  WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { preventImeSubmit } from "@dokod/ui-system/utils";
 import {
@@ -45,6 +44,7 @@ import {
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { formatPlanBadge } from "../domain/plan";
 import { t as translate, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 
 const loginTerminal = preloadableLazy(() =>
   import("./AgentLoginTerminal").then((module) => ({
@@ -403,35 +403,21 @@ export function AgentOfficialAccount({
         />
       ) : null}
       {state.mutationError ? (
-        <p
-          role="alert"
-          className={`m-0 type-meta ${
-            state.mutationError.onTargetMac
-              ? "text-[var(--text-secondary)]"
-              : "text-[var(--status-danger-strong)]"
-          }`}
-        >
-          {state.mutationError.message}
-        </p>
+        state.mutationError.onTargetMac ? (
+          <p role="alert" className="m-0 type-meta text-[var(--text-secondary)]">
+            {state.mutationError.message}
+          </p>
+        ) : (
+          <WorkbenchError layout="compact" message={state.mutationError.message} />
+        )
       ) : null}
       {state.error ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center gap-1.5 type-meta text-[var(--text-secondary)]"
-        >
-          <WarningLinedIcon aria-hidden className="size-3.5" />
-          <span>{state.error}</span>
-          {pending ? (
-            <Button
-              variant="ghost"
-              size="xs"
-              disabled={busy || state.refreshing || !online}
-              onClick={() => void service.refresh(false)}
-            >
-              {t("common.actions.retry")}
-            </Button>
-          ) : null}
-        </div>
+        <WorkbenchError
+          layout="compact"
+          message={state.error}
+          retryDisabled={busy || state.refreshing || !online}
+          onRetry={pending ? () => void service.refresh(false) : undefined}
+        />
       ) : null}
       {showLoginPanel && state.login ? (
         <AgentAccountLogin

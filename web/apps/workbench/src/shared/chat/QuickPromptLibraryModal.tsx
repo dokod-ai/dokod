@@ -32,6 +32,7 @@ import {
   GripVerticalIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
+import { WorkbenchError } from "../WorkbenchError";
 import { useAssistantDispatchPreferencesDialog } from "../AssistantRoutingInlineLink";
 import { useCopyFeedback } from "../useCopyFeedback";
 import {
@@ -529,9 +530,7 @@ export function QuickPromptLibraryModal({
               </label>
 
               {errorMessage ? (
-                <p role="alert" className="quick-prompt-form__error">
-                  {errorMessage}
-                </p>
+                <WorkbenchError layout="compact" message={errorMessage} />
               ) : null}
             </div>
 

@@ -31,6 +31,7 @@ import {
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { useCloudBrowserTabs } from "../../browser/presentation/useCloudBrowserTabs";
 import type { CompanionSidebarScopeKey } from "../../companion-sidebar/contract";
 import { normalizePreviewInput, useNewTabPage } from "./RecentTabs";
@@ -265,12 +266,11 @@ export function WebsitePreviewHomePanel() {
         <WebsiteAddress url="" visible open={openAddress} setError={setError} />
       </header>
       {error ? (
-        <p
-          role="alert"
-          className="m-0 shrink-0 border-b border-[var(--border-1)] bg-[color-mix(in_srgb,var(--status-danger-strong)_8%,var(--background))] px-3 py-1.5 type-meta text-[var(--state-danger)]"
-        >
-          {error}
-        </p>
+        <WorkbenchError
+          layout="compact"
+          className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5"
+          message={error}
+        />
       ) : null}
 
       {recent}
@@ -398,12 +398,11 @@ export function WebsitePreviewPanel({
       </header>
 
       {error ? (
-        <p
-          role="alert"
-          className="m-0 shrink-0 border-b border-[var(--border-1)] bg-[color-mix(in_srgb,var(--status-danger-strong)_8%,var(--background))] px-3 py-1.5 type-meta text-[var(--state-danger)]"
-        >
-          {error}
-        </p>
+        <WorkbenchError
+          layout="compact"
+          className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5"
+          message={error}
+        />
       ) : null}
 
       {showEmbedBlocked && embedPolicy ? (

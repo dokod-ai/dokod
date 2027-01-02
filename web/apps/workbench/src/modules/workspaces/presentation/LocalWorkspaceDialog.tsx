@@ -5,6 +5,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { CheckIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IComputerDirectory, type LocalMacController } from "../../computer-directory/contract";
 
 function DesktopWorkspace({ mac }: { mac: LocalMacController }) {
@@ -28,15 +29,12 @@ function DesktopWorkspace({ mac }: { mac: LocalMacController }) {
       </p>
     );
   }
-  return (
-    <>
-      {state.phase !== "standby" && (
-        <p role="alert" className="text-[var(--state-danger)]">{t(`workspaces.local.${state.phase}`)}</p>
-      )}
-      <Button type="button" variant="outline" onClick={() => void mac.retry()}>
-        {state.phase === "standby" ? t("workspaces.page.connectLocalMacAction") : t("common.actions.retry")}
-      </Button>
-    </>
+  return state.phase === "standby" ? (
+    <Button type="button" variant="outline" onClick={() => void mac.retry()}>
+      {t("workspaces.page.connectLocalMacAction")}
+    </Button>
+  ) : (
+    <WorkbenchError message={t(`workspaces.local.${state.phase}`)} onRetry={() => void mac.retry()} />
   );
 }
 

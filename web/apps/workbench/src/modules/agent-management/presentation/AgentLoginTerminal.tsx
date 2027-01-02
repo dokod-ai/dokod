@@ -3,9 +3,9 @@ import { useSnapshot } from "valtio";
 import { Terminal } from "@xterm/xterm";
 import "@xterm/xterm/css/xterm.css";
 import { FitAddon } from "@xterm/addon-fit";
-import { Button } from "@dokod/ui-system/components/button";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { handleTerminalLinks, openTerminalLink } from "../../../shared/terminalLinks";
 import type { AgentLoginTerminalService } from "../contract";
 import { attachLoginTerminal, type OfficialLoginCommand } from "./officialLoginCommand";
@@ -126,16 +126,8 @@ export function AgentLoginTerminal({
         />
       </div>
       {state.error ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p
-            role="alert"
-            className={`m-0 type-meta ${failed ? "text-[var(--state-danger)]" : "text-[var(--text-secondary)]"}`}
-          >
-            {state.error}
-          </p>
-          <Button
-            variant="outline"
-            size="xs"
+        <WorkbenchError layout="compact" message={state.error}>
+          <ErrorStateAction
             onClick={() => {
               const view = terminal.current;
               if (!view) return;
@@ -145,8 +137,8 @@ export function AgentLoginTerminal({
             }}
           >
             {t("computers.management.loginTerminal.reconnect")}
-          </Button>
-        </div>
+          </ErrorStateAction>
+        </WorkbenchError>
       ) : null}
     </div>
   );

@@ -25,6 +25,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { DialogBackButton } from "../../../shared/DialogBackButton";
 import type { IAssistantService, SlackController } from "../contract";
 import { GuestConversationSettings } from "./GuestConversationSettings";
@@ -395,15 +396,11 @@ export function SlackDialog({
               </div>
             )}
             {revoked ? (
-              <div
-                role="alert"
-                className="flex flex-col gap-1 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_35%,var(--border-1))] bg-[var(--surface-danger-subtle)] px-3 py-2.5 type-meta text-[var(--status-danger-strong)]"
-              >
-                <strong className="font-semibold">
-                  {t("assistant.channels.slack.listenerErrors.credentialsInvalidTitle")}
-                </strong>
-                <span>{t("assistant.channels.slack.listenerErrors.credentialsInvalidBody")}</span>
-              </div>
+              <WorkbenchError
+                scene="chat"
+                title={t("assistant.channels.slack.listenerErrors.credentialsInvalidTitle")}
+                message={t("assistant.channels.slack.listenerErrors.credentialsInvalidBody")}
+              />
             ) : null}
             {connected && installLink ? (
               <>
@@ -451,22 +448,13 @@ export function SlackDialog({
         ) : null}
 
         {state.error && !showCustomConnect ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_35%,var(--border-1))] bg-[color-mix(in_srgb,var(--state-danger)_8%,transparent)] px-3 py-2 sm:flex-nowrap">
-            <p className="m-0 min-w-0 flex-1 type-meta text-[var(--state-danger)]" role="alert">
-              {state.error}
-            </p>
-            {registration && !connected ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="shrink-0"
-                disabled={state.busy}
-                onClick={() => void service.retry()}
-              >
-                {t("assistant.channels.slack.getInstallLink")}
-              </Button>
-            ) : null}
-          </div>
+          <WorkbenchError
+            scene="chat"
+            message={state.error}
+            retryLabel={t("assistant.channels.slack.getInstallLink")}
+            retrying={state.busy}
+            onRetry={registration && !connected ? () => void service.retry() : undefined}
+          />
         ) : null}
 
         {!showOfficial ? (

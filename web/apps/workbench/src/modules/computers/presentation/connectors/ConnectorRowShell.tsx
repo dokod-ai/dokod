@@ -2,8 +2,8 @@ import { memo, useState, type ReactNode } from "react";
 import { Badge } from "@dokod/ui-system/components/badge";
 import { StatusBadge, type StatusBadgeTone } from "@dokod/ui-system/components/status-badge";
 import { RollingText } from "@dokod/ui-system/components/rolling-number";
-import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { isImageDecoded, markImageDecoded } from "../../../../shared/chat/imagePreloadCache";
+import { WorkbenchError } from "../../../../shared/WorkbenchError";
 
 function fallbackGlyphMark(name: string): string {
   const trimmed = name.trim();
@@ -138,11 +138,7 @@ export const ConnectorRowShell = memo(function ConnectorRowShell({
             </div>
             {accountSummary}
             {error ? (
-              <OverflowTooltip label={error}>
-                <p role="alert" className="dokod-connector-subtitle m-0 mt-1 truncate type-meta text-[var(--state-danger)]">
-                  {error}
-                </p>
-              </OverflowTooltip>
+              <WorkbenchError layout="compact" className="mt-1" message={error} />
             ) : !accountSummary && subtitle ? (
               <p className="dokod-connector-subtitle m-0 mt-1 truncate text-[12.5px] leading-[18px] text-[var(--text-secondary)]">
                 {subtitle}

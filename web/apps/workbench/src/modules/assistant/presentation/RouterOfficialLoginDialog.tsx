@@ -31,6 +31,7 @@ import {
   InstallationStatusIndicator,
 } from "../../agent-management/presentation";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAssistantRouterProfile } from "../contract";
 import {
   collectRouterOfficialCandidates,
@@ -415,9 +416,7 @@ function OfficialLoginAgentBody({
           />
         ) : null}
         {managedState.error ? (
-          <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">
-            {managedState.error}
-          </p>
+          <WorkbenchError message={managedState.error} />
         ) : null}
       </div>
     );

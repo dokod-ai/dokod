@@ -6,6 +6,7 @@ import { SegmentBar } from "@dokod/ui-system/components/segment-bar";
 import { preventImeSubmit } from "@dokod/ui-system/utils";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { useDokodI18n } from "../../i18n";
+import { WorkbenchError } from "../WorkbenchError";
 import { KeyLinedIcon } from "@dokod/ui-system/icons/linear-icons";
 import { MAX_MODEL_SOURCE_NAME_BYTES } from "./modelSourceValidation";
 
@@ -288,9 +289,7 @@ export function ModelSourceEditor({
 
       {submitError ? (
         <div className="dokod-source-form__submit-error">
-          <p role="alert" className="m-0">
-            {submitError}
-          </p>
+          <WorkbenchError layout="compact" message={submitError} />
         </div>
       ) : null}
 

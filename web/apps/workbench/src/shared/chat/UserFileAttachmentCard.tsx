@@ -2,10 +2,9 @@ import { DriveSaveAction } from "../../modules/drive/presentation";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { bootstrapArtifactIconUrls } from "@dokod/ui-system/icons/icon-assets";
-import { RetryLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
 import { resolveDriveFileIconKey } from "../../modules/drive/contract";
-import { QuickTooltip } from "../QuickTooltip";
+import { WorkbenchError } from "../WorkbenchError";
 import { resolveUserAttachmentTypeLabel } from "./userAttachmentPresentation";
 
 export interface UserFileAttachmentCardProps {
@@ -41,12 +40,9 @@ export function UserFileAttachmentCard({
     mimeType,
     t("agent.conversation.fileFallbackName"),
   );
-  const isError = status === "error" || Boolean(error);
   const isUploading = status === "uploading";
   const isLoading = status === "loading";
-  const metaText = isError
-    ? error || t("agent.composer.uploadFailed")
-    : typeLabel;
+  const isError = !isLoading && (status === "error" || Boolean(error));
   const uploadingLabel = t("agent.composer.uploading");
   const uploadingMeta = `${uploadingLabel}, ${typeLabel}`;
   const dot = name.lastIndexOf(".");
@@ -73,16 +69,18 @@ export function UserFileAttachmentCard({
             </bdi>
           )}
         </strong>
-        <small className="dokod-historical-attachment__meta">
-          {isUploading ? (
-            <>
-              <Spinner size={10} className="shrink-0" aria-hidden />
-              <span className="truncate">{uploadingMeta}</span>
-            </>
-          ) : (
-            <span className="truncate">{metaText}</span>
-          )}
-        </small>
+        {isError ? null : (
+          <small className="dokod-historical-attachment__meta">
+            {isUploading ? (
+              <>
+                <Spinner size={10} className="shrink-0" aria-hidden />
+                <span className="truncate">{uploadingMeta}</span>
+              </>
+            ) : (
+              <span className="truncate">{typeLabel}</span>
+            )}
+          </small>
+        )}
       </span>
     </>
   );
@@ -123,19 +121,15 @@ export function UserFileAttachmentCard({
         )}
       </OverflowTooltip>
       {attachmentId ? <DriveSaveAction input={{ kind: "attachment", id: attachmentId }} /> : null}
-      {isError && onRetry ? (
-        <span className="dokod-historical-attachment__actions">
-          <QuickTooltip label={t("agent.historicalInput.retryFetch")}>
-            <button
-              type="button"
-              className="dokod-historical-attachment__action"
-              aria-label={t("agent.historicalInput.retryFetch")}
-              onClick={onRetry}
-            >
-              <RetryLinedIcon size={14} aria-hidden />
-            </button>
-          </QuickTooltip>
-        </span>
+      {isError ? (
+        <WorkbenchError
+          layout="compact"
+          live="off"
+          className="dokod-historical-attachment__failure"
+          message={error || t("agent.composer.uploadFailed")}
+          retryLabel={t("agent.historicalInput.retryFetch")}
+          onRetry={onRetry}
+        />
       ) : isLoading ? (
         <span className="dokod-historical-attachment__actions">
           <span className="dokod-historical-attachment__status" aria-hidden="true">

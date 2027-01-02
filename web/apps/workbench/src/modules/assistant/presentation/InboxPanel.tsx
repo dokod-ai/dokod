@@ -38,6 +38,7 @@ import {
 import { ArchiveHistoryIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import type { InboxConnectorStatus, InboxItem, InboxItemState } from "@dokod/sdk";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { useActionPreview } from "../../../shared/actionPreview";
 import { previewInComposer } from "../../../shared/chat/composerPreview";
 import { hasConnectedImChannel } from "../../../shared/imConnectionState";
@@ -1501,20 +1502,17 @@ export const InboxPanel = memo(function InboxPanel({
 
     <InboxBannerReveal value={state.error} onSettled={syncListScrollFade}>
       {(error) => (
-        <div className="dokod-inbox-error" role="alert">
-          <span className="min-w-0 flex-1">{error}</span>
-          <button
-            type="button"
-            className="dokod-inbox-inline-link"
-            disabled={showRefreshing || state.loadingMore}
-            onClick={() => {
-              playUiSound("tick");
-              void inbox.retry();
-            }}
-          >
-            {t("assistant.inbox.retry")}
-          </button>
-        </div>
+        <WorkbenchError
+          scene="mail"
+          title={state.items.length > 0 ? t("assistant.outputsRail.refreshFailed") : undefined}
+          message={error}
+          retryLabel={t("assistant.inbox.retry")}
+          retryDisabled={showRefreshing || state.loadingMore}
+          onRetry={() => {
+            playUiSound("tick");
+            void inbox.retry();
+          }}
+        />
       )}
     </InboxBannerReveal>
 
