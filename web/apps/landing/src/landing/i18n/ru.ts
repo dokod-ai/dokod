@@ -110,7 +110,6 @@ export const ru: Dictionary = {
     'dl.ios.note': 'Отсканируйте код — нужен TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Отсканируйте код для загрузки APK',
-    'dl.soon': 'Скоро',
     'dl.alt': 'Другая система? <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">Откройте веб-версию</a>.',
     'close': 'Закрыть',
   },

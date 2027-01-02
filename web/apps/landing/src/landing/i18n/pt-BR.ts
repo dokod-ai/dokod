@@ -111,7 +111,6 @@ export const ptBR: Dictionary = {
     'dl.ios.note': 'Escaneie o código — requer TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Escaneie para baixar o APK',
-    'dl.soon': 'Em breve',
     'dl.alt': 'Usa outro sistema? <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">Abra na Web</a>.',
     'close': 'Fechar',
   },

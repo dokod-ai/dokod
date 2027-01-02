@@ -110,7 +110,6 @@ export const ja: Dictionary = {
     'dl.ios.note': 'スキャンして入手（TestFlight が必要）',
     'dl.android': 'Android',
     'dl.android.note': 'スキャンして APK をダウンロード',
-    'dl.soon': '近日公開',
     'dl.alt': 'ほかの OS では <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">Web 版</a>をご利用ください。',
     'close': '閉じる',
   },

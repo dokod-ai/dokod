@@ -111,7 +111,6 @@ export const de: Dictionary = {
     'dl.ios.note': 'Scannen – TestFlight erforderlich',
     'dl.android': 'Android',
     'dl.android.note': 'Scannen und APK herunterladen',
-    'dl.soon': 'Bald verfügbar',
     'dl.alt': 'Anderes System? <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">Nutze die Web-App</a>.',
     'close': 'Schließen',
   },

@@ -109,7 +109,6 @@ export const zhTW: Dictionary = {
     'dl.ios.note': '需先安裝 TestFlight',
     'dl.android': 'Android',
     'dl.android.note': '下載 APK',
-    'dl.soon': '即將推出',
     'dl.alt': '使用其他系統？可以直接<a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">開啟網頁版</a>。',
     'close': '關閉',
   },

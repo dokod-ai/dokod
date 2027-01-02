@@ -702,7 +702,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
       block: "nearest",
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
-  }, [shownHighlightId, highlightedTaskId]);
+  }, [shownHighlightId, highlightedTaskId, loading]);
 
   const handleOpenFile = useCallback(
     (files: readonly ThreadPublishedFilePreview[], targetIndex: number) => {
@@ -1046,7 +1046,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
       <MatterOthersWaiting items={othersWaiting} onOpen={onOpenNeedsYou} />
 
       <div ref={bodyRef} className="dokod-matter-detail__body">
-        {loading && !detail ? (
+        {loading ? (
           <ListLoadingSkeleton label={t("assistant.matters.loading")} rows={3} delayMs={0} />
         ) : error && !detail ? (
           <WorkbenchError

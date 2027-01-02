@@ -111,7 +111,6 @@ export const tr: Dictionary = {
     'dl.ios.note': 'Kodu tarayın — TestFlight gerekir',
     'dl.android': 'Android',
     'dl.android.note': 'APK indirmek için tarayın',
-    'dl.soon': 'Yakında',
     'dl.alt': 'Başka bir sistem mi? <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">Web uygulamasını kullan</a>.',
     'close': 'Kapat',
   },

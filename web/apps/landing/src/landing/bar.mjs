@@ -49,6 +49,31 @@ export const bindBar = choose => {
     back = false;
     more.focus();
   });
+  /* 下载链接复制按钮：只复制完整网址，不触发下载，成功后短暂显示对勾 */
+  const copyTimers = new WeakMap();
+  dl.addEventListener('click', async e => {
+    const btn = e.target.closest?.('[data-copy-url]');
+    if (!btn) return;
+    const url = new URL(btn.dataset.copyUrl, location.href).href;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(url);
+      ok = true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+      dl.append(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch {}
+      ta.remove();
+    }
+    if (!ok) return;
+    btn.classList.add('copied');
+    clearTimeout(copyTimers.get(btn));
+    copyTimers.set(btn, setTimeout(() => btn.classList.remove('copied'), 1600));
+  });
   /* 语言菜单：当前语言排第一个，正好盖住按钮 */
   const b = $('#lang'),
     m = $('#langs'),
