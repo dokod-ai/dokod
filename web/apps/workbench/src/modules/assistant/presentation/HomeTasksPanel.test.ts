@@ -757,6 +757,7 @@ describe("HomeTasksPanel", () => {
     // A local realtime addition exceeding a stale total raises the displayed count immediately.
     await act(async () => {
       progressStore.counts.active = 1;
+      progressStore.counts.working = 1;
       store.threadsById["a-2"] = task("a-2", "Active task 2", "running");
     });
     assert.equal(

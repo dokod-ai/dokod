@@ -429,7 +429,7 @@ describe("InboxPullRequestDetail per-tab locate consumption", () => {
   it("does not re-scroll files after switching away and back, and never expands files for Summary locates", async () => {
     const env = makeDomEnv();
     testState.highlightImpl = async (source) => buildTokenLines(source);
-    const root = createRoot(env.container);
+    let root = createRoot(env.container);
 
     const renderDetail = (
       tab: "summary" | "files",
@@ -479,6 +479,9 @@ describe("InboxPullRequestDetail per-tab locate consumption", () => {
       assert.equal(env.scrolled.length, 1, "remounting Files tab must not re-scroll consumed revision");
 
       // 2. Locate on Summary tab -> switch to Files tab: must NOT auto-expand or scroll matching patch file.
+      // A new drawer, because this one comes back to the file that step 1 expanded.
+      await act(async () => root.unmount());
+      root = createRoot(env.container);
       await act(async () => {
         root.render(
           renderDetail("summary", { text: "uniqueName", location: "Summary" }, 11, "summary"),
