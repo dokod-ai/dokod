@@ -112,7 +112,6 @@ export const zh: Dictionary = {
     'dl.ios.note': '需先安装 TestFlight',
     'dl.android': '安卓',
     'dl.android.note': '下载 APK',
-    'dl.soon': '即将上线',
     'dl.alt': '其他系统可以直接<a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">在线使用</a>。',
     'close': '关闭',
   },

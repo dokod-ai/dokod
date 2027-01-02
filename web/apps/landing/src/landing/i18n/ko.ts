@@ -110,7 +110,6 @@ export const ko: Dictionary = {
     'dl.ios.note': 'TestFlight 필요',
     'dl.android': 'Android',
     'dl.android.note': 'APK 다운로드',
-    'dl.soon': '출시 예정',
     'dl.alt': '다른 운영체제에서는 <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">웹 앱</a>을 이용하세요.',
     'close': '닫기',
   },

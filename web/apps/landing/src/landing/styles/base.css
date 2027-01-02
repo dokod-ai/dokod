@@ -200,9 +200,6 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 #desktop .dl-qr strong { font-weight: 500; }
 #desktop .dl-qr small { font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--sub); overflow-wrap: anywhere; }
 /* 还没上线的系统：只是告知，不是按钮，所以没有悬停和按下的效果 */
-#desktop .dl-soon { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-#desktop .dl-soon li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: var(--br); background: var(--pale); color: var(--sub); font-size: var(--t5); font-weight: 500; line-height: 1.2; cursor: default; }
-#desktop .dl-soon small { font-size: 12px; font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; }
 #desktop .alt { margin: 20px 0 0; text-align: center; font-size: var(--t5); line-height: 1.5; color: var(--sub); }
 #desktop .alt a { color: var(--fg); font-weight: 500; text-decoration: underline; text-decoration-color: #10121740; text-underline-offset: 4px; padding: 8px 2px; }
 .dismiss { position: absolute; right: 16px; top: 16px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--sub); transition: transform 0.22s var(--ease); }

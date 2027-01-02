@@ -111,7 +111,6 @@ export const es: Dictionary = {
     'dl.ios.note': 'Escanea el código — requiere TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Escanea para descargar el APK',
-    'dl.soon': 'Próximamente',
     'dl.alt': '¿Usas otro sistema? <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">Abre la app web</a>.',
     'close': 'Cerrar',
   },

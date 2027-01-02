@@ -95,7 +95,6 @@ export const en = {
     'dl.ios.note': 'Scan to join via TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Scan to download APK',
-    'dl.soon': 'Coming soon',
     'dl.alt': 'Not on a Mac? <a href="/workbench/" data-enter target="_blank" rel="noopener noreferrer">Use the web app</a>.',
     'close': 'Close',
   },
