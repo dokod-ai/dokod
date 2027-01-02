@@ -8,8 +8,8 @@
     "sha256": "842033b8aed710dc3b7deeb6a8f7030ec4a976b77fb5e463e71f7d51e0f01bf2"
   },
   "tunnelNative": {
-    "version": "v0.1.11",
-    "sha256": "6d1752bddf4cc61daca27e15e764f8c7b3f0b0809fcb93fcfb2001b8e3e2fd13"
+    "version": "v0.1.13",
+    "sha256": "71772884c7f6a5f143532588c77b4fce3181b0787cb29c7296553e3c41c96b03"
   },
   "workspaceService": {
     "version": "v0.0.34",
