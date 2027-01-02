@@ -1,4 +1,4 @@
-import { HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
+import { HOVER_OPEN_DELAY_MS, HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import { signInModal } from "./sign-in/signInModalEntry";
 import { Suspense, useState, useRef, useCallback, useEffect, type MouseEvent as ReactMouseEvent, type ComponentProps, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
@@ -59,8 +59,6 @@ import { useDokodI18n } from "../i18n";
 import { WorkbenchError } from "../shared/WorkbenchError";
 import { markGitHubStarred, resolveGitHubStarRepoUrl } from "../shared/githubStarPrompt";
 
-/** Opening preloads the account center, so it keeps its earlier rest. */
-const ACCOUNT_MENU_HOVER_OPEN_DELAY_MS = 160;
 const ACCOUNT_MENU_HOVER_CLOSE_DELAY_MS = 200;
 
 const ACCOUNT_MENU_COMMUNITY_LINKS = [
@@ -423,7 +421,7 @@ export function AccountMenu({
               hoverOpenTimerRef.current = undefined;
               if (!pointerInTriggerRef.current || openRef.current) return;
               applyOpenChange(true, true);
-            }, ACCOUNT_MENU_HOVER_OPEN_DELAY_MS);
+            }, HOVER_OPEN_DELAY_MS);
           }}
           onPointerLeave={(event) => {
             if (event.pointerType !== "mouse") return;

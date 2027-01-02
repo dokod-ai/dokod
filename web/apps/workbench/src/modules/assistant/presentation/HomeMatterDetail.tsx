@@ -31,6 +31,7 @@ import type {
   ThreadPublishedFilePreview,
   ThreadWebPreview,
 } from "@dokod/sdk";
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import { Avatar } from "@dokod/ui-system/components/avatar";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Button } from "@dokod/ui-system/components/button";
@@ -178,8 +179,6 @@ export interface MatterDetailView {
   >[];
 }
 
-/** The card loads a text excerpt, so it keeps its earlier rest. */
-const MATTER_FILE_HOVER_OPEN_DELAY_MS = 160;
 const MATTER_FILE_HOVER_CLOSE_DELAY_MS = 180;
 const EMPTY_DRIVE_ENTRIES: Parameters<typeof resolveDeliverableVisual>[2] = {};
 const EMPTY_DRIVE_PREVIEWS: Parameters<typeof resolveDeliverableVisual>[3] = {};
@@ -770,7 +769,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
         fileHoverOpenTimerRef.current = null;
         if (!anchor.isConnected) return;
         setHoveredFile({ file, files, index, anchor });
-      }, MATTER_FILE_HOVER_OPEN_DELAY_MS);
+      }, HOVER_OPEN_DELAY_MS);
     },
     [hoveredFile, workbench.previewAttachments],
   );

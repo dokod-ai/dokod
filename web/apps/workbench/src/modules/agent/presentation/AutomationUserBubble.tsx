@@ -25,8 +25,6 @@ import { errorMessage } from "../../../shared/errors";
 import { QuoteSource } from "../../../shared/chat/QuoteSource";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 
-/** Opening the bubble can load the full message, so it keeps its longer rest. */
-const BUBBLE_HOVER_OPEN_DELAY_MS = 180;
 const HOVER_CLOSE_DELAY_MS = 160;
 
 export interface BubbleOriginMark {
@@ -187,7 +185,7 @@ export function AutomationUserBubble({
             data-automation-popover-owner={popoverOwnerId}
             onPointerEnter={(event) => {
               if (event.pointerType !== "mouse") return;
-              scheduleOpen(BUBBLE_HOVER_OPEN_DELAY_MS);
+              scheduleOpen(HOVER_OPEN_DELAY_MS);
             }}
             onPointerLeave={(event) => {
               if (event.pointerType !== "mouse") return;
