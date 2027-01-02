@@ -59,6 +59,7 @@ function makeSummary(overrides: Partial<MatterSummary> = {}): MatterSummary {
       : {}),
     taskThreadIds: overrides.taskThreadIds ?? [],
     previewTasks: overrides.previewTasks ?? [],
+    taskTakeovers: overrides.taskTakeovers ?? [],
     pullRequests: overrides.pullRequests ?? [],
   };
 }
@@ -418,6 +419,7 @@ describe("AssistantMattersController", () => {
     const lists = ["list active", "list recent"];
     assert.deepEqual(await after("task_b", step(1)), lists);
     assert.deepEqual(await after("task_b", step(2)), [], "its row does not show to-do steps");
+    assert.deepEqual(await after("task_b", { ...step(2), runId: "run_2" }), lists, "a later Run");
     assert.deepEqual(await after("task_a", step(1)), [...lists, "get mat_a"]);
     assert.deepEqual(await after("task_a", step(2)), [...lists, "get mat_a"]);
     svc.dispose();

@@ -1,9 +1,10 @@
 import type { MatterMilestone } from "@dokod/sdk";
 import type { PendingSetupRequest, PendingSetupRequestKind, RouterReply } from "../contract";
 import type { AgentHandoff, RouterRunTaskLink } from "../../handoffs/contract";
-import { createMessageQuoteMention } from "../../agent/domain/messageQuoteMentions";
+import type { DokodTranslateFn } from "../../../i18n";
+import { createMessageQuoteMention, MESSAGE_QUOTE_MAX_TEXT } from "../../agent/domain/messageQuoteMentions";
 import { requestCardAttachmentId } from "../../../shared/chat/requestCardAttachmentId";
-import { plainQuestionSummary } from "./questionBinding";
+import { plainQuestionSummary, questionCardQuote, questionCardQuoteLabels } from "./questionBinding";
 
 export const NEEDS_YOU_CAP = 5;
 
@@ -308,18 +309,19 @@ export function formatNeedsYouItemTitle(item: NeedsYouItem, t: NeedsYouTranslate
     : t("assistant.needsYou.setupCustomMcpFallback");
 }
 
-/** Composer quote of a setup-request item, pointing back at its card in the conversation. */
-export function buildNeedsYouItemQuote(
-  item: NeedsYouItem,
-  title: string,
-): string {
-  if (item.kind !== "setup-request" || !item.routerConversationId) return "";
+/** Composer quote of an item, pointing back at its card in the conversation. A question brings its background and options. */
+export function buildNeedsYouItemQuote(item: NeedsYouItem, t: DokodTranslateFn): string {
+  if (!item.routerConversationId) return "";
+  const question = item.kind === "question" ? item.reply?.question : undefined;
+  const text =
+    (question && questionCardQuote({ question, labels: questionCardQuoteLabels(t) })) ||
+    formatNeedsYouItemTitle(item, t);
   const mentionId = `needs-you-${item.attachmentId.replace(/[^a-zA-Z0-9_-]+/gu, "-")}`;
   return createMessageQuoteMention(
     {
-      messageId: item.referenceMessageId || item.attachmentId,
+      messageId: (item.kind === "setup-request" && item.referenceMessageId) || item.attachmentId,
       role: "assistant",
-      text: title,
+      text: text.slice(0, MESSAGE_QUOTE_MAX_TEXT),
       scope: "message",
     },
     mentionId,

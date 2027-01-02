@@ -3,7 +3,7 @@ import anti from '../../../../workbench/src/shared/chat/artwork/antigravity-soli
 import claude from '../../../../workbench/src/shared/chat/artwork/claude-code-solid-badge.svg';
 import codex from '../../../../workbench/src/shared/chat/artwork/codex-solid-badge.svg';
 import grok from '../../../../workbench/src/shared/chat/artwork/grok-solid-badge.svg';
-import { BOOM, DECK, HUE, Sim, LAY, PCS, PITCH, E, cell, clamp, lerp, shelf } from './sim.mjs';
+import { BOOM, DECK, HUE, Sim, LAY, PCS, PITCH, SETTLE, E, cell, clamp, lerp, restAfter, shelf } from './sim.mjs';
 import { INK, BLUE, SHADE, band, belt, bounce, boxes, buddy, computer, crew, inked, lane, mouse, pace, packer, packerBack, packerFront, RR, trail, whip } from './set.mjs';
 import { badge as sticker, blast, rays, shock, sparks, weld, white } from './boom.mjs';
 import * as clay from './clay.mjs';
@@ -28,6 +28,8 @@ const PILL_LOOP = Array.from({ length: DECK.length }, (_, i) => DECK[(7 + i) % D
 const PILL_RAMP = 0.35, PILL_V8 = 110, PILL_V16 = 145, PILL_V32 = 180;
 const pillRamp = d => (d <= 0 ? 0 : d < PILL_RAMP ? (d * d) / (2 * PILL_RAMP) : d - PILL_RAMP / 2);
 const pillScroll = t => PILL_V8 * pillRamp(t - BOOM[0]) + (PILL_V16 - PILL_V8) * pillRamp(t - BOOM[1]) + (PILL_V32 - PILL_V16) * pillRamp(t - BOOM[2]);
+/* Ease to a stop over the last BRAKE seconds of scene time, then ramp back up on wake. */
+const BRAKE = 0.6, START = 0.8;
 const tw = (s, size, w = 700) => {
   const k = s + '/' + size + '/' + w;
   if (wide.size > 512) wide.clear();
@@ -37,6 +39,10 @@ const tw = (s, size, w = 700) => {
 export class Show {
   constructor(mode, calm) {
     this.clock = 0;
+    this.speed = 1;
+    /* Track the committed stop separately so input during braking can schedule the next one. */
+    this.rest = this.settled = 0;
+    this.wake();
     this.sim = new Sim();
     this.calm = calm;
     this.writing = false;
@@ -74,13 +80,22 @@ export class Show {
     sprites.clear();
     this.draw();
   }
+  get resting() { return this.clock >= this.rest; }
+  /* Finish any landing sequence already in progress before resuming. */
+  wake() { this.rest = Math.max(this.rest, restAfter(this.clock)); }
   frame(dt) {
-    this.clock += dt;
+    if (this.settled < this.rest && this.clock >= this.rest - SETTLE) this.sim.settle(this.settled = this.rest);
+    const left = this.settled - this.clock;
+    this.speed = Math.min(1, this.speed + dt / START, left > 0 ? Math.sqrt(left / BRAKE) : 1);
+    this.clock = left > 0 ? Math.min(this.settled, this.clock + dt * this.speed) : this.clock + dt * this.speed;
     this.draw();
   }
   seek(t) {
     if (t < this.clock) this.sim = new Sim();
     this.clock = t;
+    this.speed = 1;
+    this.rest = this.settled = 0;
+    this.wake();
     this.draw();
   }
   setFocus(v) {

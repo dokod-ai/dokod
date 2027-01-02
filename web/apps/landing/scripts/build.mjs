@@ -148,6 +148,7 @@ for (const [path, content] of blogPages) {
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, path.endsWith('.html') ? minifyHtmlSafe(content) : content);
 }
+await cp(resolve(source, 'blog-figures'), resolve(output, 'blog-figures'), { recursive: true });
 for (const asset of ['og-image.png', 'qr-android.jpg', 'qr-ios.jpg']) {
   await cp(resolve(source, asset), resolve(output, asset));
 }

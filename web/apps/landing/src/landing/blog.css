@@ -83,6 +83,13 @@ header { position: sticky; background: var(--bg); border-color: #1012171f; }
 .b-list p { margin-top: 8px; max-width: 52em; font-size: 15.5px; line-height: 1.75; color: #4d525f; text-wrap: pretty; }
 .b-list .b-tile { margin-top: 24px; justify-self: end; }
 
+/* The chapter links share the same list on the index and in the series filter. */
+.b-series nav { display: flex; flex-wrap: wrap; gap: 10px 24px; padding: 18px 20px; border-radius: 14px; background: var(--pane); color: var(--deep); font-size: 15px; }
+.b-series nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.b-series section { scroll-margin-top: calc(var(--nav) + 20px); margin-top: 32px; }
+.b-series section > strong { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; border-bottom: 1.5px solid var(--fg); font-size: 21px; }
+.b-series strong span { color: var(--deep); font-variant-numeric: tabular-nums; }
+
 /* 文章页：正文一行四十个字左右，目录在右边停住 */
 .b-post { max-width: 1040px; margin: 0 auto; }
 .b-title { margin-bottom: 38px; padding-bottom: 28px; border-bottom: 1px solid var(--line); }
@@ -98,13 +105,23 @@ header { position: sticky; background: var(--bg); border-color: #1012171f; }
 .b-text { font-size: 18px; line-height: 1.9; color: var(--ink); overflow-wrap: anywhere; }
 .b-text > * + * { margin-top: 22px; }
 .b-text h2 { margin: 48px 0 16px; font-size: 26px; line-height: 1.42; color: var(--fg); text-wrap: balance; scroll-margin-top: calc(var(--nav) + 28px); }
+.b-text h3 { margin-top: 36px; font-size: 21px; line-height: 1.5; color: var(--fg); }
+.b-text table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.65; }
+.b-text :is(th, td) { padding: 12px; text-align: left; vertical-align: top; border: 1px solid var(--line); }
+.b-text th { background: var(--pane); color: var(--fg); }
 .b-text > h2:first-child { margin-top: 0; }
 .b-text pre { padding: 18px 22px; border-radius: 14px; background: var(--pane); font-size: 15px; line-height: 1.7; overflow-x: auto; }
+.blog .b-text pre code { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .b-text p { text-wrap: pretty; }
+.b-text p a { color: var(--deep); text-decoration: underline; text-underline-offset: 4px; }
+.b-text p code { padding: 2px 5px; border-radius: 5px; background: var(--chip); font-size: 0.88em; }
+.b-diagram a { display: block; cursor: zoom-in; }
+.b-diagram a > svg { width: 100%; max-height: 660px; overflow: hidden; }
 .b-text strong { font-weight: 700; color: var(--fg); }
-.b-text li { position: relative; padding-left: 22px; }
+.b-text ol { padding-left: 1.6em; list-style: decimal; }
+.b-text ul > li { position: relative; padding-left: 22px; }
 .b-text li + li { margin-top: 12px; }
-.b-text li::before { content: ''; position: absolute; left: 3px; top: 0.72em; width: 6px; height: 6px; border-radius: 2px; background: var(--blue); }
+.b-text ul > li::before { content: ''; position: absolute; left: 3px; top: 0.72em; width: 6px; height: 6px; border-radius: 2px; background: var(--blue); }
 .b-text blockquote { margin: 26px 0; padding: 18px 22px; border-left: 3px solid var(--blue); border-radius: 0 14px 14px 0; background: var(--pane); color: var(--fg); }
 .b-text blockquote p + p { margin-top: 12px; }
 /* 读完就能去试：一条黑描边的横条 */

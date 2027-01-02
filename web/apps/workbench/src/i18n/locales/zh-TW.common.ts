@@ -36,7 +36,7 @@ export const zhTWCommon = {
   imDeliveryFloatingHint: {
     eyebrow: "聊天渠道",
     title: "想在手機上接收任務進展嗎？",
-    description: "不用守在網頁前，連上 Slack 或 Lark，合上電腦也能在手機收結果、繼續派工。",
+    description: "不用守在網頁前，連上 Slack 或 Telegram，合上電腦也能在手機收結果、繼續派工。",
     connectAction: "前往連接聊天渠道",
     dismiss: "暫不需要",
   },

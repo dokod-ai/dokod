@@ -59,12 +59,20 @@ export function useHomeTaskHoverPeek({
 
   const confirmDialogOpenRef = useRef(confirmDialogOpen);
   confirmDialogOpenRef.current = confirmDialogOpen;
+  /** An answer is being typed on the open card, so the card stays until the field closes. */
+  const [answerEditing, setAnswerEditing] = useState(false);
+  const answerEditingRef = useRef(false);
+  const holdPeekForAnswer = useCallback((editing: boolean) => {
+    answerEditingRef.current = editing;
+    setAnswerEditing(editing);
+  }, []);
   const isGlobalPreviewHoldingPeek = useCallback(
     () =>
       driveViewerOpenRef.current ||
       driveViewer.store.open ||
       Date.now() < driveViewerHoldUntilRef.current ||
-      confirmDialogOpenRef.current,
+      confirmDialogOpenRef.current ||
+      answerEditingRef.current,
     [driveViewer],
   );
 
@@ -562,11 +570,13 @@ export function useHomeTaskHoverPeek({
     }
   }, [activeCollapsed, clearSuspendedPeek, doneCollapsed, waitingCollapsed]);
 
-  const isPeekHeldOpen = isTaskPeekHeldOpen({
-    confirmDialogOpen,
-    globalViewerOpen: driveViewerOpen,
-  });
-  const prevConfirmDialogOpenRef = useRef(confirmDialogOpen);
+  const isPeekHeldOpen =
+    isTaskPeekHeldOpen({
+      confirmDialogOpen,
+      globalViewerOpen: driveViewerOpen,
+    }) || answerEditing;
+  const heldByOverlay = confirmDialogOpen || answerEditing;
+  const prevHeldByOverlayRef = useRef(heldByOverlay);
 
   useEffect(() => {
     if (isPeekHeldOpen) {
@@ -575,9 +585,9 @@ export function useHomeTaskHoverPeek({
   }, [handlePeekCancelClose, isPeekHeldOpen]);
 
   useEffect(() => {
-    const wasOpen = prevConfirmDialogOpenRef.current;
-    prevConfirmDialogOpenRef.current = confirmDialogOpen;
-    if (wasOpen && !confirmDialogOpen && !driveViewer.store.open) {
+    const wasHeld = prevHeldByOverlayRef.current;
+    prevHeldByOverlayRef.current = heldByOverlay;
+    if (wasHeld && !heldByOverlay && !driveViewer.store.open) {
       const activePeekId = peekController.getThreadId();
       if (!activePeekId) return;
       window.requestAnimationFrame(() => {
@@ -586,7 +596,7 @@ export function useHomeTaskHoverPeek({
         }
       });
     }
-  }, [confirmDialogOpen, driveViewer, handlePeekRequestClose, peekController]);
+  }, [driveViewer, handlePeekRequestClose, heldByOverlay, peekController]);
 
   useEffect(() => {
     const activeMenuId = menuThreadIdRef.current;
@@ -683,6 +693,7 @@ export function useHomeTaskHoverPeek({
     suspendedPeekRef,
     sharedThreadPeek,
     isPeekHeldOpen,
+    holdPeekForAnswer,
     clearRowTooltip,
     clearRowTooltipForCard,
     syncRowTooltipFromAnchor,

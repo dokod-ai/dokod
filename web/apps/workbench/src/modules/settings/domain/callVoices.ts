@@ -8,10 +8,10 @@ export const callVoices = [
   { id: "zh_female_sophie_uranus_bigtts", key: "sophie" },
   { id: "zh_male_liufei_uranus_bigtts", key: "liufei" },
   { id: "zh_female_cancan_uranus_bigtts", key: "cancan" },
-  { id: "en_male_tim_uranus_bigtts", name: "Tim", style: "US Male" },
-  { id: "en_female_dacey_uranus_bigtts", name: "Dacey", style: "US Female" },
-  { id: "en_female_stokie_uranus_bigtts", name: "Stokie", style: "US Female" },
-  { id: "en_female_authoritative-british_uranus_bigtts", name: "Charlotte", style: "UK Female" },
+  { id: "en_male_tim_uranus_bigtts", name: "Tim", styleKey: "usMale" },
+  { id: "en_female_dacey_uranus_bigtts", name: "Dacey", styleKey: "usFemale" },
+  { id: "en_female_stokie_uranus_bigtts", name: "Stokie", styleKey: "usFemale" },
+  { id: "en_female_authoritative-british_uranus_bigtts", name: "Charlotte", styleKey: "ukFemale" },
 ] as const;
 
 export type CallVoice = (typeof callVoices)[number]["id"];

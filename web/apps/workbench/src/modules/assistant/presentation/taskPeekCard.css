@@ -838,9 +838,135 @@
   margin-top: 0;
 }
 
+.dokod-home-task-peek__question .dokod-question-card__title .chat-markdown {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 23px;
+  letter-spacing: -0.015em;
+}
+
+.dokod-home-task-peek__question .dokod-question-card__title + .chat-markdown {
+  margin-top: -8px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* Options keep the boxes they have in the conversation; only the custom answer is set off by a line. */
 .dokod-home-task-peek__question .dokod-question-card__options {
-  margin-top: 0;
-  padding-bottom: 0;
+  margin-top: -2px;
+}
+
+.dokod-home-task-peek__question .dokod-question-card__option .dokod-inline-card__option-label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.dokod-home-task-peek__question .dokod-question-card__option .dokod-inline-card__option-desc {
+  font-size: 12px;
+  line-height: 18px;
+  text-wrap: pretty;
+}
+
+.dokod-home-task-peek__question .dokod-question-card__options > .dokod-question-card__option--other {
+  position: relative;
+  align-items: center;
+  gap: 10px;
+  min-height: 39px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 19px;
+}
+
+.dokod-home-task-peek__question .dokod-question-card__option + .dokod-question-card__option--other::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--border-1);
+}
+
+.dokod-home-task-peek__question .dokod-question-card__option--other > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.dokod-home-task-peek__question .dokod-question-card__option--other > svg {
+  flex-shrink: 0;
+}
+
+.dokod-home-task-peek__question .dokod-question-card__option--other > svg:last-child {
+  color: var(--text-tertiary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dokod-home-task-peek__question .dokod-question-card__options > .dokod-question-card__option:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--text-link) 8%, var(--card));
+  }
+
+  .dokod-home-task-peek__question .dokod-question-card__option:hover:not(:disabled) .dokod-inline-card__option-label,
+  .dokod-home-task-peek__question .dokod-question-card__options > .dokod-question-card__option--other:hover:not(:disabled) {
+    color: var(--text-link);
+  }
+
+  .dokod-home-task-peek__question .dokod-question-card__option--other:hover:not(:disabled)::before {
+    opacity: 0;
+  }
+}
+
+/* The custom answer opened for typing: same height and box as the options above it. */
+.dokod-home-task-peek__answer {
+  display: flex;
+  align-items: flex-end;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border-focus);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--text-secondary);
+}
+
+.dokod-home-task-peek__answer > svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.dokod-home-task-peek__answer > textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: 114px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 19px;
+  resize: none;
+  overflow-y: auto;
+  field-sizing: content;
+}
+
+.dokod-home-task-peek__answer > textarea::placeholder {
+  color: var(--text-placeholder);
+}
+
+.dokod-home-task-peek__answer > [data-slot="button"] {
+  flex-shrink: 0;
+  margin-block: -2.5px;
+  border-radius: var(--radius-pill);
 }
 
 .dokod-home-task-peek__open-action-row {

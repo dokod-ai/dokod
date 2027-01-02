@@ -1,7 +1,7 @@
 import { subscribe } from "valtio";
 import { DokodServerError } from "@dokod/sdk";
 import { compareLocaleStrings } from "../../../i18n";
-import { FixedWorkspaceTag } from "../../../shared/chat/FixedWorkspaceTag";
+import { FixedWorkspacePicker } from "../../../shared/chat/FixedWorkspacePicker";
 import {
   PromptFolderError,
   type PromptFolder,
@@ -14,15 +14,15 @@ import { workspaceRootFor, type IWorkspaceCatalog } from "../../workspaces/contr
 
 /** The pick stays in the browser: the server does not know about fixed folders yet. */
 const STORAGE_KEY = "dokod.fixedWorkspace";
-const RECENT_LIMIT = 30;
-const RECENT_SHOWN = 5;
+/** More than are offered, as some may be on another account's computers. */
+const USED_LIMIT = 30;
 /** Enough for one folder of a computer; the filter covers what was read. */
 const PAGE_LIMIT = 10;
 
 interface Picks {
   readonly pinned: PromptFolder | null;
-  /** Latest first, over all computers. */
-  readonly recent: readonly PromptFolder[];
+  /** Places a message was sent with, latest first, over all computers. */
+  readonly used: readonly PromptFolder[];
 }
 
 function readPicks(): Picks {
@@ -30,10 +30,10 @@ function readPicks(): Picks {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") as Partial<Picks> | null;
     return {
       pinned: saved?.pinned ?? null,
-      recent: Array.isArray(saved?.recent) ? saved.recent : [],
+      used: Array.isArray(saved?.used) ? saved.used : [],
     };
   } catch {
-    return { pinned: null, recent: [] };
+    return { pinned: null, used: [] };
   }
 }
 
@@ -101,10 +101,9 @@ export function connectFolders(
     pinned = shownPin();
     onSource({
       Palette: PromptWorkspacePalette,
-      Tag: FixedWorkspaceTag,
+      Picker: FixedWorkspacePicker,
       pinned,
-      recent: (computerId) =>
-        picks.recent.filter((folder) => folder.computerId === computerId).slice(0, RECENT_SHOWN),
+      recentAll: () => picks.used,
       // No released Mac app can list its folders yet.
       unavailable: (computerId) =>
         isLocalComputer(directory.find(computerId)?.kind ?? "") ? "update_required" : null,
@@ -113,15 +112,13 @@ export function connectFolders(
         workspaces.wakeDirectory(computerId).catch((error: unknown) => {
           throw new PromptFolderError("failed", errorMessage(error));
         }),
-      pin: (folder) =>
-        savePicks({
-          pinned: folder,
-          recent: [folder, ...picks.recent.filter((item) => !sameFolder(item, folder))].slice(
-            0,
-            RECENT_LIMIT,
-          ),
-        }),
+      pin: (folder) => savePicks({ ...picks, pinned: folder }),
       unpin: () => savePicks({ ...picks, pinned: null }),
+      markUsed: (folder) =>
+        savePicks({
+          ...picks,
+          used: [folder, ...picks.used.filter((item) => !sameFolder(item, folder))].slice(0, USED_LIMIT),
+        }),
       // Neither a web page nor a released Mac app knows where a dropped folder is.
       locateDropped: async () => null,
     });

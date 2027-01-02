@@ -49,6 +49,9 @@ export const zhCNSettings = {
     sophie: { name: "苏菲", style: "女声" },
     liufei: { name: "刘飞", style: "男声" },
     cancan: { name: "灿灿", style: "女声" },
+    usMale: "US Male",
+    usFemale: "US Female",
+    ukFemale: "UK Female",
   },
   appearance: {
     label: "深浅模式",

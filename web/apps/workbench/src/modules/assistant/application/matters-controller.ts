@@ -52,6 +52,7 @@ function taskLook(change: ThreadSummary, open: boolean): string {
   const { currentRunState, progress, threadState } = change;
   return JSON.stringify([
     currentRunState,
+    progress?.runId,
     progress?.state,
     progress?.canMarkDone,
     progress?.waitingSummary,

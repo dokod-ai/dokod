@@ -86,6 +86,9 @@ export const ruSettings = {
     sophie: { name: "Sophie", style: "Женский" },
     liufei: { name: "Liu Fei", style: "Мужской" },
     cancan: { name: "Cancan", style: "Женский" },
+    usMale: "Мужской, английский (США)",
+    usFemale: "Женский, английский (США)",
+    ukFemale: "Женский, английский (Великобритания)",
   },
   appearance: {
     label: "Тема",

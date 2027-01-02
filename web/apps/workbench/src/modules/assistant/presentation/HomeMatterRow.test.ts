@@ -10,8 +10,6 @@ const requireFromWorkbench = createRequire(new URL("../../../../package.json", i
 const esbuild = requireFromWeb("esbuild") as typeof import("esbuild");
 const { JSDOM } = requireFromWorkbench("jsdom") as typeof import("jsdom");
 
-const globalRenderCounterKey = "__dokodHomeMatterRowTestRenderCount";
-
 const STUBS: Record<string, string> = {
   "../../../i18n":
     "data:text/javascript,export function t(key){ return key; } export function useDokodI18n(){ return { t, locale: 'en-US' }; } export function formatLocaleDateTime(){ return ''; }",
@@ -22,7 +20,7 @@ const STUBS: Record<string, string> = {
   "@dokod/ui-system/components/spinner":
     "data:text/javascript,import React from 'react'; export function Spinner(){ return React.createElement('span', { 'data-spinner': 'true' }); }",
   "@dokod/ui-system/icons":
-    "data:text/javascript,const Icon = () => null; export { Icon as ArchiveRestoreLinedIcon, Icon as CheckAllLinedIcon, Icon as LocateCrosshairLinedIcon, Icon as PinIcon, Icon as RecentLinedIcon, Icon as SendToChatLinedIcon, Icon as StopIcon, Icon as SuccessLinedIcon, Icon as WarningLinedIcon };",
+    "data:text/javascript,const Icon = () => null; export { Icon as ArchiveRestoreLinedIcon, Icon as CheckAllLinedIcon, Icon as ForwardLinedIcon, Icon as LocateCrosshairLinedIcon, Icon as PinIcon, Icon as RecentLinedIcon, Icon as StopIcon, Icon as SuccessLinedIcon, Icon as WarningLinedIcon };",
   "@dokod/ui-system/icons/runtime-location-icons":
     "data:text/javascript,const Icon = () => null; export { Icon as CloudRuntimeLinedIcon, Icon as LocalRuntimeLinedIcon };",
   "./homeTaskRailShared": "data:text/javascript,export function recordTaskListPointerY(){}",
@@ -32,9 +30,6 @@ const STUBS: Record<string, string> = {
     "data:text/javascript,export function AgentAvatar(){ return null; } export function normalizeAgentKey(k){ return k || ''; }",
   "../../../shared/chat/AgentMonoIcon":
     "data:text/javascript,export function AgentMonoIcon(){ return null; }",
-  "../../../shared/chat/composerPreview":
-    "data:text/javascript,export function previewInComposer(){ return () => {}; }",
-  "../../../shared/actionPreview": `data:text/javascript,export function useActionPreview(){ globalThis.${globalRenderCounterKey} = (globalThis.${globalRenderCounterKey} || 0) + 1; return {}; }`,
   "../../../shared/hoverPrefetch":
     "data:text/javascript,export function getHoverPrefetcher(){ return { schedule(){}, cancel(){}, now(){} }; } export function isMouseHoverPointer(){ return true; }",
 };
@@ -103,7 +98,7 @@ const DOM_KEYS = [
   "SVGElement",
 ] as const;
 const savedDescriptors = new Map<string, PropertyDescriptor | undefined>();
-for (const key of [...DOM_KEYS, "IS_REACT_ACT_ENVIRONMENT", globalRenderCounterKey]) {
+for (const key of [...DOM_KEYS, "IS_REACT_ACT_ENVIRONMENT"]) {
   savedDescriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
 }
 for (const key of DOM_KEYS) {
@@ -140,12 +135,12 @@ const hover = {
   dismissPeekAndRowTooltip: noop,
 };
 const registerRow = () => noop;
-const handoffMention = () => "";
 
 function makeMatter(): MatterSummary {
   return {
     id: "matter-1",
     section: "active",
+    taskTakeovers: [],
     title: "Refactor build pipeline",
     latestAssistantReply: "**Summary** with [link](https://example.com)",
     hasRunningTask: true,
@@ -164,10 +159,17 @@ function makeMatter(): MatterSummary {
 
 describe("HomeMatterRow", () => {
   it("skips re-rendering the exported memo component across parent updates while preserving running, hold, and stop controls", () => {
-    const item = makeMatter();
+    const matter = makeMatter();
+    let renderCount = 0;
+    // The row reads its title once per render, including updates to the stop controls.
+    const item = {
+      ...matter,
+      get title() {
+        renderCount += 1;
+        return matter.title;
+      },
+    };
     const runningAgents = ["codex"];
-    const getRenderCount = () =>
-      Number((globalThis as Record<string, unknown>)[globalRenderCounterKey] ?? 0);
 
     function Parent({
       tick,
@@ -202,8 +204,7 @@ describe("HomeMatterRow", () => {
           onSelect: noop,
           onPrefetch: noopAsync,
           onLocateLatest: noop,
-          handoffMention,
-          onHandoff: noop,
+          onOpenTask: noop,
           onStop: noop,
           onToggleArchive: noop,
         }),
@@ -214,7 +215,6 @@ describe("HomeMatterRow", () => {
     dom.window.document.body.appendChild(host);
     const root = createRoot(host);
 
-    (globalThis as Record<string, unknown>)[globalRenderCounterKey] = 0;
     React.act(() => {
       root.render(
         React.createElement(Parent, {
@@ -225,7 +225,7 @@ describe("HomeMatterRow", () => {
         }),
       );
     });
-    assert.equal(getRenderCount(), 1);
+    assert.equal(renderCount, 1);
     assert.ok(host.querySelector(".dokod-matter-row__running-agents"), "Running agents should render");
     assert.equal(host.querySelector(".dokod-matter-row__meta"), null, "Hover mode hides inline meta row");
     const stopBtn = host.querySelector(".dokod-home-task-card__stop-btn") as HTMLButtonElement | null;
@@ -245,7 +245,7 @@ describe("HomeMatterRow", () => {
         );
       });
     }
-    assert.equal(getRenderCount(), 1, "Exported HomeMatterRow must not re-render on unrelated parent updates");
+    assert.equal(renderCount, 1, "Exported HomeMatterRow must not re-render on unrelated parent updates");
 
     // Stopping state disables stop button and marks wrapper data-stopping="true".
     React.act(() => {
@@ -258,7 +258,7 @@ describe("HomeMatterRow", () => {
         }),
       );
     });
-    assert.equal(getRenderCount(), 2);
+    assert.equal(renderCount, 2);
     assert.equal(host.querySelector(".dokod-home-task-card__stop-wrap")?.getAttribute("data-stopping"), "true");
     assert.equal((host.querySelector(".dokod-home-task-card__stop-btn") as HTMLButtonElement | null)?.disabled, true);
     assert.equal(host.querySelector(".dokod-matter-row__running-agents"), null);
@@ -295,6 +295,59 @@ describe("HomeMatterRow", () => {
     host.remove();
   });
 
+  it("turns a failure another Task took over into an arrow to that Task and keeps Locate in the row", () => {
+    const opened: string[] = [];
+    const located: string[] = [];
+    const host = dom.window.document.createElement("div");
+    dom.window.document.body.appendChild(host);
+    const root = createRoot(host);
+    const render = (unreadFailure: boolean) =>
+      React.act(() => {
+        root.render(
+          React.createElement(HomeMatterRow, {
+            item: { ...makeMatter(), hasRunningTask: false },
+            runningLive: false,
+            unreadFailure,
+            failureTakeover: {
+              successorThreadId: "task-2",
+              successorTitle: "Release",
+              reason: "usageLimit",
+            },
+            highlighted: false,
+            locating: false,
+            busy: false,
+            isMenuOpen: false,
+            hover,
+            onRegisterRow: registerRow,
+            onSelect: noop,
+            onPrefetch: noopAsync,
+            onLocateLatest: (id: string) => located.push(id),
+            onOpenTask: (id: string) => opened.push(id),
+            onToggleArchive: noop,
+          }),
+        );
+      });
+    const click = (selector: string) =>
+      React.act(() => {
+        (host.querySelector(selector) as HTMLElement).click();
+      });
+
+    render(true);
+    assert.equal(host.querySelector(".is-failed"), null);
+    click(".dokod-home-task-card__transfer-btn");
+    assert.deepEqual([opened, located], [["task-2"], []]);
+    click(".dokod-home-task-card__actions > button");
+    assert.deepEqual([opened, located], [["task-2"], ["matter-1"]]);
+
+    render(false);
+    assert.equal(host.querySelector(".dokod-home-task-card__transfer-btn"), null);
+
+    React.act(() => {
+      root.unmount();
+    });
+    host.remove();
+  });
+
   it("renders stripped summary text only when summaryMode is always", () => {
     const item = makeMatter();
     const host = dom.window.document.createElement("div");
@@ -317,8 +370,7 @@ describe("HomeMatterRow", () => {
           onSelect: noop,
           onPrefetch: noopAsync,
           onLocateLatest: noop,
-          handoffMention,
-          onHandoff: noop,
+          onOpenTask: noop,
           onToggleArchive: noop,
         }),
       );

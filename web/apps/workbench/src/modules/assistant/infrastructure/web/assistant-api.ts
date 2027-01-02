@@ -38,9 +38,9 @@ export function createAssistantApi(dokod: DokodClient): AssistantApiPort {
     routerConversationContext: api.routerConversationContext,
     matterAttribution: api.matterAttribution,
     dismissQuestion: api.dismissQuestion,
-    answerQuestion: (routerConversationId, replyId, option, inputId, signal) =>
-      api.sendInput(routerConversationId, inputId, [{ type: "text", text: option.label }], signal,
-        undefined, undefined, undefined, { replyId, optionId: option.id }),
+    answerQuestion: (routerConversationId, replyId, answer, inputId, signal) =>
+      api.sendInput(routerConversationId, inputId, [{ type: "text", text: answer.label }], signal,
+        undefined, undefined, undefined, { replyId, ...(answer.id ? { optionId: answer.id } : {}) }),
     archive: api.archiveRouter,
     resetMain: api.resetMainRouter,
     stopRouter: api.stopRouter,

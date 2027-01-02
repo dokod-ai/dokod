@@ -16,6 +16,7 @@ import { QuestionDetails } from "../../../shared/chat/QuestionDetails";
 import { QuestionOptionCopy } from "../../../shared/chat/QuestionOptionCopy";
 import { QuestionOptionIndicator, flyOptionPlane } from "../../../shared/chat/QuestionOptionIndicator";
 import { QuestionReceipt } from "../../../shared/chat/QuestionReceipt";
+import { RelatedTaskCard } from "../../../shared/chat/RelatedTaskCard";
 import { useDokodI18n } from "../../../i18n";
 
 const OPTION_DRAG_GUARD_PX = 5;
@@ -98,6 +99,18 @@ export function HandoffQuestionView({
 
   const hoverKey = useId();
   const cancelTaskHover = () => getHoverPrefetcher().cancel(hoverKey);
+  const taskHoverHandlers = {
+    onPointerEnter: (event: PointerEvent<HTMLButtonElement>) => {
+      if (!onPrefetchTask || !isMouseHoverPointer(event)) return;
+      const button = event.currentTarget;
+      getHoverPrefetcher().schedule(hoverKey, async () => {
+        if (button.isConnected) await onPrefetchTask();
+      });
+    },
+    onPointerLeave: cancelTaskHover,
+    onPointerCancel: cancelTaskHover,
+    onPointerDown: cancelTaskHover,
+  };
   const taskLink = !cleanTaskTitle ? null : onOpenTask ? (
     <OverflowTooltip label={cleanTaskTitle} targetSelector=".dokod-question-card__task-link-text">
       <Button
@@ -105,16 +118,7 @@ export function HandoffQuestionView({
         variant="ghost"
         size="xs"
         className="dokod-question-card__task-link"
-        onPointerEnter={event => {
-          if (!onPrefetchTask || !isMouseHoverPointer(event)) return;
-          const button = event.currentTarget;
-          getHoverPrefetcher().schedule(hoverKey, async () => {
-            if (button.isConnected) await onPrefetchTask();
-          });
-        }}
-        onPointerLeave={cancelTaskHover}
-        onPointerCancel={cancelTaskHover}
-        onPointerDown={cancelTaskHover}
+        {...taskHoverHandlers}
         onClick={onOpenTask}
       >
         <span className="dokod-question-card__task-link-text">{cleanTaskTitle}</span>
@@ -344,7 +348,7 @@ export function HandoffQuestionView({
       summary={plainPromptSummary}
       meta={
         <>
-          {taskLink}
+          {onOpenTask ? null : taskLink}
           {channelLabel ? <span className="dokod-inline-card__pill">{channelLabel}</span> : null}
         </>
       }
@@ -372,6 +376,16 @@ export function HandoffQuestionView({
           />
         ) : null}
       </div>
+
+      {cleanTaskTitle && onOpenTask ? (
+        <div className="dokod-question-card__related-task" data-agent-annotation-exclude="true">
+          <RelatedTaskCard
+            title={cleanTaskTitle}
+            onOpen={onOpenTask}
+            {...taskHoverHandlers}
+          />
+        </div>
+      ) : null}
 
       {hasOptions ? (
         <div className="dokod-question-card__options">

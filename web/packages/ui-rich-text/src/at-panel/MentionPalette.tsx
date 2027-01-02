@@ -132,6 +132,7 @@ export function MentionPalette<TItem>(
     maxHeightPx,
     onHighlightChange,
     onSelectItem,
+    onDoubleClickItem,
     onSelectCategory,
     onSelectFilter,
     onReorderCategories,
@@ -148,6 +149,7 @@ export function MentionPalette<TItem>(
     renderListFooter,
     headerActions,
     subHeader,
+    footer,
     errorAction,
     loadingBanner,
     scrollHighlightedIntoViewCentered = false,
@@ -461,6 +463,7 @@ export function MentionPalette<TItem>(
         renderItemActions={renderItemActions}
         onPointerHighlight={handlePointerHighlight}
         onSelectItem={onSelectItem}
+        onDoubleClickItem={onDoubleClickItem}
         onExpandGroup={onExpandGroup}
         renderListFooter={renderListFooter}
         groupDividerAttribute={theme.groupDividerAttribute}
@@ -607,6 +610,7 @@ export function MentionPalette<TItem>(
           testId={theme.testIds.scrollbar}
         />
       </div>
+      {footer}
       {showKeyboardHint ? (
         <div className={cn(theme.classNames.footer, paletteStyles.footer)}>
           <MentionPaletteHint
@@ -878,6 +882,7 @@ function MentionPaletteGroups<TItem>({
   renderItemActions,
   onPointerHighlight,
   onSelectItem,
+  onDoubleClickItem,
   onExpandGroup,
   renderListFooter,
   groupDividerAttribute
@@ -898,6 +903,7 @@ function MentionPaletteGroups<TItem>({
     key: string
   ) => void;
   onSelectItem: (item: TItem, group: MentionPaletteGroup<TItem>) => void;
+  onDoubleClickItem?: (item: TItem) => void;
   onExpandGroup: (groupId: string) => void;
   renderListFooter?: () => ReactNode;
   groupDividerAttribute: string;
@@ -961,6 +967,7 @@ function MentionPaletteGroups<TItem>({
                       }
                     }}
                     onMouseDown={(event) => event.preventDefault()}
+                    onDoubleClick={onDoubleClickItem && !disabled ? () => onDoubleClickItem(item) : undefined}
                     onClick={() => {
                       if (!disabled) {
                         onSelectItem(item, group);

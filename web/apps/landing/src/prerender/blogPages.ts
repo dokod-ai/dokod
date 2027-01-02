@@ -1,5 +1,5 @@
 import { Marked } from "marked";
-import { FEATURED, TOPIC_IDS, topicOf } from "../blog/topics.ts";
+import { CHAPTERS, FEATURED, TOPIC_IDS, topicOf } from "../blog/topics.ts";
 import { BLOG } from "../landing/i18n/blog.ts";
 import { DICTS } from "../landing/i18n/dicts.ts";
 import { BLOG_LOCALE, DEFAULT, LOCALES, blogRoute, route, type Locale } from "../landing/i18n/registry.ts";
@@ -35,6 +35,7 @@ function parseArticle({ slug, markdown }: ArticleFile) {
   const parser = new Marked({
     renderer: {
       heading({ depth, text }) {
+        if (depth === 3) return `<h3>${heading(text)}</h3>`;
         if (depth !== 2) throw new Error(`Expected a section heading in ${slug}`);
         const id = "section-" + (sections.length + 1);
         sections.push(`<a href="#${id}">${escape(text)}</a>`);
@@ -96,13 +97,21 @@ function illustration({ code }: Locale) {
   </svg>`;
 }
 
-function listing(articles: Article[], locale: Locale) {
+function listing(guides: Article[], chapters: { name: string; articles: Article[] }[], locale: Locale) {
+  const articles = [...guides, ...chapters.flatMap(chapter => chapter.articles)];
   const words = BLOG[locale.code];
   const list = blogRoute(locale);
   const lead = articles.find(article => article.slug === FEATURED);
   if (!lead) throw new Error(`Missing featured blog article: ${FEATURED}`);
   const topic = (href: string, name: string, count: number, note: string, current = false) =>
     `<a href="${href}" data-note="${fill(note, count)}"${current ? ' aria-current="true"' : ""}>${name}<b aria-hidden="true">${count}</b></a>`;
+  const row = (article: Article) => `
+      <li data-topic="${article.topic}"${article === lead ? " data-lead hidden" : ""}><a href="${blogRoute(locale, article.slug)}">
+        <div><div class="b-meta"><span class="b-tag">${words[article.topic]}</span>${keyword(article)}<span>${fill(words.minutes, article.minutes)}</span></div>
+          <h2 ${zh}>${heading(article.name)}</h2>
+          <p ${zh}>${escape(article.description)}</p></div>
+        ${tile}
+      </a></li>`;
   /* 主推那篇在头版里，全部文章的列表不再重复，选了分类才在列表里露面 */
   return `<div class="b-head"><h1>${DICTS[locale.code].page["nav.blog"]}</h1><p>${words.note}</p></div>
     <div class="b-bar">
@@ -122,13 +131,16 @@ function listing(articles: Article[], locale: Locale) {
         <div class="b-art">${illustration(locale)}</div>
       </div>
     </a>
-    <ol class="b-list">${articles.map(article => `
-      <li data-topic="${article.topic}"${article === lead ? " data-lead hidden" : ""}><a href="${blogRoute(locale, article.slug)}">
-        <div><div class="b-meta"><span class="b-tag">${words[article.topic]}</span>${keyword(article)}<span>${fill(words.minutes, article.minutes)}</span></div>
-          <h2 ${zh}>${heading(article.name)}</h2>
-          <p ${zh}>${escape(article.description)}</p></div>
-        ${tile}
-      </a></li>`).join("")}</ol>`;
+    <ol class="b-list">${guides.map(row).join("")}</ol>
+    <div class="b-series" data-topic="series">
+      <nav aria-label="${words.series}" ${zh}>${chapters.map(({ name }, i) =>
+        `<a href="#chapter-${i + 1}">${name}</a>`).join("")}</nav>
+      ${chapters.map(({ name, articles }, i) => `
+        <section id="chapter-${i + 1}" aria-labelledby="chapter-name-${i + 1}">
+          <strong id="chapter-name-${i + 1}" ${zh}><span>${String(i + 1).padStart(2, "0")}</span>${name}</strong>
+          <ol class="b-list">${articles.map(row).join("")}</ol>
+        </section>`).join("")}
+    </div>`;
 }
 
 function detail(article: Article, next: Article, locale: Locale, workbench: string) {
@@ -208,6 +220,17 @@ export function renderBlog(
   if (!articles.length || new Set(articles.map(a => a.slug)).size !== articles.length) {
     throw new Error("Missing or duplicate blog articles");
   }
+  const bySlug = new Map(articles.map(article => [article.slug, article]));
+  const chapters = CHAPTERS.map(({ name, slugs }) => ({
+    name,
+    articles: slugs.map(slug => {
+      const article = bySlug.get(slug);
+      if (!article) throw new Error(`Missing series article: ${slug}`);
+      return article;
+    }),
+  }));
+  const series = chapters.flatMap(chapter => chapter.articles);
+  const guides = articles.filter(article => article.topic !== "series");
   const original = LOCALES.find(locale => locale.code === BLOG_LOCALE)!;
   const workbench = appOrigin ? `${appOrigin}/` : "/workbench/";
   /* 读完文章多半是去工作台，先把连接建好 */
@@ -256,11 +279,13 @@ export function renderBlog(
 
   const output = new Map<string, string>();
   for (const locale of LOCALES) {
-    output.set(blogRoute(locale) + "/index.html", page(listing(articles, locale), locale));
-    articles.forEach((article, index) => {
-      const next = articles[(index + 1) % articles.length];
-      output.set(blogRoute(locale, article.slug) + "/index.html", page(detail(article, next, locale, workbench), locale, article));
-    });
+    output.set(blogRoute(locale) + "/index.html", page(listing(guides, chapters, locale), locale));
+    for (const group of [guides, series]) {
+      group.forEach((article, index) => {
+        const next = group[(index + 1) % group.length];
+        output.set(blogRoute(locale, article.slug) + "/index.html", page(detail(article, next, locale, workbench), locale, article));
+      });
+    }
   }
   const alternateLinks = [
     `<xhtml:link rel="alternate" hreflang="x-default" href="${origin}/"/>`,

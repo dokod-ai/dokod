@@ -288,6 +288,8 @@ export interface IAssistantService {
   answerQuestion(replyId: string, optionId: string): Promise<void>;
   /** Answers a question of any Router conversation, open or not, without switching to it. */
   answerPendingQuestion(routerConversationId: string, replyId: string, optionId: string): Promise<void>;
+  /** Same as `answerPendingQuestion`, with the owner's own words instead of an option. */
+  answerPendingQuestionText(routerConversationId: string, replyId: string, text: string): Promise<void>;
   answerQuestionText(replyId: string, text: string): Promise<void>;
   selectQuickReply(
     text: string,

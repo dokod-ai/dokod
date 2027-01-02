@@ -3,7 +3,6 @@ import { useService } from "@dokod/infra/di";
 import type { TaskPullRequest } from "@dokod/sdk";
 import type { Thread } from "../../agent/contract";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import { SoftWrapText } from "@dokod/ui-system/components/soft-wrap-text";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import {
@@ -14,7 +13,6 @@ import {
   LocateCrosshairLinedIcon,
   PinIcon,
   RecentLinedIcon,
-  SendToChatLinedIcon,
   ShieldLinedIcon,
   StopIcon,
   SuccessLinedIcon,
@@ -22,8 +20,6 @@ import {
 } from "@dokod/ui-system/icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
-import { useActionPreview } from "../../../shared/actionPreview";
-import { previewInComposer } from "../../../shared/chat/composerPreview";
 import { TaskWorkspaceEnvironmentIcon } from "../../../shared/TaskWorkspaceEnvironment";
 import { shouldSkipBackgroundPreload } from "../../../shared/fileContentPreloadCache";
 import { getHoverPrefetcher, isMouseHoverPointer } from "../../../shared/hoverPrefetch";
@@ -103,14 +99,10 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   locating,
   onLocateInConversation,
   onPrefetchThread,
-  onHandoffTask,
-  handoffMention,
   onToggleArchive,
   onMarkDone,
   onStopTask,
   needsYouKind,
-  detail,
-  restingTimeLabel,
   highlighted = false,
   dismissing = false,
   onDismiss,
@@ -166,16 +158,10 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   locating: boolean;
   onLocateInConversation?(threadId: string): void;
   onPrefetchThread?(threadId: string): Promise<void>;
-  onHandoffTask(threadId: string, title: string): void;
-  /** What handing it over adds to the assistant's draft; empty when it adds nothing. */
-  handoffMention(threadId: string, title: string): string;
   onToggleArchive(threadId: string, currentlyArchived: boolean, press?: ArchivePress): void;
   onMarkDone?(threadId: string): void;
   onStopTask(threadId: string, control: Element): void;
   needsYouKind?: NeedsYouItem["kind"];
-  /** Grey second line: the Task a question comes from, or what a stopped Task waits for. */
-  detail?: string;
-  restingTimeLabel?: string;
   highlighted?: boolean;
   dismissing?: boolean;
   onDismiss?(threadId: string): void;
@@ -263,23 +249,10 @@ export const HomeTaskCard = memo(function HomeTaskCard({
     status === "running" ||
     status === "stopping" ||
     (status === "waiting" && Boolean(hasActiveRun));
-  const canHandoff = Boolean(threadId) && !isGuestReadOnly;
-  const handoffPreview = useActionPreview(
-    canHandoff && !exitingGhost
-      ? (trigger) => {
-          const text = handoffMention(threadId, title);
-          return text ? previewInComposer({ kind: "mention", text }, trigger) : undefined;
-        }
-      : null,
-  );
   // "Stopping…" stays in place on hover: the row's actions would cover it.
   const showsStopping = status === "stopping" || (status === "running" && isStopping);
-  const trailActionCount = showsStopping
-    ? 0
-    : (canHandoff ? 1 : 0) + (canStop || canMarkDone || canArchive || onDismiss ? 1 : 0);
-  const hasTrailAction = !showsStopping && (canHandoff || canStop || canMarkDone || canArchive);
+  const hasTrailAction = !showsStopping && Boolean(canStop || canMarkDone || canArchive || onDismiss);
   const showPinnedIndicator = pinned && !archived;
-  const handoffLabel = t("assistant.inbox.handoffAction");
   const stopLabel = isStopping
     ? t("assistant.tasksRail.status.stopping")
     : t("agent.conversation.taskTrace.stopTask");
@@ -298,7 +271,7 @@ export const HomeTaskCard = memo(function HomeTaskCard({
     leadingStatus,
     leadingRestingIcon,
     showTrailSlot,
-    isTrailOverlay: isActionOnlyTrail,
+    isTrailOverlay,
     isTrailSlotOverlay,
     showTrail,
   } = resolveHomeTaskRowState({
@@ -312,7 +285,6 @@ export const HomeTaskCard = memo(function HomeTaskCard({
     hasTimeLabel: Boolean(timeLabel),
     hasTrailAction,
   });
-  const isTrailOverlay = isActionOnlyTrail && !restingTimeLabel;
 
   const handleLeftControlFocus = useCallback(() => {
     if (exitingGhost) return;
@@ -433,36 +405,9 @@ export const HomeTaskCard = memo(function HomeTaskCard({
         />
       ) : status === "running" && timeLabel ? (
         <span className="dokod-home-task-time">{timeLabel}</span>
-      ) : restingTimeLabel ? (
-        <span className="dokod-home-task-time">{restingTimeLabel}</span>
       ) : null}
       {hasTrailAction ? (
         <div className="dokod-home-task-card__actions" onClick={(event) => event.stopPropagation()}>
-          {canHandoff ? (
-            <BareIconButton
-              size="sm"
-              aria-label={handoffLabel}
-              className="dokod-home-task-card__action-btn dokod-home-task-card__handoff-btn"
-              data-handoff-action="true"
-              {...handoffPreview}
-              data-task-row-tooltip={exitingGhost ? undefined : handoffLabel}
-              data-task-row-tooltip-align="center"
-              title=""
-              onPointerDown={(event) => {
-                event.stopPropagation();
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-                onPeekDismiss();
-                onHandoffTask(threadId, title);
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape") event.stopPropagation();
-              }}
-            >
-              <SendToChatLinedIcon aria-hidden size={14} />
-            </BareIconButton>
-          ) : null}
           {canStop ? (
             <span
               className="dokod-home-task-card__stop-wrap"
@@ -574,15 +519,13 @@ export const HomeTaskCard = memo(function HomeTaskCard({
       data-read-done={status === "done" && !isUnreadDone && !justCompleted ? "true" : undefined}
       data-leading-status={needsYouKind ? "waiting" : leadingStatus === "waiting" ? "later" : (leadingStatus ?? undefined)}
       data-leading-icon={needsYouKind ? "waiting" : leadingRestingIcon}
-      data-needs-you={needsYouKind ? "true" : undefined}
-      data-detail={detail ? "true" : undefined}
       data-can-locate={canLocate ? "true" : undefined}
       data-locating={locating ? "true" : undefined}
       data-locate-highlight={highlighted ? "true" : undefined}
       data-menu-open={!exitingGhost && isMenuOpen ? "true" : undefined}
       data-has-trail-action={hasTrailAction ? "true" : undefined}
       // Sizes the title fade under the actions, which beside a PR badge cover nothing.
-      data-trail-action-count={trailActionCount > 0 && !hasPullRequests ? String(trailActionCount) : undefined}
+      data-trail-action-count={hasTrailAction && !hasPullRequests ? "1" : undefined}
       data-trail-overlay={isTrailOverlay ? "true" : undefined}
       data-trail-slot-overlay={isTrailSlotOverlay ? "true" : undefined}
       data-stopping={canStop && isStopping ? "true" : undefined}
@@ -715,18 +658,7 @@ export const HomeTaskCard = memo(function HomeTaskCard({
           {locateButton}
         </span>
         <span className="dokod-home-task-card__lead">
-          <span
-            className={
-              needsYouKind
-                ? "dokod-home-task-card__title dokod-clamp-text"
-                : "dokod-home-task-card__title"
-            }
-          >
-            {needsYouKind ? <SoftWrapText text={title} /> : title}
-          </span>
-          {detail ? (
-            <span className="dokod-home-task-card__source">{detail}</span>
-          ) : null}
+          <span className="dokod-home-task-card__title">{title}</span>
         </span>
         {showTrail ? (
           <div className="dokod-home-task-card__trail">

@@ -51,7 +51,6 @@ import {
   errorMessage,
   isWorkThreadVisible,
   listThreads,
-  progressTimeLabel,
   workbenchSidebarScopeKey,
 } from "../../agent/contract";
 import { IDriveItemViewer } from "../../drive/contract";
@@ -458,6 +457,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     suspendedPeekRef,
     sharedThreadPeek,
     isPeekHeldOpen,
+    holdPeekForAnswer,
     clearRowTooltip,
     clearRowTooltipForCard,
     syncRowTooltipFromAnchor,
@@ -885,10 +885,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
 
   const {
     handleQuoteNeedsYou,
-    needsYouHandoffMention,
     handleLocateNeedsYou,
     handleAnswerNeedsYou,
-    handleAnswerNeedsYouInConversation,
+    handleAnswerNeedsYouText,
     isNeedsYouDismissing,
     handleDismissNeedsYou,
   } = useHomeTaskNeedsYouActions({
@@ -1057,7 +1056,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     handleSyncScrollFadeStable();
   }, [handleSyncScrollFadeStable, needsYouVisibleCount]);
 
-  const needsYouSourceTitle = (item: NeedsYouItem): string => {
+  const needsYouSourceTitle = useCallback((item: NeedsYouItem): string => {
     const id = item.taskThreadId;
     if (!id) return "";
     return (
@@ -1066,19 +1065,16 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       allHandoffs.find((handoff) => handoff.taskThreadId === id)?.title.trim() ||
       ""
     );
-  };
+  }, [allHandoffs, entryById, workbenchThreadById]);
 
   const renderNeedsYouRow = (item: NeedsYouItem) => {
     const key = needsYouRowKey(item);
-    const sourceTitle = needsYouSourceTitle(item);
     return (
       <HomeTaskCard
         key={key}
         threadId={key}
         needsYouKind={item.kind}
         title={formatNeedsYouItemTitle(item, t)}
-        detail={sourceTitle ? t("assistant.needsYou.fromTask", { task: sourceTitle }) : undefined}
-        restingTimeLabel={item.timestamp ? progressTimeLabel(item.timestamp) : ""}
         status="waiting"
         stopping={false}
         timeLabel=""
@@ -1104,8 +1100,6 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
         onSelectThread={handleLocateNeedsYou}
         locating={false}
         onLocateInConversation={handleLocateNeedsYou}
-        onHandoffTask={handleQuoteNeedsYou}
-        handoffMention={needsYouHandoffMention}
         onToggleArchive={handleToggleArchive}
         onStopTask={requestStopTask}
       />
@@ -1137,8 +1131,6 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       onSelectThread: handleSelectThreadStable,
       onLocateInConversation,
       onPrefetchThread: handlePrefetchThreadStable,
-      onHandoffTask: handleHandoffTask,
-      handoffMention: taskHandoffMention,
       onToggleArchive: handleToggleArchive,
       onMarkDone: handleMarkDone,
       onStopTask: requestStopTask,
@@ -1148,7 +1140,6 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       dismissPeekAndRowTooltip,
       handleCardPeekCancelOpen,
       handleCloseContextMenu,
-      handleHandoffTask,
       handleLeftControlFocus,
       handleMarkDone,
       handleOpenContextMenu,
@@ -1815,12 +1806,14 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
               peekByThreadId={peekByThreadId}
               needsYouByKey={needsYouByKey}
               resolveUnlistedPeek={resolveUnlistedPeek}
+              needsYouSourceTitle={needsYouSourceTitle}
               onOpenNeedsYou={handleLocateNeedsYou}
               onQuoteNeedsYou={handleQuoteNeedsYou}
-              onDismissNeedsYou={handleDismissNeedsYou}
+              onHandoffTask={handleHandoffTask}
               isNeedsYouDismissing={isNeedsYouDismissing}
               onAnswerNeedsYou={handleAnswerNeedsYou}
-              onAnswerNeedsYouInConversation={handleAnswerNeedsYouInConversation}
+              onAnswerNeedsYouText={handleAnswerNeedsYouText}
+              onHoldPeekForAnswer={holdPeekForAnswer}
               answeringQuestionOptionIds={assistantState.answeringQuestionOptionIds}
               isPeekHeldOpen={isPeekHeldOpen}
               previewAttachments={workbench.previewAttachments}

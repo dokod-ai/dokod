@@ -22,18 +22,21 @@ import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { Avatar } from "@dokod/ui-system/components/avatar";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
+import { Button } from "@dokod/ui-system/components/button";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { Textarea } from "@dokod/ui-system/components/textarea";
 import { FloatingHoverPopover } from "../../../shared/FloatingHoverPopover";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useActionPreview } from "../../../shared/actionPreview";
 import { previewInComposer } from "../../../shared/chat/composerPreview";
+import { RelatedTaskCard } from "../../../shared/chat/RelatedTaskCard";
 import { createAgentThreadMarkdownLink } from "../../../shared/chat/mentions";
 import {
+  ArrowUpIcon,
   ArrowUpRightIcon,
   ChevronDownIcon,
   ChevronRightIcon,
-  CloseIcon,
   FileTextIcon,
   GitBranchIcon,
   OpenLinkLinedIcon,
@@ -42,11 +45,13 @@ import {
   TodoLinedIcon,
   WebIcon,
 } from "@dokod/ui-system/icons";
+import { PencilLinedIcon } from "@dokod/ui-system/icons/linear-icons";
 import {
   CloudRuntimeLinedIcon,
   LocalRuntimeLinedIcon,
 } from "@dokod/ui-system/icons/runtime-location-icons";
 import { playUiSound } from "@dokod/ui-system/sound";
+import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
 import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
@@ -1419,6 +1424,7 @@ const HomeTaskPeekStepsChecklist = memo(function HomeTaskPeekStepsChecklist({
 });
 
 export interface HomeTaskPeekCardContentProps {
+  readonly headerAction?: ReactNode;
   readonly threadId: string;
   readonly title: string;
   readonly status: HomeTaskStatus;
@@ -1457,21 +1463,127 @@ export interface PeekPendingQuestion {
   readonly prompt: string;
   readonly options: readonly HandoffQuestionOption[];
   readonly onAnswer?: (optionId: string) => void;
-  /** Option on its way to Server; every action on the card waits for it. */
+  /** Answer on its way to Server; every action on the card waits for it. */
   readonly answeringOptionId?: string;
-  /** Opens the question in its conversation, ready for a typed answer. */
-  readonly onAnswerInConversation?: () => void;
-  readonly onDismiss?: () => void;
+  /** Sends a typed answer; the card keeps the text until the question leaves the list. */
+  readonly onSubmitAnswer?: (text: string) => void;
+  /** The answer field opened or closed; the host keeps the card in place while it is open. */
+  readonly onAnswerEditingChange?: (editing: boolean) => void;
   readonly dismissing?: boolean;
 }
 
-/** Picks are answered here; a typed answer goes to the conversation, since this card closes when the pointer leaves. */
-function PeekQuestionBody({ question }: { readonly question: PeekPendingQuestion }) {
+/** The custom answer: a row that opens into a text field in place. */
+function PeekCustomAnswer({
+  label,
+  busy,
+  sending,
+  onSubmit,
+  onEditingChange,
+}: {
+  readonly label: string;
+  readonly busy: boolean;
+  readonly sending: boolean;
+  readonly onSubmit: (text: string) => void;
+  readonly onEditingChange?: (editing: boolean) => void;
+}) {
   const { t } = useDokodI18n();
-  const title = question.title?.trim() ?? "";
-  const body = title ? (question.background?.trim() ?? "") : question.prompt;
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    onEditingChange?.(true);
+    inputRef.current?.focus({ preventScroll: true });
+    return () => onEditingChange?.(false);
+  }, [onEditingChange, open]);
+
+  const close = () => {
+    setDraft("");
+    setOpen(false);
+  };
+  const submit = () => {
+    const text = draft.trim();
+    if (text && !busy) onSubmit(text);
+  };
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="dokod-question-card__option dokod-question-card__option--other"
+        disabled={busy}
+        onClick={() => setOpen(true)}
+      >
+        <PencilLinedIcon aria-hidden size={15} />
+        <span>{label}</span>
+        <ArrowUpRightIcon aria-hidden size={13} />
+      </button>
+    );
+  }
+  return (
+    <form
+      className="dokod-home-task-peek__answer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+      onBlur={(event) => {
+        // An untouched field closes when focus moves on; a draft stays, and so does the card.
+        if (draft.trim() || !document.hasFocus() || event.currentTarget.contains(event.relatedTarget)) return;
+        close();
+      }}
+    >
+      <PencilLinedIcon aria-hidden size={15} />
+      <Textarea
+        ref={inputRef}
+        rows={1}
+        value={draft}
+        readOnly={busy}
+        placeholder={t("common.handoffs.answerPlaceholder")}
+        aria-label={t("common.handoffs.answerPlaceholder")}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          preventImeSubmit(event);
+          if (isImeKeyboardEvent(event)) return;
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            submit();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            if (!busy) close();
+          }
+        }}
+      />
+      <Button
+        type="submit"
+        size="icon-xs"
+        variant="default"
+        aria-label={t("common.handoffs.submitAnswer")}
+        disabled={busy || !draft.trim()}
+      >
+        {sending ? <Spinner size={14} /> : <ArrowUpIcon aria-hidden size={14} />}
+      </Button>
+    </form>
+  );
+}
+
+/** Picks and typed answers are both sent from here, without leaving for the conversation. */
+function PeekQuestionBody({
+  question,
+  relatedTask,
+}: {
+  readonly question: PeekPendingQuestion;
+  readonly relatedTask?: PeekRelatedTask;
+}) {
+  const { t } = useDokodI18n();
+  const ownTitle = question.title?.trim() ?? "";
+  // A short one-line prompt reads as the card's heading; a longer one stays body text.
+  const prompt = question.prompt.trim();
+  const title = ownTitle || (prompt.length <= 80 && !prompt.includes("\n") ? prompt : "");
+  const body = ownTitle ? (question.background?.trim() ?? "") : title ? "" : question.prompt;
   const details = question.details?.trim() ?? "";
-  const { onAnswer, onAnswerInConversation, answeringOptionId } = question;
+  const { onAnswer, onSubmitAnswer, onAnswerEditingChange, answeringOptionId } = question;
   const busy = Boolean(answeringOptionId) || Boolean(question.dismissing);
   return (
     <div className="dokod-home-task-peek__question">
@@ -1482,7 +1594,13 @@ function PeekQuestionBody({ question }: { readonly question: PeekPendingQuestion
       ) : null}
       {body ? <AgentMessageMarkdown content={body} /> : null}
       {details ? <QuestionDetails key={question.key} content={details} /> : null}
-      {onAnswer || onAnswerInConversation ? (
+      {relatedTask ? (
+        <RelatedTaskCard
+          title={relatedTask.title}
+          onOpen={relatedTask.onOpen}
+        />
+      ) : null}
+      {onAnswer || onSubmitAnswer ? (
         <div className="dokod-question-card__options">
           {question.options.map((option) => {
             const answering = option.id === answeringOptionId;
@@ -1509,23 +1627,18 @@ function PeekQuestionBody({ question }: { readonly question: PeekPendingQuestion
               </button>
             );
           })}
-          {onAnswerInConversation ? (
-            <button
-              type="button"
-              className="dokod-question-card__option dokod-question-card__option--other"
-              disabled={busy}
-              onClick={onAnswerInConversation}
-            >
-              <span
-                className="dokod-inline-card__indicator dokod-question-card__indicator--other"
-                aria-hidden
-              />
-              <span>
-                {question.options.length > 0
+          {onSubmitAnswer ? (
+            <PeekCustomAnswer
+              label={
+                question.options.length > 0
                   ? t("common.handoffs.otherAnswerOption")
-                  : t("common.handoffs.answerPlaceholder")}
-              </span>
-            </button>
+                  : t("common.handoffs.answerPlaceholder")
+              }
+              busy={busy}
+              sending={Boolean(answeringOptionId)}
+              onSubmit={onSubmitAnswer}
+              onEditingChange={onAnswerEditingChange}
+            />
           ) : null}
         </div>
       ) : null}
@@ -1545,7 +1658,7 @@ export function taskHandoffMention(threadId: string, title: string): string {
   });
 }
 
-function PeekHandoffButton({
+export function PeekHandoffButton({
   mention,
   onHandoff,
 }: {
@@ -1581,8 +1694,6 @@ function PeekHandoffButton({
 export interface PeekRelatedTask {
   readonly threadId: string;
   readonly title: string;
-  readonly status?: HomeTaskStatus;
-  readonly statusLabel?: string;
   readonly onOpen: () => void;
 }
 
@@ -1602,7 +1713,7 @@ export function NeedsYouPeekCardContent({
   readonly relatedTask?: PeekRelatedTask;
 }) {
   const { t } = useDokodI18n();
-  const hasInlineQuestionActions = Boolean(question.onAnswer || question.onAnswerInConversation);
+  const hasInlineQuestionActions = Boolean(question.onAnswer || question.onSubmitAnswer);
   return (
     <>
       <div className="dokod-home-task-peek__top">
@@ -1620,25 +1731,9 @@ export function NeedsYouPeekCardContent({
             {onQuote && quoteMention ? (
               <PeekHandoffButton mention={quoteMention} onHandoff={onQuote} />
             ) : null}
-            {question.onDismiss ? (
-              <QuickTooltip label={t("assistant.needsYou.dismissAria")}>
-                <BareIconButton
-                  aria-label={t("assistant.needsYou.dismissAria")}
-                  title=""
-                  disabled={question.dismissing}
-                  className="dokod-home-task-peek__handoff-btn"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    question.onDismiss?.();
-                  }}
-                >
-                  <CloseIcon aria-hidden size={13} />
-                </BareIconButton>
-              </QuickTooltip>
-            ) : null}
           </div>
         </div>
-        <PeekQuestionBody question={question} />
+        <PeekQuestionBody question={question} relatedTask={relatedTask} />
         {!hasInlineQuestionActions && onOpenItem ? (
           <div className="dokod-home-task-peek__open-action-row">
             <button
@@ -1656,36 +1751,6 @@ export function NeedsYouPeekCardContent({
           </div>
         ) : null}
       </div>
-      {relatedTask ? (
-        <div className="dokod-home-task-peek__related-task-bar">
-          <OverflowTooltip
-            label={relatedTask.title}
-            targetSelector=".dokod-home-task-peek__related-task-title"
-          >
-            <button
-              type="button"
-              className="dokod-home-task-peek__related-task"
-              onClick={(event) => {
-                event.stopPropagation();
-                relatedTask.onOpen();
-              }}
-            >
-              <span className="dokod-home-task-peek__related-task-label">
-                {t("assistant.needsYou.relatedTask")}
-              </span>
-              <span className="dokod-home-task-peek__related-task-title">
-                {relatedTask.title}
-              </span>
-              {relatedTask.status && relatedTask.statusLabel ? (
-                <span className={`dokod-home-task-peek__related-task-status is-${relatedTask.status}`}>
-                  {relatedTask.statusLabel}
-                </span>
-              ) : null}
-              <ArrowUpRightIcon aria-hidden size={13} className="dokod-home-task-peek__related-task-arrow" />
-            </button>
-          </OverflowTooltip>
-        </div>
-      ) : null}
     </>
   );
 }
@@ -1989,6 +2054,7 @@ export function HomeTaskPeekStepsReveal({
 }
 
 export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
+  headerAction,
   threadId,
   title,
   status,
@@ -2088,6 +2154,7 @@ export const HomeTaskPeekCardContent = memo(function HomeTaskPeekCardContent({
               <HomeTaskPeekHeaderDiff diff={peek.diff} identityKey={headerDiffIdentityKey} />
             ) : null}
           </div>
+          {headerAction}
         </div>
         <HomeTaskPeekStepsReveal
           threadId={threadId}

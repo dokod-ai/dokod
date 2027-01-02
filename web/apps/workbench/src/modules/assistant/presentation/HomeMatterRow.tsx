@@ -5,10 +5,10 @@ import { Spinner } from "@dokod/ui-system/components/spinner";
 import {
   ArchiveRestoreLinedIcon,
   CheckAllLinedIcon,
+  ForwardLinedIcon,
   LocateCrosshairLinedIcon,
   PinIcon,
   RecentLinedIcon,
-  SendToChatLinedIcon,
   StopIcon,
   SuccessLinedIcon,
   WarningLinedIcon,
@@ -20,13 +20,15 @@ import {
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
-import { useActionPreview } from "../../../shared/actionPreview";
 import { AgentAvatar, normalizeAgentKey } from "../../../shared/chat/agentArtwork";
 import { AgentMonoIcon } from "../../../shared/chat/AgentMonoIcon";
-import { previewInComposer } from "../../../shared/chat/composerPreview";
 import { getHoverPrefetcher, isMouseHoverPointer } from "../../../shared/hoverPrefetch";
 import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
-import { resolveMatterRowStatus, type MatterRowStatus } from "../domain/matterPeek";
+import {
+  resolveMatterRowStatus,
+  type MatterFailureTakeover,
+  type MatterRowStatus,
+} from "../domain/matterPeek";
 import type { ArchivePress } from "./ArchivedRows";
 import type { MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
 import { TaskPullRequestBadge } from "./TaskPullRequests";
@@ -117,6 +119,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   holdRunningVisual = false,
   waitingLater = false,
   unreadFailure,
+  failureTakeover,
   hoverRead = false,
   agentKey,
   runningAgentKeys,
@@ -132,8 +135,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   onSelect,
   onPrefetch,
   onLocateLatest,
-  handoffMention,
-  onHandoff,
+  onOpenTask,
   onStop,
   onMarkDone,
   onToggleArchive,
@@ -146,6 +148,8 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   readonly holdRunningVisual?: boolean;
   readonly waitingLater?: boolean;
   readonly unreadFailure: boolean;
+  /** Set when another Task does what the failures left. */
+  readonly failureTakeover?: MatterFailureTakeover;
   readonly hoverRead?: boolean;
   readonly agentKey?: string;
   readonly runningAgentKeys?: readonly string[];
@@ -160,10 +164,8 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   readonly onRegisterRow: (matterId: string, node: HTMLElement) => () => void;
   readonly onSelect: (matterId: string, options?: { readonly keyboard?: boolean }) => void;
   readonly onPrefetch: (matterId: string) => Promise<void>;
-  readonly onLocateLatest: (matterId: string) => void;
-  /** The mention `onHandoff` would stage, or empty while it is not known yet. */
-  readonly handoffMention: (item: MatterSummary) => string;
-  readonly onHandoff: (item: MatterSummary) => void;
+  readonly onLocateLatest?: (matterId: string) => void;
+  readonly onOpenTask: (threadId: string) => void;
   readonly onStop?: (item: MatterSummary, control: Element) => void;
   /** Sets what the Matter waits for aside; absent when it waits for something that has to be answered. */
   readonly onMarkDone?: (item: MatterSummary) => void;
@@ -181,6 +183,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       : hoverRead && rawStatus === "unread-done"
         ? null
         : rawStatus;
+  const takeover = status === "failed" ? failureTakeover : undefined;
   const archived = Boolean(item.archivedAt);
   const title = item.title || t("assistant.matters.untitled");
   const assistantReply = useMemo(
@@ -195,9 +198,15 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   const showPinnedIndicator = Boolean(item.pinned && !archived);
   const pullRequests = item.pullRequests ?? [];
   const hasPullRequests = pullRequests.length > 0;
+  const canLocate = Boolean(onLocateLatest);
   const locateLabel = locating
     ? t("assistant.tasksRail.actions.locating")
     : t("assistant.matters.locateLatest");
+  const leadingLabel = takeover
+    ? t(`assistant.matters.takenOver.${takeover.reason}`, {
+        title: takeover.successorTitle || t("agent.tasks.untitledTask"),
+      })
+    : locateLabel;
   const matterTaskIds = useMemo(() => {
     const ids = new Set<string>();
     for (const taskId of item.taskThreadIds) {
@@ -210,7 +219,6 @@ export const HomeMatterRow = memo(function HomeMatterRow({
     }
     return ids.size > 0 ? [...ids].join(" ") : undefined;
   }, [item.previewTasks, item.taskThreadIds]);
-  const canHandoff = item.taskThreadIds.length > 0;
   const hasRunningElapsed = Boolean(runningLive);
   const hasRunningAgents = Boolean(
     (runningLive || holdRunningVisual) && runningAgentKeys && runningAgentKeys.length > 0,
@@ -220,21 +228,13 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   const hasFirstLinePullRequests = (useHoverSummary || hasRunningElapsed) && hasPullRequests;
   const isTrailOverlay = !showPinnedIndicator && !hasFirstLinePullRequests && !hasRunningAgents;
   const isTrailSlotOverlay = (showPinnedIndicator || hasFirstLinePullRequests) && !hasRunningAgents;
-  const handoffLabel = t("assistant.inbox.handoffAction");
-  const handoffPreview = useActionPreview(
-    canHandoff
-      ? (trigger) => {
-          const text = handoffMention(item);
-          return text ? previewInComposer({ kind: "mention", text }, trigger) : undefined;
-        }
-      : null,
-  );
   const showStopAction = Boolean(canStop && !archived && onStop);
   // Archiving a Matter that waits stays in its menu.
   const showDoneAction = !showStopAction && waitingLater && Boolean(onMarkDone);
   const showArchiveAction = !showStopAction && !waitingLater;
   const trailActionCount =
-    (canHandoff ? 1 : 0) + (showStopAction || showDoneAction || showArchiveAction ? 1 : 0);
+    (takeover && canLocate ? 1 : 0) +
+    (showStopAction || showDoneAction || showArchiveAction ? 1 : 0);
   const markDoneLabel = t("assistant.tasksRail.actions.markDone");
   const stopLabel = stopping
     ? t("assistant.tasksRail.status.stopping")
@@ -283,10 +283,16 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   );
   const locate = (event: MouseEvent) => {
     event.stopPropagation();
-    if (locating) return;
+    if (!onLocateLatest || locating) return;
     playUiSound("tick");
     dismissPeekAndRowTooltip();
     onLocateLatest(id);
+  };
+  const openSuccessor = (event: MouseEvent) => {
+    event.stopPropagation();
+    if (!takeover) return;
+    dismissPeekAndRowTooltip();
+    onOpenTask(takeover.successorThreadId);
   };
 
   return (
@@ -299,13 +305,16 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       data-matter-id={id}
       data-matter-task-ids={matterTaskIds}
       data-leading-status={
-        waitingLater && status !== "failed"
-          ? "later"
-          : status === "running" || status === "waiting"
-            ? undefined
-            : (status ?? undefined)
+        takeover
+          ? "transferred"
+          : waitingLater && status !== "failed"
+            ? "later"
+            : status === "running" || status === "waiting"
+              ? undefined
+              : (status ?? undefined)
       }
-      data-can-locate="true"
+      data-locate-on-row-hover={item.section === "recent" && !archived && canLocate && !takeover ? "true" : undefined}
+      data-can-locate={canLocate ? "true" : undefined}
       data-locating={locating ? "true" : undefined}
       data-locate-highlight={highlighted ? "true" : undefined}
       data-menu-open={isMenuOpen ? "true" : undefined}
@@ -374,12 +383,14 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       <div className="dokod-home-task-card__row">
         <span
           className="dokod-home-task-card__locate-wrap"
-          data-task-row-tooltip={locateLabel}
+          data-task-row-tooltip={takeover || canLocate ? leadingLabel : undefined}
           data-task-row-tooltip-align="start"
           data-task-row-tooltip-kind="locate"
+          data-task-row-tooltip-once={takeover ? "false" : undefined}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") {
               handleCardPeekCancelOpen(id, ownerId);
+              if (!canLocate && !takeover) void onPrefetch(id);
             }
           }}
           onPointerLeave={(event) => {
@@ -390,25 +401,46 @@ export const HomeMatterRow = memo(function HomeMatterRow({
             }
           }}
           onPointerDown={(event) => event.stopPropagation()}
-          onClick={locate}
+          onClick={takeover ? openSuccessor : canLocate ? locate : undefined}
         >
-          <MatterLeadingIcon status={status} waitingLater={waitingLater} workspaceEnv={workspaceEnv} />
-          <BareIconButton
-            size="sm"
-            sound={false}
-            aria-busy={locating}
-            aria-disabled={locating}
-            aria-label={locateLabel}
-            className="dokod-home-task-card__action-btn dokod-home-task-card__locate-btn"
-            title=""
-            onFocus={() => handleLeftControlFocus(id, ownerId)}
-            onClick={locate}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape") event.stopPropagation();
-            }}
-          >
-            {locating ? <Spinner size={14} /> : <LocateCrosshairLinedIcon aria-hidden size={16} />}
-          </BareIconButton>
+          {takeover ? (
+            <BareIconButton
+              size="sm"
+              sound={false}
+              aria-label={leadingLabel}
+              className="dokod-home-task-card__action-btn dokod-home-task-card__transfer-btn"
+              title=""
+              onFocus={() => handleLeftControlFocus(id, ownerId)}
+              onClick={openSuccessor}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape") event.stopPropagation();
+              }}
+            >
+              <ForwardLinedIcon aria-hidden size={16} />
+            </BareIconButton>
+          ) : (
+            <>
+              <MatterLeadingIcon status={status} waitingLater={waitingLater} workspaceEnv={workspaceEnv} />
+              {canLocate ? (
+                <BareIconButton
+                  size="sm"
+                  sound={false}
+                  aria-busy={locating}
+                  aria-disabled={locating}
+                  aria-label={locateLabel}
+                  className="dokod-home-task-card__action-btn dokod-home-task-card__locate-btn"
+                  title=""
+                  onFocus={() => handleLeftControlFocus(id, ownerId)}
+                  onClick={locate}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Escape") event.stopPropagation();
+                  }}
+                >
+                  {locating ? <Spinner size={14} /> : <LocateCrosshairLinedIcon aria-hidden size={16} />}
+                </BareIconButton>
+              ) : null}
+            </>
+          )}
         </span>
         <div className="dokod-matter-row__main">
           <div className="dokod-matter-row__title-line">
@@ -441,27 +473,24 @@ export const HomeMatterRow = memo(function HomeMatterRow({
                   className="dokod-home-task-card__actions"
                   onClick={(event) => event.stopPropagation()}
                 >
-                  {canHandoff ? (
+                  {takeover && canLocate ? (
                     <BareIconButton
                       size="sm"
-                      aria-label={handoffLabel}
-                      className="dokod-home-task-card__action-btn dokod-home-task-card__handoff-btn"
-                      data-handoff-action="true"
-                      {...handoffPreview}
-                      data-task-row-tooltip={handoffLabel}
+                      sound={false}
+                      aria-busy={locating}
+                      aria-disabled={locating}
+                      aria-label={locateLabel}
+                      className="dokod-home-task-card__action-btn"
+                      data-task-row-tooltip={locateLabel}
                       data-task-row-tooltip-align="center"
                       title=""
                       onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        dismissPeekAndRowTooltip();
-                        onHandoff(item);
-                      }}
+                      onClick={locate}
                       onKeyDown={(event) => {
                         if (event.key !== "Escape") event.stopPropagation();
                       }}
                     >
-                      <SendToChatLinedIcon aria-hidden size={14} />
+                      {locating ? <Spinner size={14} /> : <LocateCrosshairLinedIcon aria-hidden size={16} />}
                     </BareIconButton>
                   ) : null}
                   {showStopAction ? (

@@ -8,6 +8,7 @@ export const trAccountCenter = {
   renewPlan: "Planı yenile",
   usageTitle: "Kullanım",
   cloudUsage: "Bulut bilgisayar kullanımı",
+  topupEmpty: "Alacağınız kredi miktarını ve tahmini kullanım süresini görmek için bir tutar girin.",
   topupSummary: "Yükleme özeti",
   paymentAmount: "Ödeme tutarı",
   planChange: "Plan değişikliği",
@@ -251,6 +252,7 @@ export const trAccountCenter = {
     note: "Yıllık ücret peşin alınır. Tasarruf, 12 aylık ödemeyle karşılaştırılarak hesaplanır.\nİlk ay indirimleri yalnızca işaretli planlarda geçerlidir.\nDakikalar her ay sıfırlanır ve devretmez. Bir sonraki ödemeden önce iptal edilmezse abonelikler otomatik yenilenir.",
   },
   compare: {
+    catalogPrice: "Liste fiyatıdır, bu dönem ödediğiniz tutar değildir",
     title: "Plan avantajlarını karşılaştır\nFiyatlandırma\nKullanım ve aşım\nBulut bilgisayar özellikleri ve saklama\nYerel ve modeller",
     monthly: "Aylık ödemede, ay başına",
     yearly: "Yıllık ödemede, ay başına",

@@ -18,6 +18,7 @@ import { DraftInput, type DraftInputHandle } from "./DraftInput";
 import { createPastedTextFile } from "./pastedText";
 import { shouldBlockComposerEnterSend } from "./promptSlashCommands";
 import { syncChatComposerDockHeight } from "./ChatLayout";
+import { mentionedComputerIds } from "./mentions";
 import type { PromptFolder } from "./promptFolders";
 import { usePromptPalettes } from "./usePromptPalettes";
 import {
@@ -682,7 +683,6 @@ function PromptEditor(p: AgentPromptComposerProps) {
     return true;
   };
   const folderSource = p.computerCatalog?.folders;
-  const pinnedFolder = folderSource?.pinned ?? null;
   const openFixedWorkspace = (folder?: PromptFolder) => {
     if (palettes.activePalette === "/" || handlePaletteTrigger("/")) {
       palettes.openFixedWorkspace(folder);
@@ -934,6 +934,7 @@ function PromptEditor(p: AgentPromptComposerProps) {
     const beforeSend = morphSingleLine && multilineRef.current && shellRef.current && shouldAnimatePromptMorph()
       ? capturePromptMorphSnapshot(shellRef.current, hasAccessoriesRef.current)
       : null;
+    const sentText = readLiveValue();
     const accepted = p.onSend({ draftContinues: dictated });
     if (accepted === false) return;
     palettes.dismiss();
@@ -947,6 +948,10 @@ function PromptEditor(p: AgentPromptComposerProps) {
     resetMultilineForSend();
     markRecentUserSend(p.contentScopeKey);
     playUiSound("press", { volume: 0.78 });
+    // A message naming a computer of its own does not use the fixed workspace.
+    if (folderSource?.pinned && mentionedComputerIds(sentText).size === 0) {
+      folderSource.markUsed(folderSource.pinned);
+    }
   };
   const submitRef = useRef(submit);
   submitRef.current = submit;
@@ -966,21 +971,6 @@ function PromptEditor(p: AgentPromptComposerProps) {
       {p.toolbarPlacement === "top-start" && p.toolbar && (
         <div className="chat-toolbar">{p.toolbar}</div>
       )}
-      {folderSource && pinnedFolder ? (
-        <folderSource.Tag
-          folder={pinnedFolder}
-          computer={p.computerCatalog?.items.find(
-            (item) => item.computerId === pinnedFolder.computerId,
-          )}
-          open={palettes.fixedWorkspaceOpen}
-          disabled={disabled}
-          onOpen={() => {
-            if (palettes.fixedWorkspaceOpen) palettes.dismiss();
-            else openFixedWorkspace();
-          }}
-          onRemove={() => folderSource.unpin()}
-        />
-      ) : null}
       {(() => {
         const inputShell = (
           <div
@@ -994,7 +984,6 @@ function PromptEditor(p: AgentPromptComposerProps) {
             data-has-accessories={hasAccessories || replyPreviewing ? "true" : undefined}
             data-file-drag={fileDragActive ? "true" : undefined}
             data-voice-input={voice.active ? voice.phase : undefined}
-            data-fixed-workspace={pinnedFolder ? "true" : undefined}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) {
                 palettes.onFocusChange(false, event.relatedTarget);
@@ -1495,6 +1484,16 @@ function PromptEditor(p: AgentPromptComposerProps) {
             ) : null}
             {p.showAction !== false && (
               <span className="chat-input-end ml-auto flex items-center gap-2">
+                {folderSource ? (
+                  <folderSource.Picker
+                    source={folderSource}
+                    computers={p.computerCatalog!.items}
+                    OverloadStatus={p.computerCatalog!.OverloadStatus}
+                    disabled={disabled}
+                    onOpen={p.computerCatalog!.onOpen}
+                    onRestoreFocus={() => input.current?.focus()}
+                  />
+                ) : null}
                 <VoiceInputControl voice={voice} />
                 {(p.canCancel || p.cancelling) && !showStop && (
                   <QuickTooltip label={cancelLabel} side="top">

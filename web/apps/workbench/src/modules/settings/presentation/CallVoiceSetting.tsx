@@ -33,7 +33,7 @@ export function CallVoiceSetting({ service }: { readonly service: SettingsServic
               {"key" in voice ? (
                 <VoiceName name={t(`settings.callVoice.${voice.key}.name`)} style={t(`settings.callVoice.${voice.key}.style`)} />
               ) : (
-                <VoiceName name={voice.name} style={voice.style} lang="en" />
+                <VoiceName name={voice.name} style={t(`settings.callVoice.${voice.styleKey}`)} lang="en" />
               )}
             </SelectItem>
           ))}
@@ -45,8 +45,8 @@ export function CallVoiceSetting({ service }: { readonly service: SettingsServic
 
 function VoiceName({ name, style, lang }: { readonly name: string; readonly style: string; readonly lang?: string }) {
   return (
-    <span lang={lang} className="flex min-w-0 gap-2">
-      <span className="shrink-0">{name}</span>
+    <span className="flex min-w-0 gap-2">
+      <span lang={lang} className="shrink-0">{name}</span>
       <span className="truncate text-[var(--text-tertiary)]">{style}</span>
     </span>
   );

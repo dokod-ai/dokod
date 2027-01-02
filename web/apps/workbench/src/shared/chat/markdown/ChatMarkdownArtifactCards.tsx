@@ -28,12 +28,14 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { desktopBrowserBridge, type DeliveredPage } from "../../../modules/browser/contract";
 import type { parseDokodArtifactMention } from "../../../modules/agent/domain/runDeliverables";
+import { desktopRunFilesBridge } from "../../desktopRunFiles";
 import {
+  isLocalFileContent,
   prefetchFileContent,
   resourceContentCacheKey,
 } from "../../fileContentPreloadCache";
 import { warmFileViewerForResource } from "../../fileViewerCatalog";
-import { warmHtmlPreviewRuntime } from "../../htmlPreview";
+import { MAX_INLINE_HTML_BYTES, warmHtmlPreviewRuntime } from "../../htmlPreview";
 import { warmWebsiteOrigin } from "../../websitePreconnect";
 import type {
   InlineHtmlEmbedPhase,
@@ -324,6 +326,7 @@ export function ArtifactLinkCard({
   const files = useContext(AgentMarkdownArtifactContext);
   const footer = useContext(AgentMarkdownArtifactFooterContext);
   const renderCard = useContext(AgentMarkdownArtifactCardContext);
+  const staticPreview = useContext(AgentMarkdownStaticPreviewContext);
   if (!files || files.scopeId !== scopeId) return null;
 
   const local = uploadedId === null;
@@ -335,7 +338,7 @@ export function ArtifactLinkCard({
 
   // A file of this Mac has no type yet, and the label may leave out the extension.
   if (standalone && isHtmlArtifact(effectiveMime ? fileName : effectiveIconName, effectiveMime)) {
-    return (
+    const card = (
       <HtmlArtifactCard
         artifactId={artifactId}
         openId={openId}
@@ -347,6 +350,26 @@ export function ArtifactLinkCard({
         title={title}
         files={files}
         footer={footer && ((file) => footer({ ...file, artifactId: local ? undefined : openId, local }))}
+      />
+    );
+    // Only the desktop client reads files from this Mac, and never for a guest conversation.
+    if (staticPreview || !files.localFiles || !desktopRunFilesBridge()) return card;
+    // A page known to be too large to show inline is not read only to find that out.
+    if (Number(sizeBytes) > MAX_INLINE_HTML_BYTES) return card;
+    return (
+      <LocalHtmlArtifact
+        key={artifactId}
+        file={{
+          attachmentId: artifactId,
+          name: fileName,
+          mimeType: effectiveMime || "text/html",
+          sizeBytes: sizeBytes ?? cachedContent?.sizeBytes,
+          screenshotAttachmentId: screenshotId,
+          documentHeights: cachedContent?.documentHeights,
+        }}
+        uploadedId={uploadedId}
+        files={files}
+        card={card}
       />
     );
   }
@@ -740,8 +763,73 @@ const HtmlCoverFallback = htmlCoverFallback.Component;
 const INLINE_HTML_VIEWPORT_ROOT_MARGIN = "150% 0px";
 const INLINE_HTML_FADE_OUT_MS = 180;
 
+/** Whether this Mac holds the HTML small enough to show inline; null until it was looked for. */
+function isLocalInlineHtml(content: Content | null | undefined): boolean | null {
+  if (!content) return null;
+  return isLocalFileContent(content.url) && !(Number(content.sizeBytes) > MAX_INLINE_HTML_BYTES);
+}
+
 /**
- * An HTML file cited with `render=inline`: holds one persistent container and
+ * An HTML card in the desktop client: the live page when the file is on this Mac, the card
+ * with its cover otherwise. Decided once, as the card comes near the view.
+ */
+function LocalHtmlArtifact({
+  file,
+  uploadedId,
+  files,
+  card,
+}: {
+  file: MarkdownRunOutputFile;
+  uploadedId?: string | null;
+  files: Access;
+  card: ReactNode;
+}) {
+  const containerRef = useRef<HTMLSpanElement>(null);
+  const paneVisible = usePaneVisibility();
+  const { attachmentId: artifactId } = file;
+  const { scopeId, resolveContent } = files;
+  const [local, setLocal] = useState<boolean | null>(() =>
+    isLocalInlineHtml(files.peekContent?.({ artifactId, scopeId })),
+  );
+  const near = useViewportRange(containerRef, {
+    rootMargin: INLINE_HTML_VIEWPORT_ROOT_MARGIN,
+    enabled: paneVisible && local === null,
+  });
+  useEffect(() => {
+    if (!near || local !== null) return undefined;
+    const abort = new AbortController();
+    resolveContent({ artifactId, scopeId, signal: abort.signal }).then(
+      (content) => {
+        if (!abort.signal.aborted) setLocal(isLocalInlineHtml(content));
+      },
+      () => {
+        if (!abort.signal.aborted) setLocal(false);
+      },
+    );
+    return () => abort.abort();
+  }, [artifactId, local, near, resolveContent, scopeId]);
+
+  if (local === null) {
+    return (
+      <span ref={containerRef} className="relative my-2 flex w-full flex-col">
+        <InlineHtmlLoadingPlaceholder title={file.name} />
+      </span>
+    );
+  }
+  if (!local) return card;
+  return (
+    <InlineHtmlMention
+      file={file}
+      uploadedId={uploadedId}
+      files={files}
+      title={file.name}
+      failedCard={card}
+    />
+  );
+}
+
+/**
+ * An HTML file cited with `render=inline`, or one on this Mac: holds one persistent container and
  * loading placeholder across pending Run publication, lazy chunk/HTML loading,
  * and initial frame sizing so the embed transitions smoothly without remounting
  * or jumping from a generic file card.
@@ -753,6 +841,7 @@ export function InlineHtmlMention({
   onRetryPublish,
   files,
   title,
+  failedCard,
 }: {
   file: MarkdownRunOutputFile | null;
   /** The upload the actions work on, when `file` is this Mac's copy; null while there is none. */
@@ -761,6 +850,8 @@ export function InlineHtmlMention({
   onRetryPublish?: () => void;
   files: Access;
   title: string;
+  /** Shown when the page cannot be, instead of a card without a live cover. */
+  failedCard?: ReactNode;
 }) {
   const { t } = useDokodI18n();
   const media = useContext(AgentMarkdownMediaPreviewContext);
@@ -805,6 +896,8 @@ export function InlineHtmlMention({
     readonly phase: InlineHtmlEmbedPhase;
   }>({ artifactId, phase: "loading" });
   const [placeholderHiddenFor, setPlaceholderHiddenFor] = useState<string | null>(null);
+  const [retriedFor, setRetriedFor] = useState<string | null>(null);
+  const retried = artifactId !== null && retriedFor === artifactId;
   const [error, setError] = useState("");
   const [canCollapse, setCanCollapse] = useState(false);
   const collapseRef = useRef<(() => void) | null>(null);
@@ -865,26 +958,34 @@ export function InlineHtmlMention({
     return () => clearTimeout(timeout);
   }, [artifactId, isReady]);
 
+  const { localFiles } = files;
   const handlePhaseChange = useCallback(
-    (nextPhase: InlineHtmlEmbedPhase) => {
+    (reported: InlineHtmlEmbedPhase) => {
       if (!artifactId) return;
+      let nextPhase = reported;
+      if (reported === "failed" && !retried && desktopRunFilesBridge()) {
+        // The desktop client tries once more, from the upload if there is one.
+        if (actionsId) localFiles?.refuseUpload(actionsId);
+        setRetriedFor(artifactId);
+        nextPhase = "loading";
+      }
       setEmbedState((prev) =>
         prev.artifactId === artifactId && prev.phase === nextPhase
           ? prev
           : { artifactId, phase: nextPhase },
       );
     },
-    [artifactId],
+    [actionsId, artifactId, localFiles, retried],
   );
 
   const failed = phase === "failed";
-  const { localFiles } = files;
   useEffect(() => {
     // The card shown instead opens the upload, not the copy that failed.
     if (failed && actionsId) localFiles?.refuseUpload(actionsId);
   }, [actionsId, failed, localFiles]);
 
   if (file && failed) {
+    if (failedCard) return failedCard;
     return (
       <HtmlArtifactCard
         artifactId={actionsId ?? file.attachmentId}
@@ -969,7 +1070,7 @@ export function InlineHtmlMention({
         {file && shouldLoad ? (
           <Suspense fallback={null}>
             <InlineHtmlEmbed
-              key={file.attachmentId}
+              key={`${file.attachmentId}:${retried}`}
               artifactId={file.attachmentId}
               fileName={file.name}
               title={title}

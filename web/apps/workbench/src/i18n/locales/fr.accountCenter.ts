@@ -8,6 +8,7 @@ export const frAccountCenter = {
   renewPlan: "Renouveler le forfait",
   usageTitle: "Utilisation",
   cloudUsage: "Utilisation des ordinateurs cloud",
+  topupEmpty: "Saisissez un montant pour voir combien de crédits vous recevrez et combien de temps ils dureront.",
   topupSummary: "Récapitulatif de la recharge",
   paymentAmount: "Montant à payer",
   planChange: "Changement de forfait",
@@ -251,6 +252,7 @@ export const frAccountCenter = {
     note: "Paiement annuel en une fois. Les économies sont calculées par rapport à 12 paiements mensuels.\nLes remises du premier mois s’appliquent uniquement aux forfaits indiqués.\nLes minutes sont remises à zéro chaque mois sans report. Les abonnements se renouvellent automatiquement sauf résiliation avant le prochain prélèvement.",
   },
   compare: {
+    catalogPrice: "Tarif catalogue, pas le montant payé pour cette période",
     title: "Comparer les avantages\nTarifs\nUtilisation et dépassement\nConfigurations cloud et conservation\nLocal et modèles",
     monthly: "Facturation mensuelle, par mois",
     yearly: "Facturation annuelle, par mois",
