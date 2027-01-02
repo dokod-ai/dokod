@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const zhCNAutomations = {
   page: {
+    refreshHistory: "刷新运行历史",
     title: "自动化",
     workspaceLabel: "自动化内容区",
     newAction: "创建",
@@ -87,6 +88,7 @@ export const zhCNAutomations = {
     recentCount_other: "最近 {{count}} 次",
     refreshAria: "刷新运行记录",
     loadingAria: "正在读取运行记录…",
+    readFailed: "暂时无法读取运行历史。",
     emptyTitle: "还没有运行记录",
     emptyDescription: "首次执行后，结果会显示在这里。",
     openThread: "打开执行会话",
@@ -432,6 +434,7 @@ export const zhCNAutomations = {
   service: {
     summaryReadFailed: "暂时无法读取自动化详情",
     genericError: "操作未完成，请重试",
+    runUnconfirmed: "还没确认任务是否启动，请先别重复运行。",
     filePreviewTooLarge: "请选择可预览的文件，大小上限为 1 MB。",
     webhookCleanupManual:
       "已断开该仓库连接，但未能自动移除 GitHub 上的 Webhook，请前往仓库设置手动删除。",

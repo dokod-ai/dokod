@@ -704,6 +704,8 @@ export const frAssistant = {
       slackOAuthDenied: "L'autorisation Slack a été annulée.",
       slackOAuthAlreadyBound: "Cet utilisateur Slack est déjà associé à un autre compte dokod.",
       slackOAuthExpired: "L'autorisation Slack a expiré. Réessayez.",
+      slackOAuthAccountMismatch: "Connectez-vous avec le compte dokod qui a lancé l'autorisation, puis reconnectez Slack.",
+      slackOAuthReconnect: "Reconnecter",
       slackOAuthWorkspaceMismatch: "Un autre espace de travail ou compte Slack a été sélectionné. Choisissez l’espace de travail d’origine pour reconnecter.",
       slackOAuthOtherUser: "Installez l'application avec le même compte Slack que celui qui a généré le jeton de configuration.",
       slackOAuthFailed: "Impossible de connecter Slack. Réessayez.",

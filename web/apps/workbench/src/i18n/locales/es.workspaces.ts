@@ -562,6 +562,8 @@ export const esWorkspaces = {
       downloadSaving: "Descargando {{name}}…",
       downloadSaved: "{{name}} guardado",
       downloadFailed: "No se pudo descargar {{name}}. Cada archivo puede ocupar hasta 50 MB.",
+      downloadStopped: "La descarga de {{name}} no se completó. Descárgalo de nuevo desde la página original. Los archivos de más de 50 MB no se pueden descargar.",
+      downloadTooLarge: "{{name}} supera los 50 MB y no se puede descargar.",
       fileTooLarge: "Cada archivo puede ocupar hasta 50 MB",
       noRoom: "No queda espacio en el navegador en la nube. Cierra las pestañas en las que subiste archivos y vuelve a intentarlo.",
       copyFailed: "El texto solo se copió en el navegador en la nube, porque este navegador bloquea el acceso al portapapeles",

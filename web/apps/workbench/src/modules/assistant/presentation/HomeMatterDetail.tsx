@@ -115,6 +115,7 @@ import {
   type MilestoneOwnerEntry,
   type MilestoneOwnerPrompt,
 } from "../domain/matterMilestonePrompt";
+import { matterShownTitle } from "../domain/matterPeek";
 import { groupMatterTimelineMilestones } from "../domain/matterTimelineGroups";
 import { formatMatterTimelineTime } from "../domain/matterTimelineTime";
 import type { NeedsYouItem } from "../domain/needsYouItems";
@@ -124,6 +125,7 @@ import { TaskStatusIcon, waitingLaterLabel } from "./homeTaskRailShared";
 import { pullRequestGlyphIcon } from "./inboxOrigin";
 import { MatterCardLiveProgress } from "./MatterCardLiveProgress";
 import { MatterOthersWaiting } from "./MatterOthersWaiting";
+import { useMatterTitles } from "./useMatterTitles";
 import "./assistantMatters.css";
 
 function handleTaskCardClick(event: MouseEvent<HTMLDivElement>) {
@@ -348,12 +350,17 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   >;
 
   const effectiveSummary = detail?.matter ?? summary;
-  const displayTitle = effectiveSummary?.title || t("assistant.matters.untitled");
+  const displayTitle =
+    (effectiveSummary &&
+      matterShownTitle(effectiveSummary, { threadsById: liveThreadsById, detailById: { [matterId]: detail } })) ||
+    t("assistant.matters.untitled");
   const isArchived = Boolean(effectiveSummary?.archivedAt);
   const isPinned = Boolean(effectiveSummary?.pinned);
 
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState("");
+  /** What the input opened with. Left as it was it is not saved: it may be a Task's title, and that can change meanwhile. */
+  const renameInitialRef = useRef("");
   const moreActionsButtonRef = useRef<HTMLButtonElement | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
   const renameSubmittingRef = useRef(false);
@@ -365,6 +372,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   const mergeOptionRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const [mergeOpen, setMergeOpen] = useState(false);
+  const listedTitles = useMatterTitles(mergeOpen);
   const [mergeTargetId, setMergeTargetId] = useState("");
   const [locatingMilestoneId, setLocatingMilestoneId] = useState("");
   const locateMilestoneSeqRef = useRef(0);
@@ -439,6 +447,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
     renameSubmittingRef.current = false;
     renameComposingRef.current = false;
     renameBlurAfterComposeRef.current = false;
+    renameInitialRef.current = displayTitle;
     setRenameValue(displayTitle);
     setRenaming(true);
   }, [clearRenameBlurTimer, displayTitle]);
@@ -483,7 +492,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
       if (renameSubmittingRef.current) return;
       clearRenameBlurTimer();
       const trimmed = (explicitValue ?? renameValue).trim();
-      if (!trimmed || trimmed === displayTitle) {
+      if (!trimmed || trimmed === renameInitialRef.current.trim()) {
         finishRename(restoreFocus);
         return;
       }
@@ -491,7 +500,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
       await act(() => onRename(matterId, trimmed), () => finishRename(restoreFocus));
       renameSubmittingRef.current = false;
     },
-    [act, clearRenameBlurTimer, displayTitle, finishRename, matterId, onRename, renameValue],
+    [act, clearRenameBlurTimer, finishRename, matterId, onRename, renameValue],
   );
 
   const handleRenameKeyDown = useCallback(
@@ -2022,7 +2031,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
             {availableMergeTargets.map((candidate, index) => {
               const selected = selectedMergeTarget?.id === candidate.id;
               const isTabStop = selected || (!selectedMergeTarget && index === 0);
-              const candidateTitle = candidate.title || t("assistant.matters.untitled");
+              const candidateTitle = listedTitles.get(candidate.id) || t("assistant.matters.untitled");
               return (
                 <OverflowTooltip
                   key={candidate.id}
@@ -2062,7 +2071,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
             {selectedMergeTarget
               ? t("assistant.matters.mergeSummary", {
                   source: displayTitle,
-                  target: selectedMergeTarget.title || t("assistant.matters.untitled"),
+                  target: listedTitles.get(selectedMergeTarget.id) || t("assistant.matters.untitled"),
                 })
               : t("assistant.matters.mergeSelectHint")}
           </p>

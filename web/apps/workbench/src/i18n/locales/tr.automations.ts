@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const trAutomations = {
   page: {
+    refreshHistory: "Çalıştırma geçmişini yenile",
     title: "Otomasyonlar",
     workspaceLabel: "Otomasyon içerik alanı",
     newAction: "Yeni",
@@ -88,6 +89,7 @@ export const trAutomations = {
     recentCount_other: "Son {{count}} çalıştırma",
     refreshAria: "Çalıştırma geçmişini yenile",
     loadingAria: "Çalıştırma geçmişi yükleniyor…",
+    readFailed: "Çalıştırma geçmişi şu anda kullanılamıyor.",
     emptyTitle: "Henüz çalıştırma yok",
     emptyDescription: "İlk çalıştırmadan sonra sonuçlar burada görünecek.",
     openThread: "Oturumu aç",
@@ -439,6 +441,7 @@ export const trAutomations = {
   service: {
     summaryReadFailed: "Otomasyon ayrıntıları şu anda yüklenemedi",
     genericError: "İşlem tamamlanamadı. Lütfen tekrar deneyin.",
+    runUnconfirmed: "Görevin başlayıp başlamadığını doğrulayamadık. Şimdilik yeniden çalıştırmayın.",
     filePreviewTooLarge: "En fazla 1 MB boyutunda önizlenebilir bir dosya seçin.",
     webhookCleanupManual:
       "Depo bağlantısı kesildi ancak GitHub'daki Webhook otomatik olarak kaldırılamadı. Lütfen depo ayarlarından manuel olarak silin.",

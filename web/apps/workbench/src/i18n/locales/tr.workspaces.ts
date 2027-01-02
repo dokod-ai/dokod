@@ -564,6 +564,8 @@ export const trWorkspaces = {
       downloadSaving: "{{name}} indiriliyor…",
       downloadSaved: "{{name}} kaydedildi",
       downloadFailed: "{{name}} indirilemedi. Bir dosya en fazla 50 MB olabilir.",
+      downloadStopped: "{{name}} indirmesi tamamlanmadı. Dosyayı özgün sayfadan yeniden indirin. 50 MB'tan büyük dosyalar indirilemez.",
+      downloadTooLarge: "{{name}} 50 MB'tan büyük olduğu için indirilemez.",
       fileTooLarge: "Bir dosya en fazla 50 MB olabilir",
       noRoom: "Bulut tarayıcısında yer kalmadı. Dosya yüklediğiniz sekmeleri kapatıp yeniden deneyin.",
       copyFailed: "Bu tarayıcı panoya erişimi engellediği için metin yalnızca bulut tarayıcısında kopyalandı",

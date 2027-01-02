@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const ruAutomations = {
   page: {
+    refreshHistory: "Обновить историю запусков",
     title: "Автоматизации",
     workspaceLabel: "Область содержимого автоматизаций",
     newAction: "Создать",
@@ -89,6 +90,7 @@ export const ruAutomations = {
     recentCount_other: "Последние {{count}} запуска",
     refreshAria: "Обновить историю запусков",
     loadingAria: "Загрузка истории запусков…",
+    readFailed: "История запусков сейчас недоступна.",
     emptyTitle: "Запусков пока нет",
     emptyDescription: "Результаты появятся здесь после первого запуска.",
     openThread: "Открыть сессию",
@@ -447,6 +449,7 @@ export const ruAutomations = {
   service: {
     summaryReadFailed: "Сейчас не удалось загрузить детали автоматизации",
     genericError: "Не удалось выполнить действие. Попробуйте снова.",
+    runUnconfirmed: "Не удалось подтвердить, запустилась ли задача. Пока не запускайте её повторно.",
     filePreviewTooLarge: "Выберите файл для предпросмотра размером до 1 МБ.",
     webhookCleanupManual:
       "Репозиторий отключён, но вебхук на GitHub не удалось удалить автоматически. Удалите его вручную в настройках репозитория.",

@@ -706,6 +706,8 @@ export const trAssistant = {
       slackOAuthDenied: "Slack yetkilendirmesi iptal edildi.",
       slackOAuthAlreadyBound: "Bu Slack kullanıcısı zaten başka bir dokod hesabına bağlı.",
       slackOAuthExpired: "Slack yetkilendirmesinin süresi doldu. Tekrar deneyin.",
+      slackOAuthAccountMismatch: "Yetkilendirmeyi başlatan dokod hesabıyla oturum açın, ardından Slack'i yeniden bağlayın.",
+      slackOAuthReconnect: "Yeniden bağlan",
       slackOAuthWorkspaceMismatch: "Farklı bir Slack çalışma alanı veya hesap seçildi. Yeniden bağlanmak için özgün çalışma alanını seçin.",
       slackOAuthOtherUser: "Uygulamayı, yapılandırma token'ını oluşturan aynı Slack hesabıyla yükleyin.",
       slackOAuthFailed: "Slack bağlanamadı. Tekrar deneyin.",

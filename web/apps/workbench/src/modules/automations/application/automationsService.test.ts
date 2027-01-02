@@ -90,7 +90,7 @@ for (const trigger of ["uncertain", "success", "event", "refresh"]) {
   it(`discards preloaded empty history for a non-selected rule on ${trigger}`, async () => {
     let reads = 0;
     let apply!: (event: { automationId: string; runId: string }) => void;
-    const run = makeRun("new", "b", "succeeded");
+    const run = { ...makeRun("new", "b", "succeeded"), createdAt: new Date().toISOString() };
     const service = new AutomationService({ definitions: {
       list: async () => ({ automations: [makeAutomation("a"), makeAutomation("b")], nextPageToken: "" }),
       runs: async (id: string) => ({
@@ -124,6 +124,30 @@ for (const trigger of ["uncertain", "success", "event", "refresh"]) {
     }
   });
 }
+
+it("keeps an unanswered run unconfirmed until the history shows it", async () => {
+  let uncertain = true;
+  const runs = [{ ...makeRun("old", "b", "succeeded"), createdAt: new Date(Date.now() - 120_000).toISOString() }];
+  const service = new AutomationService({ definitions: {
+    list: async () => ({ automations: [makeAutomation("a"), makeAutomation("b")], nextPageToken: "" }),
+    runs: async (id: string) => ({ runs: id === "b" ? [...runs] : [], nextPageToken: "" }),
+    run: async () => { throw new DokodServerError("unconfirmed", 500, "INTERNAL", uncertain); },
+  } } as never, {} as never, Date.now, "UTC");
+  try {
+    await service.refresh();
+    await service.command("b", "run");
+    assert.equal(service.store.error, "");
+    assert.ok("b" in service.store.unconfirmedRuns);
+    uncertain = false;
+    await service.command("b", "run");
+    assert.ok("b" in service.store.unconfirmedRuns, "a refused second run says nothing about the first");
+    runs.unshift({ ...makeRun("new", "b", "succeeded"), createdAt: new Date().toISOString() });
+    await service.refreshHistory();
+    assert.deepEqual(Object.keys(service.store.unconfirmedRuns), []);
+  } finally {
+    service.dispose();
+  }
+});
 
 it("shows preloaded empty history for the second rule synchronously", async () => {
   let reads = 0;

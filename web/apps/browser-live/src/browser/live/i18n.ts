@@ -1,5 +1,5 @@
 import type { BrowserHandbackOutcome } from "@dokod/sdk";
-import type { RemoteTabDownload, ConnectionState, TabInfoMessages } from "@dokod/remote-tab";
+import type { DownloadFailure, RemoteTabDownload, ConnectionState, TabInfoMessages } from "@dokod/remote-tab";
 import type { ControlBarMessages } from "@dokod/remote-tab/control-bar";
 
 export const supportedDokodLocales = ["en", "zh-CN"] as const;
@@ -174,7 +174,7 @@ export interface BrowserLiveCopy {
   readonly filesWanted: string;
   readonly filesChoose: string;
   readonly filesUploading: string;
-  readonly formatDownload: Readonly<Record<Exclude<RemoteTabDownload["state"], "elsewhere">, (name: string) => string>>;
+  readonly formatDownload: Readonly<Record<Exclude<RemoteTabDownload["state"], "elsewhere" | "failed"> | DownloadFailure, (name: string) => string>>;
   /** In the App, which cannot save files. */
   readonly formatDownloadKept: (name: string) => string;
   readonly resumeDialogTitle: string;
@@ -264,7 +264,9 @@ export const browserLiveMessages: Record<DokodLocale, BrowserLiveCopy> = {
     formatDownload: {
       saving: (name) => `Downloading ${name}…`,
       saved: (name) => `Saved ${name}`,
-      failed: (name) => `Could not download ${name}. A file can be up to 50 MB.`,
+      too_large: (name) => `${name} is over 50 MB and can't be downloaded.`,
+      stopped: (name) => `${name} didn't finish downloading. Download it again from the original page. Files over 50 MB can't be downloaded.`,
+      unfinished: (name) => `${name} didn't finish downloading. Download it again from the original page.`,
     },
     formatDownloadKept: (name) => `${name} is ready. Open this tab on a computer to save it.`,
     resumeDialogTitle: "Resume browser?",
@@ -417,7 +419,9 @@ export const browserLiveMessages: Record<DokodLocale, BrowserLiveCopy> = {
     formatDownload: {
       saving: (name) => `正在下载 ${name}…`,
       saved: (name) => `已保存 ${name}`,
-      failed: (name) => `${name} 下载失败，单个文件最大 50 MB`,
+      too_large: (name) => `${name} 超过 50 MB，无法下载。`,
+      stopped: (name) => `${name} 下载没完成，请回到原网页重新下载。超过 50 MB 的文件无法下载。`,
+      unfinished: (name) => `${name} 下载没完成，请回到原网页重新下载。`,
     },
     formatDownloadKept: (name) => `${name} 已下载好，请在电脑上打开这个标签页保存`,
     resumeDialogTitle: "恢复浏览器？",

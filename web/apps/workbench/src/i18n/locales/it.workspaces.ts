@@ -562,6 +562,8 @@ export const itWorkspaces = {
       downloadSaving: "Download di {{name}}…",
       downloadSaved: "{{name}} salvato",
       downloadFailed: "Impossibile scaricare {{name}}. Un file può occupare al massimo 50 MB.",
+      downloadStopped: "Il download di {{name}} non è stato completato. Scaricalo di nuovo dalla pagina originale. I file oltre 50 MB non possono essere scaricati.",
+      downloadTooLarge: "{{name}} supera i 50 MB e non può essere scaricato.",
       fileTooLarge: "Un file può occupare al massimo 50 MB",
       noRoom: "Il browser cloud non ha più spazio. Chiudi le schede in cui hai caricato dei file e riprova.",
       copyFailed: "Il testo è stato copiato solo nel browser cloud, perché questo browser blocca l’accesso agli appunti",

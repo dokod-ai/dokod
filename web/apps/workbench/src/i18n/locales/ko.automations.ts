@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const koAutomations = {
   page: {
+    refreshHistory: "실행 기록 새로고침",
     title: "자동화",
     workspaceLabel: "자동화 콘텐츠 영역",
     newAction: "새로 만들기",
@@ -88,6 +89,7 @@ export const koAutomations = {
     recentCount_other: "최근 {{count}}회",
     refreshAria: "실행 기록 새로고침",
     loadingAria: "실행 기록 불러오는 중…",
+    readFailed: "지금은 실행 기록을 불러올 수 없습니다.",
     emptyTitle: "아직 실행 기록이 없습니다",
     emptyDescription: "첫 실행이 완료되면 결과가 여기에 표시됩니다.",
     openThread: "세션 열기",
@@ -438,6 +440,7 @@ export const koAutomations = {
   service: {
     summaryReadFailed: "지금은 자동화 상세 정보를 불러올 수 없습니다",
     genericError: "작업을 완료하지 못했습니다. 다시 시도해 주세요.",
+    runUnconfirmed: "작업이 시작되었는지 아직 확인하지 못했습니다. 아직 다시 실행하지 마세요.",
     filePreviewTooLarge: "최대 1 MB 이하의 미리보기 가능한 파일을 선택해 주세요.",
     webhookCleanupManual:
       "저장소 연결을 해제했지만 GitHub의 Webhook을 자동으로 제거하지 못했습니다. 저장소 설정에서 직접 삭제해 주세요.",

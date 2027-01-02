@@ -82,8 +82,11 @@ describe("TabDownloads", () => {
   });
 
   it("says so when a download fails", async () => {
-    const { downloads, reports } = setup();
+    const failures: RemoteTabDownload["failure"][] = [];
+    const downloads = new TabDownloads(async () => {}, ({ failure }) => failures.push(failure), () => {});
     await downloads.follow({ ...completed(0), state: "canceled" });
-    assert.deepEqual(reports, ["failed"]);
+    await downloads.follow({ ...completed((50 << 20) + 1), state: "canceled" });
+    await downloads.follow(completed(part));
+    assert.deepEqual(failures, ["stopped", "too_large", undefined, "unfinished"]);
   });
 });

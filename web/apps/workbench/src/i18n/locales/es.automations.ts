@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const esAutomations = {
   page: {
+    refreshHistory: "Actualizar historial de ejecuciones",
     title: "Automatizaciones",
     workspaceLabel: "Contenido de automatizaciones",
     newAction: "Nueva",
@@ -88,6 +89,7 @@ export const esAutomations = {
     recentCount_other: "Últimas {{count}} ejecuciones",
     refreshAria: "Actualizar historial de ejecuciones",
     loadingAria: "Cargando historial de ejecuciones…",
+    readFailed: "El historial de ejecuciones no está disponible en este momento.",
     emptyTitle: "Aún no hay ejecuciones",
     emptyDescription: "Los resultados aparecerán aquí tras la primera ejecución.",
     openThread: "Abrir sesión",
@@ -438,6 +440,7 @@ export const esAutomations = {
   service: {
     summaryReadFailed: "No se pudieron cargar los detalles de la automatización ahora mismo",
     genericError: "No se pudo completar la acción. Inténtalo de nuevo.",
+    runUnconfirmed: "No pudimos confirmar si la tarea se inició. No la ejecutes de nuevo todavía.",
     filePreviewTooLarge: "Selecciona un archivo previsualizable de hasta 1 MB.",
     webhookCleanupManual:
       "Repositorio desconectado, pero no se pudo eliminar automáticamente el webhook en GitHub. Elimínalo manualmente en los ajustes del repositorio.",

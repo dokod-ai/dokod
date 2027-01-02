@@ -704,6 +704,8 @@ export const deAssistant = {
       slackOAuthDenied: "Slack-Autorisierung wurde abgebrochen.",
       slackOAuthAlreadyBound: "Dieses Slack-Konto ist bereits mit einem anderen dokod-Konto verknüpft.",
       slackOAuthExpired: "Slack-Autorisierung abgelaufen. Bitte erneut versuchen.",
+      slackOAuthAccountMismatch: "Melde dich mit dem dokod-Konto an, mit dem die Autorisierung gestartet wurde, und verbinde Slack dann erneut.",
+      slackOAuthReconnect: "Erneut verbinden",
       slackOAuthWorkspaceMismatch: "Es wurde ein anderer Slack-Workspace oder ein anderes Konto gewählt. Wähle zum erneuten Verbinden den ursprünglichen Workspace.",
       slackOAuthOtherUser: "Installiere die App mit demselben Slack-Konto, mit dem du den Konfigurationstoken erzeugt hast.",
       slackOAuthFailed: "Slack konnte nicht verbunden werden. Bitte erneut versuchen.",

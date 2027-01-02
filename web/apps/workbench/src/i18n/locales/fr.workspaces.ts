@@ -566,6 +566,8 @@ export const frWorkspaces = {
       downloadSaving: "Téléchargement de {{name}}…",
       downloadSaved: "{{name}} enregistré",
       downloadFailed: "Impossible de télécharger {{name}}. Un fichier peut faire jusqu’à 50 Mo.",
+      downloadStopped: "Le téléchargement de {{name}} ne s’est pas terminé. Relancez-le depuis la page d’origine. Les fichiers de plus de 50 Mo ne peuvent pas être téléchargés.",
+      downloadTooLarge: "{{name}} dépasse 50 Mo et ne peut pas être téléchargé.",
       fileTooLarge: "Un fichier peut faire jusqu’à 50 Mo",
       noRoom: "Le navigateur cloud n’a plus de place. Fermez les onglets où vous avez envoyé des fichiers, puis réessayez.",
       copyFailed: "Le texte n’a été copié que dans le navigateur cloud, car ce navigateur bloque l’accès au presse-papiers",

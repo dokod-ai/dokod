@@ -11,6 +11,7 @@ import type {
 } from "@dokod/sdk";
 import { QUESTION_PREFIX } from "../../../shared/chat/messageContextTarget";
 import { conversationMessageText } from "../../../shared/chat/conversation";
+import { threadWorkStartMs } from "../../agent/contract";
 import type { HomeTaskStatus } from "./homeTaskPeek";
 import { resolveHomeTaskStatus } from "./homeTaskStatus";
 import type { ConversationLocateTarget } from "./taskConversationTarget";
@@ -243,6 +244,60 @@ export function selectMatterCurrentTask(
         : status === "running" || status === "stopping";
     }),
   );
+}
+
+/** Where the Tasks of Matters that were already read are kept. */
+export interface LoadedMatterTasks {
+  readonly threadsById: Readonly<Record<string, unknown>>;
+  readonly detailById: Readonly<
+    Record<string, { readonly tasks: readonly { readonly id: string }[] } | null | undefined>
+  >;
+}
+
+/** The Tasks of a Matter that are already in memory. A detail read earlier gives way to a newer list. */
+export function loadedMatterTasks(
+  matter: MatterSummary,
+  loaded: LoadedMatterTasks,
+): readonly Thread[] {
+  const detailTasks = loaded.detailById[matter.id]?.tasks;
+  return matter.taskThreadIds.flatMap((taskId) => {
+    const live = loaded.threadsById[taskId] as Thread | undefined;
+    if (live) return [live];
+    const read = [...(detailTasks ?? []), ...matter.previewTasks].filter((task) => task.id === taskId);
+    return selectNewestTask(read as Thread[]) ?? [];
+  });
+}
+
+/** Server cuts a Task's title to this many characters when it names the Matter after it. */
+const MATTER_TITLE_LENGTH = 120;
+
+const asMatterTitle = (title: string): string =>
+  [...title.trim().replace(/\s+/g, " ")].slice(0, MATTER_TITLE_LENGTH).join("").trim();
+
+/**
+ * The running Task a Matter is shown as, in its row and on its card. Server names a Matter after the Task it
+ * was given last, which may have ended while another still runs. Of several, the one whose work began last:
+ * their latest activity keeps changing, and the title would change with it. `undefined` when nothing runs, or
+ * when the title is no known Task's, as the owner may have written it.
+ */
+export function selectMatterTitleTask(
+  matter: Pick<MatterSummary, "title">,
+  tasks: readonly Thread[],
+): Thread | undefined {
+  const running = tasks.filter((task) => {
+    const status = resolveHomeTaskStatus(task);
+    return (status === "running" || status === "stopping") && Boolean(task.title?.trim());
+  });
+  if (running.length === 0) return undefined;
+  const title = asMatterTitle(matter.title);
+  if (title && !tasks.some((task) => asMatterTitle(task.title ?? "") === title)) return undefined;
+  const startMs = (task: Thread) => threadWorkStartMs(task) ?? (Date.parse(task.createdAt) || 0);
+  return running.reduce((latest, task) => (startMs(task) > startMs(latest) ? task : latest));
+}
+
+/** The title a Matter is shown under everywhere: its running Task's, else its own. Empty when it has none. */
+export function matterShownTitle(matter: MatterSummary, loaded: LoadedMatterTasks): string {
+  return selectMatterTitleTask(matter, loadedMatterTasks(matter, loaded))?.title || matter.title;
 }
 
 function primaryTaskRank(task: Thread, needsYouTaskIds: ReadonlySet<string>): number {

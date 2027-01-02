@@ -112,6 +112,7 @@ function MatterLeadingIcon({
 /** One Matter on the right rail. It looks and answers the pointer as a Task row does. */
 export const HomeMatterRow = memo(function HomeMatterRow({
   item,
+  runningTitle,
   summaryMode = "always",
   taskProgressSummary,
   suppressAssistantReply = false,
@@ -141,6 +142,8 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   onToggleArchive,
 }: {
   readonly item: MatterSummary;
+  /** The title of the running Task the row stands for; the Matter's own title when absent. */
+  readonly runningTitle?: string;
   readonly summaryMode?: "always" | "hover";
   readonly taskProgressSummary?: string;
   readonly suppressAssistantReply?: boolean;
@@ -185,7 +188,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
         : rawStatus;
   const takeover = status === "failed" ? failureTakeover : undefined;
   const archived = Boolean(item.archivedAt);
-  const title = item.title || t("assistant.matters.untitled");
+  const title = runningTitle || item.title || t("assistant.matters.untitled");
   const assistantReply = useMemo(
     () =>
       useHoverSummary || suppressAssistantReply || !item.latestAssistantReply

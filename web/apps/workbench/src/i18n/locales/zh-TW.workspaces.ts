@@ -558,6 +558,8 @@ export const zhTWWorkspaces = {
       downloadSaving: "正在下載 {{name}}…",
       downloadSaved: "已儲存 {{name}}",
       downloadFailed: "{{name}} 下載失敗，單一檔案上限為 50 MB",
+      downloadStopped: "{{name}} 未下載完成，請回到原網頁重新下載。超過 50 MB 的檔案無法下載。",
+      downloadTooLarge: "{{name}} 超過 50 MB，無法下載。",
       fileTooLarge: "單一檔案上限為 50 MB",
       noRoom: "雲端瀏覽器放不下更多檔案，請關閉上傳過檔案的分頁後重試",
       copyFailed: "文字只複製到雲端瀏覽器，目前的瀏覽器不允許寫入剪貼簿",

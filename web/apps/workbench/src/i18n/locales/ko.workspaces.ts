@@ -562,6 +562,8 @@ export const koWorkspaces = {
       downloadSaving: "{{name}} 다운로드 중…",
       downloadSaved: "{{name}} 저장됨",
       downloadFailed: "{{name}}을(를) 다운로드하지 못했습니다. 파일당 최대 50MB입니다",
+      downloadStopped: "{{name}} 다운로드가 완료되지 않았습니다. 원래 페이지에서 다시 다운로드해 주세요. 50MB를 초과하는 파일은 다운로드할 수 없습니다.",
+      downloadTooLarge: "{{name}}은(는) 50MB를 초과하여 다운로드할 수 없습니다.",
       fileTooLarge: "파일당 최대 50MB입니다",
       noRoom: "클라우드 브라우저에 공간이 부족합니다. 파일을 업로드한 탭을 닫고 다시 시도하세요",
       copyFailed: "이 브라우저가 클립보드 쓰기를 허용하지 않아 텍스트가 클라우드 브라우저에만 복사되었습니다",

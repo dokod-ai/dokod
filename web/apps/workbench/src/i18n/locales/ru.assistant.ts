@@ -718,6 +718,8 @@ export const ruAssistant = {
       slackOAuthDenied: "Авторизация Slack отменена.",
       slackOAuthAlreadyBound: "Этот пользователь Slack уже привязан к другой учётной записи dokod.",
       slackOAuthExpired: "Срок авторизации Slack истёк. Попробуйте ещё раз.",
+      slackOAuthAccountMismatch: "Войдите в учётную запись dokod, с которой была начата авторизация, и снова подключите Slack.",
+      slackOAuthReconnect: "Подключить снова",
       slackOAuthWorkspaceMismatch: "Выбрано другое рабочее пространство или аккаунт Slack. Выберите исходное рабочее пространство для повторного подключения.",
       slackOAuthOtherUser: "Установите приложение с того же аккаунта Slack, которым создан токен конфигурации.",
       slackOAuthFailed: "Не удалось подключить Slack. Попробуйте ещё раз.",

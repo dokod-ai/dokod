@@ -91,7 +91,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
               }}
               onClick={() => void dial()}
             >
-              <PhoneLinedIcon aria-hidden size={16} strokeWidth={1.4} className="size-4" />
+              <PhoneLinedIcon aria-hidden size={16} strokeWidth={1.4} className="-translate-y-px size-4" />
             </BareIconButton>
           </QuickTooltip>
         )}

@@ -19,6 +19,9 @@ export interface LoadFailure {
 /** -3 is ERR_ABORTED: a navigation the page itself replaced on purpose. */
 const abortedErrorCode = -3;
 
+/** -106 is ERR_INTERNET_DISCONNECTED: the one load failure that is surely the network's. */
+export const offlineErrorCode = -106;
+
 export function showsErrorPage(failure: LoadFailure): boolean {
   if (!failure.isMainFrame) return false;
   if (failure.errorCode === abortedErrorCode) return false;

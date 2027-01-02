@@ -67,11 +67,14 @@ import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import {
   hasUnreadFailure,
   limitMatterPeekTasks,
+  loadedMatterTasks,
   matterLocationToLocateTarget,
+  matterShownTitle,
   resolveMatterLatestMessage,
   selectMatterCurrentTask,
   selectMatterPeekTasks,
   selectMatterSeenTasks,
+  selectMatterTitleTask,
   selectNewestTask,
   computeActiveMattersCount,
   resolveMatterFailureTakeover,
@@ -165,23 +168,6 @@ function isStoppableMatterTask(task: Thread): boolean {
     );
   }
   return false;
-}
-
-/** The Tasks of a Matter that are already in memory. */
-function loadedMatterTasks(
-  matter: MatterSummary,
-  loaded: {
-    readonly threadsById: Readonly<Record<string, unknown>>;
-    readonly detailById: Readonly<Record<string, { readonly tasks: readonly { readonly id: string }[] } | null | undefined>>;
-  },
-): readonly Thread[] {
-  const detailTasks = loaded.detailById[matter.id]?.tasks;
-  return matter.taskThreadIds.flatMap((taskId) => {
-    const thread = (loaded.threadsById[taskId] ??
-      detailTasks?.find((task) => task.id === taskId) ??
-      matter.previewTasks.find((task) => task.id === taskId)) as Thread | undefined;
-    return thread ? [thread] : [];
-  });
 }
 
 /** The open questions and setup requests that are known to belong to a Matter. */
@@ -342,11 +328,14 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }
     return map;
   }, [directoryComputers, t]);
-  /** The computer of the newest loaded Task that is in the state the Matter shows. */
+  /** The computer of the Task the row is named after, else of the newest loaded one in the state the Matter shows. */
   const resolveMatterWorkspaceEnv = useDetachedCallback(
     (matter: MatterSummary): MatterTaskWorkspaceEnv | undefined => {
       const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
-      const task = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
+      const task =
+        selectMatterTitleTask(matter, tasks) ??
+        selectMatterCurrentTask(matter, tasks) ??
+        selectNewestTask(tasks);
       return task?.workspaceComputerId
         ? workspaceEnvByComputerId.get(task.workspaceComputerId)
         : undefined;
@@ -361,6 +350,15 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }
     return map;
   }, [listState.active, listState.archived, listState.recent, resolveMatterWorkspaceEnv]);
+  const runningTitleByMatterId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
+      const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
+      const title = selectMatterTitleTask(matter, tasks)?.title;
+      if (title) map.set(matter.id, title);
+    }
+    return map;
+  }, [listState.active, listState.archived, listState.detailById, listState.recent, threadsById]);
   const agentKeyByMatterId = useMemo(() => {
     const map = new Map<string, string>();
     for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
@@ -767,6 +765,11 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const archiveMatter = useDetachedCallback(
     (item: MatterSummary, press?: ArchivePress, stopTasks = false): Promise<boolean> => {
       const undoKey = `matter:${item.id}`;
+      // Read before its Tasks stop, as the owner saw it when archiving.
+      const shownTitle = matterShownTitle(item, {
+        threadsById: workbench.store.threadsById,
+        detailById: matters.store.detailById,
+      });
       if (lastMatterUndoKeyRef.current) {
         inbox.archiveUndo.withdraw(lastMatterUndoKeyRef.current);
       }
@@ -834,7 +837,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           if (press && !press.button) {
             if (!undone) prompt = showUndoRow(press);
           } else if (!prompt) {
-            toast(item.title || t("assistant.matters.untitled"), {
+            toast(shownTitle || t("assistant.matters.untitled"), {
               action: {
                 label: t("common.actions.undo"),
                 onClick: () => {
@@ -867,7 +870,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       }
       return archivedPromise;
     },
-    [inbox, matters, showArchivedRow, t, taskArchive],
+    [inbox, matters, showArchivedRow, t, taskArchive, workbench],
   );
 
   const handleCardToggleArchive = useDetachedCallback(
@@ -1079,7 +1082,10 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         threadsById: workbench.store.threadsById,
         detailById: matters.store.detailById,
       });
-      const task = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
+      const task =
+        selectMatterTitleTask(matter, tasks) ??
+        selectMatterCurrentTask(matter, tasks) ??
+        selectNewestTask(tasks);
       return task ? taskHandoffMention(task.id, threadLabel(task)) : "";
     },
     [matters, workbench],
@@ -1353,6 +1359,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       <HomeMatterRow
         key={item.id}
         item={item}
+        runningTitle={runningTitleByMatterId.get(item.id)}
         summaryMode="hover"
         runningLive={Boolean(meta?.isRunningActive)}
         holdRunningVisual={holdRunningVisual}
@@ -1573,8 +1580,12 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
                 }
                 const item = selectedDetail?.matter ?? selectedSummary ?? listed.get(id);
                 if (!item) return matters.setArchived(id, true);
+                const shownTitle = matterShownTitle(item, {
+                  threadsById: workbench.store.threadsById,
+                  detailById: matters.store.detailById,
+                });
                 return handleCardToggleArchive(item, {
-                  title: item.title || t("assistant.matters.untitled"),
+                  title: shownTitle || t("assistant.matters.untitled"),
                 });
               }}
               onMerge={(targetId, sourceId) => matters.merge(targetId, sourceId)}

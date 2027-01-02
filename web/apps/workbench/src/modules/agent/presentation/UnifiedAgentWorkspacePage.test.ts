@@ -638,7 +638,7 @@ describe("UnifiedAgentWorkspacePage, Settings toggle, progressive add-computer g
       assert.equal(guide(), null);
       await act(async () => { mac.phase = "failed"; });
       const fault = container.querySelector('[data-computer-id="here"] .dokod-ws-compact-bar__tail [role="alert"]');
-      assert.match(fault?.textContent ?? "", /初始化失败/);
+      assert.match(fault?.textContent ?? "", /暂时没能接入/);
     } finally {
       await act(async () => root.unmount());
       container.remove();

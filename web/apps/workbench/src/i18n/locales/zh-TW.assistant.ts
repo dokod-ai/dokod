@@ -704,6 +704,8 @@ export const zhTWAssistant = {
       slackOAuthDenied: "已取消 Slack 授權。",
       slackOAuthAlreadyBound: "此 Slack 帳號已綁定到其他 dokod 帳號。",
       slackOAuthExpired: "Slack 授權已過期，請重試。",
+      slackOAuthAccountMismatch: "請使用發起授權的 dokod 帳號登入，然後重新連線 Slack。",
+      slackOAuthReconnect: "重新連線",
       slackOAuthWorkspaceMismatch: "選擇了不同的 Slack 工作區或帳號，請選擇原工作區重新連接。",
       slackOAuthOtherUser: "請使用產生設定 Token 的同一個 Slack 帳號安裝 App。",
       slackOAuthFailed: "連線 Slack 失敗，請重試。",

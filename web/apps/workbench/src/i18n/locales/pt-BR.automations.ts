@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const ptBRAutomations = {
   page: {
+    refreshHistory: "Atualizar histórico de execuções",
     title: "Automações",
     workspaceLabel: "Conteúdo de automações",
     newAction: "Nova",
@@ -88,6 +89,7 @@ export const ptBRAutomations = {
     recentCount_other: "Últimas {{count}} execuções",
     refreshAria: "Atualizar histórico de execuções",
     loadingAria: "Carregando histórico de execuções…",
+    readFailed: "O histórico de execuções não está disponível no momento.",
     emptyTitle: "Nenhuma execução ainda",
     emptyDescription: "Os resultados aparecerão aqui após a primeira execução.",
     openThread: "Abrir sessão",
@@ -438,6 +440,7 @@ export const ptBRAutomations = {
   service: {
     summaryReadFailed: "Não foi possível carregar os detalhes da automação agora",
     genericError: "Não foi possível concluir a ação. Tente novamente.",
+    runUnconfirmed: "Não foi possível confirmar se a tarefa foi iniciada. Não a execute novamente por enquanto.",
     filePreviewTooLarge: "Selecione um arquivo visualizável de até 1 MB.",
     webhookCleanupManual:
       "Repositório desconectado, mas não foi possível remover o webhook do GitHub automaticamente. Remova-o manualmente nas configurações do repositório.",

@@ -562,6 +562,8 @@ export const jaWorkspaces = {
       downloadSaving: "{{name}} をダウンロード中…",
       downloadSaved: "{{name}} を保存しました",
       downloadFailed: "{{name}} をダウンロードできませんでした。1 ファイルの上限は 50 MB です",
+      downloadStopped: "{{name}} のダウンロードが完了しませんでした。元のページからもう一度ダウンロードしてください。50 MB を超えるファイルはダウンロードできません。",
+      downloadTooLarge: "{{name}} は 50 MB を超えているため、ダウンロードできません。",
       fileTooLarge: "1 ファイルの上限は 50 MB です",
       noRoom: "クラウドブラウザの空きが足りません。ファイルをアップロードしたタブを閉じてから、もう一度お試しください",
       copyFailed: "このブラウザがクリップボードへの書き込みを許可していないため、テキストはクラウドブラウザ内にのみコピーされました",

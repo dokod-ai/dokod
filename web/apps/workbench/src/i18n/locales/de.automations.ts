@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const deAutomations = {
   page: {
+    refreshHistory: "Laufverlauf aktualisieren",
     title: "Automationen",
     workspaceLabel: "Automationen-Inhaltsbereich",
     newAction: "Neu",
@@ -88,6 +89,7 @@ export const deAutomations = {
     recentCount_other: "Letzte {{count}} Läufe",
     refreshAria: "Laufverlauf aktualisieren",
     loadingAria: "Laufverlauf wird geladen…",
+    readFailed: "Der Laufverlauf ist gerade nicht verfügbar.",
     emptyTitle: "Noch keine Läufe",
     emptyDescription: "Ergebnisse erscheinen hier nach dem ersten Lauf.",
     openThread: "Session öffnen",
@@ -438,6 +440,7 @@ export const deAutomations = {
   service: {
     summaryReadFailed: "Automation-Details konnten gerade nicht geladen werden",
     genericError: "Aktion konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+    runUnconfirmed: "Wir konnten nicht bestätigen, ob die Aufgabe gestartet wurde. Führe sie vorerst nicht erneut aus.",
     filePreviewTooLarge: "Wähle eine vorschaufähige Datei bis 1 MB.",
     webhookCleanupManual:
       "Repository getrennt, aber der GitHub-Webhook konnte nicht automatisch entfernt werden. Bitte lösche ihn manuell in den Repository-Einstellungen.",

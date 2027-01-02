@@ -37,19 +37,19 @@ const CHUNK_LOAD_ERROR_PATTERNS = [
 
 const FALLBACK_COPY_EN: Record<string, string> = {
   "common.errorPage.badgeRuntime": "RUNTIME ERROR",
-  "common.errorPage.badgeChunk": "NEW VERSION",
+  "common.errorPage.badgeChunk": "LOAD FAILED",
   "common.errorPage.badgeHttp": "HTTP {{status}}",
   "common.errorPage.runtimeTitle": "Something went wrong on this page",
   "common.errorPage.runtimeDescription":
-    "Your computers and task data are safe. Reload this page to recover.",
-  "common.errorPage.chunkTitle": "This didn't load",
+    "Reload the page and try again.",
+  "common.errorPage.chunkTitle": "The page didn't load completely",
   "common.errorPage.chunkDescription":
-    "You may be offline, or the app was just updated. Check your connection and try again, or refresh the page. Your computers and task data are safe.",
+    "Some content didn't load. Reload the page.",
   "common.errorPage.notFoundTitle": "Page not found",
   "common.errorPage.notFoundDescription":
     "This link may be outdated or the content may have been removed. Return to Workbench Home to continue.",
   "common.errorPage.reload": "Reload",
-  "common.errorPage.refreshNow": "Refresh now",
+  "common.errorPage.refreshNow": "Reload",
   "common.errorPage.backHome": "Back to Home",
   "common.errorPage.copyDetails": "Copy error details",
   "common.errorPage.copied": "Copied",
@@ -58,25 +58,25 @@ const FALLBACK_COPY_EN: Record<string, string> = {
   "common.errorPage.pathLabel": "Path",
   "common.errorPage.timeLabel": "Time",
   "common.documentTitle.errorNotFound": "Page Not Found",
-  "common.documentTitle.errorChunk": "Update Available",
+  "common.documentTitle.errorChunk": "Page Not Fully Loaded",
   "common.documentTitle.errorRuntime": "Error",
 };
 
 const FALLBACK_COPY_ZH: Record<string, string> = {
   "common.errorPage.badgeRuntime": "RUNTIME ERROR",
-  "common.errorPage.badgeChunk": "NEW VERSION",
+  "common.errorPage.badgeChunk": "LOAD FAILED",
   "common.errorPage.badgeHttp": "HTTP {{status}}",
-  "common.errorPage.runtimeTitle": "页面遇到一点问题",
+  "common.errorPage.runtimeTitle": "页面出了点问题",
   "common.errorPage.runtimeDescription":
-    "电脑和任务数据完好无损，重新加载即可恢复。",
-  "common.errorPage.chunkTitle": "内容没加载出来",
+    "请重新加载再试一次。",
+  "common.errorPage.chunkTitle": "页面没加载完整",
   "common.errorPage.chunkDescription":
-    "可能是网络断开，或应用刚刚更新。请检查网络后重试，或刷新页面，电脑和任务数据不受影响。",
+    "部分内容没有加载成功，请重新加载。",
   "common.errorPage.notFoundTitle": "没有找到这个页面",
   "common.errorPage.notFoundDescription":
     "链接可能已失效或内容已移除，可返回工作台主页继续操作。",
   "common.errorPage.reload": "重新加载",
-  "common.errorPage.refreshNow": "立即刷新",
+  "common.errorPage.refreshNow": "重新加载",
   "common.errorPage.backHome": "返回主页",
   "common.errorPage.copyDetails": "复制错误信息",
   "common.errorPage.copied": "已复制",
@@ -85,7 +85,7 @@ const FALLBACK_COPY_ZH: Record<string, string> = {
   "common.errorPage.pathLabel": "路径",
   "common.errorPage.timeLabel": "时间",
   "common.documentTitle.errorNotFound": "页面未找到",
-  "common.documentTitle.errorChunk": "应用已更新",
+  "common.documentTitle.errorChunk": "页面没加载完整",
   "common.documentTitle.errorRuntime": "页面出错",
 };
 

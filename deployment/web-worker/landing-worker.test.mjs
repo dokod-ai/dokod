@@ -102,6 +102,24 @@ test("beta redirects strip only a whole workbench segment and preserve nested pa
   }
 });
 
+test("a missing page opened by a person offers a way on, and stays a 404", async () => {
+  const open = (path, language = "en") => get(path, { headers: { accept: "text/html,*/*;q=0.8", "accept-language": language } });
+  for (const [path, language, links] of [
+    ["/blog/missing", "en", ["/blog", "/zh/"]],
+    ["/blog/ja/missing", "en", ["/blog/ja", "/ja/"]],
+    ["/blog/en/missing", "zh-CN", ["/blog/en", "/"]],
+    ["/future", "en", ["/"]],
+    ["/future", "zh-CN,en;q=0.9", ["/zh/"]],
+    ["/zh/missing", "en", ["/zh/"]],
+  ]) {
+    const response = await open(path, language);
+    assert.equal(response.status, 404, path);
+    assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
+    assert.deepEqual([...(await response.text()).matchAll(/href="([^"]+)"/g)].map(([, href]) => href), links, path);
+  }
+  for (const path of ["/landing/missing.js", "/missing.png"]) assert.equal(await (await open(path)).text(), "not found\n", path);
+});
+
 test("visits are reported only where DataFinder is configured", async () => {
   const off = await get("/landing/telemetry.json");
   assert.deepEqual([off.status, off.headers.get("cache-control"), await off.json()], [200, "no-store", {}]);

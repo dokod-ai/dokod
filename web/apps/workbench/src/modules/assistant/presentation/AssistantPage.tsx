@@ -30,6 +30,7 @@ import { shouldSkipBackgroundPreload } from "../../../shared/backgroundPreloadPo
 import { useService } from "@dokod/infra/di";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { readMatterComposerHeight, useMatterDialogStage } from "./useMatterDialogStage";
+import { useMatterTitles } from "./useMatterTitles";
 import { useAssistantComputerCatalog } from "./AssistantComputerCatalog";
 import { AssistantSetupBlocker } from "./AssistantComposerControls";
 import { useRunFailureActions } from "./RunFailureAction";
@@ -307,19 +308,6 @@ const matterFocusOverlay = preloadableLazy(async () => {
 const MATTERS_SELECTED_FIELDS = ["selectedMatterId"] as const;
 const MATTERS_SLICE_FIELDS = ["selectedMatterId", "sliceById"] as const;
 const MATTERS_DETAIL_TASK_FIELDS = ["detailTaskThreadId"] as const;
-const MATTERS_TITLE_FIELDS = ["active", "recent", "archived"] as const;
-const EMPTY_MATTER_TITLES: ReadonlyMap<string, string> = new Map();
-
-function matterTitleMapsEqual(
-  prev: ReadonlyMap<string, string>,
-  next: ReadonlyMap<string, string>,
-): boolean {
-  if (prev.size !== next.size) return false;
-  for (const [id, title] of next) {
-    if (prev.get(id) !== title) return false;
-  }
-  return true;
-}
 const guestConversationDialog = preloadableLazy(async () => {
   const [{ GuestConversationDialog }] = await Promise.all([
     import("./GuestConversation"),
@@ -3111,22 +3099,7 @@ const AssistantConversation = memo(function AssistantConversation({
     mattersActiveInPane && Boolean(focusedMatterId),
     () => matters.store.detailTaskThreadId,
   );
-  const matterLiveTitlesRef = useRef<ReadonlyMap<string, string>>(EMPTY_MATTER_TITLES);
-  const matterLiveTitles = useRetainedStoreFields(
-    matters.store,
-    MATTERS_TITLE_FIELDS,
-    mattersActiveInPane,
-    () => {
-      const next = new Map<string, string>();
-      for (const m of matters.store.active) next.set(m.id, m.title);
-      for (const m of matters.store.recent) next.set(m.id, m.title);
-      for (const m of matters.store.archived) next.set(m.id, m.title);
-      if (!matterTitleMapsEqual(matterLiveTitlesRef.current, next)) {
-        matterLiveTitlesRef.current = next;
-      }
-      return matterLiveTitlesRef.current;
-    },
-  );
+  const matterLiveTitles = useMatterTitles(mattersActiveInPane);
   // A loaded conversation opens together with its dialog. It follows the frame when it goes to an older
   // message, takes the place of another Matter, or has a draft whose height is not known yet.
   const matterOpeningRef = useRef({ id: "", withContent: false });

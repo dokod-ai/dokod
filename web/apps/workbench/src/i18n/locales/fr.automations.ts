@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const frAutomations = {
   page: {
+    refreshHistory: "Actualiser l'historique",
     title: "Automatisations",
     workspaceLabel: "Contenu des automatisations",
     newAction: "Créer",
@@ -88,6 +89,7 @@ export const frAutomations = {
     recentCount_other: "{{count}} dernières exécutions",
     refreshAria: "Actualiser l'historique",
     loadingAria: "Chargement de l'historique…",
+    readFailed: "L'historique des exécutions n'est pas disponible pour le moment.",
     emptyTitle: "Aucune exécution pour le moment",
     emptyDescription: "Les résultats apparaîtront ici après la première exécution.",
     openThread: "Ouvrir la session",
@@ -439,6 +441,7 @@ export const frAutomations = {
   service: {
     summaryReadFailed: "Impossible de charger les détails de l'automatisation pour le moment",
     genericError: "L'action n'a pas pu aboutir. Veuillez réessayer.",
+    runUnconfirmed: "Nous n'avons pas pu confirmer si la tâche a démarré. Ne la relancez pas pour l'instant.",
     filePreviewTooLarge: "Sélectionnez un fichier prévisualisable de 1 Mo maximum.",
     webhookCleanupManual:
       "Dépôt déconnecté, mais le webhook GitHub n'a pas pu être supprimé automatiquement. Veuillez le supprimer manuellement dans les paramètres du dépôt.",

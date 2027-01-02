@@ -33,7 +33,7 @@ const stillsAfterMs = 2_000;
 /** How often a view looks at its network while a video plays. */
 const networkSampleMs = 15_000;
 
-export type { RemoteTabDownload } from "./tab-files.ts";
+export type { DownloadFailure, RemoteTabDownload } from "./tab-files.ts";
 export type { TabInfoMessages } from "./tab-info.ts";
 export type { ReportTabEvent } from "./tab-operation.ts";
 

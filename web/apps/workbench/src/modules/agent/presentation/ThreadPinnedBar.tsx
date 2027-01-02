@@ -408,8 +408,11 @@ export const ThreadPinnedBar = memo(function ThreadPinnedBar(props: ThreadPinned
               >
                 <PinIcon
                   size={14}
+                  strokeWidth={1.4}
+                  viewBox="2.5 0 19 24"
+                  preserveAspectRatio="none"
                   aria-hidden
-                  className="shrink-0 text-[var(--text-tertiary)] transition-colors duration-[var(--duration-tactile)] group-hover:text-inherit group-aria-expanded:text-inherit"
+                  className="translate-y-[0.5px] shrink-0 text-[var(--text-tertiary)] transition-colors duration-[var(--duration-tactile)] group-hover:text-inherit group-aria-expanded:text-inherit"
                 />
                 <span className="text-[var(--text-tertiary)] tabular-nums transition-colors duration-[var(--duration-tactile)] group-hover:text-inherit group-aria-expanded:text-inherit">
                   <RollingNumber value={counts.all} identityKey={props.identityKey} />

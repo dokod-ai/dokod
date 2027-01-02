@@ -77,6 +77,9 @@ const messages: Messages = {
     title: "Не удалось загрузить dokod",
     detail: "Проверьте подключение к сети и повторите попытку.",
     retry: "Повторить",
+    failedDetail: "Повторите попытку чуть позже.",
+    timedOut: { title: "Workbench открывается слишком долго", retry: "Повторить" },
+    crashed: { title: "Workbench неожиданно закрылся", detail: "Откройте его снова. Если он всё равно не открывается, перезапустите dokod.", retry: "Открыть снова" },
   },
   diskAccess: {
     title: "Доступ к диску",
