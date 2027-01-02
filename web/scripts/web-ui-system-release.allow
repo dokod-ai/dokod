@@ -67,7 +67,6 @@ dashed-border web/apps/workbench/src/modules/drive/presentation/driveDirectory.c
 dashed-border web/apps/workbench/src/modules/web-preview/presentation/WebsiteAnnotations.tsx 4  # allowed: interactive webpage element selection marquee overlay
 dashed-border web/apps/workbench/src/modules/web-preview/presentation/WebsitePreview.tsx 1  # debt: legacy web preview wireframe placeholder
 dashed-border web/apps/workbench/src/modules/workspaces/presentation/workspaceCard.css 1  # debt: legacy workspace card dashed state
-dashed-border web/apps/workbench/src/shared/AppErrorPage.tsx 1  # debt: legacy error badge decorative dashed ring
 dashed-border web/apps/workbench/src/shared/chat/chat.css 2  # debt: drag-and-drop attachment dropzone plus legacy asleep-computer dashed row border
 dashed-border web/apps/workbench/src/shared/detailDrawer.css 1  # debt: legacy detail drawer dashed border
 dashed-border web/apps/workbench/src/shared/inlineCard.css 1  # debt: legacy inline card dashed border

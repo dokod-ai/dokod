@@ -171,10 +171,10 @@ test("retrying an initial list failure keeps the existing alert visible", async 
   const initial = service.activate();
   requests[0].fail(new Error("List read failed"));
   await initial;
-  assert.match(renderPage(true), /role="alert"[^>]*><span>List read failed/);
+  assert.match(renderPage(true), /role="alert"[^>]*><div[^>]*>List read failed/);
 
   const retry = service.refresh();
-  assert.match(renderPage(true), /role="alert"[^>]*><span>List read failed/);
+  assert.match(renderPage(true), /role="alert"[^>]*><div[^>]*>List read failed/);
   requests[1].complete();
   await retry;
   assert.doesNotMatch(renderPage(true), /List read failed/);

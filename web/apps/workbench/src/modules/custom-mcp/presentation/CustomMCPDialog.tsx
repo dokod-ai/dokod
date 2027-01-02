@@ -202,7 +202,7 @@ function CustomMCPForm({ server, request, onOpenChange, onCreated }: Props) {
     api_key: "API Key",
     keep: t("computers.customMcp.panel.keep"),
   };
-  const message = error || (configuring && (request ? state.forms[request.id]?.error : state.actionError));
+  const message = error || (configuring ? (request ? state.forms[request.id]?.error : state.actionError) : undefined);
   const authLabel = t("computers.customMcp.panel.auth");
   const sendLabel = t("computers.customMcp.panel.sendAs");
   return (
