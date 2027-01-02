@@ -1494,6 +1494,10 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const selectedSummary = selectedId ? matters.findSummary(selectedId) : null;
   const selectedDetail = selectedId ? (mattersState.detailById[selectedId] ?? null) : null;
   const selectedSlice = selectedDetail ? (mattersState.sliceById[selectedId] ?? null) : null;
+  // The owner's sentences above the steps come with the conversation. Drawn before it, every entry would move.
+  const progressLoading = selectedDetail
+    ? mattersState.sliceLoading && !selectedSlice
+    : mattersState.detailLoading;
   // Without the detail, a question of this very Matter could pass for one from outside.
   const othersWaiting = useMemo(
     () =>
@@ -1557,7 +1561,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
               summary={selectedSummary}
               detail={selectedDetail}
               slice={selectedSlice}
-              loading={mattersState.detailLoading}
+              loading={progressLoading}
               error={mattersState.detailError}
               busy={Boolean(mattersState.busyById[selectedId])}
               highlightedTaskId={highlightedTaskId}
