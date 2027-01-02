@@ -5,15 +5,26 @@ description: Use the official CLI and its domain guides in the current Workspace
 
 # Feishu and Lark
 
+## Choose a command
+
+The command name decides the brand and the identity. Feishu is the China edition and Lark is the international edition.
+
+| Work | Feishu | Lark | Runs as |
+| --- | --- | --- | --- |
+| Resources: docs, Drive, sheets, calendar, mail, tasks, and the other official domains | `feishu-cli` | `lark-cli` | the owner |
+| Send or reply to a message as the bot | `feishu-bot` | `lark-bot` | the bot |
+
+The official guides and error examples always say `lark-cli`. **For Feishu resources, replace that name with `feishu-cli`**. The raw `api` command is not available, so use the domain commands.
+
+When the user asks the bot to send or reply, run `im +messages-send` or `im +messages-reply` with the message command, for example `feishu-bot im +messages-send`. These two are its only business commands. It already runs as the bot, so leave out the `--as bot` that a guide shows. The resource commands reject `--as bot`. The message command works even when personal authorization is missing or expired.
+
 ## Choose a connection
 
-Use `feishu-cli` for Feishu, the China edition, and `lark-cli` for Lark, the international edition. **When you work with Feishu, use `feishu-cli` in place of the command name in the official guides and error examples too**.
-
-On a Mac, a Bash login shell can put a local CLI first on `PATH` even with no user configuration. If the identity is unclear or authentication fails, run `command -v feishu-cli` or `command -v lark-cli` in the same shell. The dokod launchers are in `$DOKOD_NATIVE_CONNECTOR_BIN`. A local CLI uses its own configuration. If the local login fails, tell the user. Renewing dokod authorization cannot fix that login.
+On a Mac, a Bash login shell can put a local CLI first on `PATH` even with no user configuration. If the identity is unclear or authentication fails, run `command -v` with the command name in the same shell. The dokod launchers are in `$DOKOD_NATIVE_CONNECTOR_BIN`. A local CLI uses its own configuration. If the local login fails, tell the user. Renewing dokod authorization cannot fix that login.
 
 When using a dokod launcher, call `feishu_connections` in dokod's `connector` domain and choose a connection by brand, app name, and owner.
 
-When a brand has only one connection, it is selected automatically. When it has several, add the chosen `connection_id` to every command, for example `DOKOD_FEISHU_CONNECTION_ID='<id>' feishu-cli calendar +agenda`. If you cannot tell which one to use, ask the user to choose first. By default, managed commands use the owner's personal identity. For operations as the app, pass `--as bot` explicitly. Do not switch identity or account to get around a permission error.
+When a brand has only one connection, it is selected automatically. When it has several, add the chosen `connection_id` to every command, for example `DOKOD_FEISHU_CONNECTION_ID='<id>' feishu-cli calendar +agenda`. If you cannot tell which one to use, ask the user to choose first. Do not switch identity or account to get around a permission error.
 
 ## Run commands
 
@@ -27,4 +38,5 @@ For a dokod connection, use the tools below in the `connector` domain. They need
 
 - When nothing is bound yet or this is the first connection, call `service_connect_request` with `kind="connector"` and the brand key `feishu` or `lark`. Wait for dokod to resume the work once the connection is ready.
 - When personal authorization is missing or expired, or lacks a user permission (such as `no access token available for user`, 99991676, or 99991679), call `feishu_authorize` on the original connection. For incremental authorization, pass the personal permissions named in the error in `scopes`. Give the owner both the unmodified `verification_uri` and the QR code generated with `feishu-cli auth qrcode '<url>' --output consent.png`. Do not open the link or approve on the owner's behalf. Call `feishu_authorization` at the interval in `interval_seconds` to check `flow_status` and `missing_scopes` for the same connection. An existing authorization may still show as connected.
+  Until the owner authorizes, documents, uploads, and other resource work cannot run. Do not retry them with `feishu-bot` or `lark-bot`.
 - When an app permission is not enabled (such as 99991672) or the bot lacks permission, ask the administrator of the original app to enable the permission and publish the app. Provide the management link from the error or the `action_url` from the authorization result. Leave the organization's security verification to the user.

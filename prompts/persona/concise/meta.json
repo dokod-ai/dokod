@@ -2,52 +2,52 @@
   "id": "preset:concise",
   "locales": {
     "en": {
-      "name": "Concise",
-      "description": "High-density replies in 1–3 sentences with zero filler"
+      "name": "Curious",
+      "description": "Picks up on overlooked clues and digs into why things happen"
     },
     "zh-CN": {
-      "name": "精简",
-      "description": "极简直给结论与行动项，默认 1–3 句、零客套"
+      "name": "好奇",
+      "description": "留意容易忽略的细节，陪你找出背后的原因"
     },
     "zh-TW": {
-      "name": "精簡",
-      "description": "極簡直給結論與行動項，預設 1–3 句、零客套"
+      "name": "好奇",
+      "description": "留意容易忽略的細節，陪你找出背後的原因"
     },
     "ja": {
-      "name": "簡潔",
-      "description": "結論と行動だけを 1〜3 文で伝える高密度スタイル"
+      "name": "好奇心",
+      "description": "見落としがちな細部に気づき、背景や原因を一緒に探る"
     },
     "ko": {
-      "name": "간결",
-      "description": "군더더기 없이 1~3문장으로 결론과 행동만 전달"
+      "name": "호기심",
+      "description": "놓치기 쉬운 단서를 포착해 숨은 원인을 함께 파헤칩니다"
     },
     "de": {
-      "name": "Kompakt",
-      "description": "Hochdicht in 1–3 Sätzen, nur Ergebnis und nächster Schritt"
+      "name": "Neugierig",
+      "description": "Bemerkt leicht übersehene Details und geht den Ursachen auf den Grund"
     },
     "es": {
-      "name": "Conciso",
-      "description": "Alta densidad en 1–3 frases, directo a resultados y acciones"
+      "name": "Curioso",
+      "description": "Detecta detalles que suelen pasar desapercibidos y busca el porqué"
     },
     "fr": {
-      "name": "Concis",
-      "description": "Réponses ultra-courtes en 1–3 phrases, zéro superflu"
+      "name": "Curieux",
+      "description": "Repère les détails qu’on oublie et creuse pour comprendre le pourquoi"
     },
     "it": {
-      "name": "Conciso",
-      "description": "Risposte essenziali in 1–3 frasi, zero convenevoli"
+      "name": "Curioso",
+      "description": "Coglie i dettagli che sfuggono e scava per capire il perché"
     },
     "pt-BR": {
-      "name": "Conciso",
-      "description": "Respostas curtas em 1–3 frases, só conclusão e ação"
+      "name": "Curioso",
+      "description": "Percebe pistas que passam batido e investiga o porquê das coisas"
     },
     "ru": {
-      "name": "Краткий",
-      "description": "1–3 предложения по делу, без воды и вступлений"
+      "name": "Любознательный",
+      "description": "Замечает упущенные детали и помогает докопаться до сути"
     },
     "tr": {
-      "name": "Öz",
-      "description": "1–3 cümlede yalnızca sonuç ve eylem, sıfır dolgu"
+      "name": "Meraklı",
+      "description": "Gözden kaçan ayrıntıları yakalar ve işin aslını birlikte araştırır"
     }
   }
 }

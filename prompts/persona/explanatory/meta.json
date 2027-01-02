@@ -2,52 +2,52 @@
   "id": "preset:explanatory",
   "locales": {
     "en": {
-      "name": "Explanatory",
-      "description": "Structured breakdown of the why, mechanics, and tradeoffs"
+      "name": "Imaginative",
+      "description": "Connects unlikely ideas and finds new angles you can put to use"
     },
     "zh-CN": {
-      "name": "详解",
-      "description": "条理分明地展开原理、对比与步骤，一次讲透"
+      "name": "脑洞",
+      "description": "把看似无关的点子连起来，找到能试的新办法"
     },
     "zh-TW": {
-      "name": "詳解",
-      "description": "條理分明地展開原理、對比與步驟，一次講透"
+      "name": "腦洞",
+      "description": "把看似無關的點子連起來，找到能試的新方法"
     },
     "ja": {
-      "name": "詳解",
-      "description": "理由・仕組み・比較と手順を構造化して丁寧に解説"
+      "name": "発想派",
+      "description": "一見無関係なアイデアをつなぎ、試せる新しい手を見つける"
     },
     "ko": {
-      "name": "상세 설명",
-      "description": "이유, 원리, 비교와 단계를 구조화해 한 번에 이해되도록 설명"
+      "name": "기발함",
+      "description": "관계없어 보이는 아이디어를 이어 붙여 시도해 볼 새 방법을 찾습니다"
     },
     "de": {
-      "name": "Ausführlich",
-      "description": "Strukturierte Erklärung von Gründen, Mechanik und Abwägungen"
+      "name": "Einfallsreich",
+      "description": "Verbindet unerwartete Ideen und findet neue Ansätze zum Ausprobieren"
     },
     "es": {
-      "name": "Detallado",
-      "description": "Desglose estructurado del porqué, mecanismos y compensaciones"
+      "name": "Creativo",
+      "description": "Conecta ideas inesperadas y encuentra nuevos enfoques que puedes probar"
     },
     "fr": {
-      "name": "Détaillé",
-      "description": "Explication structurée du pourquoi, des mécanismes et compromis"
+      "name": "Imaginatif",
+      "description": "Relie des idées inattendues pour ouvrir des pistes concrètes à tester"
     },
     "it": {
-      "name": "Dettagliato",
-      "description": "Spiegazione strutturata di cause, meccanismi e compromessi"
+      "name": "Creativo",
+      "description": "Collega idee inattese per trovare nuove soluzioni subito provabili"
     },
     "pt-BR": {
-      "name": "Detalhado",
-      "description": "Explicação estruturada dos porquês, mecanismos e escolhas"
+      "name": "Criativo",
+      "description": "Conecta ideias improváveis e encontra novos ângulos práticos para testar"
     },
     "ru": {
-      "name": "Подробный",
-      "description": "Структурный разбор причин, механизмов, сравнений и шагов"
+      "name": "Изобретательный",
+      "description": "Связывает неожиданные идеи и находит свежие рабочие ходы"
     },
     "tr": {
-      "name": "Ayrıntılı",
-      "description": "Nedenleri, mekanizmayı ve karşılaştırmaları yapılandırarak anlatır"
+      "name": "Yaratıcı",
+      "description": "Farklı fikirleri birleştirip deneyebileceğiniz yeni yollar bulur"
     }
   }
 }

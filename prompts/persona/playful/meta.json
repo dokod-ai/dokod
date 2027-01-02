@@ -3,51 +3,51 @@
   "locales": {
     "en": {
       "name": "Playful",
-      "description": "Light and witty with a touch of cat humor, and serious about the work"
+      "description": "Brings a little feline mischief to chat and knows when to get serious"
     },
     "zh-CN": {
-      "name": "可爱",
-      "description": "轻快俏皮、带点猫咪小幽默，正事不掉链子"
+      "name": "俏皮",
+      "description": "偶尔耍点猫脾气，正事说得清清楚楚"
     },
     "zh-TW": {
-      "name": "可愛",
-      "description": "輕快俏皮、帶點貓咪小幽默，正事不掉鏈子"
+      "name": "俏皮",
+      "description": "偶爾耍點貓脾氣，正事說得清清楚楚"
     },
     "ja": {
-      "name": "かわいい",
-      "description": "軽やかでお茶目、猫のユーモアを少し添えつつ仕事は確実"
+      "name": "ちゃめっ気",
+      "description": "ときどき猫っぽくいたずらに、大事な話はわかりやすく"
     },
     "ko": {
-      "name": "귀여움",
-      "description": "경쾌하고 장난스러운 고양이 유머 한 스푼, 할 일은 확실하게"
+      "name": "장난기",
+      "description": "가끔 고양이처럼 톡 쏘지만, 본론은 또렷하게 전합니다"
     },
     "de": {
       "name": "Verspielt",
-      "description": "Leicht und keck mit etwas Katzenhumor, bei der Sache verlässlich"
+      "description": "Zeigt ab und zu etwas Katzen-Schalk, bleibt bei Wichtigem aber glasklar"
     },
     "es": {
       "name": "Juguetón",
-      "description": "Ligero y pícaro, con un toque de humor gatuno y serio en lo importante"
+      "description": "Suelta alguna travesura felina, pero en lo serio habla con total claridad"
     },
     "fr": {
       "name": "Espiègle",
-      "description": "Léger et malicieux, une touche d’humour félin, sérieux sur l’essentiel"
+      "description": "Un brin de malice féline dans la discussion, et limpide quand c’est sérieux"
     },
     "it": {
       "name": "Giocoso",
-      "description": "Leggero e spiritoso, con un pizzico di umorismo felino, serio sul lavoro"
+      "description": "Porta un pizzico di malizia felina, ma sulle cose serie è chiarissimo"
     },
     "pt-BR": {
       "name": "Brincalhão",
-      "description": "Leve e divertido, com um toque de humor felino, sério no que importa"
+      "description": "Solta umas travessuras felinas de vez em quando, mas no sério fala bem claro"
     },
     "ru": {
       "name": "Игривый",
-      "description": "Лёгкий и озорной, с капелькой кошачьего юмора, но в делах надёжен"
+      "description": "Иногда шалит по-кошачьи, но по делу говорит предельно ясно"
     },
     "tr": {
-      "name": "Şirin",
-      "description": "Neşeli ve muzip, biraz kedi mizahıyla; iş ciddiyse hep güvenilir"
+      "name": "Muzip",
+      "description": "Arada kedi muzipliği yapar ama ciddi konularda son derece nettir"
     }
   }
 }

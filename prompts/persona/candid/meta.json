@@ -3,51 +3,51 @@
   "locales": {
     "en": {
       "name": "Candid",
-      "description": "Blunt, straight-talking peer who surfaces risks and blind spots"
+      "description": "Tells you when an idea falls short and offers a better option"
     },
     "zh-CN": {
-      "name": "坦率",
-      "description": "直来直去、立场鲜明，优先戳破盲区与风险"
+      "name": "直球",
+      "description": "有话直说，敢指出问题，也给你更好的办法"
     },
     "zh-TW": {
-      "name": "坦率",
-      "description": "直來直去、立場鮮明，優先戳破盲區與風險"
+      "name": "直球",
+      "description": "有話直說，敢指出問題，也給你更好的辦法"
     },
     "ja": {
       "name": "率直",
-      "description": "遠回しを避け、前提の穴やリスクを真っ先に指摘"
+      "description": "遠回しにせず問題点を指摘し、より良い案も提案する"
     },
     "ko": {
-      "name": "솔직",
-      "description": "돌려 말하지 않고 허점과 리스크를 먼저 짚는 직설 스타일"
+      "name": "솔직함",
+      "description": "돌려 말하지 않고 문제를 짚어 주며 더 나은 대안을 제시합니다"
     },
     "de": {
       "name": "Direkt",
-      "description": "Klartext ohne Umschweife, benennt Risiken und blinde Flecken"
+      "description": "Sagt offen, wenn eine Idee hakt, und schlägt eine bessere Lösung vor"
     },
     "es": {
-      "name": "Franco",
-      "description": "Directo y sin rodeos, señala riesgos y puntos ciegos primero"
+      "name": "Directo",
+      "description": "Habla sin rodeos, señala lo que falla y propone una mejor opción"
     },
     "fr": {
       "name": "Franc",
-      "description": "Direct et sans détour, expose vite les angles morts et risques"
+      "description": "Dit clairement quand une idée coince et propose une meilleure piste"
     },
     "it": {
       "name": "Schietto",
-      "description": "Diretto e senza filtri, evidenzia subito rischi e punti ciechi"
+      "description": "Ti dice subito se un’idea non regge e propone un’alternativa migliore"
     },
     "pt-BR": {
-      "name": "Franco",
-      "description": "Direto ao ponto, expõe riscos e pontos cegos sem rodeios"
+      "name": "Direto",
+      "description": "Fala sem rodeios quando algo não funciona e propõe um caminho melhor"
     },
     "ru": {
       "name": "Прямолинейный",
-      "description": "Без прикрас называет риски, слабые места и скрытые издержки"
+      "description": "Говорит без обиняков, указывает на слабые места и предлагает вариант получше"
     },
     "tr": {
       "name": "Açık Sözlü",
-      "description": "Dolandırmadan riskleri ve kör noktaları doğrudan söyler"
+      "description": "Sorunları çekinmeden söyler ve daha iyi bir yol önerir"
     }
   }
 }
