@@ -126,7 +126,7 @@ for (const trigger of ["uncertain", "success", "event", "refresh"]) {
 }
 
 it("keeps an unanswered run unconfirmed until the history shows it", async () => {
-  const runs = [makeRun("old", "b", "succeeded")];
+  const runs = [{ ...makeRun("old", "b", "succeeded"), createdAt: new Date(Date.now() - 120_000).toISOString() }];
   const service = new AutomationService({ definitions: {
     list: async () => ({ automations: [makeAutomation("a"), makeAutomation("b")], nextPageToken: "" }),
     runs: async (id: string) => ({ runs: id === "b" ? [...runs] : [], nextPageToken: "" }),

@@ -10,6 +10,7 @@ import { ArrowRightIcon, RefreshIcon } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
 import { useActionPreview, type ShowActionPreview } from "../../../shared/actionPreview";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
 import { automationRunReasonLabel, automationRunWaitLabel } from "../domain/runReasons";
 import { automationDisplayTimezone, runTriggers, triggerFullLabel } from "../domain/summary";
@@ -153,10 +154,20 @@ export function AutomationRunHistory({ item, activeId, onOpenAssistantSettings }
           </Button>
         </div>
       </header>
-      <Problem
-        message={state.historyError}
-        retry={() => void service.refreshHistory()}
-      />
+      {state.historyError && state.unconfirmedRuns[item.id] !== undefined ? (
+        // The usual text says to try again, which here could be read as running it again.
+        <WorkbenchError
+          className="py-2"
+          message={t("automations.history.readFailed")}
+          retryLabel={t("automations.page.refreshHistory")}
+          onRetry={() => void service.refreshHistory()}
+        />
+      ) : (
+        <Problem
+          message={state.historyError}
+          retry={() => void service.refreshHistory()}
+        />
+      )}
       {showHistorySkeleton ? (
         <div
           className="automation-history-skeleton"

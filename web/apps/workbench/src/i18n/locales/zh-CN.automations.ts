@@ -88,6 +88,7 @@ export const zhCNAutomations = {
     recentCount_other: "最近 {{count}} 次",
     refreshAria: "刷新运行记录",
     loadingAria: "正在读取运行记录…",
+    readFailed: "暂时无法读取运行历史。",
     emptyTitle: "还没有运行记录",
     emptyDescription: "首次执行后，结果会显示在这里。",
     openThread: "打开执行会话",

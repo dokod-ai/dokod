@@ -103,7 +103,7 @@ function sameAutomationContent(a: Automation, b: Automation): boolean {
     JSON.stringify([b.title, b.prompt, b.executionMode, b.publishToInbox, b.triggers, b.attachments]);
 }
 /** How far this device's clock may run ahead of the server's. */
-const CLOCK_SKEW_MS = 5 * 60_000;
+const CLOCK_SKEW_MS = 5_000;
 const knownErrorReasons = new Set([
   "AUTOMATION_REVISION_CONFLICT",
   "AUTOMATION_EVENT_INVALID",
@@ -1846,6 +1846,7 @@ export class AutomationService implements Contract {
         if (this.optimisticRuns.get(id)?.id === optimisticRun.id) {
           this.optimisticRuns.delete(id);
         }
+        // The known runs may be out of date, so an earlier one must not pass for this one.
         this.store.unconfirmedRuns[id] = Math.max(
           Date.parse(nowIso) - CLOCK_SKEW_MS,
           ...baseRunsForId.map((r) => Date.parse(r.createdAt) || 0),

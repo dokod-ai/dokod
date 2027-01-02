@@ -86,6 +86,7 @@ export const enAutomations = {
     recentCount_other: "Last {{count}} runs",
     refreshAria: "Refresh run history",
     loadingAria: "Loading run history…",
+    readFailed: "Run history isn't available right now.",
     emptyTitle: "No runs yet",
     emptyDescription: "Results will appear here after the first run.",
     openThread: "Open thread",
