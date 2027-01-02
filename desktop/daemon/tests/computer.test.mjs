@@ -3177,7 +3177,8 @@ test("Owner path timeline reaches daemon diagnostics alongside address replies",
     { type: "event", event: "connection_opened", connection: 7, peer: "private-peer-id", side: "owner", candidates: 3 },
     { type: "event", event: "path_selected", connection: 7, path: "p1", kind: "relay", remote_addr: "192.0.2.1" },
     { type: "event", event: "private-event", connection: 7 },
-    { type: "event", event: "path_closed", connection: 7, path: "p1", kind: "relay", rtt_ms: 12, tx_bytes: 456, rx_bytes: 789 },
+    { type: "event", event: "path_closed", connection: 7, path: "p1", kind: "relay", rtt_ms: 12, tx_bytes: 456, rx_bytes: 789,
+      sent_packets: 40, lost_packets: 3, congestion_events: 2, cwnd: 14720 },
   ]));
   const log = internal.DaemonLog.open(f.root);
   const stop = new AbortController();
@@ -3195,6 +3196,8 @@ test("Owner path timeline reaches daemon diagnostics alongside address replies",
   assert.equal(events[0].peer, internal.alias("private-peer-id"));
   assert.deepEqual(events.slice(1).map(e => [e.path, e.kind]), [["p1", "relay"], ["p1", "relay"]]);
   assert.deepEqual([events[2].rtt_ms, events[2].tx_bytes, events[2].rx_bytes], [12, 456, 789]);
+  // What this side sent and lost on the path, so a slow path can be told from a lossy one.
+  assert.deepEqual([events[2].sent_packets, events[2].lost_packets, events[2].congestion_events, events[2].cwnd], [40, 3, 2, 14720]);
   assert.doesNotMatch(await readFile(internal.logPath(f.root), "utf8"), /private-peer-id|private-event|192\.0\.2\.1/);
   assert.deepEqual(reports, [["127.0.0.1:43000"]]);
 });

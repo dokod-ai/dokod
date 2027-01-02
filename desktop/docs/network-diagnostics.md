@@ -26,7 +26,7 @@
 | 代理、公网或入口 | `entry` 对当前站点的 web-config 做无凭证 HEAD，`comparison` 仅生产配置下对 dokod 已有的 [独立分发域名](release.md) 请求更新清单头。沿用 Mac 代理策略、证书和禁止重定向规则。两者可以走不同 PAC 路径，亦可共用出口。407 是代理拒绝，5xx 表明收到 HTTP 响应。两个超时也无法单独确定宿主断网。对照成功不保证节点 API、relay 或业务健康。 |
 | 控制通道是否恢复 | `opening` 增加代次，`connected` 在 snapshot 应用后记录。Server 约每 55 秒让连接到期（lifetime），下一条连接直接接上时只写一条 `rotated`，`lifetime_ms` 是上一条连接的时长，`reconnect_ms` 是中断时长。没接上时补写到期那次的 `closed`（`mono_ms` 是到期时刻），失败的那次接着写自己的 `closed`，没有 `opening`。`rx_age_ms` 是最后一帧，`heartbeats` 只数 noop。`post_age_ms` 和 `ack_age_ms` 是最近结果 POST 尝试与确认，可跨代。失败或跨代回传用 `call`、`call_generation`。轮换 lifetime 和撤销 revoked 不触发主动探测。 |
 | 命令路径能用了吗 | `service` 分开记录 gateway 监听、owner 联机、published 声明、workspace/agent 探针、environment 同步与最近观察到的 session。用 carrier_id ↔ dial_id、conn_id 和 execution_id 别名串起 ping、WS/yamux、丢流和后续执行。多个并发会话时 session 仅代表最近观测，不能代替某次执行成功。没有断开事件就没有可计算的 down_ms。 |
-| Owner 选了哪条路径 | `owner.connection_opened`、`owner.path_opened`、`owner.path_selected`、`owner.path_closed` 和 `owner.connection_closed` 按连接编号与路径标识串起直连和中继的变化。关闭路径时附收发字节数与 RTT，对端仅以进程内别名记录。 |
+| Owner 选了哪条路径 | `owner.connection_opened`、`owner.path_opened`、`owner.path_selected`、`owner.path_closed` 和 `owner.connection_closed` 按连接编号与路径标识串起直连和中继的变化。关闭路径时附收发字节数与 RTT，以及本端在这条路径上发出的包数 `sent_packets`、判定丢失的包数 `lost_packets`（均不含 MTU 探测包）、拥塞控制退让的次数 `congestion_events` 和关闭时的拥塞窗口 `cwnd`。`lost_packets / sent_packets` 是本端发送方向的丢包率，用来区分路径慢是因为丢包还是带宽不足；它是整条路径生命周期的累计值，不说明路径是否中断。对端仅以进程内别名记录。 |
 
 ## 内存压力试点
 
