@@ -18,6 +18,10 @@ export type {
 };
 
 export const MAX_AUTOMATION_PROMPT_LENGTH = 8000;
+/** The largest page the server returns: the tabs and search split one list, so it should be complete. */
+export const AUTOMATION_PAGE_SIZE = 100;
+export const DEFAULT_AUTOMATION_FILTER: AutomationFilter = "time";
+export const LAST_SELECTED_AUTOMATION_STORAGE_KEY = "dokod.automations.lastSelectedId";
 
 export type AutomationTriggerDraft =
   | { type: "schedule"; key: string; id?: string; schedule: import("./schedule").ScheduleForm }
@@ -107,4 +111,16 @@ export function matchesAutomationFilter(
     const isTime = type === "cron" || type === "interval" || type === "once";
     return isTime === (filter === "time");
   });
+}
+
+export function selectDefaultAutomation<
+  T extends { id: string; triggers: readonly { type: AutomationTrigger["type"] }[] },
+>(
+  items: readonly T[],
+  filter: AutomationFilter = DEFAULT_AUTOMATION_FILTER,
+  rememberedId = "",
+): T | undefined {
+  const visible = items.filter((item) => matchesAutomationFilter(item, filter));
+  const remembered = rememberedId.trim();
+  return (remembered ? visible.find((item) => item.id === remembered) : undefined) ?? visible[0];
 }
