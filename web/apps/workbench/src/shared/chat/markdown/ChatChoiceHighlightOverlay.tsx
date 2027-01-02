@@ -179,6 +179,7 @@ export const ChatChoiceHighlightOverlay = memo(function ChatChoiceHighlightOverl
   const { t } = useDokodI18n();
   const motionBridge = useContext(ChatCollapsibleMotionContext);
   const instanceId = useId();
+  const cardId = `${instanceId}-card`;
   const [measurement, setMeasurement] = useState<OverlayMeasurementState>(EMPTY_STATE);
   const [retainedGuideQuote, setRetainedGuideQuote] = useState<string | null>(null);
   const [pinnedRevealQuote, setPinnedRevealQuote] = useState<string | null>(null);
@@ -328,6 +329,7 @@ export const ChatChoiceHighlightOverlay = memo(function ChatChoiceHighlightOverl
       setRetainedGuideQuote(null);
     }
   }, [
+    activeChoice,
     activeQuote,
     anchorRef,
     clearLingerTimer,
@@ -375,10 +377,9 @@ export const ChatChoiceHighlightOverlay = memo(function ChatChoiceHighlightOverl
   }, [connectorArrowKey]);
 
   useEffect(() => {
-    if (!guideArrowKey) {
-      setReadyGuideArrowKey(null);
-      return;
-    }
+    // The choices can hand over directly, so coming back to one has to wait again too.
+    setReadyGuideArrowKey(null);
+    if (!guideArrowKey) return;
     const timerId = window.setTimeout(() => {
       setReadyGuideArrowKey(guideArrowKey);
     }, CHOICE_ARROW_REVEAL_DELAY_MS);
@@ -708,9 +709,9 @@ export const ChatChoiceHighlightOverlay = memo(function ChatChoiceHighlightOverl
   // The choice keeps its hover look while the pointer is on the card.
   useEffect(() => {
     if (!cardAnchor) return;
-    cardAnchor.setAttribute("data-quote-card-open", "true");
+    cardAnchor.setAttribute("data-quote-card-open", cardId);
     return () => cardAnchor.removeAttribute("data-quote-card-open");
-  }, [cardAnchor]);
+  }, [cardAnchor, cardId]);
 
   // The pointer may cross other choices on its way to the card, as slowly as it likes.
   useEffect(() => {
@@ -783,6 +784,7 @@ export const ChatChoiceHighlightOverlay = memo(function ChatChoiceHighlightOverl
       ) : null}
       {card && guideArrowKey ? (
         <ChoiceQuoteCard
+          id={cardId}
           anchor={card.anchor}
           bounds={card.bounds}
           excerpt={card.excerpt}

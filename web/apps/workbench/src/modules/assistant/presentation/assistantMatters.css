@@ -10,29 +10,9 @@
   color: var(--text-tertiary);
 }
 
-/* The status keeps its width; a long computer name is cut instead. */
-.dokod-matter-peek__status,
-.dokod-matter-peek__env-label,
-.dokod-matter-peek__env-icon {
+/* The status keeps its width. */
+.dokod-matter-peek__status {
   flex-shrink: 0;
-}
-
-.dokod-matter-peek__env {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  margin-inline-start: auto;
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.dokod-matter-peek__env-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* The list: align typography and spacing with the task list while keeping progress-first behavior. */
@@ -141,22 +121,6 @@
   gap: 8px;
   height: 20px;
   min-width: 0;
-}
-
-.dokod-matter-row__place {
-  flex-shrink: 0;
-  font-size: var(--text-meta, 12px);
-  line-height: 20px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  color: var(--home-tasks-muted-fg, var(--text-tertiary));
-}
-
-/* The row actions take its room, and the hover card names the computers in full. */
-@media (hover: hover) {
-  .dokod-matter-row:is(:hover, :focus-visible, :has(:focus-visible), [data-menu-open="true"]) .dokod-matter-row__place {
-    display: none;
-  }
 }
 
 /* Keep full title width at rest; on hover/focus/menu-open, give actions real layout space on the title line only so the title ellipsizes cleanly without moving the second line. */
@@ -512,6 +476,10 @@
 }
 
 .dokod-matter-peek__tasks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 2px 8px 4px;
   font-size: 11px;
   font-weight: 500;
@@ -519,38 +487,61 @@
   color: var(--text-tertiary);
 }
 
-.dokod-matter-peek__task-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+/* The computer that has the files; a long name is cut, and the note beside it first. */
+.dokod-matter-peek__computer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
-}
-
-.dokod-matter-peek__task-text > .dokod-home-task-peek__related-task-title {
-  flex: none;
-}
-
-.dokod-matter-peek__place,
-.dokod-matter-peek__online {
   font-size: 11px;
-  line-height: 1.5;
-  color: var(--text-tertiary);
-}
-
-.dokod-matter-peek__place {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
-.dokod-home-task-peek__env-bar > .dokod-matter-peek__place {
-  margin-top: 5px;
+.dokod-matter-peek__computer[data-offline],
+.dokod-matter-peek__task-status[data-held-up] .dokod-home-task-status-icon {
+  color: var(--status-warning-strong);
 }
 
-.dokod-home-task-peek__related-task-bar > .dokod-matter-peek__online {
-  padding: 2px 8px 3px;
+.dokod-matter-peek__computer-icon {
+  flex-shrink: 0;
+}
+
+.dokod-matter-peek__computer-name,
+.dokod-matter-peek__computer-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dokod-matter-peek__computer-note {
+  flex-shrink: 99;
+  margin-inline-start: 4px;
+}
+
+/* One block per computer; a long list scrolls below the progress. */
+.dokod-matter-peek__tasks {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* One line: the computer, then the model at the end. */
+.dokod-matter-peek__foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-inline: 20px 11px;
+}
+
+.dokod-matter-peek__foot > :last-child:not(.dokod-matter-peek__computer) {
+  margin-inline-start: auto;
 }
 
 .dokod-matter-peek__task-status {
@@ -560,14 +551,18 @@
 
 /* The Task title is cut first; only an unusually long model name is cut too. */
 .dokod-matter-peek__task-model {
-  display: inline-flex;
-  align-items: center;
   flex-shrink: 0;
-  gap: 5px;
-  max-width: 75%;
-  font-size: 11.5px;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
   line-height: 16px;
+  color: var(--text-tertiary);
   white-space: nowrap;
+}
+
+.dokod-matter-peek__foot .dokod-matter-peek__task-model {
+  max-width: none;
 }
 
 .dokod-matter-peek__task-steps {
@@ -1399,6 +1394,7 @@
   justify-content: center;
   height: var(--matter-tl-first-line);
   flex-shrink: 0;
+  margin-inline-start: 4px;
 }
 
 .dokod-matter-tl-inline-locate {
@@ -1487,17 +1483,6 @@
   gap: 4px;
   height: 18px;
   flex-shrink: 0;
-}
-
-.dokod-matter-tl-card__chevron {
-  color: var(--text-tertiary);
-  opacity: 0.55;
-  transition: opacity 110ms ease, transform 110ms ease;
-}
-
-.dokod-matter-tl-card__task:not(:disabled):hover .dokod-matter-tl-card__chevron {
-  opacity: 1;
-  transform: translateX(1px);
 }
 
 .dokod-matter-tl-card__summary {

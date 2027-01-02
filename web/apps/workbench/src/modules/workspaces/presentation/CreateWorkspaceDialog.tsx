@@ -44,7 +44,7 @@ import {
   installableAgentKinds,
 } from "../../computers/presentation/agentCatalog";
 import type { WorkRegion } from "../../work-region/contract";
-import { WorkRegionEntry } from "../../work-region/presentation";
+import { WorkRegionEntry } from "../../work-region/presentation/WorkRegionEntry";
 import type { PlanLimit } from "@dokod/sdk";
 import type { Computer } from "../contract";
 import { LocalWorkspacePanel } from "./LocalWorkspaceDialog";

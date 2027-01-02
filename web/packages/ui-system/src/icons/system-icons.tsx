@@ -264,6 +264,16 @@ export const MessageSquareTextIcon = /*#__PURE__*/ createLineIcon(
   "MessageSquareTextIcon"
 );
 
+const SingleMessageGlyph = createLucideIcon("single-message", [
+  ["path", { d: "M5 3h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2Z", key: "bubble" }],
+  ["path", { d: "m10 9 2.5-2v7", key: "one" }]
+]);
+
+export const SingleMessageIcon = /*#__PURE__*/ createLineIcon(
+  SingleMessageGlyph,
+  "SingleMessageIcon"
+);
+
 /** Source-derived from Lucide `reply` (ISC). */
 export const ReplyIcon = /*#__PURE__*/ createLineIcon(Reply, "ReplyIcon");
 

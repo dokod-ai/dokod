@@ -1,11 +1,10 @@
 /* Each computer owns its nested Agent bay (up to four cards per row). */
 
-/* Surface ladder inside a computer unit. Light: white unit, gray installed Agent cards,
-   white install slots. Dark keeps a recessed unit with raised cards. */
+/* Surface ladder inside a computer unit. Light: white unit with white
+   Agent cards told apart by their borders. Dark keeps a recessed unit with raised cards. */
 .dokod-surface-unified {
   --unit-bg: var(--card);
-  --unit-bar-bg: color-mix(in srgb, var(--text-primary) 5%, var(--unit-bg));
-  --unit-agent-bg: var(--surface-inset);
+  --unit-agent-bg: var(--card);
   --unit-chip-bg: var(--card);
   --unit-chip-hover-bg: var(--card);
   --unit-plain-chip-border: var(--border-1);
@@ -17,7 +16,6 @@
 
 :root[data-theme="dark"] .dokod-surface-unified {
   --unit-bg: var(--surface-inset);
-  --unit-bar-bg: color-mix(in srgb, var(--text-primary) 5%, var(--unit-bg));
   --unit-agent-bg: var(--card);
   --unit-chip-bg: var(--transparency-block);
   --unit-chip-hover-bg: var(--transparency-hover);
@@ -31,7 +29,6 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .dokod-surface-unified {
     --unit-bg: var(--surface-inset);
-    --unit-bar-bg: color-mix(in srgb, var(--text-primary) 5%, var(--unit-bg));
     --unit-agent-bg: var(--card);
     --unit-chip-bg: var(--transparency-block);
     --unit-chip-hover-bg: var(--transparency-hover);
@@ -293,10 +290,8 @@
   box-shadow: var(--shadow-panel);
 }
 
-/* The computer's name bar: one tint over the unit tells where each computer starts. */
 .dokod-surface-unified :is(.dokod-computer-unit__computer, .dokod-computer-unit__unpaired-head) {
   min-width: 0;
-  background: var(--unit-bar-bg);
 }
 
 /* Flatten inner WorkspaceCard chrome so it forms the upper bar of the compound unit */
@@ -702,6 +697,13 @@
   background: var(--unit-agent-bg);
 }
 
+/* A usable Agent gets a clear outline; a signed-out one keeps the fainter shared border.
+   Only the tokens change, so focus, install and failure borders still win. */
+:root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-card:not([data-signed-out="true"]) {
+  --card-split-border: color-mix(in srgb, var(--text-primary) 20%, transparent);
+  --card-split-border-hover: color-mix(in srgb, var(--text-primary) 34%, transparent);
+}
+
 :root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-card .dokod-agent-head {
   min-height: 42px;
   gap: 6px;
@@ -740,15 +742,10 @@
   background: var(--unit-install-hover-bg);
 }
 
-/* Beside installed Agents, installing another one is a side action, not a card of its own. */
+/* Keep the inline label centered in a full grid cell. */
 :root .dokod-surface-unified.dokod-surface-agents .dokod-computer-unit__agents .dokod-agent-install-card[data-compact="true"] {
-  align-self: center;
   flex-direction: row;
-  width: auto;
-  height: auto;
-  min-height: 32px;
-  padding: 4px 12px 4px 8px;
-  border-radius: var(--radius-control, 6px);
+  min-height: 0;
 
   & .dokod-agent-install-card__icon {
     width: 18px;
@@ -777,11 +774,18 @@
   }
 }
 
-/* Keep the brand artwork intact. Only exceptions need a colored signal. */
+/* Let the readiness label wrap before it crowds the Agent name or role badge. */
 :root .dokod-surface-unified.dokod-surface-agents .dokod-agent-card {
   & .dokod-agent-title-row {
-    flex-wrap: nowrap;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 0 6px;
+  }
+
+  & .dokod-agent-ready {
+    color: var(--success);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
   }
 
   & .dokod-agent-doko-badge {

@@ -99,6 +99,7 @@ export const jaComputers = {
     card: {
       officialAccount: "公式アカウント",
       installFailed: "インストール失敗",
+      canTakeTasks: "利用可能",
       waitingToWake: "スリープ中",
       unavailable: "利用不可",
       unavailableWithReason: "利用不可：{{reason}}",

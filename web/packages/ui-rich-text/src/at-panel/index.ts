@@ -3,4 +3,8 @@ export {
   buildMentionPaletteModel,
   mentionPaletteGroup
 } from "./mentionPaletteModel.ts";
-export type { MentionPaletteState } from "./mentionPaletteTypes.ts";
+export type {
+  MentionPaletteAction,
+  MentionPaletteGroup,
+  MentionPaletteState
+} from "./mentionPaletteTypes.ts";

@@ -696,6 +696,8 @@ export const deCommon = {
       modelChanged: "Modell gewechselt zu",
       agentChanged: "Agent gewechselt zu",
       environmentChanged: "Umgebung aktualisiert",
+      switchedTo: "Gewechselt zu",
+      taskContinues: "Aufgabe wird fortgesetzt",
       switchReasonUsageLimitBackup: "(Nutzungslimit erreicht, automatisch auf Backup gewechselt)",
       switchReasonUsageLimitRestored: "(Nutzungslimit wiederhergestellt, zurück zur Primärkonfiguration)",
       switchReasonSignInBackup: "(Anmeldung oder Schlüssel ungültig, automatisch auf Backup gewechselt)",
@@ -1444,6 +1446,8 @@ export const deCommon = {
       usageLimitNoBackup: "Nutzungslimit des Modells erreicht.",
       usageLimit: "Nutzungslimit des Modells erreicht. Wechsle zu einem anderen Modell oder versuche es später erneut.",
       usageLimitSwitch: "Nutzungslimit des Modells erreicht. Wechsle das Modell oder warte, bis das Limit zurückgesetzt wird.",
+      usageLimitSwitching: "Nutzungslimit des Modells erreicht. Wechsel zu {{target}}…",
+      usageLimitSwitchingBackup: "Nutzungslimit des Modells erreicht. Wechsel zum Backup-Agent…",
       modelCapacity:
         "Der Modelldienst ist vorübergehend ausgelastet. Versuche es in Kürze erneut.",
       modelProviderError:

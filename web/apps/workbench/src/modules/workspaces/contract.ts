@@ -3,6 +3,7 @@ import { createDecorator } from "@dokod/infra/di";
 import type { LiveTelemetryEntry } from "./domain/liveTelemetry";
 import type { ResourceAssessment, WorkspaceMetrics } from "./domain/metrics";
 import type { CompanionSidebarContent } from "../companion-sidebar/contract";
+import type { WorkspacePort } from "./ports/workspacePort";
 import type { PlanRefusal } from "../../shared/planUpgrade";
 import type { WorkspaceTelemetryHistory } from "./domain/telemetrySparkline";
 import type {
@@ -182,6 +183,10 @@ export interface IWorkspaceCatalog extends IComputerView {
   readonly store: WorkspaceSnapshot;
   /** The computer shown beside the assistant chat. Independent of the page's own selection. */
   readonly chatView: IComputerView;
+  /** One page of a running computer's directory, apart from the file views. Never starts it. */
+  readDirectory: WorkspacePort["files"];
+  /** The user's start for browsing folders: wakes the computer and prepares the caller's view. */
+  wakeDirectory(id: string): Promise<void>;
   /** Refreshes one card's resource observations without starting the Workspace. */
   refreshCardMetrics(computerId: string): Promise<"updated" | "unchanged" | "failed" | undefined>;
   /**

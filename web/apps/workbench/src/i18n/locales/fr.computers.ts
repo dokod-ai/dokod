@@ -103,6 +103,7 @@ export const frComputers = {
     card: {
       officialAccount: "Compte officiel",
       installFailed: "Échec d'install",
+      canTakeTasks: "Disponible",
       waitingToWake: "En veille",
       unavailable: "Indisponible",
       unavailableWithReason: "Indisponible : {{reason}}",

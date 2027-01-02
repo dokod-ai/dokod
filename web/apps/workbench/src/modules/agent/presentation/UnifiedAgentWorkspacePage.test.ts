@@ -414,7 +414,7 @@ const fixtures: Record<string, string> = {
     export const IRouterMigrationService = "router-migration";
     export const IAssistantAgentPreference = "agent-preference";
   `,
-  "../../assistant/presentation": `
+  "../../assistant/presentation/RouterMigrationSection": `
     export const RouterMigrationSection = () => null;
     export const routerMigrationCandidateKey = (c) => c.computerId + ":" + c.agentKey;
   `,
@@ -422,8 +422,8 @@ const fixtures: Record<string, string> = {
   "../../work-region/presentation": `
     export const WorkRegionLabel = ({ region }) => <span>{region}</span>;
     export const WorkRegionPill = ({ region }) => region ? <span>{region}</span> : null;
-    export const WorkRegionEntry = () => null;
   `,
+  "../../work-region/presentation/WorkRegionEntry": `export const WorkRegionEntry = () => null;`,
   "../../agent-management/presentation": `
     export const AgentCard = ({ managed, computer, onOpenConfig }) => (
       <article
@@ -498,9 +498,6 @@ const fixtures: Record<string, string> = {
   `,
   "../../../shared/chat/ChatLayout": `
     export const AgentTileAvatar = ({ agentKey }) => <span data-avatar={agentKey} />;
-  `,
-  "../../../shared/chat/ModelSource": `
-    export const ModelSourceKeyGlyph = () => null;
   `,
   "./NewComputerDialog": `export const NewComputerDialog = () => null;`,
   "./InstallAgentDialogGate": `

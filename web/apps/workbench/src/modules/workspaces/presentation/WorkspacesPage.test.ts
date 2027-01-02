@@ -260,7 +260,7 @@ const fixtures: Record<string, string> = {
     export const computerTitle = (computer) => computer.name || "Computer 1";
   `,
   "../../assistant/contract": `export const IRouterMigrationService = "router-migration";`,
-  "../../assistant/presentation": `
+  "../../assistant/presentation/RouterMigrationSection": `
     export const RouterMigrationSection = () => null;
     export const routerMigrationCandidateKey = (c) => c.computerId + ":" + c.agentKey;
   `,
@@ -298,9 +298,6 @@ const fixtures: Record<string, string> = {
   `,
   "../../../shared/chat/ChatLayout": `
     export const AgentTileAvatar = ({ agentKey }) => <span data-avatar={agentKey} />;
-  `,
-  "../../../shared/chat/ModelSource": `
-    export const ModelSourceKeyGlyph = () => null;
   `,
   "@dokod/ui-system/components/sonner": `
     const record = (type, message) => {

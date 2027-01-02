@@ -2,7 +2,7 @@ import type { InlineHtmlSend } from "../../../shared/chat/markdown/context";
 import { AgentTranscriptNavigationProvider } from "../../../shared/chat/transcriptNavigation";
 import { useMicrophoneHeld } from "../../../shared/voiceInput/microphoneHold";
 import { AgentTranscriptSelectionActionProvider } from "../../../shared/chat/quoteSelection";
-import { ExecutionBoundaryChangeView } from "./ExecutionBoundaryChangeView";
+import { ExecutionBoundaryChangeView, runTargetName } from "./ExecutionBoundaryChangeView";
 import { Button } from "@dokod/ui-system/components/button";
 import { RefreshIcon } from "@dokod/ui-system/icons/system-icons";
 import { toast } from "@dokod/ui-system/components/sonner";
@@ -638,6 +638,15 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
       />
     ),
     [agentCatalog, workspaceDirectory, t],
+  );
+  const resolveRunTargetName = useDetachedCallback(
+    (run: ExecutionBoundaryChange["nextRun"]) => runTargetName(run, agentCatalog),
+    [agentCatalog],
+  );
+  const queuedInputIds = useMemo(
+    () => state.queuedInputs.flatMap((input) =>
+      input.queuedInputId && !input.canRetry && !input.failureDetail ? [input.queuedInputId] : []),
+    [state.queuedInputs],
   );
   const resolveWorkspaceName = useDetachedCallback(
     (computerId: string) => workspaceDirectory.find(item => item.computerId === computerId)?.name,
@@ -2584,6 +2593,8 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
           canSaveToInbox={allowSaveToInbox ? canSaveToInbox : undefined}
           onSaveToInbox={allowSaveToInbox ? handleSaveTranscriptMessageToInbox : undefined}
           routerBackup={routerBackup}
+          queuedInputIds={queuedInputIds}
+          resolveRunTargetName={resolveRunTargetName}
           renderRunFailureActions={renderFailureActions}
           onOpenAgentThread={openAgentThread}
           onRetryStoppedRun={canRetryStoppedRun && !state.returnedInput ? handleRetryStoppedRun : undefined}

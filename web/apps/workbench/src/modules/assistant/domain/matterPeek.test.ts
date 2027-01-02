@@ -130,12 +130,17 @@ describe("matter rows and hover cards", () => {
     assert.equal(primary([]), undefined);
   });
 
-  it("counts only the finished Tasks on the card as seen", () => {
+  it("marks every unread success beyond the old three-row limit, leaving failures and active Tasks alone", () => {
     const done = [1, 2, 3, 4].map((n) => task(`done_${n}`, "finished", `2026-12-30T1${9 - n}:00:00Z`, true));
     const failed = { ...task("failed", "finished", "2026-12-30T20:00:00Z", true), currentRunState: "failed" } as Thread;
     assert.deepEqual(
-      selectMatterSeenTasks([...done, failed], new Set()).map((item) => item.id),
-      ["done_1", "done_2"],
+      selectMatterSeenTasks([
+        ...done,
+        failed,
+        task("running", "working", "2026-12-30T21:00:00Z"),
+        task("already_seen", "finished", "2026-12-30T12:00:00Z"),
+      ], new Set()).map((item) => item.id),
+      ["done_1", "done_2", "done_3", "done_4"],
     );
   });
 
@@ -143,11 +148,11 @@ describe("matter rows and hover cards", () => {
     const done = (unread: readonly number[]) =>
       [1, 2, 3, 4].map((n) => task(`done_${n}`, "finished", `2026-12-30T1${9 - n}:00:00Z`, unread.includes(n)));
     const ids = (tasks: readonly Thread[], held?: ReadonlySet<string>) =>
-      selectMatterPeekTasks(tasks, held).shown.map(({ thread }) => thread.id);
+      selectMatterPeekTasks(tasks, held).map(({ thread }) => thread.id);
     const held = new Set(["done_1", "done_2", "done_3", "done_4"]);
-    assert.deepEqual(ids(done([1, 2, 3, 4])), ["done_1", "done_2", "done_3"]);
-    assert.deepEqual(ids(done([4]), held), ["done_1", "done_2", "done_3"]);
-    assert.deepEqual(ids(done([4])), ["done_4", "done_1", "done_2"]);
+    assert.deepEqual(ids(done([1, 2, 3, 4])), ["done_1", "done_2", "done_3", "done_4"]);
+    assert.deepEqual(ids(done([4]), held), ["done_1", "done_2", "done_3", "done_4"]);
+    assert.deepEqual(ids(done([4])), ["done_4", "done_1", "done_2", "done_3"]);
   });
 
   it("takes a failure from the step that holds the latest Run, so a hover leaves it unread", () => {
@@ -235,8 +240,8 @@ describe("matter rows and hover cards", () => {
     );
   });
 
-  it("names three Tasks, those to act on first, and counts the rest", () => {
-    const { shown, hiddenCount } = selectMatterPeekTasks([
+  it("names every Task, those to act on first", () => {
+    const shown = selectMatterPeekTasks([
       task("old", "done", "2026-12-01T00:00:00Z"),
       task("new", "done", "2026-12-20T00:00:00Z"),
       task("unread", "finished", "2026-12-02T00:00:00Z", true),
@@ -245,8 +250,7 @@ describe("matter rows and hover cards", () => {
     ]);
     assert.deepEqual(
       shown.map((item) => item.thread.id),
-      ["waiting", "running", "unread"],
+      ["waiting", "running", "unread", "new", "old"],
     );
-    assert.equal(hiddenCount, 2);
   });
 });

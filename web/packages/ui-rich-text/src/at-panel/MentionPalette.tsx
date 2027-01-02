@@ -504,6 +504,7 @@ export function MentionPalette<TItem>(
                 segments={state.categories.map((category) => ({
                   value: category.id,
                   label: category.label,
+                  icon: category.icon,
                   disabled: category.disabled,
                   disabledReason: category.disabledReason
                 }))}

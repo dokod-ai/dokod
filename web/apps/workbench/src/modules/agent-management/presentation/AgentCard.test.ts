@@ -239,7 +239,7 @@ registerHooks({
     if (specifier === "../../../shared/chat/ChatLayout") {
       return { url: CHAT_LAYOUT_STUB_URL, shortCircuit: true };
     }
-    if (specifier === "../../assistant/presentation") {
+    if (specifier === "../../assistant/presentation/RouterMigrationSection") {
       return { url: ASSISTANT_PRES_STUB_URL, shortCircuit: true };
     }
     if (

@@ -99,6 +99,7 @@ export const zhTWComputers = {
     card: {
       officialAccount: "官方帳號",
       installFailed: "安裝失敗",
+      canTakeTasks: "可用",
       waitingToWake: "待喚醒",
       unavailable: "不可用",
       unavailableWithReason: "不可用：{{reason}}",

@@ -456,6 +456,14 @@ export class WorkspaceService implements IWorkspaceCatalog {
     this.page.refreshFiles();
   }
 
+  readDirectory: WorkspacePort["files"] = (id, path, offset, signal) =>
+    this.port.files(id, path, offset, signal);
+
+  async wakeDirectory(id: string): Promise<void> {
+    await this.port.prepareFiles(id, this.lifetime.signal);
+    this.runtime.markRunning(id);
+  }
+
   loadOlderUsage(): void {
     this.page.loadOlderUsage();
   }

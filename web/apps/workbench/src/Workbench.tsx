@@ -1,6 +1,5 @@
 import { toast } from "@dokod/ui-system/components/sonner";
-import { attachUiSoundDelegation, playUiSound } from "@dokod/ui-system/sound";
-import type { InboxAssetInput, InboxNoteInput } from "@dokod/sdk";
+import { attachUiSoundDelegation } from "@dokod/ui-system/sound";
 import { IHandoffsApi } from "./modules/handoffs/contract";
 import { ConnectorGuidanceDialog, ConnectorsPage } from "./modules/computers/presentation";
 import { signalTelemetry } from "./shared/telemetry/signals";
@@ -9,7 +8,7 @@ import type { AssistantPageVisibility } from "./modules/assistant/contract";
 import { AssistantScope } from "./host/assistant-scope";
 import { bindRightPaneCoordination, createAssistantDraftPort, registerAssistantSettingsService, registerRouterMigrationService, RIGHT_PANE_SUSPEND_INBOX_DETAIL, RIGHT_PANE_SUSPEND_PR_DRAWER } from "./modules/assistant/composition";
 import { RailSettingsButton, warmGeneralSettingsData } from "./host/RailSettingsButton";
-import { AssistantChannelsPage, AssistantPage, AssistantPageSkeleton, AssistantFeishuDialogs, AssistantFeishuIntegrationsProvider, AssistantHostedConnectorsProvider, AssistantSettingsDialog, AssistantTimeZoneSettings, AssistantTopbarRouterConversations, DeveloperSettings, InboxItemDetailDrawer, LocalGitDiffDrawer, NeedsYouTasksDriver, PrimaryRouterDialog, ThreadMentionPeekProvider, WorkbenchTaskDetailDrawers, loadTaskDetailDrawers, preloadAssistantSettingsDialog, preloadPrimaryRouterDialog, requestLocateAssistantConversation, requestOpenCreateAssistantProject, type OpenRouterThread } from "./modules/assistant/presentation";
+import { AssistantChannelsPage, AssistantPage, AssistantPageSkeleton, AssistantFeishuDialogs, AssistantFeishuIntegrationsProvider, AssistantHostedConnectorsProvider, AssistantSettingsDialog, AssistantTimeZoneSettings, AssistantTopbarRouterConversations, DeveloperSettings, InboxItemDetailDrawer, LocalGitDiffDrawer, NeedsYouTasksDriver, PrimaryRouterDialog, ThreadMentionPeekProvider, WorkbenchTaskDetailDrawers, preloadAssistantSettingsDialog, preloadPrimaryRouterDialog, requestLocateAssistantConversation, requestOpenCreateAssistantProject, type OpenRouterThread } from "./modules/assistant/presentation";
 import { ServiceRegistry, type IInstantiationService } from "@dokod/infra/di";
 import { type ComponentProps, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { RecoverableSilentHintBoundary, WorkbenchProactiveHintHost } from "./host/WorkbenchProactiveHintHost";
@@ -22,18 +21,18 @@ import type { AccountScope } from "./app/runtime";
 import { createAgentWorkbenchScope, createDokodHttp } from "./modules/agent/composition";
 import { AgentWorkbench } from "./modules/agent/presentation/AgentWorkbench";
 import { ComposerAskAssistantContext } from "./modules/agent/presentation/composerAskAssistantContext";
-import { IAgentWorkbench, threadAcceptsInput, threadSidebarScopeKey, type AgentWorkbenchService, type WorkbenchLocation, type WorkbenchSurface } from "./modules/agent/contract";
+import { IAgentWorkbench, threadSidebarScopeKey, type AgentWorkbenchService, type WorkbenchLocation, type WorkbenchSurface } from "./modules/agent/contract";
 import type { NavigationPreloadIntent } from "./modules/agent/domain/navigationPreload";
 import { resolveSyncedWorkbenchLocation, workbenchPath } from "./host/workbench-location";
 import { FirstInstallLoginNavigation } from "./host/FirstInstallLoginNavigation";
 import { observeInitialPrimary } from "./host/initialPrimaryNotice";
 import { voiceCallMainConversation } from "./host/voiceCallMainConversation";
+import { bindPreviewSelectionHost } from "./host/previewSelectionHost";
 import { preloadSurfaceChunk } from "./host/surfacePreload";
 import { ICompanionSidebar } from "./modules/companion-sidebar/contract";
 import { openDesktopBrowserPanel } from "./modules/browser/application/openPanel";
-import { IWebsiteAnnotations, IWebPreview, type PreviewSaveInboxExcerptInput } from "./modules/web-preview/contract";
+import { IWebsiteAnnotations, IWebPreview } from "./modules/web-preview/contract";
 import { IConnectorGuidance, IComputers, type ConnectorReference } from "./modules/computers/contract";
-import { ICustomMCP } from "./modules/custom-mcp/contract";
 import {
   assistantRouterAgentsFromProfile,
   sameAgentRef,
@@ -60,32 +59,13 @@ import { driveItemAskAssistantPrompt, IDriveItemSummaryCatalog, IDriveItemViewer
 import { DriveItemViewerDialog } from "./modules/drive/presentation";
 import { beginSurfaceTransition, onCurrentSurfaceReady } from "./host/bootLoader";
 import { shouldSkipBackgroundPreload } from "./shared/fileContentPreloadCache";
-import type { IdlePreloadQueueHandle } from "./shared/idlePreloadQueue";
-import {
-  DEFAULT_IDLE_PREFETCH_BATCH_GZIP_BYTES,
-  DEFAULT_TIER_3_ENGINE_IDLE_DELAY_MS,
-  boostSurfaceStaticAssets,
-  buildTieredIdlePrefetchPlan,
-  groupIdlePrefetchBatches,
-  isStaticAssetAlreadyLoaded,
-  prefetchStaticAssetBatch,
-} from "./shared/surfaceAssetPrefetch";
-import {
-  hasValidSubpageAssistantHomePrefetch,
-  hasValidSubpageAutomationsListPrefetch,
-  hasValidSubpageDriveRootPrefetch,
-  invalidateSubpagePrewarm,
-  prefetchSubpageAssistantHome,
-  prefetchSubpageAutomationsList,
-  prefetchSubpageDriveRoot,
-} from "./shared/bootPrefetch";
-import { prefetchAssistantLastScreenPreview } from "./shared/assistantLastScreenCache";
+import { boostSurfaceStaticAssets } from "./shared/surfaceAssetPrefetch";
+import { invalidateSubpagePrewarm } from "./shared/bootPrefetch";
 import type { WorkbenchSurfacePrewarmer } from "./shared/workbenchSurfacePrewarm";
 import { allowReloadAfter, preloadableLazy, retryDynamicImport } from "./shared/preloadableLazy";
 import { OverlayErrorBoundary, SurfaceErrorBoundary } from "./shared/SurfaceErrorBoundary";
 import { requestOpenPromptTemplatesModal } from "./shared/chat/promptTemplatesIntent";
 import { requestOpenWorkflowPalette } from "./shared/chat/workflowPaletteIntent";
-import { preloadInlineCards } from "./shared/chat/lazyInlineCard";
 import { preloadQuickPromptLibraryModal } from "./shared/chat/quickPromptLibraryLazy";
 import {
   resetImConnectionState,
@@ -97,7 +77,7 @@ import {
 } from "./shared/uxDiscoveryGuidance";
 import { registerCommandPalette } from "./modules/command-palette/composition";
 import { createPaletteSearchApi } from "./modules/command-palette/infrastructure/web/searchApi";
-import { TopbarSearchDock, TopbarSearchModalHost, preloadCommandPaletteModal } from "./modules/command-palette/presentation";
+import { TopbarSearchDock, TopbarSearchModalHost } from "./modules/command-palette/presentation";
 import { ICommandPalette } from "./modules/command-palette/contract";
 import { PanelLoadingSkeleton } from "./shared/LoadingSkeleton";
 import {
@@ -105,7 +85,7 @@ import {
   type OpenPrimaryRouterOptions, type PrimaryRouterTarget,
   type SwitchActiveModelToOfficialResult,
 } from "./shared/AssistantRoutingInlineLink";
-import { preloadI18nNamespaces, useDokodI18n } from "./i18n";
+import { useDokodI18n } from "./i18n";
 import {
   MarkdownPullRequestContext,
   openPullRequestWithGitHubCheck,
@@ -756,13 +736,11 @@ export function Workbench({
     if (!lease || lease.parent !== accountScope || accountScope.lifetime.aborted) return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     let cancelled = false;
-    let queueHandle: IdlePreloadQueueHandle | null = null;
     const cancelHandles: Array<() => void> = [];
 
     const cancelAll = () => {
       if (cancelled) return;
       cancelled = true;
-      queueHandle?.cancel();
       for (const cancel of cancelHandles) cancel();
       cancelHandles.length = 0;
     };
@@ -793,40 +771,10 @@ export function Workbench({
       .then(async () => {
         if (cancelled || accountScope.lifetime.aborted || shouldSkipBackgroundPreload()) return;
         if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-        const { observeUserTypingActivity, startIdlePreloadQueue } = await retryDynamicImport(
-          () => import("./shared/idlePreloadQueue"),
-        );
+        const { startIdleAssetPrefetch } = await retryDynamicImport(() => import("./host/idleAssetPrefetch"));
         if (cancelled || accountScope.lifetime.aborted || shouldSkipBackgroundPreload()) return;
         if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-        const typingActivity = observeUserTypingActivity({ quietWindowMs: 800 });
-        cancelHandles.push(() => typingActivity.dispose());
-        const plan = buildTieredIdlePrefetchPlan(location.surface, undefined, undefined, {
-          includeTier1: false,
-        });
-        const batches = groupIdlePrefetchBatches(plan, {
-          batchGzipBytes: DEFAULT_IDLE_PREFETCH_BATCH_GZIP_BYTES,
-        });
-        if (batches.length === 0) return;
-        queueHandle = startIdlePreloadQueue({
-          items: batches,
-          maxConcurrent: 1,
-          maxItems: batches.length,
-          initialDelayMs: 1200,
-          stepGapMs: 120,
-          getStepGapMs: (nextBatch, completedBatch) =>
-            nextBatch.phase === "engine" && completedBatch.phase !== "engine"
-              ? DEFAULT_TIER_3_ENGINE_IDLE_DELAY_MS
-              : 120,
-          shouldSkip: () =>
-            accountScope.lifetime.aborted ||
-            shouldSkipBackgroundPreload() ||
-            (typeof document !== "undefined" && document.visibilityState === "hidden"),
-          shouldSkipItem: (batch) =>
-            batch.assets.every((asset) => isStaticAssetAlreadyLoaded(asset.href)),
-          getDeferDelayMs: () => typingActivity.getDeferDelayMs(),
-          signal: accountScope.lifetime,
-          run: (batch, signal) => prefetchStaticAssetBatch(batch.assets, signal),
-        });
+        cancelHandles.push(startIdleAssetPrefetch(location.surface, accountScope.lifetime));
       })
       .catch(() => undefined);
 
@@ -842,237 +790,16 @@ export function Workbench({
       prewarmerRef.current = null;
       return;
     }
-    const accountId = accountScope.account.id;
-    const dokod = accountScope.dokod;
-    const computers = lease.scope.container.invokeFunction((accessor) => accessor.get(IComputers));
-    const computerDirectory = lease.scope.service.computers;
-    const directoryReady = () =>
-      computerDirectory.store.directory.phase === "ready" &&
-      !computerDirectory.store.directory.refreshing &&
-      !computerDirectory.store.directory.error;
-    const customMCP = lease.scope.container.invokeFunction((accessor) => accessor.get(ICustomMCP));
-    const management = lease.scope.service.management;
-    const routerProfile = accountScope.container.invokeFunction((accessor) =>
-      accessor.get(IAssistantRouterProfile),
-    );
-    const routerProfileReady = () =>
-      routerProfile.store.phase === "ready" && !routerProfile.store.error;
-    const chunkLoadedSurfaces = new Set<WorkbenchSurface>();
-    let workspacesPrewarmed = false;
-    let agentSourceCatalogReady = false;
-    let homeLocalDraftSkipped = false;
-    const preloadChunk = async (surface: WorkbenchSurface): Promise<boolean> => {
-      if (chunkLoadedSurfaces.has(surface)) return true;
-      try {
-        await preloadSurfaceChunk(surface);
-        if (!accountScope.lifetime.aborted) {
-          chunkLoadedSurfaces.add(surface);
-          return true;
-        }
-        return false;
-      } catch {
-        return false;
-      }
-    };
     let disposed = false;
     let created: WorkbenchSurfacePrewarmer | null = null;
-    void Promise.all([
-      retryDynamicImport(() => import("./shared/workbenchSurfacePrewarm")),
-      retryDynamicImport(() => import("./shared/idlePreloadQueue")),
-    ]).then(
-      ([{ WorkbenchSurfacePrewarmer }, { observeUserTypingActivity }]) => {
+    void retryDynamicImport(() => import("./host/createSurfacePrewarmer")).then(
+      ({ createSurfacePrewarmer }) => {
         if (disposed || accountScope.lifetime.aborted) return;
-        const typingActivity = observeUserTypingActivity({ quietWindowMs: 800 });
-        const prewarmer = new WorkbenchSurfacePrewarmer({
-          accountId,
+        const prewarmer = createSurfacePrewarmer({
+          accountScope,
+          workbenchScope: lease.scope,
+          assistant: lease.assistant,
           initialSurface: initialSurfaceRef.current,
-          preloadOverlays: () => Promise.all([
-            loadTaskDetailDrawers(),
-            preloadCommandPaletteModal(),
-            preloadInlineCards(),
-            // A toast keeps the text it was shown with, so its dictionary has to load before it.
-            preloadI18nNamespaces(),
-          ]),
-          signal: accountScope.lifetime,
-          getDeferDelayMs: () => typingActivity.getDeferDelayMs(),
-          isSurfaceWarm: (surface) => {
-            if (!chunkLoadedSurfaces.has(surface)) return false;
-            switch (surface) {
-              case "home": {
-                const assistantSvc = lease.assistant.current?.invokeFunction((accessor) =>
-                  accessor.get(IAssistantService),
-                );
-                return Boolean(
-                  assistantSvc?.store.homeReady ||
-                    homeLocalDraftSkipped ||
-                    hasValidSubpageAssistantHomePrefetch(dokod, accountId),
-                );
-              }
-              case "workspaces":
-                return workspacesPrewarmed && directoryReady();
-              case "computers":
-                return (
-                  agentSourceCatalogReady &&
-                  management.store.directory.phase === "ready" &&
-                  !management.store.directory.error &&
-                  routerProfileReady()
-                );
-              case "connectors":
-                return (
-                  computers.store.accountConnectors.phase === "ready" &&
-                  computers.store.directory.phase === "ready" &&
-                  customMCP.store.phase === "ready"
-                );
-              case "channels": {
-                const assistantSvc = lease.assistant.current?.invokeFunction((accessor) =>
-                  accessor.get(IAssistantService),
-                );
-                return Boolean(assistantSvc?.store.agent);
-              }
-              case "usage":
-                return true;
-              case "assets":
-                return hasValidSubpageDriveRootPrefetch(dokod, accountId);
-              case "automations":
-                return hasValidSubpageAutomationsListPrefetch(dokod, accountId);
-            }
-          },
-          prewarmSurface: async (surface) => {
-            if (accountScope.lifetime.aborted) return false;
-            const chunkPromise = preloadChunk(surface);
-            switch (surface) {
-              case "home": {
-                const assistantSvc = lease.assistant.current?.invokeFunction((accessor) =>
-                  accessor.get(IAssistantService),
-                );
-                if (assistantSvc?.store.homeReady) {
-                  return chunkPromise;
-                }
-                const homePrefetch = prefetchSubpageAssistantHome(dokod, accountId, {
-                  signal: accountScope.lifetime,
-                });
-                if (homePrefetch.skippedReason === "local_draft") {
-                  homeLocalDraftSkipped = true;
-                }
-                const previewPrefetch = prefetchAssistantLastScreenPreview(accountId).catch(
-                  () => undefined,
-                );
-                const [chunkOk] = await Promise.all([
-                  chunkPromise,
-                  homePrefetch.promise,
-                  previewPrefetch,
-                ]);
-                return (
-                  chunkOk &&
-                  !accountScope.lifetime.aborted &&
-                  Boolean(
-                    homeLocalDraftSkipped ||
-                      hasValidSubpageAssistantHomePrefetch(dokod, accountId),
-                  )
-                );
-              }
-              case "workspaces": {
-                const [chunkOk] = await Promise.all([
-                  chunkPromise,
-                  computerDirectory.load(),
-                ]);
-                const dataOk = !accountScope.lifetime.aborted && directoryReady();
-                if (dataOk) {
-                  workspacesPrewarmed = true;
-                }
-                return chunkOk && dataOk;
-              }
-              case "computers": {
-                const routerProfileWarm = routerProfileReady()
-                  ? Promise.resolve(true)
-                  : routerProfile.refresh({ silent: true }).then(
-                      () => !accountScope.lifetime.aborted && routerProfileReady(),
-                      () => false,
-                    );
-                const [chunkOk, directoryOk, sourcesOk, routerProfileOk] = await Promise.all([
-                  chunkPromise,
-                  management.start().then(
-                    () =>
-                      !accountScope.lifetime.aborted &&
-                      management.store.directory.phase === "ready" &&
-                      !management.store.directory.error,
-                    () => false,
-                  ),
-                  management.refreshSourceCatalog({ force: false }).then(
-                    () => !accountScope.lifetime.aborted,
-                    () => false,
-                  ),
-                  routerProfileWarm,
-                ]);
-                if (!accountScope.lifetime.aborted && directoryReady()) {
-                  workspacesPrewarmed = true;
-                }
-                if (sourcesOk) {
-                  agentSourceCatalogReady = true;
-                }
-                return chunkOk && directoryOk && sourcesOk && routerProfileOk;
-              }
-              case "connectors": {
-                const [chunkOk] = await Promise.all([
-                  chunkPromise,
-                  computers.openConnectors().catch(() => undefined),
-                  customMCP.loadServers().catch(() => undefined),
-                ]);
-                return (
-                  chunkOk &&
-                  !accountScope.lifetime.aborted &&
-                  computers.store.accountConnectors.phase === "ready" &&
-                  computers.store.directory.phase === "ready" &&
-                  customMCP.store.phase === "ready"
-                );
-              }
-              case "channels": {
-                const assistantSvc = lease.assistant
-                  .open()
-                  .invokeFunction((accessor) => accessor.get(IAssistantService));
-                const bindings = assistantSvc.store.agent
-                  ? Promise.resolve()
-                  : assistantSvc.refreshBindings().catch(() => undefined);
-                const [chunkOk] = await Promise.all([chunkPromise, bindings]);
-                return (
-                  chunkOk &&
-                  !accountScope.lifetime.aborted &&
-                  Boolean(assistantSvc.store.agent)
-                );
-              }
-              case "usage":
-                return chunkPromise;
-              case "assets": {
-                const drivePrefetch = prefetchSubpageDriveRoot(dokod, accountId, {
-                  signal: accountScope.lifetime,
-                });
-                const [chunkOk] = await Promise.all([chunkPromise, drivePrefetch.promise]);
-                return (
-                  chunkOk &&
-                  !accountScope.lifetime.aborted &&
-                  hasValidSubpageDriveRootPrefetch(dokod, accountId)
-                );
-              }
-              case "automations": {
-                const automationsPrefetch = prefetchSubpageAutomationsList(dokod, accountId, {
-                  signal: accountScope.lifetime,
-                });
-                const [chunkOk] = await Promise.all([
-                  chunkPromise,
-                  automationsPrefetch.promise,
-                ]);
-                return (
-                  chunkOk &&
-                  !accountScope.lifetime.aborted &&
-                  hasValidSubpageAutomationsListPrefetch(dokod, accountId)
-                );
-              }
-            }
-          },
-          onDispose: () => {
-            typingActivity.dispose();
-            invalidateSubpagePrewarm(dokod);
-          },
         });
         created = prewarmer;
         prewarmerRef.current = prewarmer;
@@ -1289,112 +1016,8 @@ export function Workbench({
   );
   useEffect(() => {
     if (!lease || lease.parent !== accountScope) return;
-    const webPreview = lease.scope.container.invokeFunction((accessor) => accessor.get(IWebPreview));
-    const inbox = lease.scope.container.invokeFunction((accessor) => accessor.get(IAssistantInbox));
-    const MAX_INBOX_NOTE_BODY_RUNES = 4000;
-    const trimRunes = (value: string, maxRunes: number, ellipsis = false): string => {
-      const chars = Array.from(value);
-      if (chars.length <= maxRunes) return value;
-      return ellipsis && maxRunes > 1
-        ? `${chars.slice(0, maxRunes - 1).join("")}…`
-        : chars.slice(0, maxRunes).join("");
-    };
-    const buildPreviewInboxNote = (input: PreviewSaveInboxExcerptInput): InboxNoteInput | null => {
-      const body = input.text.trim();
-      if (!body || Array.from(body).length > MAX_INBOX_NOTE_BODY_RUNES) return null;
-      const assets: InboxAssetInput[] = [];
-      if (input.artifact?.kind === "drive-item" && input.artifact.id) {
-        assets.push({
-          type: "drive_item",
-          driveItemId: input.artifact.id,
-          name: input.name || input.title,
-        });
-      } else if (input.resourceId) {
-        assets.push({
-          type: "resource",
-          resourceId: input.resourceId,
-          name: input.name || input.title,
-        });
-      } else {
-        return null;
-      }
-      const firstLine = body
-        .split(/\r?\n/u)
-        .map((line) => line.replace(/\s+/gu, " ").trim())
-        .find(Boolean);
-      const fallbackTitle = input.title.trim() || input.name.trim() || t("assistant.inbox.ownerNote");
-      const title = trimRunes(firstLine || fallbackTitle, 120, true);
-      return {
-        title,
-        body,
-        assets,
-      };
-    };
-    const resolveScopeThread = (scopeKey: string) => {
-      const sep = scopeKey.indexOf(":");
-      const threadId = sep >= 0 ? scopeKey.slice(sep + 1) : "";
-      return threadId ? lease.scope.service.peekLoadedThread(threadId) : undefined;
-    };
-    webPreview.bindSelectionHost({
-      canQuoteIn: (scopeKey) => {
-        if (scopeKey.startsWith("thread:")) {
-          const thread = resolveScopeThread(scopeKey);
-          return Boolean(
-            thread && !thread.store.thread.readOnlyReason && threadAcceptsInput(thread.store.thread.status),
-          );
-        }
-        if (scopeKey.startsWith("assistant:") || scopeKey === "surface:home") {
-          if (scopeKey.startsWith("assistant:")) {
-            const thread = resolveScopeThread(scopeKey);
-            if (thread) {
-              return !thread.store.thread.readOnlyReason && threadAcceptsInput(thread.store.thread.status);
-            }
-          }
-          return (
-            lease.assistant.current
-              ?.invokeFunction((accessor) => accessor.get(IAssistantService))
-              .canInsertMessageQuote() ?? false
-          );
-        }
-        return false;
-      },
-      insertQuoteIn: (scopeKey, payload, options) => {
-        if (scopeKey.startsWith("thread:")) {
-          const thread = resolveScopeThread(scopeKey);
-          return thread ? thread.insertMessageQuote(payload, options) : false;
-        }
-        if (scopeKey.startsWith("assistant:") || scopeKey === "surface:home") {
-          if (scopeKey.startsWith("assistant:")) {
-            const thread = resolveScopeThread(scopeKey);
-            if (thread && !thread.store.thread.readOnlyReason && threadAcceptsInput(thread.store.thread.status)) {
-              return thread.insertMessageQuote(payload, options);
-            }
-          }
-          const assistant = lease.assistant.current?.invokeFunction((accessor) =>
-            accessor.get(IAssistantService),
-          );
-          return assistant ? assistant.insertMessageQuote(payload, options) : false;
-        }
-        return false;
-      },
-      saveExcerptToInbox: (input) => {
-        const note = buildPreviewInboxNote(input);
-        if (!note) return false;
-        playUiSound("tick", { volume: 0.65 });
-        void inbox.createNote(note).then((saved) => {
-          if (!saved) return;
-          toast.success(t("agent.conversation.savedToInboxToast"), {
-            action: {
-              label: t("common.actions.view"),
-              onClick: () => inbox.select(saved.id),
-            },
-          });
-        });
-        return true;
-      },
-    });
-    return () => webPreview.bindSelectionHost(null);
-  }, [accountScope, lease, t]);
+    return bindPreviewSelectionHost(lease.scope, lease.assistant);
+  }, [accountScope, lease]);
   const openComputerStatus = useCallback((computerId: string, opener?: HTMLElement | null) => {
     if (lease?.scope.service.store.surface !== "home") return false;
     const sidebar = lease.scope.container.invokeFunction(accessor => accessor.get(ICompanionSidebar));

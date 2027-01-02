@@ -24,7 +24,7 @@ import {
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import { SurfaceErrorBoundary } from "../../../shared/SurfaceErrorBoundary";
 import { ICustomMCP } from "../../custom-mcp/contract";
-import { CustomMCPAddDialog, CustomMCPServersPanel } from "../../custom-mcp/presentation";
+import { CustomMCPAddDialog, CustomMCPServersPanel, preloadCustomMCPDialog } from "../../custom-mcp/presentation";
 import { IComputers, type ComputersService, type FeishuIntegrations } from "../contract";
 import {
   matchesConnector,
@@ -161,7 +161,9 @@ export function ConnectorsPage({
   }, [addMCPOpen, customMCPVisible]);
 
   useEffect(() => {
-    if (extensionsActive) void LazyAccountSkillsTab.preload().catch(() => undefined);
+    if (!extensionsActive) return;
+    void LazyAccountSkillsTab.preload().catch(() => undefined);
+    void preloadCustomMCPDialog().catch(() => undefined);
   }, [extensionsActive]);
 
   useEffect(() => {
