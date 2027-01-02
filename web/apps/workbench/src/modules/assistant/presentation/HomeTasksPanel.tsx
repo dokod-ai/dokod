@@ -29,6 +29,7 @@ import {
 import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { RunningBars } from "../../../shared/RunningBars";
 import { StopTaskConfirmPopover, togglePendingTaskStop, type PendingTaskStop } from "../../../shared/StopTaskConfirmPopover";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
@@ -38,6 +39,7 @@ import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibl
 import { taskHandoffMention } from "./TaskPeekCard";
 import { HomeTaskLoadMore } from "./HomeTaskListPaging";
 import { ArchiveAllCompletedAction, LiveOverviewAction } from "./HomeTasksHeaderActions";
+import { useMarkWaitDone } from "./useMarkWaitDone";
 import { useTaskArchive } from "./useTaskArchive";
 import { agentRefKey } from "../../agent-management/contract";
 import { requestAgentSpotlight } from "../../../shared/agentSpotlight";
@@ -200,6 +202,8 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
   const needsYouItemsRef = useRef(needsYouItems);
   needsYouItemsRef.current = needsYouItems;
   const needsYouTasks = useNeedsYouTasks();
+  const needsYouTasksRef = useRef(needsYouTasks);
+  needsYouTasksRef.current = needsYouTasks;
   const isAnyRightDrawerOpen = useCallback(
     () =>
       Boolean(
@@ -223,6 +227,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     useState<HomeTaskSectionsCollapsedState>(() =>
       readHomeTaskSectionsCollapsed(),
     );
+  const waitingCollapsed = collapsedSections.waiting;
   const activeCollapsed = collapsedSections.active;
   const doneCollapsed = collapsedSections.completed;
   const collapsedSectionsRef = useRef(collapsedSections);
@@ -240,6 +245,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       if (event.key !== null && event.key !== ASSISTANT_HOME_LAYOUT_STORAGE_KEY) return;
       const next = readHomeTaskSectionsCollapsed();
       if (
+        next.waiting === collapsedSectionsRef.current.waiting &&
         next.active === collapsedSectionsRef.current.active &&
         next.completed === collapsedSectionsRef.current.completed
       ) {
@@ -388,9 +394,14 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
   });
 
   // A Task stopped on a question or setup request shows once, in "Needs you", until that is settled.
-  const activeEntries = useMemo(
-    () => allActiveEntries.filter(({ status, thread }) => status !== "waiting" || !needsYouTasks.taskIds.has(thread.id)),
+  // Other waiting Tasks form their own "Waiting on you" section; "In progress" holds only running/stopping Tasks.
+  const waitingEntries = useMemo(
+    () => allActiveEntries.filter(({ status, thread }) => status === "waiting" && !needsYouTasks.taskIds.has(thread.id)),
     [allActiveEntries, needsYouTasks],
+  );
+  const activeEntries = useMemo(
+    () => allActiveEntries.filter(({ status }) => status !== "waiting"),
+    [allActiveEntries],
   );
   const unlistedNeedsYouCount = [...needsYouTasks.taskIds].filter((id) => !entryById.has(id)).length;
 
@@ -398,9 +409,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     () =>
       new Set([
         ...needsYouByKey.keys(),
-        ...[...activeEntries, ...completedEntries].map(homeTaskEntryId),
+        ...[...waitingEntries, ...activeEntries, ...completedEntries].map(homeTaskEntryId),
       ]),
-    [activeEntries, completedEntries, needsYouByKey],
+    [activeEntries, completedEntries, needsYouByKey, waitingEntries],
   );
   const dismissUnreadOnHover = useCallback(
     (threadId: string) => {
@@ -474,6 +485,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     handlePeekScroll,
   } = useHomeTaskHoverPeek({
     homeVisible,
+    waitingCollapsed,
     activeCollapsed,
     doneCollapsed,
     confirmDialogOpen: pendingStop !== null || archiveConfirmOpen,
@@ -838,7 +850,17 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
         exitTimersRef.current.set(threadId, window.setTimeout(commitArchive, 180));
       };
 
-      return taskArchive.confirmThen(entry.status, startArchive);
+      const hasActiveRun =
+        entry.thread.currentRunState === "pending" ||
+        entry.thread.currentRunState === "running" ||
+        entry.thread.currentRunState === "cancel_requested";
+      const isWaitingLater =
+        entry.status === "waiting" &&
+        !hasActiveRun &&
+        !needsYouTasksRef.current.taskIds.has(entry.thread.id);
+      return taskArchive.confirmThen(entry.status, startArchive, {
+        skipWaitingConfirm: isWaitingLater,
+      });
     },
     [dismissPeekAndRowTooltip, inbox, markRecentlyArchived, onCloseDetail, peekController, showArchivedRow, taskArchive],
   );
@@ -926,7 +948,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     preloadTaskLiveWallPanel();
     liveThreads.openWall();
   }, [liveThreads, onCloseDetail]);
-  const scrollLayoutKey = `${initialLoading ? 1 : 0}:${listError ? 1 : 0}:${activeEntries.length}:${completedEntries.length}:${progressState.sections.active.cursor}:${progressState.sections.completed.cursor}`;
+  const scrollLayoutKey = `${initialLoading ? 1 : 0}:${listError ? 1 : 0}:${waitingEntries.length}:${activeEntries.length}:${completedEntries.length}:${progressState.sections.active.cursor}:${progressState.sections.completed.cursor}`;
   const {
     ref: setScrollElRef,
     sync: syncScrollFade,
@@ -942,6 +964,8 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     [syncScrollFade],
   );
 
+  const waitingEntriesRef = useRef(waitingEntries);
+  waitingEntriesRef.current = waitingEntries;
   const activeEntriesRef = useRef(activeEntries);
   activeEntriesRef.current = activeEntries;
   const completedEntriesRef = useRef(completedEntries);
@@ -958,15 +982,19 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       ) {
         return false;
       }
-      const inActive = activeEntriesRef.current.some((entry) => entry.thread.id === targetThreadId);
+      const inWaiting = waitingEntriesRef.current.some((entry) => entry.thread.id === targetThreadId);
+      const inActive =
+        !inWaiting &&
+        activeEntriesRef.current.some((entry) => entry.thread.id === targetThreadId);
       const inCompleted =
+        !inWaiting &&
         !inActive &&
         completedEntriesRef.current.some((entry) => entry.thread.id === targetThreadId);
       const needsYouItem =
-        inActive || inCompleted
+        inWaiting || inActive || inCompleted
           ? undefined
           : needsYouItemsRef.current.find((item) => item.taskThreadId === targetThreadId);
-      if (!inActive && !inCompleted && !needsYouItem) {
+      if (!inWaiting && !inActive && !inCompleted && !needsYouItem) {
         return false;
       }
 
@@ -977,7 +1005,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       } else {
         const nextCollapsed = revealHomeTaskSectionEphemerally(
           collapsedSectionsRef.current,
-          inActive ? "active" : "completed",
+          inWaiting ? "waiting" : inActive ? "active" : "completed",
         );
         if (nextCollapsed !== collapsedSectionsRef.current) {
           collapsedSectionsRef.current = nextCollapsed;
@@ -1084,6 +1112,14 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     );
   };
 
+  const markWaitDone = useMarkWaitDone(workbench);
+  const handleMarkDone = useCallback(
+    (threadId: string) => {
+      const thread = workbench.store.threadsById[threadId];
+      if (thread?.progress?.canMarkWaitDone) void markWaitDone([thread]);
+    },
+    [markWaitDone, workbench],
+  );
   const rowActions = useMemo<HomeTaskRowActions>(
     () => ({
       canPrefetchRef: canPrefetchTaskPromptRef,
@@ -1104,6 +1140,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       onHandoffTask: handleHandoffTask,
       handoffMention: taskHandoffMention,
       onToggleArchive: handleToggleArchive,
+      onMarkDone: handleMarkDone,
       onStopTask: requestStopTask,
     }),
     [
@@ -1113,6 +1150,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       handleCloseContextMenu,
       handleHandoffTask,
       handleLeftControlFocus,
+      handleMarkDone,
       handleOpenContextMenu,
       handlePeekClose,
       handlePeekRequestClose,
@@ -1159,6 +1197,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
         entry={entry}
         phase={phase}
         exitingGhost={sectionExiting || phase === "exiting" || archiving}
+        waitingSection={section === "waiting"}
         completedSection={section === "completed"}
         derived={derived}
         peek={peekByThreadId.get(id) ?? EMPTY_PEEK_DATA}
@@ -1217,11 +1256,20 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
 
   const archivedRowById = useMemo(() => new Map(archivedRows.map((row) => [row.id, row])), [archivedRows]);
   // A leaving row is left out, so that it collapses like any other row that left the list.
+  const waitingRows = useMemo(
+    () =>
+      withArchivedRows(
+        waitingEntries,
+        archivedRows.filter((row) => row.phase !== "leaving" && !row.item.isCompleted && row.item.status === "waiting"),
+        homeTaskEntryId,
+      ),
+    [archivedRows, waitingEntries],
+  );
   const activeRows = useMemo(
     () =>
       withArchivedRows(
         activeEntries,
-        archivedRows.filter((row) => row.phase !== "leaving" && !row.item.isCompleted),
+        archivedRows.filter((row) => row.phase !== "leaving" && !row.item.isCompleted && row.item.status !== "waiting"),
         homeTaskEntryId,
       ),
     [activeEntries, archivedRows],
@@ -1235,10 +1283,13 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       ),
     [archivedRows, completedEntries],
   );
-  displayedRowIdsRef.current = [...activeRows, ...completedRows].map(homeTaskEntryId);
-  const hasActiveSection = activeRows.length > 0 || Boolean(activeCursor);
+  displayedRowIdsRef.current = [...waitingRows, ...activeRows, ...completedRows].map(homeTaskEntryId);
+  const hasWaitingSection = waitingRows.length > 0;
+  // Waiting Tasks come first in the shared list, so running ones may all be on a later page.
+  const hasActiveSection =
+    activeRows.length > 0 || (Boolean(activeCursor) && (!hasWaitingSection || unlistedActive.running > 0));
   const hasCompletedSection = completedRows.length > 0 || Boolean(cursor);
-  const hasAnySection = hasActiveSection || hasCompletedSection;
+  const hasAnySection = hasWaitingSection || hasActiveSection || hasCompletedSection;
 
   const animateTaskTransitions =
     homeVisible &&
@@ -1256,6 +1307,11 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     [archiveSkipExitIds],
   );
 
+  const waitingSection = useHeightPresenceSection(hasWaitingSection, waitingRows, {
+    enabled: animateTaskTransitions,
+    suppressNewMotion: suppressBackgroundMotion,
+    resolveExitingSnapshot: filterNonArchivedEntries,
+  });
   const activeSection = useHeightPresenceSection(hasActiveSection, activeRows, {
     enabled: animateTaskTransitions,
     suppressNewMotion: suppressBackgroundMotion,
@@ -1279,14 +1335,21 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
   );
   const countListed = (snapshot: readonly HomeTaskEntry[]) =>
     snapshot.filter(({ thread }) => !archivedRowById.has(thread.id) || entryById.get(thread.id)?.archived === false).length;
+  const hiddenNeedsYouWaitingCount =
+    allActiveEntries.length - waitingEntries.length - activeEntries.length + unlistedNeedsYouCount;
+  const waitingDisplayCount = resolveHomeTaskSectionDisplayCount({
+    listed: countListed(waitingSection.snapshot),
+    total:
+      progressState.counts.active === undefined || progressState.counts.working === undefined
+        ? undefined
+        : Math.max(0, progressState.counts.active - progressState.counts.working - hiddenNeedsYouWaitingCount),
+    incomplete:
+      !progressState.sections.active.loaded || Boolean(progressState.sections.active.cursor),
+    exiting: waitingSection.phase === "exiting",
+  });
   const activeDisplayCount = resolveHomeTaskSectionDisplayCount({
     listed: countListed(activeSection.snapshot),
-    total:
-      progressState.counts.active === undefined
-        ? undefined
-        : progressState.counts.active -
-          (allActiveEntries.length - activeEntries.length) -
-          unlistedNeedsYouCount,
+    total: progressState.counts.working,
     incomplete:
       !progressState.sections.active.loaded || Boolean(progressState.sections.active.cursor),
     exiting: activeSection.phase === "exiting",
@@ -1299,6 +1362,12 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     exiting: completedSection.phase === "exiting",
   });
 
+  const waitingRowList = useHeightPresenceList(waitingSection.snapshot, homeTaskEntryId, {
+    enabled: animateTaskTransitions && !waitingCollapsed && waitingSection.mounted,
+    suppressNewMotion: suppressBackgroundMotion || waitingSection.phase === "exiting",
+    paginationLoading: progressState.sections.active.loading,
+    skipExitIds: archiveSkipExitIds,
+  });
   const activeRowList = useHeightPresenceList(activeSection.snapshot, homeTaskEntryId, {
     enabled: animateTaskTransitions && !activeCollapsed && activeSection.mounted,
     suppressNewMotion: suppressBackgroundMotion || activeSection.phase === "exiting",
@@ -1314,6 +1383,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
 
   const showEmptyTasksState =
     !hasAnySection &&
+    !waitingSection.mounted &&
     !activeSection.mounted &&
     !completedSection.mounted;
   const isZeroHistoryEmpty =
@@ -1329,6 +1399,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
 
   const flushExitingHeightMotionRef = useRef<() => void>(() => {});
   flushExitingHeightMotionRef.current = () => {
+    if (waitingSection.phase === "exiting") {
+      waitingSection.finishExit();
+    }
     if (activeSection.phase === "exiting") {
       activeSection.finishExit();
     }
@@ -1337,6 +1410,11 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     }
     if (emptyTasksSection.phase === "exiting") {
       emptyTasksSection.finishExit();
+    }
+    for (const item of waitingRowList.items) {
+      if (item.phase === "exiting") {
+        waitingRowList.finishExit(item.id);
+      }
     }
     for (const item of activeRowList.items) {
       if (item.phase === "exiting") {
@@ -1376,6 +1454,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
 
   const visibleTaskIds = useMemo(() => {
     const ids: string[] = [...needsYouByKey.keys()];
+    if (!waitingCollapsed) {
+      for (const entry of waitingEntries) ids.push(entry.thread.id);
+    }
     if (!activeCollapsed) {
       for (const entry of activeEntries) ids.push(entry.thread.id);
     }
@@ -1389,11 +1470,14 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     completedEntries,
     doneCollapsed,
     needsYouByKey,
+    waitingCollapsed,
+    waitingEntries,
   ]);
 
   const handleTasksListKeyDown = useHomeTaskListKeyboard({
     visibleTaskIds,
     entries,
+    needsYouTaskIds: needsYouTasks.taskIds,
     pendingFocusRafRef,
     scrollElRef,
     selectedThreadIdRef,
@@ -1478,23 +1562,80 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
             {initialLoading ? (
               <ListLoadingSkeleton label={t("assistant.tasksRail.loading")} className="px-1 pt-1" rows={4} />
             ) : listError ? (
-              <div className="dokod-home-tasks__empty">
-                <p className="m-0">{listError}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    workbench.taskProgress.activate();
-                    void workbench.taskProgress.loadMore("completed");
-                  }}
-                >
-                  {t("assistant.conversation.retry")}
-                </Button>
-              </div>
+              <WorkbenchError
+                layout="block"
+                className="px-3"
+                title={t("assistant.conversation.loadFailure.tasks")}
+                message={listError}
+                onRetry={() => {
+                  workbench.taskProgress.activate();
+                  void workbench.taskProgress.loadMore("completed");
+                }}
+              />
             ) : null}
             {!initialLoading && !listError ? (
               <div className="dokod-home-tasks__sections">
+                {waitingSection.mounted ? (
+                  <TaskHeightSectionSlot
+                    phase={waitingSection.phase}
+                    onExitComplete={waitingSection.finishExit}
+                    onTransitionSettled={() => syncScrollFade()}
+                  >
+                    <section className="dokod-home-tasks__group dokod-home-tasks__group--height-flow">
+                      <div className="dokod-home-tasks__group-bar">
+                        <button
+                          type="button"
+                          className="dokod-home-tasks__group-head"
+                          aria-expanded={!waitingCollapsed}
+                          onClick={() => {
+                            playUiSound("tick");
+                            toggleTaskSectionCollapsed("waiting");
+                          }}
+                        >
+                          <span className="dokod-home-tasks__group-label">
+                            <span>{t("assistant.tasksRail.status.later")}</span>
+                            <span className="dokod-home-tasks__group-count">
+                              <RollingNumber value={waitingDisplayCount} />
+                            </span>
+                          </span>
+                          <ChevronDownIcon
+                            aria-hidden
+                            size={14}
+                            className={`dokod-home-tasks__chevron${waitingCollapsed ? " is-collapsed" : ""}`}
+                          />
+                        </button>
+                      </div>
+                      <div
+                        className="dokod-reveal-grid"
+                        data-open={!waitingCollapsed ? "true" : "false"}
+                        inert={waitingCollapsed || undefined}
+                        onTransitionEnd={handleRevealTransitionEnd}
+                      >
+                        <div className="dokod-reveal-clip">
+                          <TaskCardsList heightFlow>
+                            {waitingRowList.items.map((item, index) =>
+                              renderRow(
+                                item,
+                                "waiting",
+                                !waitingCollapsed && index < 6,
+                                waitingRowList.finishExit,
+                                waitingSection.phase === "exiting",
+                              ),
+                            )}
+                            {waitingSection.phase !== "exiting" && (!hasActiveSection || activeCollapsed) ? (
+                              <HomeTaskLoadMore
+                                list={progressState.sections.active}
+                                remaining={unlistedActiveCount}
+                                onLoad={() => void workbench.taskProgress.loadMore("active")}
+                              />
+                            ) : null}
+                          </TaskCardsList>
+                        </div>
+                      </div>
+                    </section>
+                  </TaskHeightSectionSlot>
+                ) : null}
+
                 {activeSection.mounted ? (
                   <TaskHeightSectionSlot
                     phase={activeSection.phase}

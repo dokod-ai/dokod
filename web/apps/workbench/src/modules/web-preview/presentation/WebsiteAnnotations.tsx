@@ -8,15 +8,15 @@ import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
 import { MousePointerClickLinedIcon } from "@dokod/ui-system/icons/linear-icons";
-import { CloseIcon } from "@dokod/ui-system/icons/system-icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { PortalDocumentLoader } from "../../../shared/PortalDocumentLoader";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IWebsiteAnnotations, type WebsitePreviewContext } from "../contract";
 import { isWebsiteCommentRect, websiteCommentRect } from "../domain/annotations";
-import { SlowPageNotice } from "./PreviewPanelChrome";
+import { FloatingNotice, SlowPageNotice } from "./PreviewPanelChrome";
 
 function RegionSelectIcon({ size = 16 }: { size?: number }) {
   return (
@@ -323,23 +323,9 @@ export function WebsiteAnnotationOverlay({ context }: { context: WebsitePreviewC
           </Button>
         </div>
       ) : state.error ? (
-        <div
-          role="status"
-          className="absolute bottom-3 left-3 right-3 z-20 mx-auto flex max-w-md items-center justify-between gap-2 rounded-lg border border-[var(--border-1)] bg-[var(--background)] px-3 py-2 type-small text-[var(--state-danger)] shadow-lg"
-        >
-          <span className="min-w-0 flex-1">{state.error}</span>
-          <QuickTooltip label={t("workspaces.preview.annotations.cancel")} side="top">
-            <BareIconButton
-              size="sm"
-              aria-label={t("workspaces.preview.annotations.cancel")}
-              sound="off"
-              title=""
-              onClick={() => service.cancel()}
-            >
-              <CloseIcon size={13} aria-hidden />
-            </BareIconButton>
-          </QuickTooltip>
-        </div>
+        <FloatingNotice closeLabel={t("workspaces.preview.annotations.cancel")} onClose={() => service.cancel()}>
+          <WorkbenchError live="status" message={state.error} />
+        </FloatingNotice>
       ) : null}
     </>
   );

@@ -103,6 +103,7 @@ export const trComputers = {
     card: {
       officialAccount: "Resmî hesap",
       installFailed: "Kurulum başarısız",
+      canTakeTasks: "Kullanılabilir",
       waitingToWake: "Uyandırılmaya hazır",
       unavailable: "Kullanılamıyor",
       unavailableWithReason: "Kullanılamıyor: {{reason}}",

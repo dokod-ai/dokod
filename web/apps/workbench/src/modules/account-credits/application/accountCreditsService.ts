@@ -19,6 +19,9 @@ import { t } from "../../../i18n";
 import { accountPlanStore, planUpgradeStore, refusedSendStore, type UpgradePoint } from "../../../shared/planUpgrade";
 import { signalTelemetry } from "../../../shared/telemetry/signals.ts";
 
+/** How long an observed credits read stays fresh before a reopened menu reads it again. */
+const OBSERVE_FRESH_MS = 15_000;
+
 export class AccountCreditsService implements AccountCreditsServiceContract {
   declare readonly _serviceBrand: undefined;
   private readonly state = proxy<{
@@ -31,6 +34,7 @@ export class AccountCreditsService implements AccountCreditsServiceContract {
   private foreground = false;
   private claim: Promise<void> | null = null;
   private request: { controller: AbortController; promise: Promise<void> } | null = null;
+  private observedAt = 0;
 
   constructor(
     private readonly port: AccountCreditsPort,
@@ -196,14 +200,14 @@ export class AccountCreditsService implements AccountCreditsServiceContract {
     this.views.set(key, view);
     this.releaseForeground ??= this.visibility.onForeground((foreground) => {
       this.foreground = foreground;
-      if (foreground && this.hasVisibleView()) void this.refresh();
+      if (foreground && this.hasVisibleView()) this.refreshIfStale();
       else this.cancelWhenHidden();
     });
     view.release = this.visibility.observe(element, (visible) => {
       if (!this.views.has(key)) return;
       const returned = !view.visible && visible;
       view.visible = visible;
-      if (returned && this.foreground) void this.refresh();
+      if (returned && this.foreground) this.refreshIfStale();
       else this.cancelWhenHidden();
     });
     return () => {
@@ -216,6 +220,18 @@ export class AccountCreditsService implements AccountCreditsServiceContract {
         this.foreground = false;
       }
     };
+  }
+
+  private refreshIfStale(): void {
+    if (
+      this.observedAt > 0 &&
+      !this.state.error &&
+      this.state.result !== null &&
+      Date.now() - this.observedAt < OBSERVE_FRESH_MS
+    ) {
+      return;
+    }
+    void this.refresh();
   }
 
   refresh(): Promise<void> {
@@ -366,6 +382,7 @@ export class AccountCreditsService implements AccountCreditsServiceContract {
       }
       this.state.result = result;
       this.state.error = "";
+      if (minutes.status === "fulfilled") this.observedAt = Date.now();
       const balance = Number(result.availableCredits.replace(/,/g, ""));
       if (hasNoCredits(balance)) this.readTopUps();
     } catch (error) {
@@ -432,5 +449,6 @@ export class AccountCreditsService implements AccountCreditsServiceContract {
     this.state.error = "";
     this.state.refreshing = false;
     this.state.everToppedUp = "unknown";
+    this.observedAt = 0;
   }
 }

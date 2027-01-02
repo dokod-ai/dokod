@@ -16,6 +16,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../i18n";
+import { WorkbenchError } from "../WorkbenchError";
 import {
   addVoiceInputPunctuation,
   getVoiceInputPackageState,
@@ -395,11 +396,9 @@ function RemoveConfirmation({ name, languages, removal, superseded, onClose }: {
       onOpenChange={open => { if (!open && !busy) onClose(); }}
     >
       {problem && (
-        <p role="alert" className="text-[var(--danger)]">
-          {t(problem === "in-use"
-            ? "common.chat.composer.voice.picker.deleteInUse"
-            : "common.chat.composer.voice.picker.deleteFailed")}
-        </p>
+        <WorkbenchError layout="compact" message={t(problem === "in-use"
+      ? "common.chat.composer.voice.picker.deleteInUse"
+      : "common.chat.composer.voice.picker.deleteFailed")} />
       )}
     </ConfirmationDialog>
   );

@@ -1951,8 +1951,12 @@ describe("AgentConversationFlow render stability", () => {
     const legacyAlert = host.querySelector(".chat-system-notice--alert");
     assert.ok(legacyAlert);
     assert.equal(legacyAlert.querySelector("pre"), null);
-    assert.equal(legacyAlert.querySelector(".chat-system-notice__title")?.textContent, "Failed to deliver a report from task.");
-    assert.equal(legacyAlert.querySelector(".chat-system-notice__reason")?.textContent, "This Agent needs to be signed in.");
+    const legacyCopy = legacyAlert.querySelector('[role="alert"]');
+    assert.ok(legacyCopy);
+    assert.deepEqual(
+      Array.from(legacyCopy.children, (child) => child.textContent),
+      ["Failed to deliver a report from task", "This Agent needs to be signed in."],
+    );
 
     const ctxFullNotice = host.querySelector('[data-message-id="ctx-full"] .chat-system-notice');
     assert.ok(ctxFullNotice);

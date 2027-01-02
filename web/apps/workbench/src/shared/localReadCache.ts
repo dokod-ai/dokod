@@ -225,6 +225,7 @@ const ACCOUNT_SCOPED_STORAGE_PREFIXES = [
   "dokod.notifications",
   "dokod.thread.drafts.v1",
   "dokod.workbench.agentLastModel.v1",
+  "dokod.workbench.paletteLastChoice.v1",
   "dokod.thread.unreadReadOrdinal.v1",
 ] as const;
 

@@ -2,14 +2,16 @@ import type { InlineHtmlSend } from "../../../shared/chat/markdown/context";
 import { AgentTranscriptNavigationProvider } from "../../../shared/chat/transcriptNavigation";
 import { useMicrophoneHeld } from "../../../shared/voiceInput/microphoneHold";
 import { AgentTranscriptSelectionActionProvider } from "../../../shared/chat/quoteSelection";
-import { ExecutionBoundaryChangeView } from "./ExecutionBoundaryChangeView";
+import { ExecutionBoundaryChangeView, runTargetName } from "./ExecutionBoundaryChangeView";
 import { Button } from "@dokod/ui-system/components/button";
+import { RefreshIcon } from "@dokod/ui-system/icons/system-icons";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDetachedCallback } from "../../../shared/useDetachedCallback";
 import { StopTaskConfirmPopover } from "../../../shared/StopTaskConfirmPopover";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { threadFloatingNavigation } from "./threadFloatingNavigation";
 import { useAnswerHighlight } from "./useAnswerHighlight";
 import { UnreadRecapReplyLinks } from "./UnreadRecapReplyLinks";
@@ -36,7 +38,7 @@ import {
   resolveQuickReply,
   resolveQuickReplyDraft,
 } from "../domain/replies";
-import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ContextType, type ReactNode, type Ref } from "react";
+import { memo, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ContextType, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { useService } from "@dokod/infra/di";
 import { AgentTimelineViewport, resolveAgentArtwork } from "../../../shared/chat/ChatLayout";
@@ -100,10 +102,6 @@ import {
   projectDisplayMessagesWithCache,
 } from "../domain/displayConversationCache";
 import type { RouterRunTaskLink } from "@dokod/sdk";
-import {
-  extractThreadPreviewCatalog,
-  type ThreadPreviewCatalogSource,
-} from "../domain/previewCatalog";
 import { parseWebPreviewMention } from "../domain/webPreviewMentions";
 import {
   collectReferencedTaskThreadIds,
@@ -121,10 +119,10 @@ import {
   TIMELINE_MINIMAP_TARGET_OFFSET,
 } from "./TimelineMinimap";
 import { lazyInlineCard } from "../../../shared/chat/lazyInlineCard";
-import { ThreadPreviewCatalogSync } from "./ThreadPreviewCatalogSync";
+import { preloadableLazy } from "../../../shared/preloadableLazy";
+import { FallbackErrorBoundary } from "../../../shared/SurfaceErrorBoundary";
 import {
   ACTIVE_DIALOGUE_RUN_STATES,
-  samePreviewCatalogSources,
   type RunLinkedThread,
   type TaskAgentLabel,
 } from "../domain/threadTaskTraceProjection";
@@ -135,7 +133,9 @@ import { citeToThreadComposer } from "./sidebarCite";
 import { ReturnedInputActions } from "./ReturnedInputActions";
 import { ThreadArtifactPresentationProvider } from "./ThreadArtifactPresentationProvider";
 import { IAccountProfile } from "../../account-profile/contract";
-import { IBrowserSignIns } from "../../browser/contract";
+import { getDesktopBrowserMonitorStore } from "../../browser/application/desktopBrowserMonitor";
+import { activeVisibleDesktopBrowserTab, isBlankUserTab } from "../../browser/application/tabs";
+import { DESKTOP_BROWSER_SIDEBAR_KIND, IBrowserSignIns } from "../../browser/contract";
 import { IEnvironmentVariable } from "../../environment-variables/contract";
 import { ICustomMCP, parseCustomMCPMention } from "../../custom-mcp/contract";
 import { CompanionSidebarToggle } from "../../companion-sidebar/presentation";
@@ -145,13 +145,14 @@ import {
   type CompanionSidebarScopeKey,
 } from "../../companion-sidebar/contract";
 import { threadSidebarScopeKey } from "../domain/sidebarScope";
-import { usePaneSnapshot, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
+import { usePaneSnapshot, usePaneVisibility, useVisibleDerivedStoreFields } from "../../../shared/useVisibleSnapshot";
 import { subscribeStoreFields } from "../../../shared/valtioFieldSubscribe";
 import { signalBootReady } from "../../../host/bootLoader";
 import {
   ATTACHMENT_SIDEBAR_KIND,
   DRIVE_ITEM_SIDEBAR_KIND,
   IMAGE_URL_SIDEBAR_KIND,
+  NEW_TAB_SIDEBAR_KIND,
   IWebPreview,
   type AttachmentSidebarPayload,
   type DriveItemSidebarPayload,
@@ -195,7 +196,7 @@ const EMPTY_PUBLISHED_REPLIES: readonly PublishedReply[] = [];
 const EMPTY_TASK_TITLES: Readonly<Record<string, string>> = {};
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
 const EMPTY_STRING_LIST: readonly string[] = [];
-const EMPTY_PREVIEW_CATALOG_SOURCES: ReturnType<typeof extractThreadPreviewCatalog> = [];
+const ThreadPreviewCatalogSync = preloadableLazy(() => import("./ThreadPreviewCatalogSync")).Component;
 const EMPTY_SAVED_INBOX_MAP: Readonly<Record<string, string>> = {};
 
 function isSaveableInboxOrigin(origin: string | undefined): boolean {
@@ -233,6 +234,8 @@ export interface ThreadConversationSidebarTarget {
   readonly annotationContext: WebsitePreviewContext | null;
   readonly registerCatalog: boolean;
 }
+
+const MONITOR_FIELDS = ["snapshot"] as const;
 
 /** The shared dokod Thread timeline: native messages, tools, history, and timestamps. */
 export const ThreadConversation = memo(function ThreadConversation(
@@ -282,9 +285,13 @@ export const ThreadConversation = memo(function ThreadConversation(
     sidebarState.open && sidebarState.scopeKey === sidebarScopeKey,
   );
   const activeContent = sidebarOpen ? sidebarState.content : null;
-  const catalogVisible = Boolean(
-    registerPreviewCatalog && sidebarOpen && activeContent === null,
+  const monitor = getDesktopBrowserMonitorStore();
+  const localBlank = useVisibleDerivedStoreFields(
+    monitor, MONITOR_FIELDS, registerPreviewCatalog && activeContent?.kind === DESKTOP_BROWSER_SIDEBAR_KIND,
+    () => isBlankUserTab(activeVisibleDesktopBrowserTab(monitor.snapshot)), false,
   );
+  const catalogVisible = registerPreviewCatalog && sidebarOpen &&
+    (activeContent?.kind === NEW_TAB_SIDEBAR_KIND || localBlank);
   const citeToComposer = useCallback(
     (target: SidebarCiteTarget) => citeToThreadComposer(service, target),
     [service],
@@ -439,6 +446,9 @@ export const ThreadConversation = memo(function ThreadConversation(
     </AgentTranscriptNavigationProvider>
   );
 });
+
+/** Clears the floating pills above the composer. */
+const CHOICES_REVEAL_ALIGNMENT = { bottomClearance: 48 } as const;
 
 function findChoicesInRow(row: HTMLElement): HTMLElement | null {
   return row.querySelector<HTMLElement>(".chat-inline-choices-wrap");
@@ -628,6 +638,15 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
       />
     ),
     [agentCatalog, workspaceDirectory, t],
+  );
+  const resolveRunTargetName = useDetachedCallback(
+    (run: ExecutionBoundaryChange["nextRun"]) => runTargetName(run, agentCatalog),
+    [agentCatalog],
+  );
+  const queuedInputIds = useMemo(
+    () => state.queuedInputs.flatMap((input) =>
+      input.queuedInputId && !input.canRetry && !input.failureDetail ? [input.queuedInputId] : []),
+    [state.queuedInputs],
   );
   const resolveWorkspaceName = useDetachedCallback(
     (computerId: string) => workspaceDirectory.find(item => item.computerId === computerId)?.name,
@@ -1692,22 +1711,6 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     }
     return titles;
   }, [dispatchThreadsByRun, relatedThreadsByRun, threadTitlesById, runTaskTitles]);
-  const prevPreviewCatalogRef = useRef<readonly ThreadPreviewCatalogSource[]>(
-    EMPTY_PREVIEW_CATALOG_SOURCES,
-  );
-  const previewCatalogSources = useMemo(() => {
-    if (!catalogVisible) return EMPTY_PREVIEW_CATALOG_SOURCES;
-    const next = extractThreadPreviewCatalog(
-      renderedConversation.messages,
-      channelReplies,
-      window.location.origin,
-    );
-    if (samePreviewCatalogSources(prevPreviewCatalogRef.current, next)) {
-      return prevPreviewCatalogRef.current;
-    }
-    prevPreviewCatalogRef.current = next;
-    return next;
-  }, [catalogVisible, channelReplies, renderedConversation.messages]);
   const fallbackCatalogThreadTitle =
     directorySlice.surface !== "home" ? (state.thread.title?.trim() ?? "") : "";
   const releaseCatalogRef = useRef<(() => void) | null>(null);
@@ -1723,7 +1726,7 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     (items: readonly CompanionSidebarCatalogItem[]) => {
       if (!registerPreviewCatalog || !sidebarScopeKey) return;
       const signature = `${sidebarScopeKey}\u0001${items.length}\u0001${items
-        .map((item) => `${item.key}\u0000${item.kind}\u0000${item.title}\u0000${item.subtitle ?? ""}\u0000${item.fileName ?? ""}\u0000${item.mimeType ?? ""}\u0000${item.imageUrl ?? ""}\u0000${item.messageId ?? ""}\u0000${item.canLocate ? "1" : "0"}`)
+        .map((item) => `${item.key}\u0000${item.kind}\u0000${item.title}\u0000${item.subtitle ?? ""}\u0000${item.fileName ?? ""}\u0000${item.mimeType ?? ""}\u0000${item.imageUrl ?? ""}\u0000${item.messageId ?? ""}\u0000${item.createdAtMs ?? ""}\u0000${item.canLocate ? "1" : "0"}`)
         .join("\u0002")}`;
       if (lastCatalogSignatureRef.current === signature) return;
       lastCatalogSignatureRef.current = signature;
@@ -2199,12 +2202,12 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     if (hasHistoryFocus) {
       if (state.newerError) {
         return (
-          <div className="dokod-alert" role="alert">
-            {state.newerError}
-            <Button type="button" variant="link" size="xs" onClick={() => void service.newer()}>
-              {t("common.actions.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            className="my-3"
+            scene="chat"
+            message={state.newerError}
+            onRetry={() => void service.newer()}
+          />
         );
       }
       return state.loadingNewer ? (
@@ -2299,10 +2302,10 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
   const {
     choicesToPointAt,
     down,
-    firstChoices,
     handleGoDown,
     handleJumpToBlockingConfirmation,
     handleUnreadDigestChange,
+    nearestChoices,
     showPendingConfirmationCue,
     unreadDigest,
     unreadDivider,
@@ -2376,19 +2379,25 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     <MarkdownPullRequestContext.Provider value={conversationPullRequestBridge}>
     <ChoicesVisibilityContext.Provider value={unseenChoices.observe}>
       {registerPreviewCatalog && sidebarScopeKey && catalogVisible ? (
-        <ThreadPreviewCatalogSync
-          historicalAttachments={service.historicalAttachments}
-          previewCatalogSources={previewCatalogSources}
-          fallbackThreadTitle={fallbackCatalogThreadTitle}
-          replyTaskTitles={replyTaskTitles}
-          resolvedRunTaskTitles={resolvedRunTaskTitles}
-          locateCatalogMessage={jumpToMessage}
-          openWebsiteInSidebar={openWebsiteInSidebar}
-          onOpenAttachmentInSidebar={onOpenAttachmentInSidebar}
-          onOpenImageUrlInSidebar={onOpenImageUrlInSidebar}
-          onOpenDriveItemInSidebar={onOpenDriveItemInSidebar}
-          onSync={syncPreviewCatalogItems}
-        />
+        <FallbackErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <ThreadPreviewCatalogSync
+              historicalAttachments={service.historicalAttachments}
+              messages={renderedConversation.messages}
+              channelReplies={channelReplies}
+              fallbackThreadTitle={fallbackCatalogThreadTitle}
+              threadTitlesById={threadTitlesById}
+              replyTaskTitles={replyTaskTitles}
+              resolvedRunTaskTitles={resolvedRunTaskTitles}
+              locateCatalogMessage={jumpToMessage}
+              openWebsiteInSidebar={openWebsiteInSidebar}
+              onOpenAttachmentInSidebar={onOpenAttachmentInSidebar}
+              onOpenImageUrlInSidebar={onOpenImageUrlInSidebar}
+              onOpenDriveItemInSidebar={onOpenDriveItemInSidebar}
+              onSync={syncPreviewCatalogItems}
+            />
+          </Suspense>
+        </FallbackErrorBoundary>
       ) : null}
       <>
         {dockPinHubInTopbar && drawn && pinHubSlot
@@ -2471,17 +2480,18 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
                       : t("agent.conversation.jumpToUnread", { count: down.count }),
               onPress: handleGoDown,
             },
-            choices: firstChoices
+            choices: nearestChoices
               ? {
-                  side: firstChoices.side,
                   label:
                     choicesToPointAt.length > 1
                       ? t("agent.conversation.jumpToChoicesMultiple", { count: choicesToPointAt.length })
                       : t("agent.conversation.jumpToChoices"),
                   onPress: () =>
                     jump.to({
-                      targetId: firstChoices.id,
+                      targetId: nearestChoices.id,
                       locate: findChoicesInRow,
+                      alignment: CHOICES_REVEAL_ALIGNMENT,
+                      onLanded: () => unseenChoices.markSeen(nearestChoices.id),
                       offPage: "live-then-load",
                     }),
                   onDismiss: () => unseenChoices.dismiss(choicesToPointAt.map((item) => item.id)),
@@ -2529,23 +2539,25 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
           </p>
         ) : null}
         {state.hasMore && state.olderError ? (
-          <div className="dokod-alert" role="alert">
-            {state.olderError}
-            <button
-              type="button"
+          <WorkbenchError className="my-3" scene="chat" message={state.olderError}>
+            <ErrorStateAction
               data-agent-transcript-scroll-away-intent
               disabled={state.loadingOlder}
               onClick={() => void service.older()}
             >
+              <RefreshIcon size={14} aria-hidden />
               {t("agent.conversation.retryLoadOlder")}
-            </button>
-          </div>
+            </ErrorStateAction>
+          </WorkbenchError>
         ) : null}
         {state.error ? (
-          <div className="dokod-alert" role="alert">
-            {state.error}
-            <button onClick={() => void service.refresh()}>{t("agent.conversation.reload")}</button>
-          </div>
+          <WorkbenchError
+            className="my-3"
+            scene="chat"
+            message={state.error}
+            retryLabel={t("agent.conversation.reload")}
+            onRetry={() => void service.refresh()}
+          />
         ) : null}
         <DispatchedTaskAgentsContext.Provider value={dispatchedTaskAgents}>
         <AssistantTaskFooterLiveContext.Provider value={assistantTaskFooterContextValue}>
@@ -2581,6 +2593,8 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
           canSaveToInbox={allowSaveToInbox ? canSaveToInbox : undefined}
           onSaveToInbox={allowSaveToInbox ? handleSaveTranscriptMessageToInbox : undefined}
           routerBackup={routerBackup}
+          queuedInputIds={queuedInputIds}
+          resolveRunTargetName={resolveRunTargetName}
           renderRunFailureActions={renderFailureActions}
           onOpenAgentThread={openAgentThread}
           onRetryStoppedRun={canRetryStoppedRun && !state.returnedInput ? handleRetryStoppedRun : undefined}

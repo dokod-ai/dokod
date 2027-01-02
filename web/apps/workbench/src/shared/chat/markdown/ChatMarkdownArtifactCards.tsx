@@ -17,7 +17,9 @@ import { playUiSound } from "@dokod/ui-system/sound";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../QuickTooltip";
 import { HoverCopyBar } from "../HoverCopyBar";
+import { openExternalWebUrl } from "../openExternalWebUrl";
 import { SlashWrapText } from "../SlashWrapText";
+import { isDesktopShell } from "../../desktopShell";
 import { preloadableLazy } from "../../preloadableLazy";
 import { bootstrapArtifactIconUrls } from "@dokod/ui-system/icons/icon-assets";
 import {
@@ -233,31 +235,6 @@ function HtmlArtifactCard({
 
   return (
     <span className="chat-html-card" style={cardStyle}>
-      <QuickTooltip label={title && title !== fileName ? title : undefined}>
-        <span className="chat-html-cover">
-          <span className="chat-html-cover__visual" inert>
-            <ArtifactCoverView
-              cover={cover}
-              fileName={fileName}
-              fallback={coverFallback}
-            />
-          </span>
-          <button
-            type="button"
-            className="chat-html-cover__trigger"
-            aria-label={t("common.chat.markdown.previewInSidePanelAria", {
-              label: fileName,
-            })}
-            onPointerEnter={() => warmHtmlArtifact("intent")}
-            onPointerDown={(e) => {
-              if (e.pointerType === "mouse" && e.button !== 0) return;
-              warmHtmlArtifact("high");
-            }}
-            onFocus={() => warmHtmlArtifact("intent")}
-            onClick={(e) => openHtmlArtifact(e.currentTarget)}
-          />
-        </span>
-      </QuickTooltip>
       {footer?.({
         ...info,
         previewArtifactId: openId,
@@ -285,6 +262,31 @@ function HtmlArtifactCard({
           </button>
         </OverflowTooltip>
       )}
+      <QuickTooltip label={title && title !== fileName ? title : undefined}>
+        <span className="chat-html-cover">
+          <span className="chat-html-cover__visual" inert>
+            <ArtifactCoverView
+              cover={cover}
+              fileName={fileName}
+              fallback={coverFallback}
+            />
+          </span>
+          <button
+            type="button"
+            className="chat-html-cover__trigger"
+            aria-label={t("common.chat.markdown.previewInSidePanelAria", {
+              label: fileName,
+            })}
+            onPointerEnter={() => warmHtmlArtifact("intent")}
+            onPointerDown={(e) => {
+              if (e.pointerType === "mouse" && e.button !== 0) return;
+              warmHtmlArtifact("high");
+            }}
+            onFocus={() => warmHtmlArtifact("intent")}
+            onClick={(e) => openHtmlArtifact(e.currentTarget)}
+          />
+        </span>
+      </QuickTooltip>
     </span>
   );
 }
@@ -459,7 +461,8 @@ function CitedWorkspaceFileCard({
   const renderPendingCard = useContext(AgentMarkdownPendingArtifactCardContext);
   const cached = usePreviewImage(image?.src ?? "", useContext(AgentMarkdownWorkspaceFileContext)?.runId);
   const [opening, setOpening] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [storedNotice, setNotice] = useState("");
+  const notice = t(storedNotice);
   const pending = useRef<AbortController | null>(null);
   useEffect(() => {
     setNotice("");
@@ -544,39 +547,88 @@ function CitedWorkspaceFileCard({
       });
     }
     const fileFooter = !overflowCount ? footer?.({ fileName: displayName }) : null;
+    const isImageCard = loadingKind === "image";
+    const errorEl = (
+      <span role="status" className="chat-media-error">
+        {!fileFooter && (
+          <span className="chat-media-error__file">
+            <span className="chat-media-error__icon" aria-hidden="true">
+              <ArtifactFileIcon name={pathFileName} size={14} />
+            </span>
+            <span className="chat-media-error__name">{displayName}</span>
+          </span>
+        )}
+        <span className="chat-media-error__status">
+          <span>{notice || t(presentation.labelKey)}</span>
+          {presentation.showRetry && (
+            <button type="button" disabled={opening} onClick={retryRead}>
+              {t("common.actions.retry")}
+            </button>
+          )}
+        </span>
+      </span>
+    );
     return (
       <span
-        className={loadingKind === "image" ? "chat-image-card" : "chat-media-card"}
+        className={isImageCard ? "chat-image-card" : "chat-media-card"}
         data-failed="true"
         data-media-kind={loadingKind}
         data-gallery-tile={galleryTile ? "true" : undefined}
       >
-        <span role="status" className="chat-media-error">
-          {!fileFooter && (
-            <span className="chat-media-error__file">
-              <span className="chat-media-error__icon" aria-hidden="true">
-                <ArtifactFileIcon name={pathFileName} size={14} />
-              </span>
-              <span className="chat-media-error__name">{displayName}</span>
-            </span>
-          )}
-          <span className="chat-media-error__status">
-            <span>{notice || t(presentation.labelKey)}</span>
-            {presentation.showRetry && (
-              <button type="button" disabled={opening} onClick={retryRead}>
-                {t("common.actions.retry")}
-              </button>
-            )}
-          </span>
-        </span>
-        {fileFooter}
+        {isImageCard ? (
+          <>
+            {errorEl}
+            {fileFooter}
+          </>
+        ) : (
+          <>
+            {fileFooter}
+            {errorEl}
+          </>
+        )}
       </span>
     );
   }
 
   if (standalone && isHtmlArtifact(pathFileName)) {
+    const statusRow = spinning ? (
+      <span className="chat-html-meta chat-html-meta--loading">
+        <Spinner size={11} className="shrink-0" aria-hidden />
+        <span className="truncate">{notice || t("common.chat.markdown.artifactPublishing")}</span>
+      </span>
+    ) : (
+      <span className="flex w-full min-w-0 items-center justify-between gap-2">
+        <span className="chat-html-meta">
+          {notice || t(presentation.labelKey)}
+        </span>
+        {presentation.showRetry && (
+          <button
+            type="button"
+            disabled={opening}
+            className="shrink-0 cursor-pointer type-meta font-medium text-[var(--text-link)] hover:underline disabled:opacity-50"
+            onClick={retryRead}
+          >
+            {t("common.actions.retry")}
+          </button>
+        )}
+      </span>
+    );
     return (
       <span className="chat-html-card">
+        {footer ? (
+          footer({
+            fileName: displayName,
+            publishing: spinning || undefined,
+            onOpen: spinning && !opening && !terminal ? open : undefined,
+          })
+        ) : (
+          <span className="chat-html-footer">
+            <OverflowTooltip label={displayName}>
+              <span className="chat-html-title">{displayName}</span>
+            </OverflowTooltip>
+            {statusRow}
+          </span>
+        )}
         <QuickTooltip label={path}>
           <button
             type="button"
@@ -604,42 +656,11 @@ function CitedWorkspaceFileCard({
             )}
           </button>
         </QuickTooltip>
-        {spinning && footer ? footer({
-          fileName: displayName,
-          publishing: true,
-          onOpen: !opening && !terminal ? open : undefined,
-        }) : (
-          <>
-            <span className="chat-html-footer">
-              <OverflowTooltip label={displayName}>
-                <span className="chat-html-title">{displayName}</span>
-              </OverflowTooltip>
-              {spinning ? (
-                <span className="chat-html-meta chat-html-meta--loading">
-                  <Spinner size={11} className="shrink-0" aria-hidden />
-                  <span className="truncate">{notice || t("common.chat.markdown.artifactPublishing")}</span>
-                </span>
-              ) : (
-                <span className="flex w-full min-w-0 items-center justify-between gap-2">
-                  <span className="chat-html-meta">
-                    {notice || t(presentation.labelKey)}
-                  </span>
-                  {presentation.showRetry && (
-                    <button
-                      type="button"
-                      disabled={opening}
-                      className="shrink-0 cursor-pointer type-meta font-medium text-[var(--text-link)] hover:underline disabled:opacity-50"
-                      onClick={retryRead}
-                    >
-                      {t("common.actions.retry")}
-                    </button>
-                  )}
-                </span>
-              )}
-            </span>
-            {!spinning && footer?.({ fileName: displayName, hideFileMeta: true })}
-          </>
-        )}
+        {!spinning && footer ? (
+          <span className="chat-html-footer">
+            {statusRow}
+          </span>
+        ) : null}
       </span>
     );
   }
@@ -785,11 +806,18 @@ export function InlineHtmlMention({
   }>({ artifactId, phase: "loading" });
   const [placeholderHiddenFor, setPlaceholderHiddenFor] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [canCollapse, setCanCollapse] = useState(false);
+  const collapseRef = useRef<(() => void) | null>(null);
+  const handleCollapse = useCallback(() => {
+    collapseRef.current?.();
+  }, []);
 
   useEffect(() => {
     setEmbedState({ artifactId, phase: "loading" });
     setPlaceholderHiddenFor(null);
     setError("");
+    setCanCollapse(false);
+    collapseRef.current = null;
   }, [artifactId]);
 
   useEffect(() => {
@@ -917,60 +945,12 @@ export function InlineHtmlMention({
     // Spans: the embed sits where the reply cited it, often inside a paragraph.
     <span
       ref={containerRef}
-      className="relative my-2 grid w-full grid-cols-[minmax(0,1fr)]"
+      className="relative my-2 flex w-full flex-col"
       data-inline-html-file={file ? "true" : undefined}
       data-inline-html=""
     >
-      {file && shouldLoad ? (
-        <Suspense fallback={null}>
-          <InlineHtmlEmbed
-            key={file.attachmentId}
-            artifactId={file.attachmentId}
-            fileName={file.name}
-            title={title}
-            containerRef={containerRef}
-            near={shouldLoad}
-            visible={inViewportRange}
-            initialHeight={initialHeight}
-            resolveUrl={async (signal) => {
-              const resolved = await files.resolveContent({
-                artifactId: file.attachmentId,
-                scopeId: files.scopeId,
-                signal,
-              });
-              return {
-                url: resolved.url,
-                cacheKey:
-                  resourceContentCacheKey(resolved.resourceId) ??
-                  `attachment:${file.attachmentId}`,
-              };
-            }}
-            onWarmSidePanel={() => {
-              files.preloadPreview?.("attachment");
-              warmHtmlPreviewRuntime({ includeAnnotationBridge: true });
-              warmFileViewerForResource(file.name, file.mimeType);
-            }}
-            openImage={(image) =>
-              media?.openImage({ kind: "url", url: image.src, fileName: image.name || title })
-            }
-            openInSidePanel={(opener) => openFileInSidePanel?.(opener)}
-            replyHandlers={inlineHtmlReplyHandlers ?? undefined}
-            onPhaseChange={handlePhaseChange}
-          />
-        </Suspense>
-      ) : null}
-      {showPlaceholder ? (
-        <InlineHtmlLoadingPlaceholder
-          title={title}
-          height={placeholderHeight}
-          status={placeholderStatus}
-          onRetry={file ? undefined : onRetryPublish}
-          overlay={hasFrame}
-          fading={isReady}
-        />
-      ) : null}
       {footer && (
-        <span className="chat-inline-html-file-footer col-start-1 row-start-3">
+        <span className="chat-inline-html-file-footer">
           {footer({
             artifactId: actionsId,
             previewArtifactId: openId,
@@ -981,12 +961,66 @@ export function InlineHtmlMention({
             deferMetadata: true,
             onOpen: openFileInSidePanel,
             onWarm: warmFileInSidePanel,
+            onCollapse: canCollapse ? handleCollapse : undefined,
           })}
         </span>
       )}
+      <span className="relative grid w-full grid-cols-[minmax(0,1fr)]">
+        {file && shouldLoad ? (
+          <Suspense fallback={null}>
+            <InlineHtmlEmbed
+              key={file.attachmentId}
+              artifactId={file.attachmentId}
+              fileName={file.name}
+              title={title}
+              containerRef={containerRef}
+              near={shouldLoad}
+              visible={inViewportRange}
+              initialHeight={initialHeight}
+              resolveUrl={async (signal) => {
+                const resolved = await files.resolveContent({
+                  artifactId: file.attachmentId,
+                  scopeId: files.scopeId,
+                  signal,
+                });
+                return {
+                  url: resolved.url,
+                  cacheKey:
+                    resourceContentCacheKey(resolved.resourceId) ??
+                    `attachment:${file.attachmentId}`,
+                };
+              }}
+              onWarmSidePanel={() => {
+                files.preloadPreview?.("attachment");
+                warmHtmlPreviewRuntime({ includeAnnotationBridge: true });
+                warmFileViewerForResource(file.name, file.mimeType);
+              }}
+              openImage={(image) =>
+                media?.openImage({ kind: "url", url: image.src, fileName: image.name || title })
+              }
+              openInSidePanel={(opener) => openFileInSidePanel?.(opener)}
+              replyHandlers={inlineHtmlReplyHandlers ?? undefined}
+              collapseInHeader={Boolean(footer)}
+              onCanCollapseChange={setCanCollapse}
+              collapseRef={collapseRef}
+              onPhaseChange={handlePhaseChange}
+            />
+          </Suspense>
+        ) : null}
+        {showPlaceholder ? (
+          <InlineHtmlLoadingPlaceholder
+            title={title}
+            height={placeholderHeight}
+            status={placeholderStatus}
+            onRetry={file ? undefined : onRetryPublish}
+            overlay={hasFrame}
+            fading={isReady}
+          />
+        ) : null}
+      </span>
       {error && (
-        <small role="alert" className="col-start-1 row-start-5 mt-1">
-          {error}
+        <small role="alert" className="mt-1">
+          {t(error)}
         </small>
       )}
     </span>
@@ -1231,7 +1265,11 @@ export function DeliveredPageCard({
       ) : (
         <HoverCopyBar
           value={page.url}
-          onOpen={openDeliveredPage}
+          onOpen={() => {
+            // Only the cloud tab behind `href` can show the page; its own address needs the Workspace proxy.
+            if (isDesktopShell()) openDeliveredPage();
+            else openExternalWebUrl(new URL(href, window.location.origin).href);
+          }}
           content={
             <>
               <SlashWrapText text={page.url} className="text-[var(--text-primary)]" />
@@ -1396,7 +1434,7 @@ export function WebPreviewLinkCard({
       {staticPreview ? (
         <QuickTooltip label={url}>{card}</QuickTooltip>
       ) : (
-        <HoverCopyBar value={url} content={url} onOpen={openInSidebar}>
+        <HoverCopyBar value={url} content={url}>
           {card}
         </HoverCopyBar>
       )}

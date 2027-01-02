@@ -19,14 +19,13 @@ import {
   useState,
   type FocusEvent as ReactFocusEvent,
   type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
 import type { TodoProgress } from "@dokod/sdk";
 import {
+  AskLinedIcon,
   CheckAllLinedIcon,
   ChevronDownIcon,
-  FailedLinedIcon,
   RecentLinedIcon,
   StopIcon,
   SuccessLinedIcon,
@@ -35,7 +34,7 @@ import {
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { StatusBadge } from "@dokod/ui-system/components/status-badge";
-import { OverflowTooltip, QuickTooltip } from "@dokod/ui-system/components/tooltip";
+import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,8 +68,6 @@ const UNREAD_FADE_DURATION_MS = 400;
 const MAX_VISIBLE_DISPATCH_ROWS = 2;
 // Avoid folding a single trailing item into a "+1" row that takes the same vertical space.
 const MIN_FOLDED_DISPATCH_ROWS = 2;
-const OVERFLOW_PEEK_KEEP_OPEN_SELECTOR =
-  '.dokod-home-task-peek, .dokod-home-task-peek__deliverable-preview, .dokod-home-task-peek__followup-popover, [data-interaction-boundary="task-peek-overlay"], .drive-lightbox-shell, .drive-lightbox-overlay';
 export type TaskHeaderUnreadTone = "info" | "warning" | "danger";
 
 function TaskReportFooter(props: ComponentProps<"div"> & { "data-task-report-runs"?: string }) {
@@ -161,110 +158,9 @@ function resolveTaskRowMeta(
   };
 }
 
-const TASK_ROW_ACTION_SELECTOR =
-  "[data-task-actions] :is(button, .dokod-dispatch-tail__stop-wrap)";
-
-const TASK_ROW_TITLE_SELECTOR =
-  ".dokod-task-footer__title, .dokod-dispatch-tail__title";
-
-/** The row whose title the mouse is on; staying on it is one hover, even across renders. */
-let hoveredTitleRow: HTMLElement | null = null;
-
-/**
- * Whether the pointer is on the row's icon or title text. Measured rather than read from the
- * event target: the full-row click layer covers the icon, and the title box also takes the
- * row's spare width. An overflow menu item has no row title and counts as a whole.
- */
-function isOnTaskTitle(row: HTMLElement, x: number, y: number): boolean {
-  const title = row.querySelector<HTMLElement>(TASK_ROW_TITLE_SELECTOR);
-  if (!title) return true;
-  const range = title.ownerDocument.createRange();
-  range.selectNodeContents(title);
-  const text = range.getBoundingClientRect();
-  const box = title.getBoundingClientRect();
-  const icon = title.previousElementSibling?.getBoundingClientRect() ?? box;
-  return (
-    x >= Math.min(icon.left, Math.max(text.left, box.left)) &&
-    x <= Math.max(icon.right, Math.min(text.right, box.right)) &&
-    y >= Math.min(icon.top, box.top) &&
-    y <= Math.max(icon.bottom, box.bottom)
-  );
-}
-
-/** Task rows open the peek from their icon and title only. */
-export function taskRowPeekHandlers(
-  peek: PromptThreadPeekController | null,
-  threadId: string,
-  { prefetch, fallbackAnchorElement, onLocateLatest }: {
-    readonly prefetch?: (id: string) => Promise<void>;
-    readonly fallbackAnchorElement?: HTMLElement | null;
-    /** Set when a later reply reports this task; the card's menu then goes there. */
-    readonly onLocateLatest?: () => void;
-  } = {},
-) {
-  let pointerX: number | undefined;
-  const trackTitle = (event: ReactPointerEvent<HTMLElement>) => {
-    const row = event.currentTarget;
-    if (!isOnTaskTitle(row, event.clientX, event.clientY)) {
-      hoveredTitleRow = null;
-      // Each move restarts the close delay, so an open card outlasts the way to it across the row.
-      peek?.onRowPointerLeave(threadId, null);
-      return;
-    }
-    // Moving within the title is still the same hover; it must not reopen a card a click closed.
-    if (hoveredTitleRow === row) return;
-    hoveredTitleRow = row;
-    peek?.onRowPointerEnter(threadId, row, {
-      placementMode: "conversation",
-      fallbackAnchorElement,
-      pointerX: () => pointerX,
-      onLocateLatest,
-    });
-  };
-  return {
-    onPointerMove(event: ReactPointerEvent<HTMLElement>) {
-      pointerX = event.clientX;
-      if (event.pointerType !== "mouse" || event.buttons !== 0) return;
-      const target = event.target as Element;
-      if (!event.currentTarget.contains(target) || target.closest(TASK_ROW_ACTION_SELECTOR)) return;
-      trackTitle(event);
-    },
-    onPointerOver(event: ReactPointerEvent<HTMLElement>) {
-      if (event.pointerType !== "mouse" || event.buttons !== 0) return;
-      const target = event.target as Element;
-      // The overflow menu is portaled, but its events still bubble to the row that owns it.
-      if (!event.currentTarget.contains(target)) return;
-      pointerX = event.clientX;
-      if (target.closest(TASK_ROW_ACTION_SELECTOR)) {
-        hoveredTitleRow = null;
-        peek?.onDismiss(undefined, { respectHoldOpen: true, preserveSuspended: true });
-        return;
-      }
-      const from = event.relatedTarget as Element | null;
-      if (!from || !event.currentTarget.contains(from) || from.closest(TASK_ROW_ACTION_SELECTOR)) {
-        if (prefetch && isMouseHoverPointer(event)) {
-          getHoverPrefetcher().schedule(`thread:${threadId}`, () => prefetch(threadId));
-        }
-      }
-      trackTitle(event);
-    },
-    onPointerLeave(event: ReactPointerEvent<HTMLElement>) {
-      if (event.pointerType !== "mouse") return;
-      // Leaving the portaled menu also reaches this row; it must not cancel the menu item's close.
-      if (!event.currentTarget.contains(event.nativeEvent.target as Element)) return;
-      hoveredTitleRow = null;
-      getHoverPrefetcher().cancel(`thread:${threadId}`);
-      peek?.onRowPointerLeave(threadId, event.relatedTarget);
-    },
-    onPointerCancel() {
-      hoveredTitleRow = null;
-      peek?.onDismiss(threadId);
-    },
-  };
-}
-
 function TaskHeaderRow({
   threadId,
+  matterId,
   className,
   status,
   archived,
@@ -277,6 +173,7 @@ function TaskHeaderRow({
   children,
 }: {
   threadId: string;
+  matterId?: string;
   className: string;
   status?: TaskExecutionStatus;
   archived?: boolean;
@@ -347,6 +244,7 @@ function TaskHeaderRow({
       data-unread-tone={activeUnreadTone}
       data-unread-fading={fadingTone ? "true" : undefined}
       data-dispatch-thread-id={threadId}
+      data-dispatch-matter-id={matterId || undefined}
       onFocusCapture={onFocusCapture}
     >
       {children}
@@ -554,7 +452,6 @@ export function AssistantTaskFooter({
   todoProgressByThreadId,
   unreadTaskTones,
   onAcknowledgeUnreadTask,
-  onJumpToLatestTask,
   onOpenTask,
   onPrefetchTask,
   onStopTask,
@@ -583,7 +480,6 @@ export function AssistantTaskFooter({
   const taskAgents = useContext(DispatchedTaskAgentsContext);
   const needsYou = useNeedsYouTasks();
   const bubbleMatter = useBubbleMatterAttribution();
-  const overflowTriggerRef = useRef<HTMLButtonElement | null>(null);
   const footerBaseId = useId();
 
   if (!taskLinks.length || !onOpenTask) return null;
@@ -608,10 +504,6 @@ export function AssistantTaskFooter({
   const effectiveRunning = !superseded && effectiveStatus === "running";
   const showStatus = Boolean(effectiveStatus);
   const archived = effectiveStatus === "closed";
-  const locateLatest = (threadId: string) =>
-    supersededThreadIds?.has(threadId) && onJumpToLatestTask
-      ? () => onJumpToLatestTask(threadId)
-      : undefined;
   const unreadTone =
     superseded || archived ? undefined : unreadTaskTones?.[primaryTask.threadId];
   const primaryEnvironment = taskEnvironments?.[primaryTask.threadId];
@@ -655,7 +547,6 @@ export function AssistantTaskFooter({
       >
         <DropdownMenuTrigger asChild>
           <button
-            ref={overflowTriggerRef}
             type="button"
             className="dokod-task-footer__more tabular-nums"
             data-alert-tone={
@@ -687,24 +578,6 @@ export function AssistantTaskFooter({
           side="top"
           sideOffset={6}
           className="dokod-origin-header__menu w-auto min-w-[220px] max-w-[min(580px,calc(100vw-32px))] gap-0.5 p-1"
-          onPointerDownOutside={(event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            if (target?.closest(OVERFLOW_PEEK_KEEP_OPEN_SELECTOR)) {
-              event.preventDefault();
-            }
-          }}
-          onFocusOutside={(event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            if (target?.closest(OVERFLOW_PEEK_KEEP_OPEN_SELECTOR)) {
-              event.preventDefault();
-            }
-          }}
-          onInteractOutside={(event) => {
-            const target = event.target instanceof Element ? event.target : null;
-            if (target?.closest(OVERFLOW_PEEK_KEEP_OPEN_SELECTOR)) {
-              event.preventDefault();
-            }
-          }}
           onClick={(event) => event.stopPropagation()}
         >
           {overflowTasks.map((link) => {
@@ -721,11 +594,18 @@ export function AssistantTaskFooter({
               <div key={link.threadId} className="dokod-origin-header__task-menu-group">
                 <DropdownMenuItem
                   className="dokod-origin-header__menu-item dokod-origin-header__task-menu-item"
-                  {...taskRowPeekHandlers(threadPeek, link.threadId, {
-                    prefetch: onPrefetchTask,
-                    fallbackAnchorElement: overflowTriggerRef.current,
-                    onLocateLatest: locateLatest(link.threadId),
-                  })}
+                  onPointerEnter={(event) => {
+                    if (onPrefetchTask && isMouseHoverPointer(event)) {
+                      getHoverPrefetcher().schedule(`thread:${link.threadId}`, () =>
+                        onPrefetchTask(link.threadId),
+                      );
+                    }
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") {
+                      getHoverPrefetcher().cancel(`thread:${link.threadId}`);
+                    }
+                  }}
                   onSelect={() => {
                     threadPeek?.onDismiss();
                     onOpenTask(link.threadId);
@@ -735,7 +615,7 @@ export function AssistantTaskFooter({
                     <TaskLeadingStatusIcon
                       threadId={link.threadId}
                       status={itemMeta.status}
-                      tooltipDisabled={Boolean(threadPeek)}
+                      tooltipDisabled
                       fallback={<DispatchKindBadge />}
                     />
                     <span className="dokod-origin-header__menu-excerpt">
@@ -744,7 +624,7 @@ export function AssistantTaskFooter({
                     {itemEnvironment ? (
                       <TaskWorkspaceEnvironmentTag
                         environment={taskRowEnvironment(itemEnvironment)}
-                        tooltip={!threadPeek}
+                        tooltip={false}
                         className="dokod-task-footer__env"
                       />
                     ) : null}
@@ -786,6 +666,7 @@ export function AssistantTaskFooter({
     >
       <TaskHeaderRow
         threadId={primaryTask.threadId}
+        matterId={primaryMatterSlots?.matterId}
         className="dokod-task-footer__row"
         status={effectiveStatus}
         archived={archived}
@@ -802,10 +683,18 @@ export function AssistantTaskFooter({
       >
         <div
           className="dokod-task-footer__main"
-          {...taskRowPeekHandlers(threadPeek, primaryTask.threadId, {
-            prefetch: onPrefetchTask,
-            onLocateLatest: locateLatest(primaryTask.threadId),
-          })}
+          onPointerEnter={(event) => {
+            if (onPrefetchTask && isMouseHoverPointer(event)) {
+              getHoverPrefetcher().schedule(`thread:${primaryTask.threadId}`, () =>
+                onPrefetchTask(primaryTask.threadId),
+              );
+            }
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") {
+              getHoverPrefetcher().cancel(`thread:${primaryTask.threadId}`);
+            }
+          }}
         >
           {hasStoppableLeading && onStopTask ? (
             <span className="dokod-dispatch-tail__leading" data-task-actions>
@@ -824,7 +713,7 @@ export function AssistantTaskFooter({
               threadId={primaryTask.threadId}
               status={showStatus ? effectiveStatus : undefined}
               statusId={statusDescId}
-              tooltipDisabled={Boolean(threadPeek)}
+              tooltipDisabled
               fallback={<DispatchKindBadge />}
             />
           ) : null}
@@ -849,7 +738,7 @@ export function AssistantTaskFooter({
                 threadId={primaryTask.threadId}
                 status={showStatus ? effectiveStatus : undefined}
                 statusId={statusDescId}
-                tooltipDisabled={Boolean(threadPeek)}
+                tooltipDisabled
                 fallback={<DispatchKindBadge />}
               />
             )}
@@ -858,7 +747,7 @@ export function AssistantTaskFooter({
               <TaskWorkspaceEnvironmentTag
                 id={envDescId}
                 environment={taskRowEnvironment(primaryEnvironment)}
-                tooltip={!threadPeek}
+                tooltip={false}
                 className="dokod-task-footer__env"
               />
             ) : null}
@@ -1179,7 +1068,7 @@ function TaskLeadingStatusIcon({
           className={statusClass}
         >
           {status === "waiting" ? (
-            <WarningLinedIcon size={13} aria-hidden="true" />
+            <AskLinedIcon size={13} aria-hidden="true" />
           ) : (
             <RecentLinedIcon size={13} aria-hidden="true" />
           )}
@@ -1198,7 +1087,7 @@ function TaskLeadingStatusIcon({
           data-status="failed"
           className={statusClass}
         >
-          <FailedLinedIcon size={13} aria-hidden="true" />
+          <WarningLinedIcon size={13} aria-hidden="true" />
         </span>
       </QuickTooltip>
     );
@@ -1283,7 +1172,12 @@ function TaskAgentTag({ id, agentKey, model }: {
         size={12}
       />
       {model ? (
-        <ModelLabel className="dokod-dispatch-tail__model" label={model} display={labels?.get(model)} />
+        <ModelLabel
+          className="dokod-dispatch-tail__model"
+          label={model}
+          display={labels?.get(model)}
+          title={null}
+        />
       ) : null}
     </span>
   );
@@ -1409,8 +1303,6 @@ export function AssistantDispatchTail({
   taskEnvironments,
   runningThreadIds,
   stoppingThreadIds,
-  supersededThreadIds,
-  onJumpToLatestTask,
   onOpenTask,
   onStopTask,
 }: {
@@ -1485,13 +1377,6 @@ export function AssistantDispatchTail({
       ? singleRawTitle
       : "";
   const showHeader = !isSingle || Boolean(singleTitle);
-  const peekHandlers = (threadId: string) =>
-    taskRowPeekHandlers(threadPeek, threadId, {
-      onLocateLatest:
-        supersededThreadIds?.has(threadId) && onJumpToLatestTask
-          ? () => onJumpToLatestTask(threadId)
-          : undefined,
-    });
 
   const renderTaskButton = (link: AssistantTaskLink, index: number) => {
     const { title, fallbackLabel, label } = resolveLinkLabel(link);
@@ -1536,9 +1421,9 @@ export function AssistantDispatchTail({
         key={link.threadId}
         className="dokod-dispatch-tail__link"
         data-dispatch-thread-id={link.threadId}
+        data-dispatch-matter-id={linkMatterSlots?.matterId || undefined}
         data-status={showStatus ? effectiveStatus : undefined}
         data-stopping={isStopping ? "true" : undefined}
-        {...(!isSingle && peekHandlers(link.threadId))}
       >
         {hasStoppableLeading && onStopTask ? (
           <span className="dokod-dispatch-tail__leading" data-task-actions>
@@ -1557,55 +1442,49 @@ export function AssistantDispatchTail({
             threadId={link.threadId}
             status={showStatus ? effectiveStatus : undefined}
             statusId={statusDescId}
-            tooltipDisabled={Boolean(threadPeek)}
+            tooltipDisabled
             hideStoppedStatus
             fallback={title ? <DispatchKindBadge /> : <DispatchTailBranchIcon />}
           />
         ) : null}
         {leadingMatter}
-        <OverflowTooltip
-          label={threadPeek ? undefined : title || undefined}
-          targetSelector=".dokod-dispatch-tail__title"
-          alwaysShow={Boolean(!threadPeek && title && title !== label)}
+        <button
+          type="button"
+          className="dokod-dispatch-tail__open"
+          aria-label={ariaLabel}
+          aria-describedby={describedBy}
+          onPointerDown={() => {
+            threadPeek?.onDismiss(link.threadId);
+          }}
+          onClick={openTask}
         >
-          <button
-            type="button"
-            className="dokod-dispatch-tail__open"
-            aria-label={ariaLabel}
-            aria-describedby={describedBy}
-            onPointerDown={() => {
-              threadPeek?.onDismiss(link.threadId);
-            }}
-            onClick={openTask}
-          >
-            {hasStoppableLeading || leadingMatter ? null : (
-              <TaskLeadingStatusIcon
-                threadId={link.threadId}
-                status={showStatus ? effectiveStatus : undefined}
-                statusId={statusDescId}
-                tooltipDisabled={Boolean(threadPeek)}
-                hideStoppedStatus
-                fallback={title ? <DispatchKindBadge /> : <DispatchTailBranchIcon />}
-              />
-            )}
-            <span className="dokod-dispatch-tail__title">{label}</span>
-            {linkEnvironment ? (
-              <TaskWorkspaceEnvironmentTag
-                id={envDescId}
-                environment={taskRowEnvironment(linkEnvironment)}
-                tooltip={!threadPeek}
-                className="dokod-task-footer__env"
-              />
-            ) : null}
-            {agentKey && agentDescId ? (
-              <TaskAgentTag
-                id={agentDescId}
-                agentKey={agentKey}
-                model={taskAgents?.models.get(link.threadId)}
-              />
-            ) : null}
-          </button>
-        </OverflowTooltip>
+          {hasStoppableLeading || leadingMatter ? null : (
+            <TaskLeadingStatusIcon
+              threadId={link.threadId}
+              status={showStatus ? effectiveStatus : undefined}
+              statusId={statusDescId}
+              tooltipDisabled
+              hideStoppedStatus
+              fallback={title ? <DispatchKindBadge /> : <DispatchTailBranchIcon />}
+            />
+          )}
+          <span className="dokod-dispatch-tail__title">{label}</span>
+          {linkEnvironment ? (
+            <TaskWorkspaceEnvironmentTag
+              id={envDescId}
+              environment={taskRowEnvironment(linkEnvironment)}
+              tooltip={false}
+              className="dokod-task-footer__env"
+            />
+          ) : null}
+          {agentKey && agentDescId ? (
+            <TaskAgentTag
+              id={agentDescId}
+              agentKey={agentKey}
+              model={taskAgents?.models.get(link.threadId)}
+            />
+          ) : null}
+        </button>
       </div>
     );
   };
@@ -1616,8 +1495,6 @@ export function AssistantDispatchTail({
       data-layout={isSingle ? "single" : "list"}
       data-dispatch-kind={dispatchKind}
       data-agent-annotation-exclude="true"
-      // A single task's card lines up with the whole bar.
-      {...(isSingle && peekHandlers(taskLinks[0]!.threadId))}
     >
       {showHeader ? (
         <div className="dokod-dispatch-tail__header">

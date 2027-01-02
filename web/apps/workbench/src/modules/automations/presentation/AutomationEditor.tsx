@@ -402,7 +402,7 @@ export function AutomationEditor({
               </div>
             ) : preview.error ? (
               <div className="flex flex-wrap items-center gap-2 type-meta">
-                <span>{preview.error}</span>
+                <span>{t(preview.error)}</span>
                 <Button
                   type="button"
                   variant="link"

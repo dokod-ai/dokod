@@ -238,12 +238,27 @@ type OwnerPromptMilestone = Pick<
   "sourceInputId" | "sourceRunId" | "taskThreadId" | "taskRunIds" | "createdAt"
 >;
 
+interface IndexedDispatch {
+  readonly order: number;
+  readonly link: RunLink;
+}
+
 interface OwnerPromptIndex {
   readonly matterId: string;
   readonly messagesById: ReadonlyMap<string, Snapshot<ConversationMessage>>;
   readonly ownerByInputId: ReadonlyMap<string, IndexedOwnerMessage>;
   readonly ownerByRunId: ReadonlyMap<string, readonly IndexedOwnerMessage[]>;
-  readonly links: readonly RunLink[];
+  readonly dispatchesByTaskAndTaskRunId: ReadonlyMap<string, ReadonlyMap<string, readonly IndexedDispatch[]>>;
+  readonly joinedDispatchesByTask: ReadonlyMap<string, readonly IndexedDispatch[]>;
+  readonly joinedDispatchesByTaskAndRouterRun: ReadonlyMap<string, ReadonlyMap<string, readonly IndexedDispatch[]>>;
+  readonly joinedDispatchesByTaskAndFirstReportRun: ReadonlyMap<
+    string,
+    ReadonlyMap<string, readonly IndexedDispatch[]>
+  >;
+  readonly reportsByTaskAndOriginRun: ReadonlyMap<string, ReadonlyMap<string, readonly RunLink[]>>;
+  readonly nonDispatchByTaskAndOriginRun: ReadonlyMap<string, ReadonlyMap<string, readonly RunLink[]>>;
+  readonly namedLinkByOriginInputId: ReadonlyMap<string, RunLink>;
+  readonly nonDispatchRouterRunIds: ReadonlySet<string>;
   /** Question cards by the input the owner answered them with. */
   readonly answersByInputId: ReadonlyMap<string, Snapshot<AssistantReply>>;
   readonly matterIdsByInputId: ReadonlyMap<string, readonly string[]>;
@@ -336,24 +351,52 @@ function collectOwnerPrompts(
     });
   };
 
-  const taskLinks = index.links.filter((link) => link.taskThreadId === taskThreadId);
-  const reports = taskLinks.filter((link) => link.relation !== "dispatch" && link.originMessageId);
+  const reportsByOriginRun = index.reportsByTaskAndOriginRun.get(taskThreadId);
   const taskRunIds = new Set(milestone.taskRunIds);
-  const dispatches = taskLinks.filter((link) => {
-    if (link.relation !== "dispatch" || !link.routerRunId) return false;
-    if (link.taskRunId) return taskRunIds.has(link.taskRunId);
-    // Work that joined a running Run names no Task Run of its own.
-    if (link.routerRunId === sourceRunId || index.stepCountByTaskId.get(taskThreadId) === 1) return true;
-    const own = reports.filter((report) => report.originRunId === link.routerRunId);
-    return own.length > 0 && own.every((report) => taskRunIds.has(report.taskRunId));
-  });
+  const matchedDispatches = new Map<number, RunLink>();
+  const dispatchesByRun = index.dispatchesByTaskAndTaskRunId.get(taskThreadId);
+  if (dispatchesByRun) {
+    for (const runId of taskRunIds) {
+      const list = dispatchesByRun.get(runId);
+      if (!list) continue;
+      for (const entry of list) matchedDispatches.set(entry.order, entry.link);
+    }
+  }
+  if (index.stepCountByTaskId.get(taskThreadId) === 1) {
+    for (const entry of index.joinedDispatchesByTask.get(taskThreadId) ?? []) {
+      matchedDispatches.set(entry.order, entry.link);
+    }
+  } else {
+    if (sourceRunId) {
+      for (const entry of index.joinedDispatchesByTaskAndRouterRun.get(taskThreadId)?.get(sourceRunId) ?? []) {
+        matchedDispatches.set(entry.order, entry.link);
+      }
+    }
+    const joinedByReportRun = index.joinedDispatchesByTaskAndFirstReportRun.get(taskThreadId);
+    if (joinedByReportRun) {
+      for (const runId of taskRunIds) {
+        const list = joinedByReportRun.get(runId);
+        if (!list) continue;
+        for (const entry of list) {
+          if (matchedDispatches.has(entry.order)) continue;
+          const own = reportsByOriginRun?.get(entry.link.routerRunId);
+          if (own && own.length > 0 && own.every((report) => taskRunIds.has(report.taskRunId))) {
+            matchedDispatches.set(entry.order, entry.link);
+          }
+        }
+      }
+    }
+  }
+  const dispatches = [...matchedDispatches.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, link]) => link);
 
   const sourceDispatch = dispatches.find((link) => link.routerRunId === sourceRunId);
   let sourceSettled = false;
   if (sourceInputId) {
     const direct = index.ownerByInputId.get(sourceInputId);
     const answered = index.answersByInputId.get(sourceInputId);
-    const named = index.links.find((link) => link.originInputId === sourceInputId && link.originMessageId);
+    const named = index.namedLinkByOriginInputId.get(sourceInputId);
     if (direct) addMessage(direct);
     else if (answered) addAnswer(answered);
     else if (named) addNamed(named, sourceDispatch);
@@ -362,9 +405,12 @@ function collectOwnerPrompts(
   }
 
   const addRound = (routerRunId: string, dispatch: RunLink | undefined) => {
-    const own = reports.filter((report) => report.originRunId === routerRunId);
-    const exact = own.filter((report) => dispatch?.taskRunId && report.taskRunId === dispatch.taskRunId);
-    const sameSentence = new Set(own.map((report) => report.originMessageId)).size === 1;
+    const own = reportsByOriginRun?.get(routerRunId) ?? [];
+    const exact = dispatch?.taskRunId
+      ? own.filter((report) => report.taskRunId === dispatch.taskRunId)
+      : [];
+    const sameSentence =
+      own.length > 0 && own.every((report) => report.originMessageId === own[0]!.originMessageId);
     const named = exact.length > 0 ? exact : sameSentence ? own : [];
     for (const report of named) {
       addNamed(report, dispatch);
@@ -372,7 +418,7 @@ function collectOwnerPrompts(
     }
     if (own.length > 0 || (routerRunId === sourceRunId && sourceSettled)) return;
     // Nothing names the sentence yet: it is certain only when the round could have acted on nothing else.
-    if (index.links.some((link) => link.routerRunId === routerRunId && link.relation !== "dispatch")) return;
+    if (index.nonDispatchRouterRunIds.has(routerRunId)) return;
     const candidates = (index.ownerByRunId.get(routerRunId) ?? []).filter((owner) => {
       const matterIds = index.matterIdsByInputId.get(owner.inputId);
       return !matterIds?.length || !index.matterId || matterIds.includes(index.matterId);
@@ -415,32 +461,47 @@ function resolveOwnerPromptOrigins(
 ): ReadonlyMap<string, MilestoneOrigin> {
   const steps = milestones
     .filter((milestone) => milestone.kind === "task_step")
-    .map((milestone) => ({ milestone, ...collectOwnerPrompts(milestone, index) }));
+    .map((milestone, order) => ({ order, milestone, ...collectOwnerPrompts(milestone, index) }));
   type Step = (typeof steps)[number];
+
+  const stepsByTaskRunKey = new Map<string, Step[]>();
+  for (const step of steps) {
+    const { taskThreadId, taskRunIds } = step.milestone;
+    if (taskRunIds.length === 0) continue;
+    for (const runId of taskRunIds) {
+      const key = `${taskThreadId}\0${runId}`;
+      const list = stepsByTaskRunKey.get(key);
+      if (list) list.push(step);
+      else stepsByTaskRunKey.set(key, [step]);
+    }
+  }
 
   // The dispatch may be on an older page while the report that names both the sentence and its Run is here.
   // Steps run newest first, so the last match is the earliest Run: later ones are the assistant's follow-ups.
   for (const step of steps) {
     const { taskThreadId, sourceRunId, taskRunIds } = step.milestone;
     if (!sourceRunId || taskRunIds.length > 0) continue;
+    const taskNonDispatches = index.nonDispatchByTaskAndOriginRun.get(taskThreadId)?.get(sourceRunId);
+    if (!taskNonDispatches?.length) continue;
     for (const prompt of step.prompts) {
-      const runIds = new Set(
-        index.links
-          .filter(
-            (link) =>
-              link.relation !== "dispatch" &&
-              link.taskThreadId === taskThreadId &&
-              link.originRunId === sourceRunId &&
-              linkedPromptId(link, index) === prompt.messageId,
-          )
-          .map((link) => link.taskRunId),
-      );
-      const matches = steps.filter(
-        ({ milestone }) =>
-          milestone.taskThreadId === taskThreadId && milestone.taskRunIds.some((runId) => runIds.has(runId)),
-      );
-      const target = matches.at(-1);
-      if (!target || matches.some((match) => match.ranHere.has(prompt.messageId))) continue;
+      let target: Step | undefined;
+      let alreadyRan = false;
+      for (const link of taskNonDispatches) {
+        if (linkedPromptId(link, index) !== prompt.messageId) continue;
+        const matchedSteps = stepsByTaskRunKey.get(`${taskThreadId}\0${link.taskRunId}`);
+        if (!matchedSteps) continue;
+        for (const match of matchedSteps) {
+          if (match.ranHere.has(prompt.messageId)) {
+            alreadyRan = true;
+            break;
+          }
+          if (!target || match.order > target.order) {
+            target = match;
+          }
+        }
+        if (alreadyRan) break;
+      }
+      if (!target || alreadyRan) continue;
       target.ranHere.add(prompt.messageId);
       if (target.prompts.some((known) => known.messageId === prompt.messageId)) continue;
       target.prompts.push(prompt);
@@ -604,7 +665,14 @@ export function resolveMilestoneOrigins(
   const taskTitleById = new Map<string, string>();
   const messagesById = new Map<string, Snapshot<ConversationMessage>>();
   const matterIdsByInputId = new Map<string, readonly string[]>();
-  const links: RunLink[] = [];
+  const dispatchesByTaskAndTaskRunId = new Map<string, Map<string, IndexedDispatch[]>>();
+  const joinedDispatchesByTask = new Map<string, IndexedDispatch[]>();
+  const joinedDispatchesByTaskAndRouterRun = new Map<string, Map<string, IndexedDispatch[]>>();
+  const joinedDispatchesByTaskAndFirstReportRun = new Map<string, Map<string, IndexedDispatch[]>>();
+  const reportsByTaskAndOriginRun = new Map<string, Map<string, RunLink[]>>();
+  const nonDispatchByTaskAndOriginRun = new Map<string, Map<string, RunLink[]>>();
+  const namedLinkByOriginInputId = new Map<string, RunLink>();
+  const nonDispatchRouterRunIds = new Set<string>();
   const answersByInputId = new Map<string, Snapshot<AssistantReply>>();
   const stepCountByTaskId = new Map<string, number>();
   const ownerPromptIndex: OwnerPromptIndex = {
@@ -612,11 +680,19 @@ export function resolveMilestoneOrigins(
     messagesById,
     ownerByInputId,
     ownerByRunId,
-    links,
+    dispatchesByTaskAndTaskRunId,
+    joinedDispatchesByTask,
+    joinedDispatchesByTaskAndRouterRun,
+    joinedDispatchesByTaskAndFirstReportRun,
+    reportsByTaskAndOriginRun,
+    nonDispatchByTaskAndOriginRun,
+    namedLinkByOriginInputId,
+    nonDispatchRouterRunIds,
     answersByInputId,
     matterIdsByInputId,
     stepCountByTaskId,
   };
+  let linkOrder = 0;
 
   if (tasksById) {
     for (const [taskId, task] of tasksById) {
@@ -674,7 +750,65 @@ export function resolveMilestoneOrigins(
     }
 
     for (const link of segment.context?.runLinks ?? []) {
-      links.push(link);
+      const order = linkOrder;
+      linkOrder += 1;
+      const taskKey = link.taskThreadId ?? "";
+      if (link.originInputId && link.originMessageId && !namedLinkByOriginInputId.has(link.originInputId)) {
+        namedLinkByOriginInputId.set(link.originInputId, link);
+      }
+      if (link.relation === "dispatch") {
+        if (link.routerRunId) {
+          const entry: IndexedDispatch = { order, link };
+          if (link.taskRunId) {
+            let byRun = dispatchesByTaskAndTaskRunId.get(taskKey);
+            if (!byRun) {
+              byRun = new Map();
+              dispatchesByTaskAndTaskRunId.set(taskKey, byRun);
+            }
+            const list = byRun.get(link.taskRunId);
+            if (list) list.push(entry);
+            else byRun.set(link.taskRunId, [entry]);
+          } else {
+            const joinedList = joinedDispatchesByTask.get(taskKey);
+            if (joinedList) joinedList.push(entry);
+            else joinedDispatchesByTask.set(taskKey, [entry]);
+
+            let byRouterRun = joinedDispatchesByTaskAndRouterRun.get(taskKey);
+            if (!byRouterRun) {
+              byRouterRun = new Map();
+              joinedDispatchesByTaskAndRouterRun.set(taskKey, byRouterRun);
+            }
+            const byRouterList = byRouterRun.get(link.routerRunId);
+            if (byRouterList) byRouterList.push(entry);
+            else byRouterRun.set(link.routerRunId, [entry]);
+          }
+        }
+      } else {
+        if (link.routerRunId) {
+          nonDispatchRouterRunIds.add(link.routerRunId);
+        }
+        if (link.originRunId) {
+          let byOriginRun = nonDispatchByTaskAndOriginRun.get(taskKey);
+          if (!byOriginRun) {
+            byOriginRun = new Map();
+            nonDispatchByTaskAndOriginRun.set(taskKey, byOriginRun);
+          }
+          const nonDispatchList = byOriginRun.get(link.originRunId);
+          if (nonDispatchList) nonDispatchList.push(link);
+          else byOriginRun.set(link.originRunId, [link]);
+
+          if (link.originMessageId) {
+            let reportsByRun = reportsByTaskAndOriginRun.get(taskKey);
+            if (!reportsByRun) {
+              reportsByRun = new Map();
+              reportsByTaskAndOriginRun.set(taskKey, reportsByRun);
+            }
+            const reportList = reportsByRun.get(link.originRunId);
+            if (reportList) reportList.push(link);
+            else reportsByRun.set(link.originRunId, [link]);
+          }
+        }
+      }
       if (link.routerRunId) {
         const list = linksByRouterRunId.get(link.routerRunId);
         if (list) list.push(link);
@@ -685,6 +819,24 @@ export function resolveMilestoneOrigins(
         if (list) list.push(link);
         else dispatchLinksByTaskRunId.set(link.taskRunId, [link]);
       }
+    }
+  }
+
+  for (const [taskKey, joinedList] of joinedDispatchesByTask) {
+    const reportsByOriginRun = reportsByTaskAndOriginRun.get(taskKey);
+    if (!reportsByOriginRun) continue;
+    let byFirstReportRun = joinedDispatchesByTaskAndFirstReportRun.get(taskKey);
+    for (const entry of joinedList) {
+      const own = reportsByOriginRun.get(entry.link.routerRunId);
+      if (!own?.length) continue;
+      if (!byFirstReportRun) {
+        byFirstReportRun = new Map();
+        joinedDispatchesByTaskAndFirstReportRun.set(taskKey, byFirstReportRun);
+      }
+      const firstRunId = own[0]!.taskRunId;
+      const list = byFirstReportRun.get(firstRunId);
+      if (list) list.push(entry);
+      else byFirstReportRun.set(firstRunId, [entry]);
     }
   }
 

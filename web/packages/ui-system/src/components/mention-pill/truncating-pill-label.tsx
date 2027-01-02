@@ -114,7 +114,7 @@ export function TruncatingPillLabel({
     </Tooltip>
   );
   return withTooltipProvider && !hasProvider ? (
-    <TooltipProvider delayDuration={200}>{tooltipElement}</TooltipProvider>
+    <TooltipProvider>{tooltipElement}</TooltipProvider>
   ) : (
     tooltipElement
   );

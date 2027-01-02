@@ -679,4 +679,6 @@ export interface TaskProgressViewService {
   /** Reads HTTP-only Thread metadata with preview on demand without waking any sandbox. */
   readThreadMetadata(threadId: string): Promise<Thread | null>;
   markDone(thread: Thread, done: boolean): Promise<void>;
+  /** Sets a Thread that stopped to wait aside as done, when the user asks for it. False when it still waits or went on in a new Run. */
+  markWaitDone(thread: Thread): Promise<boolean>;
 }

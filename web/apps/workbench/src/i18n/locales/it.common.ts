@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const itCommon = {
   driveSave: {
     choose: "Scegli il file scaricato da caricare su Drive",
+    wrongFile: {
+      name: "Hai scaricato {{downloaded}}, ma hai scelto {{picked}}.",
+      size: "Il file {{picked}} che hai scelto non ha le stesse dimensioni di quello scaricato.",
+    },
+    chooseAgain: "Scegli di nuovo",
+    uploadSeparately: "Carica questo file separatamente",
     imageUnavailable: "Impossibile leggere l’immagine originale. Verifica il link diretto e i permessi di accesso tra domini.",
   },
   desktopUpdate: {
@@ -673,6 +679,8 @@ export const itCommon = {
       modelChanged: "Modello cambiato in",
       agentChanged: "Agent cambiato in",
       environmentChanged: "Ambiente aggiornato",
+      switchedTo: "Passaggio a",
+      taskContinues: "L’attività continua",
       switchReasonUsageLimitBackup: "(limite di utilizzo raggiunto, passaggio automatico al backup)",
       switchReasonUsageLimitRestored: "(limite di utilizzo ripristinato, ritorno alla configurazione principale)",
       switchReasonSignInBackup: "(accesso o chiave non validi, passaggio automatico al backup)",
@@ -1233,6 +1241,8 @@ export const itCommon = {
         delegatingTaskNamed: "Delega a {{name}}",
         runningCommand: "Esecuzione comando",
         runningCommandNamed: "Esecuzione di {{command}}",
+        waitingSeconds_one: "Attesa di {{count}} secondo",
+        waitingSeconds_other: "Attesa di {{count}} secondi",
         readingFiles: "Lettura file",
         readingFileNamed: "Lettura di {{file}}",
         buildingPage: "Creazione pagina",
@@ -1406,6 +1416,8 @@ export const itCommon = {
       usageLimitNoBackup: "Limite di utilizzo del modello raggiunto.",
       usageLimit: "Limite di utilizzo del modello raggiunto. Cambia modello o riprova più tardi.",
       usageLimitSwitch: "Limite di utilizzo del modello raggiunto. Cambia modello o attendi il ripristino del limite.",
+      usageLimitSwitching: "Limite di utilizzo del modello raggiunto. Passaggio a {{target}}…",
+      usageLimitSwitchingBackup: "Limite di utilizzo del modello raggiunto. Passaggio all’Agent di riserva…",
       modelCapacity: "Il servizio modello è temporaneamente saturo. Riprova tra poco.",
       modelProviderError: "Il servizio modello ha restituito un errore. Riprova tra poco.",
       network: "Connessione di rete non riuscita. Riprova tra poco.",
@@ -1465,6 +1477,7 @@ export const itCommon = {
     ariaLabel: "Attività del browser",
     attentionSection: "Richiede attenzione",
     runningSection: "In esecuzione",
+    tabCount_other: "{{count}} schede",
     needsActionFallback: "Richiede il tuo intervento",
     takenOverSubtitle: "Sotto il tuo controllo, in attesa di restituzione",
     untitledTab: "Scheda browser",

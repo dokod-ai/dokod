@@ -6,11 +6,12 @@ import { toast } from "@dokod/ui-system/components/sonner";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
+import { KeyLinedIcon } from "@dokod/ui-system/icons/linear-icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ASSISTANT_SETTINGS_PATH } from "../../../shared/AssistantRoutingInlineLink";
 import { ENTITY_TITLE_SLOT, TruncatedEntityTitle } from "../../../shared/TruncatedEntityTitle";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
-import { ModelSourceKeyGlyph } from "../../../shared/chat/ModelSource";
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import {
   agentDisplayName,
@@ -25,7 +26,7 @@ import {
   routerMigrationCandidateKey,
   type RouterMigrationAction,
   type RouterMigrationCandidate,
-} from "../../assistant/presentation";
+} from "../../assistant/presentation/RouterMigrationSection";
 import {
   computerDirectoryGroups,
   computerTitle,
@@ -332,12 +333,7 @@ export function ComputerDeleteDialog({
           </div>
         ) : null}
         {deleteError ? (
-          <p
-            role="alert"
-            className="m-0 rounded-[var(--radius-input)] border border-[color-mix(in_srgb,var(--state-danger)_24%,transparent)] bg-[var(--on-danger)] px-3 py-2 type-meta text-[var(--state-danger)]"
-          >
-            {deleteError}
-          </p>
+          <WorkbenchError layout="compact" message={deleteError} />
         ) : null}
       </div>
     </ConfirmationDialog>
@@ -425,7 +421,7 @@ function DeletingManagedAgentRow({
               alwaysShow={Boolean(source.baseUrl)}
             >
               <span className="inline-flex max-w-full items-center gap-1 rounded border border-[var(--border-1)] bg-[var(--background-fronted)] px-1.5 py-0.5 type-meta text-[var(--text-secondary)]">
-                <ModelSourceKeyGlyph size="sm" />
+                <KeyLinedIcon size={14} />
                 <span className="truncate">{source.name}</span>
               </span>
             </OverflowTooltip>

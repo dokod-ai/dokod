@@ -171,8 +171,6 @@ export const frDrive = {
     previousItem: "Précédent",
     nextItem: "Suivant",
     htmlModePreview: "Aperçu",
-    htmlModeCode: "Source",
-    htmlModeLabel: "Mode d'affichage",
     htmlLoading: "Préparation du document…",
     htmlError: "Impossible de prévisualiser ce document",
     archiveEmpty: "L'archive est vide",

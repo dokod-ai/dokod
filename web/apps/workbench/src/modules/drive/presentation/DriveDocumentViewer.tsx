@@ -6,6 +6,7 @@ import {
 import { Button } from "@dokod/ui-system/components/button";
 import { DownloadIcon, FileTextIcon, ImageFileIcon } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import {
   isSelectableDocumentFile,
   scheduleLocateTextInContainer,
@@ -145,8 +146,6 @@ export function DriveDocumentViewer({
         }}
         htmlLabels={{
           preview: t("drive.preview.htmlModePreview"),
-          code: t("drive.preview.htmlModeCode"),
-          mode: t("drive.preview.htmlModeLabel"),
           loading: t("drive.preview.htmlLoading"),
           error: t("drive.preview.htmlError"),
         }}
@@ -171,23 +170,17 @@ export function DriveDocumentViewer({
         }
         fallback={
           <section className="drive-lightbox-state-card" data-lightbox-card="true">
-            <div className="drive-lightbox-empty">
-              <div>
-                <span aria-hidden="true">
-                  {isMedia ? <ImageFileIcon size={24} /> : <FileTextIcon size={24} />}
-                </span>
-                <h3>
-                  {isMedia
-                    ? t("drive.preview.unsupportedMediaTitle")
-                    : t("drive.preview.unsupportedTitle")}
-                </h3>
-                <p role="alert">{t("drive.preview.fallbackAlert")}</p>
-              </div>
-              <Button variant="outline" onClick={onDownload}>
-                <DownloadIcon size={16} />
+            <WorkbenchError
+              layout="block"
+              className="p-4"
+              title={t("drive.preview.unavailableTitle")}
+              message={t("drive.preview.fallbackAlert")}
+            >
+              <ErrorStateAction onClick={onDownload}>
+                <DownloadIcon size={14} aria-hidden />
                 {t("drive.preview.downloadFile")}
-              </Button>
-            </div>
+              </ErrorStateAction>
+            </WorkbenchError>
           </section>
         }
         onStateChange={(next) => {

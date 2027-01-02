@@ -72,7 +72,7 @@ interface Call {
 
 const NO_CALL: VoiceCallView = {
   entryPointed: false,
-  previewHeadset: false,
+  audible: false,
   active: false,
   phase: "connecting",
   connectedAt: null,
@@ -110,9 +110,8 @@ export class VoiceCall implements IVoiceCall {
     };
   }
 
-  pointAtEntry(pointed: boolean, previewHeadset = false): void {
+  pointAtEntry(pointed: boolean): void {
     this.store.entryPointed = pointed && !this.store.active;
-    this.store.previewHeadset = this.store.entryPointed && previewHeadset;
   }
 
   start(): void {
@@ -147,6 +146,7 @@ export class VoiceCall implements IVoiceCall {
     const { call, store } = this;
     if (!call) return;
     store.muted = !store.muted;
+    store.audible = false;
     call.audio?.setMuted(store.muted);
     if (store.phase === "live") call.stream?.control(store.muted ? "mute" : "unmute");
     if (store.muted && !store.speaking) {
@@ -211,6 +211,11 @@ export class VoiceCall implements IVoiceCall {
     try {
       audio = await this.deps.openAudio(
         {
+          onActivity: (audible) => {
+            if (this.call === call && this.store.phase === "live" && !this.store.muted) {
+              this.store.audible = audible;
+            }
+          },
           onHeard: (pcm) => {
             if (this.call === call && this.store.phase === "live" && !this.store.muted) call.stream?.send(pcm);
           },
@@ -373,6 +378,7 @@ export class VoiceCall implements IVoiceCall {
 
   private quiet(call: Call): void {
     clearTimeout(call.quietTimer);
+    this.store.audible = false;
     call.audio?.silence();
     this.store.speaking = false;
   }

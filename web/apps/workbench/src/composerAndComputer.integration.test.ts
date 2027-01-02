@@ -76,6 +76,7 @@ const fixtures = {
     const setupTranslations = ${JSON.stringify(setupTranslations)};
     export const ensureI18nNamespaces = async () => {};
     export const formatLocaleDateTime = String;
+    export const compareLocaleStrings = (a, b) => a.localeCompare(b, "zh-CN");
     export const formatLocaleNumber = String;
     export const t = (k, v) => {
       const text = setupTranslations[k] ?? k;
@@ -100,7 +101,17 @@ const fixtures = {
     export const startVoiceInput = (_, partial) => globalThis.voiceSession(partial);
   `,
   "./quickPromptLibraryLazy": "export const LazyQuickPromptLibraryModal=()=>null,preloadQuickPromptLibraryModal=()=>{}",
-  "@dokod/infra/di": "export const useService=(token)=>globalThis.pageServices?.[token] ?? (token === 'dokod-computer-directory' ? globalThis.computerDirectory : undefined) ?? globalThis.pageService,createDecorator=(key)=>key",
+  "@dokod/infra/di": `
+    import { proxy } from "valtio";
+    const empty = {
+      "dokod-agent-workbench": {
+        store: proxy({ threadsById: {} }),
+        taskProgress: { store: proxy({ sections: { active: { ids: [], loaded: true, error: "", cursor: "" } } }), activate() {} },
+        view: { store: proxy({ showRouterThreads: false }) },
+      },
+    };
+    export const useService=(token)=>globalThis.pageServices?.[token] ?? (token === 'dokod-computer-directory' ? globalThis.computerDirectory : undefined) ?? globalThis.pageService ?? empty[token],createDecorator=(key)=>key;
+  `,
   "../../agent-management/presentation": "export const AgentApiKeyDialog=()=>null",
   "./RouterOfficialLoginDialog": "export const RouterOfficialLoginDialog=()=>null",
   "../../../shared/QuickTooltip": "export const QuickTooltip=({children})=>children",
@@ -1165,7 +1176,7 @@ it("guides a reset account with an empty cloud computer to install, preserving i
     });
     assert.match(container.querySelector('[role="alert"]')?.textContent ?? "", /安装失败.*重试/);
     assert.equal(service.draft.store.text, "Review this");
-    await act(async () => container.querySelector('[role="alert"] button').click());
+    await act(async () => container.querySelector('[data-slot="error-state"] button').click());
     assert.ok(document.querySelector('[data-testid="install-agent-dialog"]'));
     await act(async () => document.querySelector('[data-testid="install-cloud-action-codex"]').click());
     assert.deepEqual(captured, [true, true], "Retry captures the draft again after the old intent was cancelled");
@@ -1251,7 +1262,7 @@ it("retries an unavailable status and explicitly reconnects this Mac", async () 
       onOpenChange: (open: boolean) => events.push(open),
     })));
     const panel = document.querySelector('section[aria-label="workspaces.create.localTitle"]')!;
-    assert.equal(panel.querySelector('[role="alert"]')?.textContent, "无法读取本机状态。");
+    assert.equal(panel.querySelector('[role="alert"]')?.textContent, "无法读取本机状态");
     assert.equal(panel.querySelector("button")?.textContent, "common.actions.retry");
     assert.equal(panel.querySelector("a"), null);
     await act(async () => panel.querySelector("button")!.click());

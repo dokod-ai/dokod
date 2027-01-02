@@ -94,13 +94,30 @@
   .source .name { font-weight: 500; }
   .source .detail { color: var(--text-secondary); }
   .source .detail::before { content: "· "; }
-  .source select {
-    flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none;
-    font: inherit; font-weight: 500; color: inherit; text-overflow: ellipsis;
+  .source button {
+    display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; height: 100%; padding: 0;
+    border: 0; background: none; font: inherit; font-weight: 500; color: inherit; text-align: left; cursor: default;
   }
-  .source:has(select:focus-visible) { outline: 2px solid var(--text-secondary); outline-offset: 1px; }
-  .source select:focus { outline: none; }
-  .source select:disabled { opacity: .5; }
+  .source button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .source button svg { flex: none; color: var(--text-tertiary); transition: transform .15s ease; }
+  .source button[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .source:has(button:focus-visible) { outline: 2px solid var(--text-secondary); outline-offset: 1px; }
+  .source button:focus { outline: none; }
+  .source button:disabled { opacity: .5; }
+  /* Fixed, so that the card, which scrolls in a low window, does not cut it off. */
+  .choices {
+    position: fixed; z-index: 1; margin: 0; padding: 4px; list-style: none; overflow-y: auto;
+    border-radius: 12px; background: var(--card); border: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 5%), 0 12px 32px -4px rgb(0 0 0 / 24%);
+  }
+  .choices li {
+    display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 12px; border-radius: 8px;
+  }
+  .choices li + li { margin-top: 4px; }
+  .choices li.active { background: var(--hover); }
+  .choices li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .choices li svg { flex: none; visibility: hidden; }
+  .choices li[aria-selected="true"] svg { visibility: visible; }
   .hint { margin: 10px 2px 0; font-size: 12px; color: var(--text-secondary); }
   .options {
     margin-top: 16px; border-radius: 12px; overflow: hidden;
@@ -157,8 +174,12 @@
       </span>
       <span class="name" id="source-name"></span>
       <span class="detail" id="source-detail"></span>
-      <select id="source-choice" aria-labelledby="title" hidden></select>
+      <button id="source-choice" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="choices" aria-labelledby="title" hidden>
+        <span id="source-chosen"></span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
     </div>
+    <ul class="choices" id="choices" role="listbox" aria-labelledby="title" hidden></ul>
     <p class="hint" id="hint"></p>
 
     <p class="empty" id="empty" hidden></p>
@@ -189,12 +210,17 @@
       <button class="button confirm" id="confirm" type="button"></button>
     </div>
   </div>
+  <template id="check">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+  </template>
   <script>
     const bridge = window.browserImport;
     const $ = (id) => document.getElementById(id);
     let S = {};
     let sources = [];
     let source = null;
+    /** The option of the open list that the keyboard is on. */
+    let active = 0;
     let importing = false;
     let leaving;
 
@@ -256,11 +282,58 @@
       $("source-choice").hidden = !several;
       $("source-name").textContent = source.name;
       $("source-detail").textContent = source.detail;
-      $("source-choice").value = source.id;
+      $("source-chosen").textContent = `${source.name} · ${source.detail}`;
       $("hint").textContent = fill(S.hint, { browser: source.name });
     }
 
+    function activate(index) {
+      const options = [...$("choices").children];
+      active = Math.max(0, Math.min(options.length - 1, index));
+      options.forEach((option, at) => option.classList.toggle("active", at === active));
+      $("source-choice").setAttribute("aria-activedescendant", options[active].id);
+      options[active].scrollIntoView({ block: "nearest" });
+    }
+    function closeChoices() {
+      $("choices").hidden = true;
+      $("source-choice").setAttribute("aria-expanded", "false");
+      $("source-choice").removeAttribute("aria-activedescendant");
+    }
+    function openChoices() {
+      const choices = $("choices");
+      choices.replaceChildren(...sources.map(({ id, name, detail }, index) => {
+        const option = document.createElement("li");
+        option.id = `choice-${index}`;
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", id === source.id ? "true" : "false");
+        const label = document.createElement("span");
+        label.textContent = `${name} · ${detail}`;
+        option.append(label, $("check").content.cloneNode(true));
+        option.addEventListener("mousemove", () => { if (active !== index) activate(index); });
+        option.addEventListener("click", () => pick(index));
+        return option;
+      }));
+      const { left, top, bottom, width } = $("source").getBoundingClientRect();
+      const above = top - 16;
+      const below = window.innerHeight - bottom - 16;
+      const upwards = below < 120 && above > below;
+      Object.assign(choices.style, {
+        left: `${left}px`, width: `${width}px`,
+        top: upwards ? "auto" : `${bottom + 4}px`,
+        bottom: upwards ? `${window.innerHeight - top + 4}px` : "auto",
+        maxHeight: `${Math.max(0, upwards ? above : below)}px`,
+      });
+      choices.hidden = false;
+      $("source-choice").setAttribute("aria-expanded", "true");
+      activate(sources.indexOf(source));
+    }
+    function pick(index) {
+      chooseSource(sources[index].id);
+      showError("");
+      closeChoices();
+    }
+
     async function load() {
+      closeChoices();
       clearTimeout(leaving);
       importing = false;
       showError("");
@@ -270,7 +343,6 @@
       applyStrings();
       const onlyCookies = await bridge.onlyCookies();
       sources = await bridge.sources().catch(() => []);
-      $("source-choice").replaceChildren(...sources.map(({ id, name, detail }) => new Option(`${name} · ${detail}`, id)));
       chooseSource();
       $("source").hidden = !source;
       $("options").hidden = !source || onlyCookies;
@@ -281,10 +353,31 @@
       syncButtons();
     }
 
-    $("source-choice").addEventListener("change", (event) => {
-      chooseSource(event.target.value);
-      showError("");
+    $("source-choice").addEventListener("click", () => {
+      if ($("choices").hidden) openChoices();
+      else closeChoices();
     });
+    $("source-choice").addEventListener("keydown", (event) => {
+      const open = !$("choices").hidden;
+      const step = { ArrowDown: active + 1, ArrowUp: active - 1, Home: 0, End: sources.length - 1 }[event.key];
+      if (step !== undefined) {
+        event.preventDefault();
+        if (open) activate(step);
+        else if (event.key.startsWith("Arrow")) openChoices();
+      } else if (open && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        pick(active);
+      } else if (open && event.key === "Escape") {
+        // Only the list closes, not the dialog.
+        event.stopPropagation();
+        closeChoices();
+      }
+    });
+    $("source-choice").addEventListener("blur", closeChoices);
+    // The button keeps the focus, whose loss closes the list, while an option is pressed.
+    $("choices").addEventListener("mousedown", (event) => event.preventDefault());
+    window.addEventListener("resize", closeChoices);
+    document.querySelector(".card").addEventListener("scroll", closeChoices);
     $("passwords").addEventListener("click", () => {
       if (importing) return;
       setSwitch($("passwords"), !switchOn($("passwords")));
@@ -303,7 +396,9 @@
     // The scrim is the dialog's own: a click beside the card dismisses it.
     document.addEventListener("mousedown", (event) => {
       if (importing || !(event.target instanceof Element)) return;
-      if (!event.target.closest(".card")) bridge?.close();
+      if (event.target.closest(".card")) return;
+      if (!$("choices").hidden) closeChoices();
+      else bridge?.close();
     });
     $("confirm").addEventListener("click", async () => {
       if (!source || importing || !bridge) return;

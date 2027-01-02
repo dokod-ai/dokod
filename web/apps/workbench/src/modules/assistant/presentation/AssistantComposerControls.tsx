@@ -1,6 +1,6 @@
-import { Button } from "@dokod/ui-system/components/button";
 import { DokoSettingsIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import type { AssistantSettingsSection, IAssistantService } from "../contract";
 import { setupBlocker } from "../domain/setup";
@@ -31,20 +31,14 @@ export function AssistantSetupBlocker({
           : "mr-2 flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
       }
     >
-      <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-        {blocked}
-      </p>
-      {onOpenSettings ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          onClick={() => onOpenSettings("general")}
-        >
-          <DokoSettingsIcon size={12} />
-          <span>{t("assistant.ux.configureAction")}</span>
-        </Button>
-      ) : null}
+      <WorkbenchError layout="compact" scene="chat" className="w-auto" message={blocked}>
+        {onOpenSettings ? (
+          <ErrorStateAction onClick={() => onOpenSettings("general")}>
+            <DokoSettingsIcon size={14} />
+            {t("assistant.ux.configureAction")}
+          </ErrorStateAction>
+        ) : null}
+      </WorkbenchError>
     </div>
   );
 }

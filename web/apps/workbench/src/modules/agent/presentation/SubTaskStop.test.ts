@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire, registerHooks } from "node:module";
@@ -30,6 +31,7 @@ const SUFFIX_STUBS: Array<[string, string]> = [
   ["/drive/presentation", "export const preloadDriveItemViewerDialog=()=>{},DriveSaveAction=()=>null;"],
   ["/web-preview/presentation", "export const preloadAttachmentPreviewPanel=()=>{};"],
   ["/CompanionPanelHeader", `import React from '${REACT_URL}'; export const CompanionPanelHeader=({actions})=>React.createElement('header',null,actions);`],
+  ["/PanelPinButton", "export const PanelPinButton=()=>null;"],
   ["/AssistantMessageFooter", "export const AssistantMessageFooter=()=>null;"],
   ["/MessageActionTooltip", "export const messageCopyFeedback=()=>({});"],
   ["/useCopyFeedback", "export const useCopyFeedback=()=>({copied:false,copy(){}});"],
@@ -63,6 +65,7 @@ registerHooks({
     return nextLoad(url, context);
   },
 });
+registerWorkbenchError();
 
 const React = await import("react");
 const { createRoot } = await import("react-dom/client");

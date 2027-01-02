@@ -6,7 +6,6 @@ import {
   MEMORY_USER_PROFILE_PATH,
   type MemoryFileEntry,
 } from "@dokod/sdk";
-import { Button } from "@dokod/ui-system/components/button";
 import {
   Empty,
   EmptyDescription,
@@ -25,6 +24,7 @@ import {
   ThinkingIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { DialogBackButton } from "../../../shared/DialogBackButton";
 import { IAssistantDocuments } from "../contract";
 import {
@@ -433,19 +433,11 @@ export function MemorySettingsSection({
           {isLoadingProjects ? (
             <ProjectListSkeleton />
           ) : projectsLoadError ? (
-            <div className="dokod-settings-card flex items-center justify-between gap-3 px-5 py-4">
-              <p role="alert" className="m-0 text-[12.5px] text-[var(--state-danger)]">
-                {projectsLoadError}
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => void documents.refreshMemoryFiles()}
-              >
-                {t("assistant.documents.retry")}
-              </Button>
-            </div>
+            <WorkbenchError
+              className="dokod-settings-card px-5 py-4"
+              message={projectsLoadError}
+              onRetry={() => void documents.refreshMemoryFiles()}
+            />
           ) : projectGroups.length === 0 ? (
             <Empty variant="boxed" className="min-h-[168px] py-10" data-testid="memory-projects-empty">
               <EmptyHeader className="max-w-md">

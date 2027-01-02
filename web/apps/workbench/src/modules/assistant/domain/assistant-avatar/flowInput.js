@@ -207,7 +207,8 @@ export function observeInput(canvas, actor) {
 }
 
 // The V30 layer is inert and only exists between explicit play and landing.
-export function playFrame(actor, canvas, dt, dark, together) {
+export function playFrame(actor, canvas, dt, dark, together, folding) {
+  const {door}=actor;
   const box=canvas.getBoundingClientRect();
   if(box.width>0&&box.height>0){
     actor.homeX=box.x+box.width/2;
@@ -220,7 +221,7 @@ export function playFrame(actor, canvas, dt, dark, together) {
     stage.setAttribute("data-doko-play","");
     Object.assign(stage.style,{position:"fixed",top:"0",left:"0",pointerEvents:"none",zIndex:"var(--z-popover, 50)"});
     document.body.append(stage);
-    actor.play.start(homeX,homeY);actor.returning=false;
+    actor.play.start(homeX+door.x,homeY+door.y);actor.returning=false;
     dt=.016;
   }
   if(!together&&!actor.returning){actor.play.recall();actor.returning=true;}
@@ -231,7 +232,8 @@ export function playFrame(actor, canvas, dt, dark, together) {
   const p=actor.pointer;
   const rect=document.querySelector(".chat-input-shell")?.getBoundingClientRect();
   const avoid=actor.selecting||actor.now-actor.typed<.63||!!(rect&&p.y>rect.top-11&&p.x>=rect.left-10&&p.x<=rect.right+10);
-  const landed=actor.play.draw(g,dt,{...p,prepare:prepareStage,width,height,homeX,homeY,dark,form:actor.full?"full":"head",avoid,avoidRect:{top:rect?.top??height}});
+  const landed=actor.play.draw(g,dt,{...p,prepare:prepareStage,width,height,homeX:homeX+door.x,homeY:homeY+door.y,
+    dark,folding,form:actor.full?"full":"head",avoid,avoidRect:{top:rect?.top??height}});
   canvas.toggleAttribute("data-home-clear",!actor.returning&&actor.play.clearsHome(homeX,homeY-35));
   return landed;
 }

@@ -21,10 +21,11 @@ import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { DelayedDocumentLoader } from "../../../shared/PortalDocumentLoader";
 import { useShortcuts } from "../../../shared/useShortcuts";
 import {
-  decodedImageMetricsCache,
   isImageDecoded,
   markImageDecoded,
+  peekImageMetrics,
 } from "../../../shared/chat/imagePreloadCache";
+import { ImagePreviewPlaceholder } from "../../../shared/ImagePreviewPlaceholder";
 import {
   ImageAnnotationOverlay,
   type ImageAnnotationOverlayHandle,
@@ -49,6 +50,7 @@ export function useImagePreview({
   mimeType,
   mediaWidth,
   mediaHeight,
+  artifactKey,
   url,
   resolveUrl,
   thumbnailUrl,
@@ -70,6 +72,7 @@ export function useImagePreview({
   mimeType?: string;
   mediaWidth?: number;
   mediaHeight?: number;
+  artifactKey?: string;
   url: string;
   resolveUrl?(signal: AbortSignal): Promise<string>;
   thumbnailUrl?: string;
@@ -254,8 +257,8 @@ export function useImagePreview({
       ) : null}
       {canCopyImageReady ? (
         <PreviewToolButton
-          label={t("drive.preview.copyImage")}
-          tooltip={imageCopied ? t("drive.preview.imageCopied") : t("drive.preview.copyImage")}
+          label={imageCopied ? t("drive.preview.imageCopied") : t("drive.preview.copyImage")}
+          tooltip={false}
           className={imageCopied ? "text-[var(--status-success-strong)]" : undefined}
           onClick={() => void handleCopyImage()}
         >
@@ -265,10 +268,14 @@ export function useImagePreview({
     </>
   );
 
+  const displayImageMetrics =
+    peekImageMetrics(url, artifactKey) ??
+    (mediaWidth && mediaHeight ? { width: mediaWidth, height: mediaHeight } : null);
+
   const renderImage = (): ReactNode => (
     <div
       ref={imageStageRef}
-      className="relative size-full outline-none"
+      className="dokod-image-preview-stage size-full outline-none"
       tabIndex={0}
     >
       <ImageFilePreview
@@ -279,12 +286,9 @@ export function useImagePreview({
         model={{
           objectUrl: url,
           title: name,
-          ...(() => {
-            const cached = url ? decodedImageMetricsCache.get(url) : null;
-            if (cached) return { width: cached.width, height: cached.height };
-            if (mediaWidth && mediaHeight) return { width: mediaWidth, height: mediaHeight };
-            return {};
-          })(),
+          ...(displayImageMetrics
+            ? { width: displayImageMetrics.width, height: displayImageMetrics.height }
+            : {}),
         }}
         referrerPolicy="no-referrer"
         zoomControl="none"
@@ -293,6 +297,7 @@ export function useImagePreview({
             markImageDecoded(
               url,
               size && size.width > 0 && size.height > 0 ? size : null,
+              artifactKey,
             );
           }
           setLoadedImageKey(imageLoadKey);
@@ -306,28 +311,18 @@ export function useImagePreview({
         onError={handleImageError}
       />
       {thumbnailUrl && !thumbnailFailed && !imageLoaded ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-3 sm:p-6"
-        >
-          <img
-            ref={(el) => {
-              if (el && el.complete && el.naturalWidth > 0) {
-                setLoadedThumbnailUrl(thumbnailUrl);
-              }
-            }}
-            src={thumbnailUrl}
-            alt=""
-            referrerPolicy="no-referrer"
-            onLoad={() => setLoadedThumbnailUrl(thumbnailUrl)}
-            onError={() => {
-              if (thumbnailUrl) setFailedThumbnailUrl(thumbnailUrl);
-            }}
-            className={`max-h-full max-w-full rounded-md bg-[var(--background-fronted)] object-contain shadow-panel transition-opacity duration-150 ${
-              thumbnailReady ? "opacity-100" : "opacity-0"
-            }`}
-          />
-        </div>
+        <ImagePreviewPlaceholder
+          src={thumbnailUrl}
+          metrics={displayImageMetrics}
+          ariaHidden
+          className={`bg-[var(--background-fronted)] shadow-panel transition-opacity duration-150 ${
+            thumbnailReady ? "opacity-100" : "opacity-0"
+          }`}
+          onLoad={() => setLoadedThumbnailUrl(thumbnailUrl)}
+          onError={() => {
+            if (thumbnailUrl) setFailedThumbnailUrl(thumbnailUrl);
+          }}
+        />
       ) : null}
       {annotating && canAnnotateImage ? (
         <ImageAnnotationOverlay
@@ -349,17 +344,15 @@ export function useImagePreview({
           aria-label={t("workspaces.preview.attachment.zoomScaleAria")}
           className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-[var(--border-1)] bg-[var(--popover)]/92 px-1.5 py-1 shadow-[var(--shadow-popover)] backdrop-blur-md"
         >
-          <IconTooltip label={t("workspaces.preview.attachment.zoomOut")} side="top">
-            <BareIconButton
-              size="sm"
-              aria-label={t("workspaces.preview.attachment.zoomOut")}
-              title=""
-              disabled={!canZoomOut}
-              onClick={() => imageRef.current?.zoomOut()}
-            >
-              <ZoomOutIcon aria-hidden size={15} />
-            </BareIconButton>
-          </IconTooltip>
+          <BareIconButton
+            size="sm"
+            aria-label={t("workspaces.preview.attachment.zoomOut")}
+            title=""
+            disabled={!canZoomOut}
+            onClick={() => imageRef.current?.zoomOut()}
+          >
+            <ZoomOutIcon aria-hidden size={15} />
+          </BareIconButton>
           <IconTooltip
             label={
               metrics?.isAtFitScale
@@ -388,17 +381,15 @@ export function useImagePreview({
               )}
             </button>
           </IconTooltip>
-          <IconTooltip label={t("workspaces.preview.attachment.zoomIn")} side="top">
-            <BareIconButton
-              size="sm"
-              aria-label={t("workspaces.preview.attachment.zoomIn")}
-              title=""
-              disabled={!canZoomIn}
-              onClick={() => imageRef.current?.zoomIn()}
-            >
-              <ZoomInIcon aria-hidden size={15} />
-            </BareIconButton>
-          </IconTooltip>
+          <BareIconButton
+            size="sm"
+            aria-label={t("workspaces.preview.attachment.zoomIn")}
+            title=""
+            disabled={!canZoomIn}
+            onClick={() => imageRef.current?.zoomIn()}
+          >
+            <ZoomInIcon aria-hidden size={15} />
+          </BareIconButton>
         </div>
       ) : null}
       {!imageLoaded && !thumbnailReady ? (

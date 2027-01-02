@@ -1,11 +1,10 @@
 import {
   createElement,
+  Suspense,
   useContext,
-  useEffect,
   useState,
   type ComponentProps,
 } from "react";
-import { useSnapshot } from "valtio";
 import { parseRichTextMentionHref } from "@dokod/ui-rich-text/core";
 import { MentionPill } from "@dokod/ui-system/components/mention-pill";
 import { Spinner } from "@dokod/ui-system/components/spinner";
@@ -21,159 +20,23 @@ import {
   registerAgentCustomMentionKind,
   type AgentCustomMentionChipContext,
 } from "../../../../shared/chat/mentions";
+import { preloadableLazy } from "../../../../shared/preloadableLazy";
+import { FallbackErrorBoundary } from "../../../../shared/SurfaceErrorBoundary";
 import {
   parseWebsiteCommentMentionPayload,
   WEBSITE_COMMENT_MENTION_KIND,
 } from "../../domain/websiteCommentMentions";
 import { InputMentionsContext } from "../../presentation/inputMentionsContext";
-import {
-  WebsiteCommentImagesContext,
-  type WebsiteCommentImageSource,
-} from "../../presentation/websiteCommentImagesContext";
+import { WebsiteCommentImagesContext } from "../../presentation/websiteCommentImagesContext";
 
 const PREVIEW_FRAME_CLASS =
   "relative flex h-[220px] w-[300px] items-center justify-center overflow-hidden rounded-[calc(var(--radius-card)-4px)] bg-[var(--background-soft)]";
 
-function HoverPreviewFrame({
-  url,
-  alt,
-  error,
-  onImageLoad,
-  onImageError,
-}: {
-  url: string;
-  alt: string;
-  error?: string;
-  onImageLoad?: () => void;
-  onImageError?: () => boolean;
-}) {
-  const [loadedUrl, setLoadedUrl] = useState("");
-  const [failedUrl, setFailedUrl] = useState("");
-  const loaded = Boolean(url) && loadedUrl === url;
-  const failed = Boolean(url) && failedUrl === url;
-
-  return createElement(
-    "span",
-    { className: PREVIEW_FRAME_CLASS },
-    url && !failed
-      ? createElement("img", {
-          src: url,
-          alt,
-          referrerPolicy: "no-referrer",
-          onLoad: () => {
-            setLoadedUrl(url);
-            onImageLoad?.();
-          },
-          onError: () => {
-            if (onImageError?.()) return;
-            setFailedUrl(url);
-          },
-          className: `max-h-full max-w-full object-contain transition-opacity duration-150 ${
-            loaded ? "opacity-100" : "opacity-0"
-          }`,
-        })
-      : null,
-    !loaded
-      ? createElement(
-          "span",
-          {
-            className:
-              "absolute inset-0 flex items-center justify-center p-3 text-center",
-          },
-          error || failed
-            ? createElement(
-                "span",
-                { className: "type-meta text-[var(--text-secondary)]" },
-                error || alt,
-              )
-            : createElement(Spinner, { size: 16 }),
-        )
-      : null,
-  );
-}
-
-function AttachmentHoverImage({
-  source,
-  alt,
-  active,
-}: {
-  source: Extract<WebsiteCommentImageSource, { kind: "attachment" }>;
-  alt: string;
-  active: boolean;
-}) {
-  const state = useSnapshot(source.service.store);
-  const access = state.items[source.attachmentId];
-  const localPreview = state.localPreviews[source.attachmentId] ?? "";
-  const originalUrl = access?.status === "ready" ? (access.url ?? "") : "";
-  const candidatePreviewUrl =
-    access?.status === "ready" && !access.previewFailed ? (access.previewUrl ?? "") : "";
-  const previewUrl =
-    candidatePreviewUrl && candidatePreviewUrl !== originalUrl ? candidatePreviewUrl : "";
-  const [retried, setRetried] = useState(false);
-  const [localFallbackPreviewUrl, setLocalFallbackPreviewUrl] = useState("");
-
-  useEffect(() => {
-    setRetried(false);
-    setLocalFallbackPreviewUrl("");
-  }, [source.attachmentId]);
-
-  const showingLocal = Boolean(localPreview);
-  const previewSuppressedLocally =
-    Boolean(previewUrl) && localFallbackPreviewUrl === previewUrl;
-  const showingPreview = !showingLocal && Boolean(previewUrl) && !previewSuppressedLocally;
-  const url = localPreview || (showingPreview ? previewUrl : originalUrl);
-
-  useEffect(() => {
-    if (!active || url) return;
-    if (!access || access.status === "error") {
-      void source.service.prepare(source.attachmentId);
-    }
-  }, [access, active, source.attachmentId, source.service, url]);
-
-  return createElement(HoverPreviewFrame, {
-    url,
-    alt,
-    error: access?.status === "error" ? access.error || alt : undefined,
-    onImageLoad: () => {
-      setRetried(false);
-      if (previewSuppressedLocally && url === originalUrl) {
-        source.service.markPreviewFailed(source.attachmentId);
-        setLocalFallbackPreviewUrl("");
-      }
-    },
-    onImageError: () => {
-      if (showingLocal) {
-        source.service.releaseLocalPreview(source.attachmentId);
-        if (previewUrl || originalUrl) return true;
-        if (!retried) {
-          setRetried(true);
-          void source.service.prepare(source.attachmentId, { forceRefresh: true });
-          return true;
-        }
-        return false;
-      }
-      if (showingPreview) {
-        if (originalUrl) {
-          setLocalFallbackPreviewUrl(previewUrl);
-          return true;
-        }
-        if (!retried) {
-          setRetried(true);
-          void source.service.prepare(source.attachmentId, { forceRefresh: true });
-          return true;
-        }
-        return false;
-      }
-      if (!retried) {
-        setRetried(true);
-        setLocalFallbackPreviewUrl("");
-        void source.service.prepare(source.attachmentId, { forceRefresh: true });
-        return true;
-      }
-      return false;
-    },
-  });
-}
+const ImagePreview = preloadableLazy(() =>
+  import("./websiteCommentImagePreview").then(({ WebsiteCommentImagePreview }) => ({
+    default: WebsiteCommentImagePreview,
+  })),
+).Component;
 
 function WebsiteCommentMentionChip({
   context,
@@ -219,22 +82,26 @@ function WebsiteCommentMentionChip({
     return pill;
   }
 
-  const previewNode =
-    imageSource.kind === "url"
-      ? createElement(HoverPreviewFrame, {
-          url: imageSource.url,
-          alt: context.name,
-        })
-      : createElement(AttachmentHoverImage, {
-          source: imageSource,
-          alt: context.name,
-          active: open,
-        });
+  const previewNode = createElement(
+    "span",
+    { className: PREVIEW_FRAME_CLASS },
+    createElement(FallbackErrorBoundary, {
+      fallback: createElement(
+        "span",
+        { className: "p-3 text-center type-meta text-[var(--text-secondary)]" },
+        context.name,
+      ),
+      children: createElement(
+        Suspense,
+        { fallback: createElement(Spinner, { size: 16 }) },
+        createElement(ImagePreview, { source: imageSource, alt: context.name, active: open }),
+      ),
+    }),
+  );
 
   return createElement(
     TooltipProvider,
     {
-      delayDuration: 120,
       children: createElement(
         Tooltip,
         { open, onOpenChange: setOpen },

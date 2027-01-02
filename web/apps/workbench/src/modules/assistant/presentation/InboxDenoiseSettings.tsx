@@ -13,6 +13,7 @@ import {
 } from "@dokod/sdk";
 import { useSnapshot } from "valtio";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAssistantDocuments, IAssistantInboxSettings } from "../contract";
 import { memoryEditScopeKey, splitOwnerAndDreamSections } from "../domain/memoryTree";
 import type { InboxSettingsSection } from "./InboxSettingsDialog";
@@ -53,17 +54,12 @@ function SettingsErrorBanner({
 }) {
   if (!error) return null;
   return (
-    <div
-      className="flex items-center justify-between gap-2 type-meta text-[var(--state-danger)]"
-      role="alert"
-    >
-      <span>{error}</span>
-      {showRetry ? (
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          {t("common.actions.retry")}
-        </Button>
-      ) : null}
-    </div>
+    <WorkbenchError
+      scene="mail"
+      title={t(showRetry ? "assistant.inboxDenoise.loadFailed" : "assistant.inboxDenoise.saveFailed")}
+      message={error}
+      onRetry={showRetry ? onRetry : undefined}
+    />
   );
 }
 
@@ -206,14 +202,12 @@ function DenoiseRulesSection({
       {showPanel ? (
         <div className="flex flex-col gap-3">
           {rulesError ? (
-            <div className="flex items-center justify-between gap-2">
-              <p className="m-0 type-meta text-[var(--state-danger)]" role="alert">
-                {rulesError}
-              </p>
-              <Button type="button" size="sm" variant="outline" onClick={onReloadRules}>
-                {t("common.actions.retry")}
-              </Button>
-            </div>
+            <WorkbenchError
+              scene="mail"
+              title={t("assistant.inboxDenoise.loadRulesFailed")}
+              message={rulesError}
+              onRetry={onReloadRules}
+            />
           ) : (
             <MemoryReadOnlyView
               sections={[

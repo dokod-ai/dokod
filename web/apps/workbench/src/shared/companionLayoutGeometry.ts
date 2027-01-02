@@ -5,6 +5,10 @@ export const RIGHT_PANEL_MAX_VIEWPORT_RATIO = 0.92;
 
 export const COMPANION_MAIN_MINIMUM_WIDTH = RIGHT_PANEL_MAIN_HARD_MIN_WIDTH;
 export const COMPANION_COMPACT_MAXIMUM_WIDTH = 640;
+/** A floating panel hides the Home rail under it, which gets this wide at most. */
+export const COMPANION_FLOATING_MINIMUM_WIDTH = 480;
+/** What a floating panel leaves of the page at least, which still fits the composer. */
+export const COMPANION_FLOATING_PAGE_MINIMUM_WIDTH = 300;
 export const COMPANION_OPEN_DURATION_MS = 240;
 export const COMPANION_CLOSE_DURATION_MS = 180;
 
@@ -56,7 +60,8 @@ export const RIGHT_PANEL_TIERS: Readonly<Record<RightPanelWidthTier, RightPanelT
   },
   "web-preview": {
     tier: "web-preview",
-    storageKey: "dokod.right-panel.width.web-preview",
+    // Shared with files, so that going from a page to a file leaves the conversation as wide as it was.
+    storageKey: "dokod.right-panel.width.code-preview",
     minWidth: 440,
     ...UNIFIED_RIGHT_PANEL_DEFAULT_WIDTH,
   },
@@ -120,6 +125,8 @@ export interface CompanionSplitGeometry {
   compact: boolean;
   /** Full-bleed overlay covering the main pane (compact viewport or maximized). */
   overlay: boolean;
+  /** Over the right part of the main pane, which keeps its full width. */
+  floating: boolean;
   mainHidden: boolean;
   panelWidth: number;
   mainMinimumWidth: number;
@@ -141,6 +148,7 @@ export function companionSplitGeometry({
   minMainWidth = COMPANION_MAIN_MINIMUM_WIDTH,
   defaultMainMinWidth,
   minPanelWidth,
+  pinned = true,
 }: {
   containerWidth: number;
   preferredWidth: number | null;
@@ -150,18 +158,24 @@ export function companionSplitGeometry({
   minMainWidth?: number;
   defaultMainMinWidth?: number;
   minPanelWidth?: number;
+  /** Beside the main pane rather than over it, wherever both fit. */
+  pinned?: boolean;
 }): CompanionSplitGeometry {
   const resolvedMinPanelWidth = minPanelWidth ?? RIGHT_PANEL_TIERS[widthTier].minWidth;
-  const minimumSplitWidth = minMainWidth + resolvedMinPanelWidth;
+  // Without room beside the page, a pinned panel floats too instead of hiding the page.
+  const floating =
+    !pinned || (containerWidth > 0 && containerWidth < minMainWidth + resolvedMinPanelWidth);
   const compact =
     containerWidth > 0 &&
-    (containerWidth <= COMPANION_COMPACT_MAXIMUM_WIDTH || containerWidth < minimumSplitWidth);
+    (containerWidth <= COMPANION_COMPACT_MAXIMUM_WIDTH ||
+      containerWidth < COMPANION_FLOATING_PAGE_MINIMUM_WIDTH + resolvedMinPanelWidth);
   const overlay = visible && (compact || maximized);
 
   if (!visible) {
     return {
       compact,
       overlay: false,
+      floating: false,
       mainHidden: false,
       panelWidth: 0,
       mainMinimumWidth: compact ? 0 : minMainWidth,
@@ -172,13 +186,15 @@ export function companionSplitGeometry({
     return {
       compact,
       overlay: true,
+      floating: false,
       mainHidden: true,
       panelWidth: containerWidth,
       mainMinimumWidth: 0,
     };
   }
 
-  const maximum = Math.max(resolvedMinPanelWidth, containerWidth - minMainWidth);
+  const mainMinimumWidth = floating ? COMPANION_FLOATING_PAGE_MINIMUM_WIDTH : minMainWidth;
+  const maximum = Math.max(resolvedMinPanelWidth, containerWidth - mainMinimumWidth);
   const defaultWidth = resolveRightPanelSplitDefaultWidth(widthTier, containerWidth, {
     minPanelWidth: resolvedMinPanelWidth,
     minMainWidth,
@@ -189,8 +205,9 @@ export function companionSplitGeometry({
   return {
     compact,
     overlay: false,
+    floating,
     mainHidden: false,
     panelWidth: splitWidth,
-    mainMinimumWidth: minMainWidth,
+    mainMinimumWidth,
   };
 }

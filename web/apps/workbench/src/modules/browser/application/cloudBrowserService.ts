@@ -8,6 +8,7 @@ import { desktopBrowserBridge, type CloudBrowserStore, type CloudBrowserTabPaylo
 import { cloudBrowserTab } from "./cloudBrowserTab.ts";
 import { CloudLiveTabPool } from "./cloudLiveTabPool.ts";
 import { reportFrom } from "./reportBrowserOperation.ts";
+import { syncCloudStripTabOrder } from "./stripTabOrder.ts";
 
 /** The first read stays out of the way of what the workbench shows first. */
 const FIRST_READ_DELAY_MS = 3_000;
@@ -173,8 +174,10 @@ export class CloudBrowserService implements ICloudBrowser {
     try {
       const { running, tabs } = await this.#port.tabs(signal);
       if (signal.aborted) return;
-      this.store.tabs = tabs.map(cloudBrowserTab);
+      const mapped = tabs.map(cloudBrowserTab);
+      this.store.tabs = mapped;
       this.store.running = running;
+      syncCloudStripTabOrder(mapped, running);
       const open = new Set(tabs.map((tab) => tab.id));
       this.livePool.prune(running, open);
       // A paused Browser has its tabs again once it goes on.

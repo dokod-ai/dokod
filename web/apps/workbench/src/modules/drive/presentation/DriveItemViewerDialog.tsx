@@ -19,9 +19,9 @@ import {
   resourceContentCacheKey,
 } from "../../../shared/fileContentPreloadCache";
 import {
-  decodedImageMetricsCache,
   isImageDecoded,
   markImageDecoded,
+  peekImageMetrics,
 } from "../../../shared/chat/imagePreloadCache";
 import { driveDocumentViewer } from "./driveDocumentViewerPreload";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
@@ -33,10 +33,9 @@ import {
   ImageFileIcon,
   LinkIcon,
   OpenLinkLinedIcon,
-  RefreshIcon,
-  WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IDriveItemViewer, type DriveItem } from "../contract";
 import { DriveViewError, isMediaResource } from "../domain/models";
 import {
@@ -48,6 +47,7 @@ import {
   ImageAnnotationOverlay,
   type ImageAnnotationOverlayHandle,
 } from "../../../shared/image-annotation/ImageAnnotationOverlay";
+import { ImagePreviewPlaceholder } from "../../../shared/ImagePreviewPlaceholder";
 
 const LazyDriveDocumentViewer = driveDocumentViewer.Component;
 export { preloadDriveDocumentViewer } from "./driveDocumentViewerPreload";
@@ -200,11 +200,11 @@ export function DriveItemViewerDialog({
   );
 
   const longImage = Boolean((imageUrl ?? attachment)?.longImage);
-  const decodedImageMetrics = activeUrl
-    ? decodedImageMetricsCache.get(activeUrl) ?? null
-    : null;
+  const artifactMetricsKey = attachment
+    ? `dokod:${attachment.attachmentId}`
+    : undefined;
   const displayImageMetrics =
-    decodedImageMetrics ??
+    peekImageMetrics(activeUrl, artifactMetricsKey) ??
     (preview?.source?.width && preview?.source?.height
       ? { width: preview.source.width, height: preview.source.height }
       : null);
@@ -225,6 +225,7 @@ export function DriveItemViewerDialog({
   const showBackdropPreview = Boolean(
     isDirectImage &&
       !holdsImage &&
+      !heldImage &&
       !isImageLoaded &&
       activeThumbnailUrl &&
       activeThumbnailUrl !== activeUrl &&
@@ -406,27 +407,22 @@ export function DriveItemViewerDialog({
         ) : null
       ) : errorMessage ? (
         <section className="drive-lightbox-state-card" data-lightbox-card="true">
-          <div className="drive-lightbox-empty">
-            <div>
-              <span aria-hidden="true">
-                <WarningLinedIcon size={24} />
-              </span>
-              <h3>{t("drive.preview.unavailableTitle")}</h3>
-              <p>{errorMessage}</p>
-            </div>
-            <Button variant="outline" onClick={() => viewer.retry()}>
-              <RefreshIcon size={16} />
-              {t("common.actions.reload")}
-            </Button>
-          </div>
+          <WorkbenchError
+            layout="block"
+            className="p-4"
+            title={t("drive.preview.unavailableTitle")}
+            message={errorMessage}
+            retryLabel={t("common.actions.reload")}
+            onRetry={() => viewer.retry()}
+          />
         </section>
       ) : isDirectImage || holdsImage ? (
-        <div ref={imageHostRef} className="drive-lightbox-image-host relative">
+        <div ref={imageHostRef} className="drive-lightbox-image-host dokod-image-preview-stage">
           {showBackdropPreview ? (
-            <img
-              src={activeThumbnailUrl}
-              alt=""
-              referrerPolicy="no-referrer"
+            <ImagePreviewPlaceholder
+              src={activeThumbnailUrl!}
+              metrics={displayImageMetrics}
+              longImage={longImage}
               className="drive-lightbox-image-placeholder"
               onLoad={() => setLoadedThumbnailUrl(activeThumbnailUrl ?? "")}
               onError={() => setFailedThumbnailUrl(activeThumbnailUrl ?? "")}

@@ -4,11 +4,20 @@
 
 Send several jobs in one message. dokod's assistant turns them into separate tasks, picks an agent and a computer for each, and reports back in the same conversation. It runs the original agents, signed in with the subscriptions you already pay for, and an agent on one computer can work on a project that lives on another.
 
-**Get dokod:** [Web](https://app.dokod.ai) · [Mac](https://dokod.ai/download/mac) (Apple silicon, macOS 14+) · Windows · [iOS](https://testflight.apple.com/join/Rr96bFP8) (public beta, requires TestFlight) · [Android](https://dokod.ai/download/android) (APK)
+**Get dokod:**
 
-[Website](https://dokod.ai) · [FAQ](https://dokod.ai/#faq) · [Discord](https://discord.gg/5CGpY3y6Vt) · [X](https://x.com/dokod_ai)
+- [Web](https://app.dokod.ai)
+- [Mac](https://dokod.ai/download/mac) (Apple silicon, macOS 14+)
+- Windows
+- [iOS](https://testflight.apple.com/join/Rr96bFP8) (public beta, requires TestFlight)
+- [Android](https://dokod.ai/download/android) (APK)
 
-![Illustration: one dokod chat box sends tasks to two cloud computers and two local computers, each running several agents](web/apps/landing/src/landing/og-image.png)
+* [Website](https://dokod.ai)
+* [FAQ](https://dokod.ai/#faq)
+* [Discord](https://discord.gg/5CGpY3y6Vt)
+* [X](https://x.com/dokod_ai)
+
+![Illustration: at ×32 speed, one dokod chat box sends tasks to two cloud computers and two local computers. Agents on each computer work on many tasks at once, and finished work fills a conveyor belt](.github/readme-hero.png)
 
 > **What is open source here:** the web app, the Mac app, the client SDK and the assistant's prompts, under MIT. The Windows, iOS and Android apps are not in this repository. The backend is not open source yet and is hosted by dokod, so this repository alone is not enough to self-host. We plan to open-source it next and are cleaning up the code and microservices now. [Details below](#what-is-open-and-what-is-not).
 

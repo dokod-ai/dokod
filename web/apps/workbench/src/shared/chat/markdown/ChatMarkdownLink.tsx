@@ -617,20 +617,13 @@ export function MarkdownLink({ href = "", children }: ComponentProps<"a">) {
       open?.(href);
     }
   };
-  const openFromBar = () => {
-    if (openInApp) {
-      open?.(href);
-      return;
-    }
-    window.open(href, "_blank", "noopener,noreferrer");
-  };
   const link = (
     <a href={href || undefined} target="_blank" rel="noreferrer" onClick={openLink}>
       {children}
     </a>
   );
   return collapsible && !staticPreview && WEB_ADDRESS.test(href) ? (
-    <HoverCopyBar value={href} onOpen={openFromBar}>{link}</HoverCopyBar>
+    <HoverCopyBar value={href}>{link}</HoverCopyBar>
   ) : link;
 }
 

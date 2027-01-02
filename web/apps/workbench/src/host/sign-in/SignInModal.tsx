@@ -31,6 +31,7 @@ import {
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import type { DokodApplication } from "../../app/runtime";
 import { useDokodI18n } from "../../i18n";
+import { WorkbenchError } from "../../shared/WorkbenchError";
 import { DialogBackButton } from "../../shared/DialogBackButton";
 import { DokodWordmark } from "../../shared/DokodWordmark";
 import { createWebDokodClient } from "../../shared/dokodClient";
@@ -223,7 +224,7 @@ export function SignInModal({
   const [busy, setBusy] = useState<null | OAuthProvider | "email-send" | "email-verify">(null);
   const [popupWaitingProvider, setPopupWaitingProvider] = useState<OAuthProvider | null>(null);
   const [formError, setFormError] = useState("");
-  const [formErrorTarget, setFormErrorTarget] = useState<"oauth" | "email" | null>(null);
+  const [formErrorTarget, setFormErrorTarget] = useState<"oauth" | "email" | "request" | null>(null);
   const [otpResent, setOtpResent] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [lastUsed, setLastUsed] = useState<LoginChannel | null>(() => readLastLoginChannel());
@@ -725,7 +726,7 @@ export function SignInModal({
               setUseTurnstileFallback(true);
               setBusy(null);
               setFormError(t("common.signInModal.errorVerification"));
-              setFormErrorTarget("email");
+              setFormErrorTarget("request");
               return;
             }
             throw new AccountAuthError("Verification unavailable", 503, "TURNSTILE_UNAVAILABLE");
@@ -734,7 +735,7 @@ export function SignInModal({
           if (!turnstileToken) {
             setBusy(null);
             setFormError(t("common.signInModal.errorVerification"));
-            setFormErrorTarget("email");
+            setFormErrorTarget("request");
             return;
           }
           proof = { kind: "turnstile", token: turnstileToken };
@@ -765,7 +766,7 @@ export function SignInModal({
         ) {
           setUseTurnstileFallback(true);
           setFormError(t("common.signInModal.errorVerification"));
-          setFormErrorTarget("email");
+          setFormErrorTarget("request");
           return;
         }
         if (
@@ -779,7 +780,7 @@ export function SignInModal({
           setTurnstileRevision((prev) => prev + 1);
         }
         setFormError(mapAuthError(error, "common.signInModal.errorSendFailed"));
-        setFormErrorTarget("email");
+        setFormErrorTarget("request");
       }
     },
     [
@@ -835,7 +836,9 @@ export function SignInModal({
       } catch (error) {
         if (controller.signal.aborted) return;
         setBusy(null);
-        setFormError(mapAuthError(error, "common.signInModal.otpInvalid"));
+        const message = mapAuthError(error, "common.signInModal.otpInvalid");
+        setFormError(message);
+        setFormErrorTarget(message === t("common.signInModal.otpInvalid") ? null : "request");
       }
     },
     [
@@ -946,7 +949,8 @@ export function SignInModal({
   const privacyHref = legalHref(locale, "privacy");
   const appLevelError = appState.error && appState.phase === "error" ? appState.error : "";
   const oauthError = formErrorTarget === "oauth" ? formError : "";
-  const emailError = formErrorTarget === "email" ? formError : appLevelError;
+  const emailError = formErrorTarget === "email" ? formError : "";
+  const requestError = formErrorTarget === "request" ? formError : formErrorTarget ? "" : appLevelError;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -1034,10 +1038,7 @@ export function SignInModal({
                   >
                     <div className="dokod-signin-reveal-inner">
                       {oauthError ? (
-                        <p className="dokod-signin-error" role="alert">
-                          <WarningLinedIcon size={14} aria-hidden="true" />
-                          <span>{oauthError}</span>
-                        </p>
+                        <WorkbenchError layout="compact" message={oauthError} />
                       ) : popupWaitingProvider ? (
                         <p className="dokod-signin-popup-hint" role="status" aria-live="polite">
                           <span>{t("common.signInModal.popupWaitingHint")}</span>
@@ -1099,14 +1100,16 @@ export function SignInModal({
 
                         <div
                           className="dokod-signin-reveal"
-                          data-open={emailError ? "true" : "false"}
+                          data-open={emailError || requestError ? "true" : "false"}
                         >
                           <div className="dokod-signin-reveal-inner">
                             {emailError ? (
                               <p className="dokod-signin-error" role="alert">
                                 <WarningLinedIcon size={14} aria-hidden="true" />
-                                <span>{emailError}</span>
+                                <span>{t(emailError)}</span>
                               </p>
+                            ) : requestError ? (
+                              <WorkbenchError layout="compact" message={requestError} />
                             ) : null}
                           </div>
                         </div>
@@ -1238,7 +1241,7 @@ export function SignInModal({
                         aria-label={t("common.signInModal.otpDigitAria", {
                           index: String(index + 1),
                         })}
-                        aria-invalid={formError ? true : undefined}
+                        aria-invalid={formError && formErrorTarget !== "request" ? true : undefined}
                         className="dokod-signin-otp-cell"
                         onChange={(event) => handleOtpChange(index, event.currentTarget.value)}
                         onKeyDown={(event) => handleOtpKeyDown(index, event)}
@@ -1252,10 +1255,12 @@ export function SignInModal({
                     data-open={formError ? "true" : "false"}
                   >
                     <div className="dokod-signin-reveal-inner">
-                      {formError ? (
+                      {formError && formErrorTarget === "request" ? (
+                        <WorkbenchError layout="compact" message={formError} />
+                      ) : formError ? (
                         <p className="dokod-signin-error" role="alert">
                           <WarningLinedIcon size={14} aria-hidden="true" />
-                          <span>{formError}</span>
+                          <span>{t(formError)}</span>
                         </p>
                       ) : null}
                     </div>

@@ -6,24 +6,15 @@ import { toast } from "@dokod/ui-system/components/sonner";
 import { PhoneLinedIcon } from "@dokod/ui-system/icons";
 
 import { useDokodI18n } from "../../i18n";
-import { preloadableLazy, retryDynamicImport } from "../../shared/preloadableLazy";
+import { preloadableLazy } from "../../shared/preloadableLazy";
 import { QuickTooltip } from "../../shared/QuickTooltip";
 import { usePaneSnapshot, useVisibleSnapshot } from "../../shared/useVisibleSnapshot";
-import type { CatHeadset } from "../assistant/domain/assistant-avatar/catHeadset";
 import { IVoiceCall } from "./contract";
 
 const controls = preloadableLazy(() => import("./presentation/VoiceCallControls"));
 const panel = preloadableLazy(() => import("./presentation/VoiceCallPanel"));
-const loadHeadset = () => import("../assistant/domain/assistant-avatar/catHeadset");
-let headset: CatHeadset | undefined;
-
-async function getHeadset() {
-  const { createCatHeadset } = await retryDynamicImport(loadHeadset);
-  headset ??= createCatHeadset();
-}
-
-function loadCall(onHeadsetReady?: () => void) {
-  return Promise.all([getHeadset().then(onHeadsetReady), controls.preload(), panel.preload()]);
+function loadCall() {
+  return Promise.all([controls.preload(), panel.preload()]);
 }
 
 /**
@@ -50,7 +41,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
 
   const pointAtEntry = (button: HTMLButtonElement) => {
     const hovered = button.matches(":hover");
-    call.pointAtEntry(hovered || button.matches(":focus-visible"), hovered && placement === "rail" && !!headset);
+    call.pointAtEntry(hovered || button.matches(":focus-visible"));
   };
   useEffect(() => () => call.pointAtEntry(false), [call]);
 
@@ -75,7 +66,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
           placement === "rail"
             ? // The topbar covers this spot while the rail is open as an overlay, and has the entry itself.
               // The entry also goes as the rail closes: a collapse button then moves the settings into its place.
-              "absolute end-[calc(var(--assistant-rail-gutter,16px)+28px+var(--space-1))] top-[6px] z-[3] inline-flex in-data-[overlay=open]:hidden not-data-active:in-data-[overlay]:hidden data-active:inset-x-0 data-active:top-[152px] data-active:justify-center"
+              "absolute end-[calc(var(--assistant-rail-gutter,16px)+28px+var(--space-1))] top-[calc((var(--dokod-topbar-h,36px)-28px)/2)] z-[3] inline-flex in-data-[overlay=open]:hidden not-data-active:in-data-[overlay]:hidden data-active:inset-x-0 data-active:top-[152px] data-active:justify-center"
             : "inline-flex not-last:me-[5px] data-active:order-1 data-active:not-first:ms-[7px] data-active:me-0"
         }
       >
@@ -86,7 +77,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
           <QuickTooltip label={t("common.voiceCall.label")} align={placement === "rail" ? "start" : "center"}>
             <BareIconButton
               aria-label={t("common.voiceCall.label")}
-              className={`text-[var(--text-secondary)] hover:text-[var(--text-primary)] ${
+              className={`text-[var(--text-tertiary)] hover:text-[var(--text-primary)] ${
                 placement === "rail" ? "size-7 rounded-full" : "size-[26px] rounded-[var(--radius-control)]"
               }`}
               onPointerLeave={(event) => call.pointAtEntry(event.currentTarget.matches(":focus-visible"))}
@@ -94,22 +85,13 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
                 if (event.currentTarget.matches(":focus-visible")) pointAtEntry(event.currentTarget);
               }}
               onBlur={(event) => pointAtEntry(event.currentTarget)}
-              onPointerEnter={(event) => {
-                const button = event.currentTarget;
-                call.pointAtEntry(true, placement === "rail" && !!headset);
-                void loadCall(() => {
-                  if (placement === "rail" && button.isConnected && button.matches(":hover")) {
-                    call.pointAtEntry(true, true);
-                  }
-                }).catch(() => undefined);
+              onPointerEnter={() => {
+                call.pointAtEntry(true);
+                void loadCall().catch(() => undefined);
               }}
               onClick={() => void dial()}
             >
-              {placement === "rail" ? (
-                <PhoneLinedIcon aria-hidden size={15} strokeWidth={1.15} className="size-[15px]" />
-              ) : (
-                <PhoneLinedIcon aria-hidden size={17} className="size-[17px]" />
-              )}
+              <PhoneLinedIcon aria-hidden size={16} strokeWidth={1.4} className="size-4" />
             </BareIconButton>
           </QuickTooltip>
         )}
@@ -125,16 +107,16 @@ export function useTopbarVoiceCall({ inRail, withEntry }: { inRail: boolean; wit
   return !inRail && (active || withEntry);
 }
 
-/** The button can catch the cat’s attention. The rail previews the headset without starting a call. */
+/** The button can catch the cat’s attention. */
 export function useVoiceCallAvatar(visible: boolean) {
   const store = useService(IVoiceCall).store;
   const { active: calling } = useSnapshot(store);
-  const { entryPointed, previewHeadset, active, connectedAt, speaking } = useVisibleSnapshot(
+  const { entryPointed, active, connectedAt, speaking } = useVisibleSnapshot(
     store,
     visible,
   );
   const call = active
-    ? { headset, activity: !connectedAt ? "idle" : speaking ? "speaking" : "listening" } as const
+    ? { callActive: true, activity: !connectedAt ? "idle" : speaking ? "speaking" : "listening" } as const
     : undefined;
-  return { entryPointed, call, calling, previewHeadset: previewHeadset ? headset : undefined };
+  return { entryPointed, call, calling };
 }

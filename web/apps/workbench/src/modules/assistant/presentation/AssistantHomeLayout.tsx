@@ -32,6 +32,7 @@ import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
 import { onBootLoaderFinished } from "../../../host/bootLoader";
+import { COMPANION_OPEN_DURATION_MS } from "../../../shared/companionLayoutGeometry";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { preloadTaskDetailDrawers } from "./WorkbenchTaskDetailDrawersGate";
 import { preloadInboxItemDetailDrawer } from "./InboxItemDetailDrawerGate";
@@ -250,6 +251,7 @@ export function AssistantHomeLayout({
   loading = false,
   hideRightRail = false,
   sidebarOpen = false,
+  sidebarCovers = false,
   overlay = null,
   onOverlayChange,
   onPanelVisibleChange,
@@ -266,7 +268,7 @@ export function AssistantHomeLayout({
   tasksSummary?: HomeTasksTabSummary;
   inboxUnreadCount?: number;
   renderInboxUnreadBadge?: (variant: "pill" | "overlay") => ReactNode;
-  renderTasksTabBadge?: (fallback: ReactNode) => ReactNode;
+  renderTasksTabBadge?: (fallback: ReactNode, variant: "pill" | "overlay") => ReactNode;
   renderProfileAvatar?: (input: AssistantRailAvatarProps) => ReactNode;
   profileAccessory?: ReactNode;
   assistantName?: string;
@@ -278,7 +280,10 @@ export function AssistantHomeLayout({
   children: ReactNode;
   loading?: boolean;
   hideRightRail?: boolean;
+  /** The companion sidebar sits beside the conversation and takes the place of the rail. */
   sidebarOpen?: boolean;
+  /** The companion sidebar floats over the rail, which keeps its place. */
+  sidebarCovers?: boolean;
   overlay?: AssistantRail | null;
   onOverlayChange?(overlay: AssistantRail | null): void;
   onPanelVisibleChange?(visible: boolean): void;
@@ -532,6 +537,13 @@ export function AssistantHomeLayout({
       else if (rail === "inbox") void preloadInboxItemDetailDrawer().catch(() => undefined);
       else onPreloadOutputs?.();
     };
+    const tasksBadge = rail === "tasks" && !expanded ? (
+      <AssistantTasksCountBadge
+        count={tasksActiveCount}
+        needsYou={tasksHasWaiting}
+        unreadDoneCount={tasksSummary.unreadDoneCount}
+      />
+    ) : null;
     return (
       <Button
         ref={(element) => {
@@ -565,13 +577,9 @@ export function AssistantHomeLayout({
             <AssistantTasksCountBadge count={inboxUnreadCount} tone="neutral" />
           ) : null
         ) : null}
-        {rail === "tasks" && !expanded ? (
-          <AssistantTasksCountBadge
-            count={tasksActiveCount}
-            needsYou={needsYouCount > 0}
-            unreadDoneCount={tasksSummary.unreadDoneCount}
-          />
-        ) : null}
+        {tasksBadge && mattersEnabled && renderTasksTabBadge
+          ? renderTasksTabBadge(tasksBadge, "overlay")
+          : tasksBadge}
       </Button>
     );
   }
@@ -634,7 +642,18 @@ export function AssistantHomeLayout({
   const conversationInteractiveRef = useRef(conversationInteractive);
   conversationInteractiveRef.current = conversationInteractive;
   const isConversationInteractive = useCallback(() => conversationInteractiveRef.current, []);
-  const panelVisible = (baseRight.fits && !isDetailDrawerSplit) || overlayOpen;
+  const panelVisible = ((baseRight.fits && !isDetailDrawerSplit) || overlayOpen) && !sidebarCovers;
+  // The rail leaves the tab order only once the sidebar over it has come to rest: that restyles
+  // every card, which the first frame must not wait for.
+  const [railCovered, setRailCovered] = useState(sidebarCovers);
+  useEffect(() => {
+    if (!sidebarCovers || prefersReducedMotion()) {
+      setRailCovered(sidebarCovers);
+      return;
+    }
+    const timer = window.setTimeout(() => setRailCovered(true), COMPANION_OPEN_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [sidebarCovers]);
   const panelVisibleRef = useRef(panelVisible);
   panelVisibleRef.current = panelVisible;
   const getPanelVisible = useCallback(() => panelVisibleRef.current, []);
@@ -1321,7 +1340,7 @@ export function AssistantHomeLayout({
           className="dokod-assistant-rail dokod-assistant-rail--tasks"
           hidden={!canDockRight && !showOverlayTriggers && !overlayOpen}
           aria-hidden={(!baseRight.fits && !overlayOpen) || isDetailDrawerSplit || undefined}
-          inert={(!baseRight.fits && !overlayOpen) || isDetailDrawerSplit}
+          inert={(!baseRight.fits && !overlayOpen) || isDetailDrawerSplit || railCovered}
           data-collapsed={!baseRight.fits && !overlayOpen ? "true" : undefined}
           data-rail-closing={railClosing && !baseRight.fits && !overlayOpen && !isDetailDrawerSplit ? "true" : undefined}
           data-detail-covered={isDetailDrawerSplit ? "true" : undefined}
@@ -1362,7 +1381,7 @@ export function AssistantHomeLayout({
                       title=""
                       aria-description={settingsAttention ? t("assistant.primarySetupGuide.configureAction") : undefined}
                       data-setup-needed={settingsAttention ? "true" : undefined}
-                      className="dokod-muse-settings-btn size-7 shrink-0 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      className="dokod-muse-settings-btn size-7 shrink-0 rounded-full text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
                       onMouseEnter={onPreloadSettings}
                       onFocus={event => {
                         onPreloadSettings?.();
@@ -1379,7 +1398,7 @@ export function AssistantHomeLayout({
                         onOpenSettings();
                       }}
                     >
-                      <DokoSettingsIcon strokeWidth={1.25} className="size-[15px]" />
+                      <DokoSettingsIcon size={16} strokeWidth={1.4} className="size-4" />
                     </BareIconButton>
                   </QuickTooltip>
                 ) : null}
@@ -1465,7 +1484,7 @@ export function AssistantHomeLayout({
                         <span>{pillTabTitles[tab]}</span>
                         {tab === "tasks" && effectiveTab !== "tasks"
                           ? renderTasksTabBadge
-                            ? renderTasksTabBadge(tasksSummaryBadge)
+                            ? renderTasksTabBadge(tasksSummaryBadge, "pill")
                             : tasksSummaryBadge
                           : null}
                         {tab === "inbox" && effectiveTab !== "inbox" ? (
@@ -1549,7 +1568,7 @@ export function AssistantHomeLayout({
           </aside>
         </div>
         ) : null}
-        {workbenchColumn && parentVisible && canDockRight && !overlayOpen && !isDetailDrawerSplit && !signInExpandHold
+        {workbenchColumn && parentVisible && canDockRight && !overlayOpen && !isDetailDrawerSplit && !signInExpandHold && !railCovered
           ? createPortal(
               <AssistantRailHandle
                 className="dokod-assistant-home-rail-handle"

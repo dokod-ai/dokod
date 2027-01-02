@@ -417,6 +417,26 @@ describe("tabs of the opened files and pages", () => {
     assert.equal(sidebar.store.content?.key, "https://example.com/");
   });
 
+  it("fills a blank in place, reuses an existing file and never restores a blank", () => {
+    const { preview, sidebar, openFile, names, storage } = setup();
+    const scope = "assistant:1";
+    openFile("a", "a.pdf");
+    preview.newTab(scope);
+    const blank = preview.tabs.scopes[scope]!.selected;
+    assert.deepEqual(setup(storage).names(), ["a"]);
+    openFile("b", "b.md");
+    preview.openTab(scope, blank);
+    preview.fillTab({ blankKey: blank, afterBrowser: "end" }, () => openFile("photo", "photo.png"));
+    assert.deepEqual(names(), ["a", "photo", "b"]);
+    assert.equal(sidebar.store.content?.key, "photo");
+
+    preview.newTab(scope);
+    const blankKey = preview.tabs.scopes[scope]!.selected;
+    preview.fillTab({ blankKey, afterBrowser: "end" }, () => preview.openTab(scope, "attachment:a"));
+    assert.deepEqual(names(), ["a", "photo", "b"]);
+    assert.equal(sidebar.store.content?.key, "a");
+  });
+
   it("moves to the neighbour when the shown tab closes and closes the sidebar after the last one", () => {
     const { sidebar, preview, openFile, names } = setup();
     openFile("a", "a.pdf");

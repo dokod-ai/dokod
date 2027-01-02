@@ -35,6 +35,7 @@ import {
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
 import { Textarea } from "@dokod/ui-system/components/textarea";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { modelInputView } from "../domain/model-input";
 import {
   PROMPT_DEBUG_POLICY_KEYS,
@@ -217,14 +218,11 @@ export function PromptDebugSettings() {
 
       {state.loading ? <PanelLoadingSkeleton label={t("assistant.developer.promptDebug.loadingConfig")} rows={2} /> : null}
       {state.error ? (
-        <div className="flex flex-wrap items-center gap-2 type-small text-[var(--state-danger)]">
-          <span role="alert">{state.error}</span>
-          {!state.loaded ? (
-            <Button type="button" variant="outline" size="xs" disabled={state.loading} onClick={() => void service.load()}>
-              {t("assistant.developer.promptDebug.retry")}
-            </Button>
-          ) : null}
-        </div>
+        <WorkbenchError
+          message={state.error}
+          retrying={state.loading}
+          onRetry={state.loaded ? undefined : () => void service.load()}
+        />
       ) : null}
 
       <div
@@ -546,10 +544,11 @@ export function ModelInputPanel() {
       <ScrollArea className="min-h-0 flex-1" scrollbarMode="native">
         <div className="dokod-detail-drawer__body">
           {state.loading ? <PanelLoadingSkeleton label={t("assistant.developer.promptDebug.loadingInput")} rows={3} /> : null}
-          {state.error ? <div className="flex flex-wrap items-center gap-2 type-small text-[var(--state-danger)]">
-            <span role="alert">{state.error}</span>
-            {state.threadId ? <Button variant="outline" size="xs" disabled={state.loading} onClick={() => void service.openInput(state.threadId, state.runId)}>{t("assistant.developer.promptDebug.retry")}</Button> : null}
-          </div> : null}
+          {state.error ? <WorkbenchError
+            message={state.error}
+            retrying={state.loading}
+            onRetry={state.threadId ? () => void service.openInput(state.threadId, state.runId) : undefined}
+          /> : null}
           {!state.loading && !state.error && !snapshot ? <p className="type-small text-[var(--text-secondary)]">{t("assistant.developer.promptDebug.noInputRecord")}</p> : null}
           {sections.map(section => <InputSection
             key={section.key}

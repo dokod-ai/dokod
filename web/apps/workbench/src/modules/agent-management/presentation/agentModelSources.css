@@ -646,13 +646,6 @@
   color: var(--text-tertiary);
 }
 
-.dokod-usage-error {
-  margin: 8px 0 0;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--status-danger-strong);
-}
-
 /* ── Direction B: Flat Official Account & Usage Limits Panel ── */
 .dokod-official-panel {
   display: flex;
@@ -1167,11 +1160,7 @@
 .dokod-source-form__submit-error {
   flex-shrink: 0;
   padding: 10px 22px;
-  border-top: 1px solid color-mix(in srgb, var(--state-danger) 28%, var(--border-1));
-  background: color-mix(in srgb, var(--state-danger) 6%, var(--card));
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--state-danger);
+  border-top: 1px solid var(--border-1);
 }
 
 .dokod-source-delete-body {
@@ -1219,17 +1208,6 @@
   flex-wrap: wrap;
   gap: 5px;
   min-width: 0;
-}
-
-.dokod-source-delete-error {
-  margin: 0;
-  border-radius: var(--radius-control);
-  border: 1px solid color-mix(in srgb, var(--state-danger) 32%, var(--border-1));
-  background: color-mix(in srgb, var(--state-danger) 6%, transparent);
-  padding: 8px 12px;
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--state-danger);
 }
 
 .dokod-source-form__footer {

@@ -22,18 +22,20 @@ import {
   AddIcon,
   DiscordColorBrandIcon,
   LarkBrandIcon,
+  LineBrandIcon,
+  MicrosoftTeamsBrandIcon,
   MoreHorizontalIcon,
   SlackBrandIcon,
   TelegramBrandIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import type { IconProps } from "@dokod/ui-system/icons/types";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { cloudComputerAccessStore } from "../../../shared/cloudComputerAccess";
 import { isDesktopShell } from "../../../shared/desktopShell";
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { usePaneSnapshot, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import { syncImConnectionState } from "../../../shared/imConnectionState";
 import { ChannelsNavigationIcon } from "../../../shared/WorkbenchSurfaceIcons";
@@ -168,6 +170,43 @@ function PlatformMark({ brand }: { brand: string }) {
     );
   }
   return <Avatar label={brandLabel(brand, t)} size="sm" />;
+}
+
+const comingSoonIcons = {
+  teams: MicrosoftTeamsBrandIcon,
+  line: LineBrandIcon,
+} as const;
+
+/** Display-only card: these have no connection flow yet, so they stay out of the channel brands. */
+function ComingSoonChannelCard({ brand }: { brand: keyof typeof comingSoonIcons }) {
+  const { t } = useDokodI18n();
+  const BrandIcon = comingSoonIcons[brand];
+  const description = t(`assistant.settings.channels.descriptions.${brand}`);
+  return (
+    <div className="dokod-redbox-card flex min-h-[84px] min-w-0 flex-col justify-center px-5 py-4">
+      <div className="flex min-w-0 items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <span
+            aria-hidden
+            className="dokod-assistant-platform-mark grid shrink-0 place-items-center"
+          >
+            <BrandIcon size={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[14px] font-semibold leading-5 text-[var(--surface-ink)]">
+              {t(`assistant.channels.brands.${brand}`)}
+            </div>
+            <OverflowTooltip label={description}>
+              <p className="m-0 mt-1.5 truncate text-[12.5px] leading-[18px] text-[var(--surface-ink-2)]">
+                {description}
+              </p>
+            </OverflowTooltip>
+          </div>
+        </div>
+        <StatusBadge tone="disabled" label={t("assistant.settings.channels.comingSoon")} />
+      </div>
+    </div>
+  );
 }
 
 function brandLabel(brand: string, t: DokodTranslateFn): string {
@@ -670,14 +709,13 @@ export function AssistantChannelsPage() {
               rows={4}
             />
           ) : !state.agent ? (
-            <div className="flex flex-col items-start gap-3 py-4">
-              <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-                {state.error || t("assistant.settings.loadFailed")}
-              </p>
-              <Button variant="outline" size="sm" onClick={() => void service.refreshBindings()}>
-                {t("assistant.settings.retry")}
-              </Button>
-            </div>
+            <WorkbenchError
+              layout="block"
+              scene="chat"
+              title={t("assistant.settings.loadFailed")}
+              message={state.error}
+              onRetry={() => void service.refreshBindings()}
+            />
           ) : (
             <section
               aria-label={t("assistant.settings.sections.channels")}
@@ -760,6 +798,8 @@ export function AssistantChannelsPage() {
                     />
                   );
                 })}
+                <ComingSoonChannelCard brand="teams" />
+                <ComingSoonChannelCard brand="line" />
               </div>
             </section>
           )}
@@ -933,19 +973,17 @@ function BindingOverflowMenu({
 
   return (
     <DropdownMenu modal={false}>
-      <QuickTooltip label={t("assistant.settings.channels.moreActionsAria", { brand: ariaTarget })}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-            aria-label={t("assistant.settings.channels.moreActionsAria", { brand: ariaTarget })}
-          >
-            <MoreHorizontalIcon aria-hidden size={15} />
-          </Button>
-        </DropdownMenuTrigger>
-      </QuickTooltip>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+          aria-label={t("assistant.settings.channels.moreActionsAria", { brand: ariaTarget })}
+        >
+          <MoreHorizontalIcon aria-hidden size={15} />
+        </Button>
+      </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
         className="w-max min-w-[164px] max-w-[min(300px,calc(100vw-24px))]"
@@ -1059,104 +1097,99 @@ function BindingAlertStrip({
     : "flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-1)] pt-2.5";
 
   const discordIssue = isDiscord ? discordCardIssue(binding.lastError, permissions, active) : null;
-  if (discordIssue && (discordIssue.kind === "intent_disabled" || !listenerError)) {
-    const intent = discordIssue.kind === "intent_disabled";
+  if (discordIssue?.kind === "intent_disabled") {
+    return (
+      <WorkbenchError
+        layout="compact"
+        className={compact ? "ml-3.5 w-auto" : "border-t border-[var(--border-1)] pt-2.5"}
+        live="off"
+        title={t("assistant.settings.channels.discordDiagnostics.intentDisabled")}
+      >
+        <ErrorStateAction asChild>
+          <a href={discordIssue.href} target="_blank" rel="noopener noreferrer" data-open-external>
+            {t("assistant.settings.channels.discordDiagnostics.openBotSettings")}
+          </a>
+        </ErrorStateAction>
+      </WorkbenchError>
+    );
+  }
+  if (discordIssue && !listenerError) {
     return (
       <div className={containerClass}>
-        <span
-          className={`inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 ${
-            intent ? "text-[var(--state-danger)]" : "text-[var(--status-warning-strong)]"
-          }`}
-        >
-          <StatusDot tone={intent ? "red" : "amber"} size="xs" className="shrink-0" />
+        <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 text-[var(--status-warning-strong)]">
+          <StatusDot tone="amber" size="xs" className="shrink-0" />
           <span className="min-w-0 truncate">
-            {t(
-              intent
-                ? "assistant.settings.channels.discordDiagnostics.intentDisabled"
-                : "assistant.settings.channels.discordDiagnostics.noServers",
-            )}
+            {t("assistant.settings.channels.discordDiagnostics.noServers")}
           </span>
         </span>
         <Button asChild variant="outline" size="xs" className="shrink-0">
           <a href={discordIssue.href} target="_blank" rel="noopener noreferrer" data-open-external>
-            {t(
-              intent
-                ? "assistant.settings.channels.discordDiagnostics.openBotSettings"
-                : "assistant.settings.channels.discordDiagnostics.inviteBot",
-            )}
+            {t("assistant.settings.channels.discordDiagnostics.inviteBot")}
           </a>
         </Button>
       </div>
     );
   }
 
+  const listenerActions = listenerError?.requiresReconnect ? (
+    <>
+      {canReinstallSlackApp || isDiscord ? (
+        <ErrorStateAction
+          onClick={() =>
+            isDiscord
+              ? actions.onOpenDiscord(binding.connectionId, { replacing: true })
+              : actions.onOpenSlack(binding.connectionId)
+          }
+        >
+          {t(
+            isDiscord
+              ? "assistant.settings.channels.discordReplaceToken"
+              : "assistant.settings.channels.slackReinstall",
+          )}
+        </ErrorStateAction>
+      ) : null}
+      {feishu ? (
+        <ErrorStateAction
+          onClick={() => {
+            if (binding.brand === "feishu" || binding.brand === "lark") {
+              service.registration.open(binding.brand);
+            }
+          }}
+        >
+          {t("assistant.settings.channels.reconnect")}
+        </ErrorStateAction>
+      ) : null}
+      {!compact ? (
+        <ErrorStateAction onClick={() => actions.onRequestDisconnect(binding)}>
+          {t("assistant.settings.channels.disconnect")}
+        </ErrorStateAction>
+      ) : null}
+    </>
+  ) : undefined;
+  if (listenerError?.tone === "error") {
+    return (
+      <WorkbenchError
+        layout="compact"
+        className={compact ? "ml-3.5 w-auto" : "border-t border-[var(--border-1)] pt-2.5"}
+        message={listenerErrorCardMessage(listenerError.kind, binding.brand, canReinstallSlackApp, feishu, t)}
+      >
+        {listenerActions}
+      </WorkbenchError>
+    );
+  }
   if (listenerError) {
-    const danger = listenerError.tone === "error";
     const errBoxClass = compact
-      ? `ml-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border px-2.5 py-1.5 ${
-          danger
-            ? "border-[color-mix(in_srgb,var(--state-danger)_30%,var(--border-1))] bg-[var(--surface-danger-subtle)]"
-            : "border-[color-mix(in_srgb,var(--status-warning-strong)_30%,var(--border-1))] bg-[var(--surface-warning-subtle)]"
-        }`
+      ? "ml-3.5 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[color-mix(in_srgb,var(--status-warning-strong)_30%,var(--border-1))] bg-[var(--surface-warning-subtle)] px-2.5 py-1.5"
       : "flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-1)] pt-2.5";
     return (
       <div className={errBoxClass} role="alert">
-        <span
-          className={`inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 ${
-            danger ? "text-[var(--state-danger)]" : "text-[var(--status-warning-strong)]"
-          }`}
-        >
-          <StatusDot tone={danger ? "red" : "amber"} size="xs" className="shrink-0" />
+        <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 text-[var(--status-warning-strong)]">
+          <StatusDot tone="amber" size="xs" className="shrink-0" />
           <span className="min-w-0">
             {listenerErrorCardMessage(listenerError.kind, binding.brand, canReinstallSlackApp, feishu, t)}
           </span>
         </span>
-        {listenerError.requiresReconnect ? (
-          <div className="flex shrink-0 items-center gap-1.5">
-            {canReinstallSlackApp || isDiscord ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() =>
-                  isDiscord
-                    ? actions.onOpenDiscord(binding.connectionId, { replacing: true })
-                    : actions.onOpenSlack(binding.connectionId)
-                }
-              >
-                {t(
-                  isDiscord
-                    ? "assistant.settings.channels.discordReplaceToken"
-                    : "assistant.settings.channels.slackReinstall",
-                )}
-              </Button>
-            ) : null}
-            {feishu ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                onClick={() => {
-                  if (binding.brand === "feishu" || binding.brand === "lark") {
-                    service.registration.open(binding.brand);
-                  }
-                }}
-              >
-                {t("assistant.settings.channels.reconnect")}
-              </Button>
-            ) : null}
-            {!compact ? (
-              <Button
-                type="button"
-                variant="destructive-secondary"
-                size="xs"
-                onClick={() => actions.onRequestDisconnect(binding)}
-              >
-                {t("assistant.settings.channels.disconnect")}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
+        {listenerActions ? <div className="flex shrink-0 items-center gap-1.5">{listenerActions}</div> : null}
       </div>
     );
   }
@@ -1280,20 +1313,25 @@ function BindingAlertStrip({
   if (isTelegram && active && permissions) {
     const checkErrorCode = permissions.checkErrorCode ?? "";
     if (checkErrorCode) {
-      const tokenRevoked =
-        checkErrorCode === "PERMISSION_DENIED" || checkErrorCode === "UNAUTHENTICATED";
+      if (checkErrorCode === "PERMISSION_DENIED" || checkErrorCode === "UNAUTHENTICATED") {
+        return (
+          <WorkbenchError
+            layout="compact"
+            className={compact ? "ml-3.5 w-auto" : "border-t border-[var(--border-1)] pt-2.5"}
+            message={t("assistant.settings.channels.telegramDiagnostics.tokenRevoked")}
+          >
+            <ErrorStateAction onClick={() => service.telegram.open(binding.connectionId, { replacing: true })}>
+              {t("assistant.settings.channels.telegramDiagnostics.updateToken")}
+            </ErrorStateAction>
+          </WorkbenchError>
+        );
+      }
       return (
         <div className={containerClass}>
-          <span
-            className={`inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 ${
-              tokenRevoked ? "text-[var(--state-danger)]" : "text-[var(--status-warning-strong)]"
-            }`}
-          >
-            <StatusDot tone={tokenRevoked ? "red" : "amber"} size="xs" className="shrink-0" />
+          <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 text-[var(--status-warning-strong)]">
+            <StatusDot tone="amber" size="xs" className="shrink-0" />
             <span className="min-w-0 truncate">
-              {tokenRevoked
-                ? t("assistant.settings.channels.telegramDiagnostics.tokenRevoked")
-                : t("assistant.settings.channels.telegramDiagnostics.checkFailed")}
+              {t("assistant.settings.channels.telegramDiagnostics.checkFailed")}
             </span>
           </span>
           <Button
@@ -1301,15 +1339,9 @@ function BindingAlertStrip({
             variant="outline"
             size="xs"
             className="shrink-0"
-            onClick={() =>
-              tokenRevoked
-                ? service.telegram.open(binding.connectionId, { replacing: true })
-                : void actions.onRefreshPermissions(binding.connectionId, true)
-            }
+            onClick={() => void actions.onRefreshPermissions(binding.connectionId, true)}
           >
-            {tokenRevoked
-              ? t("assistant.settings.channels.telegramDiagnostics.updateToken")
-              : t("assistant.settings.channels.refreshPermissions")}
+            {t("assistant.settings.channels.refreshPermissions")}
           </Button>
         </div>
       );
@@ -1323,14 +1355,28 @@ function BindingAlertStrip({
         : t("assistant.settings.channels.telegramDiagnostics.issuesSummary", {
             count: issues.length,
           });
+      if (danger) {
+        return (
+          <WorkbenchError
+            layout="compact"
+            className={compact ? "ml-3.5 w-auto" : "border-t border-[var(--border-1)] pt-2.5"}
+            live="off"
+            message={summary}
+          >
+            <ErrorStateAction
+              onPointerEnter={() => service.telegram.preload(binding.connectionId)}
+              onFocus={() => service.telegram.preload(binding.connectionId)}
+              onClick={() => service.telegram.open(binding.connectionId)}
+            >
+              {t("assistant.settings.channels.telegramDiagnostics.reviewSettings")}
+            </ErrorStateAction>
+          </WorkbenchError>
+        );
+      }
       return (
         <div className={containerClass}>
-          <span
-            className={`inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 ${
-              danger ? "text-[var(--state-danger)]" : "text-[var(--status-warning-strong)]"
-            }`}
-          >
-            <StatusDot tone={danger ? "red" : "amber"} size="xs" className="shrink-0" />
+          <span className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-[12px] leading-4 text-[var(--status-warning-strong)]">
+            <StatusDot tone="amber" size="xs" className="shrink-0" />
             <span className="min-w-0 truncate">{summary}</span>
           </span>
           <Button

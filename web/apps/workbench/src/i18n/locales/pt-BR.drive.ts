@@ -168,8 +168,6 @@ export const ptBRDrive = {
     previousItem: "Anterior",
     nextItem: "Próximo",
     htmlModePreview: "Prévia",
-    htmlModeCode: "Código",
-    htmlModeLabel: "Modo de exibição",
     htmlLoading: "Preparando documento…",
     htmlError: "Não é possível visualizar este documento",
     archiveEmpty: "Arquivo compactado vazio",

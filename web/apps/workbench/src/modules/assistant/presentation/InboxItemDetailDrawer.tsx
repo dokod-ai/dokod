@@ -41,6 +41,7 @@ import {
 import type { InboxAsset, InboxChatContextMessage, InboxItem, InboxPullRequestCheck, InboxQuoteAttachment } from "@dokod/sdk";
 import { parseRichTextMentionHref } from "@dokod/ui-rich-text/core";
 import { formatLocaleDateTime, useDokodI18n, type DokodLocale } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAgentWorkbench } from "../../agent/contract";
 import { IComputers } from "../../computers/contract";
 import { IDriveItemViewer, isMediaResource } from "../../drive/contract";
@@ -606,10 +607,24 @@ export function InboxItemDetailDrawer({
     [detailDrawerRef],
   );
 
+  // Where the user was in each tab of this pull request, until it changes or gets another commit.
+  // The files scroll in an area of their own, which remembers its place itself.
+  const pullRequestVersion = activePRDetail?.detail?.headSha ?? "";
+  const tabScrollRef = useRef<{ version: string; tops: Partial<Record<InboxPullRequestTab, number>> }>({
+    version: "",
+    tops: {},
+  });
+  useLayoutEffect(() => {
+    tabScrollRef.current = { version: "", tops: {} };
+  }, [drawerContentKey]);
   useLayoutEffect(() => {
     if (bodyRef.current) {
-      bodyRef.current.scrollTop = 0;
+      const { version, tops } = tabScrollRef.current;
+      bodyRef.current.scrollTop =
+        pullRequestTab !== "files" && version === pullRequestVersion ? (tops[pullRequestTab] ?? 0) : 0;
     }
+    // A new commit alone does not move what the user reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawerContentKey, pullRequestTab]);
 
   useLayoutEffect(() => {
@@ -1258,21 +1273,19 @@ export function InboxItemDetailDrawer({
                   ) : null}
                 </div>
                 {pr && prRequestKey ? (
-                  <QuickTooltip label={t("assistant.inbox.pullRequestDetail.refresh")}>
-                    <BareIconButton
-                      aria-label={t("assistant.inbox.pullRequestDetail.refresh")}
-                      title=""
-                      className="-ml-1"
-                      disabled={prStatus === "loading" || writing}
-                      onClick={() => pullRequestViewer.refresh(prRequestKey, true)}
-                    >
-                      <RefreshIcon
-                        aria-hidden
-                        size={15}
-                        className={prDetail?.status === "loading" && prDetail.manual ? "animate-spin motion-reduce:animate-none" : undefined}
-                      />
-                    </BareIconButton>
-                  </QuickTooltip>
+                  <BareIconButton
+                    aria-label={t("assistant.inbox.pullRequestDetail.refresh")}
+                    title=""
+                    className="-ml-1"
+                    disabled={prStatus === "loading" || writing}
+                    onClick={() => pullRequestViewer.refresh(prRequestKey, true)}
+                  >
+                    <RefreshIcon
+                      aria-hidden
+                      size={15}
+                      className={prDetail?.status === "loading" && prDetail.manual ? "animate-spin motion-reduce:animate-none" : undefined}
+                    />
+                  </BareIconButton>
                 ) : null}
                 <div className="dokod-inbox-detail-header-tools">
                   {navControls}
@@ -1431,6 +1444,13 @@ export function InboxItemDetailDrawer({
               ref={bodyRef}
               className="dokod-inbox-detail-body"
               data-pr-files-layout={isPullRequestFilesLayout ? "true" : undefined}
+              onScroll={(event) => {
+                if (!prView) return;
+                if (tabScrollRef.current.version !== pullRequestVersion) {
+                  tabScrollRef.current = { version: pullRequestVersion, tops: {} };
+                }
+                tabScrollRef.current.tops[pullRequestTab] = event.currentTarget.scrollTop;
+              }}
               data-quote-selection-bounds={isPullRequestFilesLayout ? undefined : "true"}
             >
               {prView && prRequestKey && diagnostic ? (
@@ -1688,12 +1708,11 @@ export function InboxItemDetailDrawer({
                       })}
                     </ul>
                   ) : selectedEntry?.status === "error" ? (
-                    <div className="dokod-inbox-error" role="alert">
-                      <span>{t("assistant.inbox.errors.loadFailed")}</span>
-                      <button type="button" className="dokod-inbox-inline-link" onClick={() => inbox.select(item.id)}>
-                        {t("assistant.inbox.retry")}
-                      </button>
-                    </div>
+                    <WorkbenchError
+                      scene="mail"
+                      title={t("assistant.inbox.errors.loadFailed")}
+                      onRetry={() => inbox.select(item.id)}
+                    />
                   ) : (
                     <ListLoadingSkeleton label={t("assistant.inbox.loading")} rows={2} />
                   )}
@@ -1893,12 +1912,12 @@ export function InboxItemDetailDrawer({
               ) : selectedEntry?.status === "not-found" ? (
                 <p className="type-small text-[var(--text-secondary)]">{t("assistant.inbox.errors.itemNotFound")}</p>
               ) : selectedEntry?.status === "error" ? (
-                <div className="dokod-inbox-error" role="alert">
-                  <span className="min-w-0 flex-1">{t("assistant.inbox.errors.loadFailed")}</span>
-                  <button type="button" className="dokod-inbox-inline-link" onClick={() => { if (state.selectedId) inbox.ensureItem(state.selectedId); }}>
-                    {t("assistant.inbox.retry")}
-                  </button>
-                </div>
+                <WorkbenchError
+                  layout="block"
+                  scene="mail"
+                  title={t("assistant.inbox.errors.loadFailed")}
+                  onRetry={() => { if (state.selectedId) inbox.ensureItem(state.selectedId); }}
+                />
               ) : (
                 <ListLoadingSkeleton label={t("assistant.inbox.loading")} rows={3} />
               )}
@@ -1950,13 +1969,11 @@ export function InboxItemDetailDrawer({
               <DrawerTitle className="dokod-inbox-detail-title min-w-0 flex-1 truncate">{displayPreview.name}</DrawerTitle>
               <div className="dokod-inbox-detail-header-tools">
                 <DropdownMenu modal={false}>
-                  <QuickTooltip label={t("assistant.inbox.moreAria")}>
-                    <DropdownMenuTrigger asChild>
-                      <BareIconButton aria-label={t("assistant.inbox.moreAria")} title="">
-                        <MoreHorizontalIcon aria-hidden size={15} />
-                      </BareIconButton>
-                    </DropdownMenuTrigger>
-                  </QuickTooltip>
+                  <DropdownMenuTrigger asChild>
+                    <BareIconButton aria-label={t("assistant.inbox.moreAria")} title="">
+                      <MoreHorizontalIcon aria-hidden size={15} />
+                    </BareIconButton>
+                  </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-[152px] p-1">
                     <DriveSaveAction variant="menu" input={displayPreview.quote
                       ? { kind: "attachment", id: displayPreview.quote.id }
@@ -2031,18 +2048,12 @@ export function InboxItemDetailDrawer({
                 mimeType={displayPreview.mimeType}
               />
             ) : displayPreview.loadFailed ? (
-              <div className="dokod-inbox-error" role="alert">
-                <span className="min-w-0 flex-1">
-                  {displayPreview.error || t("assistant.inbox.errors.openAssetFailed")}
-                </span>
-                <button
-                  type="button"
-                  className="dokod-inbox-inline-link"
-                  onClick={() => reopenPreview("inline")}
-                >
-                  {t("assistant.inbox.retry")}
-                </button>
-              </div>
+              <WorkbenchError
+                layout="block"
+                title={t("assistant.inbox.errors.openAssetFailed")}
+                message={displayPreview.error}
+                onRetry={() => reopenPreview("inline")}
+              />
             ) : (
               <InboxPreviewImage
                 key={previewImageUrl}

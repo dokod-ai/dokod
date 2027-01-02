@@ -360,8 +360,8 @@ export const koAgent = {
     jumpToUnread_one: "새 답장 {{count}}개",
     jumpToUnread_other: "새 답장 {{count}}개",
     jumpToUnreadOverflow: "새 답장 {{count}}+개",
-    jumpToChoices: "다음 단계 제안",
-    jumpToChoicesMultiple: "다음 단계 제안 ({{count}})",
+    jumpToChoices: "아직 보지 않은 제안",
+    jumpToChoicesMultiple: "아직 보지 않은 제안 ({{count}})",
     needsYou_one: "결정 필요 {{count}}건",
     needsYou_other: "결정 필요 {{count}}건",
     pendingChoice: {

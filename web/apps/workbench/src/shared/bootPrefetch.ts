@@ -10,6 +10,12 @@ import {
   onBootPrefetchPoolCleared,
 } from "./dokodClient";
 import type { IDriveItemSummaryCatalog, IDriveUploads } from "../modules/drive/contract";
+import {
+  AUTOMATION_PAGE_SIZE,
+  DEFAULT_AUTOMATION_FILTER,
+  LAST_SELECTED_AUTOMATION_STORAGE_KEY,
+  selectDefaultAutomation,
+} from "../modules/automations/domain/models";
 import { INITIAL_OUTLINE_READ } from "./initialConversationRead";
 import { resolveBootTarget } from "../host/workbench-location";
 import {
@@ -453,9 +459,7 @@ interface SubpagePrewarmRegistry {
 const subpagePrewarmRegistries = new WeakMap<DokodClient, SubpagePrewarmRegistry>();
 
 const DRIVE_DEFAULT_SORT = { order: "name", direction: "asc" } as const;
-const AUTOMATIONS_INITIAL_PAGE_SIZE = 20;
 const AUTOMATION_RUNS_INITIAL_PAGE_SIZE = 6;
-const LAST_SELECTED_AUTOMATION_KEY = "dokod.automations.lastSelectedId";
 
 function readRememberedAutomationId(storage?: Pick<Storage, "getItem"> | null): string {
   try {
@@ -465,7 +469,7 @@ function readRememberedAutomationId(storage?: Pick<Storage, "getItem"> | null): 
         : typeof window !== "undefined"
           ? window.sessionStorage
           : null;
-    return store?.getItem(LAST_SELECTED_AUTOMATION_KEY)?.trim() ?? "";
+    return store?.getItem(LAST_SELECTED_AUTOMATION_STORAGE_KEY)?.trim() ?? "";
   } catch {
     return "";
   }
@@ -703,7 +707,7 @@ function ensureAutomationsListSubpageSlot(dokod: DokodClient) {
   dokod.automation.list = (pageSize, pageToken, signal, filter) => {
     const active = slot.active;
     const matchesDefaultList =
-      pageSize === AUTOMATIONS_INITIAL_PAGE_SIZE &&
+      pageSize === AUTOMATION_PAGE_SIZE &&
       !pageToken &&
       filter === undefined;
     if (
@@ -954,7 +958,7 @@ export function prefetchSubpageAutomationsList(
     key: "all",
     accountId: trimmedAccount,
     read: (signal) =>
-      slot.original(AUTOMATIONS_INITIAL_PAGE_SIZE, "", signal, undefined).then((page) => {
+      slot.original(AUTOMATION_PAGE_SIZE, "", signal, undefined).then((page) => {
         if (
           runsSlot &&
           page.automations.length > 0 &&
@@ -962,9 +966,11 @@ export function prefetchSubpageAutomationsList(
           getBootPrefetchConfirmedAccountId() === trimmedAccount
         ) {
           const remembered = readRememberedAutomationId(options?.storage);
-          const target =
-            page.automations.find((item) => item.id === remembered) ??
-            page.automations[0];
+          const target = selectDefaultAutomation(
+            page.automations,
+            DEFAULT_AUTOMATION_FILTER,
+            remembered,
+          );
           if (target) {
             startSubpagePrewarmSlot(runsSlot, {
               key: target.id,

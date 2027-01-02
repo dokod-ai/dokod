@@ -158,24 +158,97 @@ function earMap(side, [tip, inner, outer]) {
   };
 }
 
+/** Whether the inside of an ear is towards the viewer. It closes to a line before the back shows. */
+function earOpen(side, [tip, inner, outer]) {
+  const turn = (t, i, o) => (i[0] - t[0]) * (o[1] - t[1]) - (i[1] - t[1]) * (o[0] - t[0]);
+  return turn(tip, inner, outer) * turn(...EAR_ROOTS.map(([x, y]) => [x * side, y])) > 0;
+}
+
+/**
+ * The parts of a marking on the near side of a turned head. Where its outline goes over the edge of
+ * the head, it follows that edge, the way round the marking runs, to the next place one comes back.
+ */
+function nearSide(points, pos, [cx, cy]) {
+  const drawn = points.map(p => pos(...p)), n = points.length;
+  const seen = i => drawn[(i + n) % n][2] >= 0;
+  const start = drawn.findIndex((_, i) => seen(i) && !seen(i - 1));
+  if (start < 0) return seen(0) ? [drawn] : [];
+  const edge = (from, to) => {
+    let a = points[from % n], b = points[to % n];
+    for (let step = 0; step < 6; step++) {
+      const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      if (pos(...middle)[2] >= 0) a = middle;
+      else b = middle;
+    }
+    return pos(...a);
+  };
+  const angle = ([x, y]) => Math.atan2(y - cy, x - cx);
+  const runs = [];
+  for (let i = start; i < start + n; i++) {
+    if (!seen(i)) continue;
+    if (!seen(i - 1)) runs.push({ line: [edge(i, i + n - 1)] });
+    const run = runs.at(-1);
+    run.line.push(drawn[i % n]);
+    if (!seen(i + 1)) run.line.push(edge(i, i + 1));
+  }
+  for (const run of runs) [run.from, run.to] = [angle(run.line[0]), angle(run.line.at(-1))];
+  const full = 2 * Math.PI, slack = 0.1;
+  const way = Math.sign(points.reduce((sum, [x, y], i) => sum + x * points[(i + 1) % n][1] - points[(i + 1) % n][0] * y, 0));
+  // Leaving and coming back at one place can measure as a hair backwards, which is not a full turn.
+  const sweep = (run, next) => (((next.from - run.to) * way + slack) % full + full) % full - slack;
+  const shapes = [];
+  while (runs.length) {
+    const first = runs[0], shape = [];
+    for (let run = first; run;) {
+      runs.splice(runs.indexOf(run), 1);
+      const next = [first, ...runs].reduce((best, other) => sweep(run, other) < sweep(run, best) ? other : best);
+      const turn = way * sweep(run, next);
+      shape.push(...run.line);
+      // Outside the head, where the clip cuts it to the silhouette.
+      for (let s = 0; s <= 8; s++) {
+        const at = run.to + turn * s / 8;
+        shape.push([cx + 130 * Math.cos(at), cy + 130 * Math.sin(at)]);
+      }
+      run = next === first ? null : next;
+    }
+    shapes.push(shape);
+  }
+  return shapes;
+}
+
 /**
  * Paints the markings on a head already filled with the coat's fur, before the rig draws the eyes.
  * `pos` projects a point of doko's head to [x, y, facing]; `ears` holds the drawn ears as
- * [tip, inner root, outer root], viewer's left first.
+ * [tip, inner root, outer root], viewer's left first. A head that turns all the way round
+ * also gives its `centre`.
  */
-export function paintMarks(g, coat, { pos, clip, ears }) {
+export function paintMarks(g, coat, { pos, clip, ears, centre }) {
   // The crown has turned away: only the back of the head shows.
-  if (pos(0, -4)[2] <= -0.35) return;
+  const front = pos(0, -4)[2];
+  if (!centre && front <= -0.35) return;
+  // The back of the head is plain. What is left at its edge fades on the way there, the ears first.
+  const fade = gone => centre ? Math.max(0, Math.min(1, (front - gone) / 0.25)) : 1;
+  const inside = fade(-0.35), onFace = fade(-0.55);
+  if (!onFace) return;
   const earAt = [earMap(-1, ears[0]), earMap(1, ears[1])];
+  const open = ears.map((ear, i) => !centre || inside > 0 && earOpen(i ? 1 : -1, ear));
+  const alpha = g.globalAlpha;
   g.save();
   g.clip(clip);
   for (const { points, fill, ear } of coat.marks) {
-    const drawn = points.map(ear ? earAt[points[0][0] < 0 ? 0 : 1] : ([x, y]) => pos(-x * WIDE, headLine(y)));
-    if (!ear && drawn.every(p => p[2] < -0.12)) continue;
+    const side = points[0][0] < 0 ? 0 : 1;
+    if (ear && !open[side]) continue;
+    const onHead = ([x, y]) => [-x * WIDE, headLine(y)];
+    const shapes = ear ? [points.map(earAt[side])]
+      : centre ? nearSide(points.map(onHead), pos, centre) : [points.map(p => pos(...onHead(p)))];
+    if (!shapes.length || !ear && !centre && shapes[0].every(p => p[2] < -0.12)) continue;
     g.beginPath();
-    drawn.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
-    g.closePath();
+    for (const shape of shapes) {
+      shape.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+      g.closePath();
+    }
     g.fillStyle = fill;
+    g.globalAlpha = alpha * (ear ? inside : onFace);
     g.fill();
   }
   g.restore();

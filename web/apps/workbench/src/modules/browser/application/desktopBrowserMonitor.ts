@@ -6,6 +6,7 @@ import {
   type DesktopBrowserPanelBridge,
   type DesktopBrowserTabsSnapshot,
 } from "../contract.ts";
+import { syncLocalStripTabOrder } from "./stripTabOrder.ts";
 
 export interface DesktopBrowserMonitorStore {
   snapshot: DesktopBrowserTabsSnapshot | null;
@@ -60,12 +61,14 @@ function attachBridgeListeners(bridge: DesktopBrowserPanelBridge | null): void {
   void bridge.tabsState?.().then((snapshot) => {
     if (!active || !snapshot) return;
     monitorStore.snapshot = snapshot;
+    syncLocalStripTabOrder(snapshot.tabs);
     pruneClosedTabThumbnails(snapshot);
   }).catch(() => undefined);
 
   const unsubTabs = bridge.onTabsState?.((snapshot) => {
     if (!active) return;
     monitorStore.snapshot = snapshot;
+    syncLocalStripTabOrder(snapshot.tabs);
     pruneClosedTabThumbnails(snapshot);
   });
 

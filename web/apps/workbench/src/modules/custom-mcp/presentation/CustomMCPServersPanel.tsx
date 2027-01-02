@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import type { CustomMCPServer } from "@dokod/sdk";
-import { CustomMCPDialog, type EditableServer } from "./CustomMCPDialog";
+import type { EditableServer } from "./CustomMCPDialog";
+import { CustomMCPDialogGate } from "./CustomMCPDialogGate";
 import { Button } from "@dokod/ui-system/components/button";
 import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dialog";
 import { Empty } from "@dokod/ui-system/components/empty";
@@ -14,7 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@dokod/ui-system/components/dropdown-menu";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import {
   AddIcon,
   ConnectorLinedIcon,
@@ -22,6 +22,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { customMCPServerErrorMessage, ICustomMCP } from "../contract";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { CircuitStatusTrack } from "../../../shared/CircuitStatusTrack";
 import {
   CONNECTOR_ACTION_CLASS,
@@ -127,25 +128,22 @@ export function CustomMCPServersPanel({
       ) : null}
 
       {!onRequestAdd && addDialogOpen ? (
-        <CustomMCPDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
+        <CustomMCPDialogGate open={addDialogOpen} onOpenChange={setAddDialogOpen} />
       ) : null}
 
       {editing ? (
-        <CustomMCPDialog server={editing} open onOpenChange={open => { if (!open) setEditing(null); }} />
+        <CustomMCPDialogGate server={editing} open onOpenChange={open => { if (!open) setEditing(null); }} />
       ) : null}
-      {state.actionNote ? <p className="m-0 mb-3 type-meta text-[var(--text-secondary)]">{state.actionNote}</p> : null}
+      {state.actionNote ? <p className="m-0 mb-3 type-meta text-[var(--text-secondary)]">{t(state.actionNote)}</p> : null}
       {state.actionError ? (
-        <p role="alert" className="m-0 mb-3 type-small text-[var(--state-danger)]">
-          {state.actionError}
-        </p>
+        <WorkbenchError layout="compact" className="mb-3" message={state.actionError} />
       ) : null}
       {state.loadError ? (
-        <p role="alert" className="m-0 mb-3 type-small text-[var(--state-danger)]">
-          {state.loadError}{" "}
-          <Button size="xs" variant="ghost" onClick={() => void service.loadServers({ force: true })}>
-            {t("common.actions.retry")}
-          </Button>
-        </p>
+        <WorkbenchError
+          className="mb-3"
+          message={state.loadError}
+          onRetry={() => void service.loadServers({ force: true })}
+        />
       ) : null}
 
       {mcpInitialLoading ? (
@@ -271,9 +269,7 @@ export function CustomMCPServersPanel({
                         ) : null}
                       </div>
                       {server.status === "failed" || server.errorCode || server.errorMessage ? (
-                        <p role="alert" className="m-0 mt-1 truncate type-meta text-[var(--state-danger)]">
-                          {customMCPServerErrorMessage(server.errorCode)}
-                        </p>
+                        <WorkbenchError layout="compact" className="mt-1" message={customMCPServerErrorMessage(server.errorCode)} />
                       ) : (
                         <p className="m-0 mt-1 truncate type-meta text-[var(--text-secondary)]">
                           {summaryParts.join(", ")}
@@ -312,20 +308,18 @@ export function CustomMCPServersPanel({
                               : t("common.actions.connect")}
                         </button>
                         <DropdownMenu>
-                          <QuickTooltip label={t("computers.connectors.builtIn.moreActionsAria", { name: server.displayName })}>
-                            <DropdownMenuTrigger asChild>
-                              <button
-                                type="button"
-                                disabled={busy}
-                                aria-label={t("computers.connectors.builtIn.moreActionsAria", {
-                                  name: server.displayName,
-                                })}
-                                className={CONNECTOR_ICON_MENU_CLASS}
-                              >
-                                <MoreHorizontalIcon aria-hidden size={16} />
-                              </button>
-                            </DropdownMenuTrigger>
-                          </QuickTooltip>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              aria-label={t("computers.connectors.builtIn.moreActionsAria", {
+                                name: server.displayName,
+                              })}
+                              className={CONNECTOR_ICON_MENU_CLASS}
+                            >
+                              <MoreHorizontalIcon aria-hidden size={16} />
+                            </button>
+                          </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="min-w-36">
                             {renderMenuItems()}
                           </DropdownMenuContent>

@@ -5,6 +5,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@dokod/ui-system/components/select";
 import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAssistantTimeZone } from "../contract";
 import { timeZoneLabel } from "../../../shared/timeZoneLabel";
 import { InlineLoadingSkeleton } from "../../../shared/LoadingSkeleton";
@@ -139,9 +140,7 @@ export function AssistantTimeZoneSettings({ variant = "row" }: { variant?: "row"
         </p>
         {control}
         {error ? (
-          <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">
-            {error.message}
-          </p>
+          <WorkbenchError layout="compact" message={error.message} />
         ) : null}
       </div>
     );
@@ -150,9 +149,8 @@ export function AssistantTimeZoneSettings({ variant = "row" }: { variant?: "row"
   return <div className="dokod-settings-row">
     <div className="min-w-0">
       <p id={label} className="type-small-strong">{t("assistant.documents.timeZone.label")}</p>
-      <p role={error ? "alert" : undefined} className="type-meta text-[var(--text-tertiary)]">
-        {error?.message ?? t("assistant.documents.timeZone.description")}
-      </p>
+      <p className="type-meta text-[var(--text-tertiary)]">{t("assistant.documents.timeZone.description")}</p>
+      {error ? <WorkbenchError layout="compact" className="mt-1.5" message={error.message} /> : null}
     </div>
     {control}
   </div>;

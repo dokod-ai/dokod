@@ -635,6 +635,7 @@ export function useTranscriptSlidingWindow({
   return {
     setWindowState,
     windowJumpRevision: activeWindowState.jumpRevision,
+    filling: fillGradually && !activeWindowState.hydrated,
     windowBounds,
     windowStateRef,
     windowBoundsRef,

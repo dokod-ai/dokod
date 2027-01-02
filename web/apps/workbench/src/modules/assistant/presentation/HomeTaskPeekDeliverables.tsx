@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS } from "@dokod/ui-system/hover-timing";
 import {
   memo,
   useCallback,
@@ -32,7 +33,7 @@ import {
   type DriveSidebarPreviewResult,
 } from "../../drive/contract";
 import { preloadDriveItemViewerDialog, useDriveSave } from "../../drive/presentation";
-import { useDokodI18n } from "../../../i18n";
+import { t, useDokodI18n } from "../../../i18n";
 import { evictDecodedImage, preloadChatImageUrl } from "../../../shared/chat/imagePreloadCache";
 import { useLightboxOriginalPreload } from "../../../shared/chat/lightboxOriginalPreload";
 import {
@@ -50,7 +51,6 @@ import {
 import { isLongDeliverableImage, preloadDeliverableImage } from "./deliverableImagePreload";
 
 const MAX_VISIBLE_DELIVERABLES = 4;
-const HOVER_OPEN_DELAY_MS = 65;
 const HOVER_CLOSE_DELAY_MS = 140;
 const MAX_EXCERPT_CACHE = 40;
 const MAX_EXCERPT_BYTES = 48_000;
@@ -659,7 +659,7 @@ export function resolveDeliverableVisual(
   if (item.kind === "web-preview") {
     const shot = item.screenshotId ? attachments.peekContent(item.screenshotId) : null;
     return {
-      label: item.label,
+      label: item.label || t("common.commandPalette.outputs.kinds.webPreview"),
       isImage: false,
       isVideo: false,
       isFolder: false,

@@ -29,6 +29,7 @@ export type OpenVoiceCallAudio = (
   handlers: {
     /** What the microphone hears: 16 kHz mono 16-bit PCM. */
     onHeard(pcm: ArrayBuffer): void;
+    onActivity?(audible: boolean): void;
     /** The microphone is gone and no other could take its place. */
     onLost(): void;
   },

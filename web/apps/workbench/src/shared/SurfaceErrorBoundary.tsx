@@ -1,8 +1,7 @@
-import { Component, useEffect, useRef, type ErrorInfo, type ReactNode } from "react";
-import { Button } from "@dokod/ui-system/components/button";
-import { RefreshIcon, WarningLinedIcon } from "@dokod/ui-system/icons/system-icons";
+import { Component, useEffect, useId, useRef, type ErrorInfo, type ReactNode } from "react";
 import { signalBootReady } from "../host/bootLoader";
 import { useDokodI18n } from "../i18n";
+import { ErrorStateAction, WorkbenchError } from "./WorkbenchError";
 import { signalTelemetry } from "./telemetry/signals";
 import {
   extractFailedCssUrl,
@@ -53,40 +52,19 @@ export function SurfaceLoadErrorPanel({
 
   return (
     <div className="dokod-page-surface flex h-full min-h-0 flex-1 items-center justify-center p-6">
-      <div
-        role="alert"
-        className="flex w-full max-w-[440px] flex-col items-center gap-3 rounded-[var(--radius-card)] border border-[var(--border-1)] bg-[var(--card)] px-6 py-7 text-center"
+      <WorkbenchError
+        layout="block"
+        title={t(messageKey ?? (isChunk ? "common.errorPage.chunkTitle" : "common.errorPage.runtimeTitle"))}
+        message={
+          messageKey
+            ? undefined
+            : t(isChunk ? "common.errorPage.chunkDescription" : "common.errorPage.runtimeDescription")
+        }
+        retryLabel={onRetry ? undefined : reloadLabel}
+        onRetry={onRetry ?? reload}
       >
-        <span
-          aria-hidden="true"
-          className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-1)] bg-[var(--background-soft)] text-[var(--status-danger-strong)]"
-        >
-          <WarningLinedIcon size={18} />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 type-small-strong text-[var(--text-primary)]">
-            {t(messageKey ?? (isChunk ? "common.errorPage.chunkTitle" : "common.errorPage.runtimeTitle"))}
-          </h2>
-          {!messageKey && (
-            <p className="m-0 type-small text-[var(--text-secondary)]">
-              {isChunk
-                ? t("common.errorPage.chunkDescription")
-                : t("common.errorPage.runtimeDescription")}
-            </p>
-          )}
-        </div>
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <Button type="button" variant="default" size="sm" onClick={onRetry ?? reload}>
-            <RefreshIcon size={14} aria-hidden />
-            <span>{onRetry ? t("common.actions.retry") : reloadLabel}</span>
-          </Button>
-          {onRetry ? (
-            <Button type="button" variant="outline" size="sm" onClick={reload}>
-              {reloadLabel}
-            </Button>
-          ) : null}
-        </div>
-      </div>
+        {onRetry ? <ErrorStateAction onClick={reload}>{reloadLabel}</ErrorStateAction> : null}
+      </WorkbenchError>
     </div>
   );
 }
@@ -191,6 +169,7 @@ function OverlayLoadErrorDialog({
   onDismiss(): void;
 }) {
   const { t } = useDokodI18n();
+  const messageId = useId();
   const isChunk = isChunkAssetError(error);
 
   useEffect(() => {
@@ -213,33 +192,19 @@ function OverlayLoadErrorDialog({
       <div
         role="alertdialog"
         aria-modal="true"
-        className="flex w-full max-w-[400px] flex-col items-center gap-3 rounded-[var(--radius-dialog)] border border-[var(--border-1)] bg-[var(--card)] px-6 py-6 text-center shadow-[var(--shadow-panel)]"
+        aria-labelledby={messageId}
+        className="w-full max-w-[400px] rounded-[var(--radius-dialog)] border border-[var(--border-1)] bg-[var(--card)] shadow-[var(--shadow-panel)]"
       >
-        <span
-          aria-hidden="true"
-          className="inline-flex size-10 items-center justify-center rounded-[var(--radius-control)] border border-[var(--border-1)] bg-[var(--background-soft)] text-[var(--status-danger-strong)]"
+        <WorkbenchError
+          layout="block"
+          live="off"
+          id={messageId}
+          title={t(isChunk ? "common.errorPage.chunkTitle" : "common.errorPage.runtimeTitle")}
+          message={t(isChunk ? "common.errorPage.chunkDescription" : "common.errorPage.runtimeDescription")}
+          onRetry={onRetry}
         >
-          <WarningLinedIcon size={18} />
-        </span>
-        <div className="flex flex-col gap-1">
-          <h2 className="m-0 type-small-strong text-[var(--text-primary)]">
-            {isChunk ? t("common.errorPage.chunkTitle") : t("common.errorPage.runtimeTitle")}
-          </h2>
-          <p className="m-0 type-small text-[var(--text-secondary)]">
-            {isChunk
-              ? t("common.errorPage.chunkDescription")
-              : t("common.errorPage.runtimeDescription")}
-          </p>
-        </div>
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          <Button type="button" variant="default" size="sm" onClick={onRetry}>
-            <RefreshIcon size={14} aria-hidden />
-            <span>{t("common.actions.retry")}</span>
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={onDismiss}>
-            {t("common.actions.close")}
-          </Button>
-        </div>
+          <ErrorStateAction onClick={onDismiss}>{t("common.actions.close")}</ErrorStateAction>
+        </WorkbenchError>
       </div>
     </div>
   );

@@ -105,6 +105,13 @@ export interface ThreadProgress {
   canMarkDone?: boolean;
   /** The DoneMark can be removed; unrelated to reopening a closed Thread. */
   canUnmarkDone?: boolean;
+  /**
+   * The user can set this waiting Thread aside as done: it waits for an ordinary reply, not for an open question,
+   * an approval or a setup request. Only a press of the user sends that mark; reading the Thread never does.
+   */
+  canMarkWaitDone?: boolean;
+  /** Thread.version after the write; only the reply of markThreadDone has it. */
+  threadVersion?: string;
   lastActivityAt: string;
   /** Authoritative start time of runId (dokod_thread_runs.created_at, RFC3339Nano). */
   runStartedAt?: string;

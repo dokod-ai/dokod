@@ -14,8 +14,10 @@ import {
   type DetectedMidThreadInsert,
 } from "./threadInsertDetect";
 import {
+  captureEndAnchor,
   captureScrollAnchorSnapshot,
   compensateFromSnapshot,
+  keepEndAfterPrepend,
   recaptureScrollAnchorSnapshot,
   type ScrollAnchorSnapshot,
 } from "./transcriptScrollAnchor";
@@ -57,6 +59,8 @@ export interface TranscriptScrollAnchorBoundaryProps {
   /** Changes on manual work-log / run-fold toggles so anchor compensation yields cleanly. */
   readonly expansionKey?: string;
   readonly firstMountedKey: string | null;
+  /** Older rows are still being added in steps after opening. */
+  readonly filling?: boolean;
   readonly windowJumpRevision: number;
   readonly listRef: RefObject<HTMLDivElement | null>;
   readonly getViewport: () => HTMLElement | null;
@@ -708,7 +712,15 @@ export class TranscriptScrollAnchorBoundary extends Component<TranscriptScrollAn
     // is unchanged, so commit-phase anchor compensation is the only thing that
     // prevents a visible jump.
     if (firstMountedKeyChanged) {
-      return captureScrollAnchorSnapshot(listEl, viewport);
+      const snapshot = captureScrollAnchorSnapshot(listEl, viewport);
+      const fillsAboveEnd =
+        prevProps.filling &&
+        prevProps.followEndMode === "following" &&
+        this.props.followEndMode === "following" &&
+        !this.isProgrammaticLocateSuppressed(viewport);
+      return snapshot && fillsAboveEnd
+        ? { ...snapshot, end: captureEndAnchor(listEl, viewport) }
+        : snapshot;
     }
 
     if (this.isProgrammaticLocateSuppressed(viewport)) {
@@ -760,6 +772,14 @@ export class TranscriptScrollAnchorBoundary extends Component<TranscriptScrollAn
 
     const listEl = this.props.listRef.current;
     const viewport = this.props.getViewport();
+    // The padding belongs to the rows it was measured with.
+    if (
+      listEl?.style?.paddingTop &&
+      (prevProps.threadId !== this.props.threadId ||
+        prevProps.windowJumpRevision !== this.props.windowJumpRevision)
+    ) {
+      listEl.style.paddingTop = "";
+    }
     const firstMountedKeyChanged =
       prevProps.firstMountedKey !== this.props.firstMountedKey &&
       prevProps.firstMountedKey !== null &&
@@ -784,7 +804,10 @@ export class TranscriptScrollAnchorBoundary extends Component<TranscriptScrollAn
       !resetRequested &&
       (!suppressedByLocate || firstMountedKeyChanged)
     ) {
-      const result = compensateFromSnapshot(listEl, viewport, snapshot);
+      const result =
+        snapshot.end && !suppressedByLocate && keepEndAfterPrepend(listEl, viewport, snapshot.end)
+          ? { compensated: true, matched: true, clampedAtBound: false }
+          : compensateFromSnapshot(listEl, viewport, snapshot);
       if (result.compensated) {
         if (!suppressedByLocate) {
           this.lastWrittenScrollTop = viewport.scrollTop;

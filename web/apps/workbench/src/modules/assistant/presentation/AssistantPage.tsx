@@ -28,7 +28,6 @@ import {
 import { scheduleDeferredWhenVisible } from "../../../shared/deferredForegroundTask";
 import { shouldSkipBackgroundPreload } from "../../../shared/backgroundPreloadPolicy";
 import { useService } from "@dokod/infra/di";
-import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { readMatterComposerHeight, useMatterDialogStage } from "./useMatterDialogStage";
 import { useAssistantComputerCatalog } from "./AssistantComputerCatalog";
@@ -90,7 +89,7 @@ import { BrowserDesk } from "../../browser/presentation";
 import { IAgentWorkbench, readListedThreads, resolveRouterReplyTarget, resolveThreadExecutionStatus, subscribeListedThreads, voiceRequestWorks, workbenchSidebarScopeKey, type ConversationMessage, type ConversationQuotePayload, type ListedThreads, type MessageQuotePayload, type QuickReplySendOptions, type Thread, type ThreadService, type TaskExecutionStatus } from "../../agent/contract";
 import { IWorkspaceLiveThreads } from "../../workspaces/contract";
 import { useCreateWorkspaceDialog } from "../../workspaces/presentation/createWorkspaceDialogContext";
-import { useWorkbenchShell, useWorkbenchTopbarPinHubSlot } from "../../workbench-shell/presentation";
+import { useWorkbenchDetailTrack, useWorkbenchShell, useWorkbenchTopbarPinHubSlot } from "../../workbench-shell/presentation";
 import {
   RIGHT_PANEL_MAIN_HARD_MIN_WIDTH,
   RIGHT_PANEL_TIERS,
@@ -186,6 +185,7 @@ import { isProactiveSuggestionReply } from "../domain/proactiveSuggestions";
 import { ProactiveSuggestionBubble } from "./ProactiveSuggestionBubble";
 import { needsTaskConversationReply, type ConversationLocateTarget } from "../domain/taskConversationTarget";
 import { ensureI18nNamespaces, useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import {
   assistantComposerPlaceholder,
   useAssistantComposerLabels,
@@ -743,10 +743,6 @@ function renderAssistantInboxUnreadBadge(variant: "pill" | "overlay"): ReactNode
   return <AssistantInboxUnreadBadge variant={variant} />;
 }
 
-function renderAssistantTasksTabBadge(fallback: ReactNode): ReactNode {
-  return <AssistantNeedsYouTabBadge fallback={fallback} />;
-}
-
 // Activity and completion effects update only the avatar, never the conversation panes.
 function AssistantRailHero({ hero, renderButton, ...props }: AssistantRailAvatarProps & {
   hero: Parameters<typeof useAssistantHeroActivity>[0];
@@ -784,7 +780,7 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
     taskDrawerThreadId || liveOverviewOpen || selectedId || prDrawerOpen || preview,
   );
   const live = visible && !coveredByOverlayDrawer;
-  const { entryPointed, call, calling, previewHeadset } = useVoiceCallAvatar(visible);
+  const { entryPointed, call, calling } = useVoiceCallAvatar(visible);
   const { together } = useSnapshot(dokoAppearance);
   useEffect(() => {
     if (calling && dokoAppearance.together) {
@@ -792,10 +788,10 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
     }
   }, [calling]);
   const pointedControl = !live || call ? undefined : settingsPointed ? "settings" : entryPointed ? "call" : undefined;
-  const hoverHeadset = pointedControl === "call" && !together ? previewHeadset : undefined;
+  const resting = live && !call && isCatAtRest(activity, flowSignal);
   const nameCard = useSettingsNameCard({
     pointed: pointedControl === "settings",
-    resting: live && !call && isCatAtRest(activity, flowSignal),
+    resting,
     ending: flowSignal.stopping || flowSignal.failed || flowSignal.canceled,
     playing: together,
   });
@@ -803,7 +799,7 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
     <AssistantProfileAvatar
       size={96}
       flowSignal={flowSignal}
-      activity={hoverHeadset ? "idle" : activity}
+      activity={activity}
       animated={live}
       animateOnHover
       followPointer={live}
@@ -813,7 +809,6 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
       ariaLabel={ariaLabel}
       nameCard={nameCard}
       pointedControl={pointedControl}
-      headset={hoverHeadset}
       {...call}
     />
   );
@@ -1005,7 +1000,9 @@ export function AssistantPage({
   const liveThreads = useService(IWorkspaceLiveThreads);
   const sidebar = useService(ICompanionSidebar);
   const { scopeKey: sidebarScopeKey, open: sidebarExpanded } = useVisibleSnapshot(sidebar.store, homeVisible);
-  const { workbenchColumnWidth, getRightInspectorOpen, detailDrawerPinned, detailSplitSlot } = useWorkbenchShell();
+  const { workbenchColumnWidth, getRightInspectorOpen, detailDrawerPinned, detailSplitSlot } =
+    useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const homeTaskLocatorRef = useRef<HomeTaskRailLocator | null>(null);
   const taskDrawerOpenedFromConversationRef = useRef<string | null>(null);
   const prevTaskDrawerThreadIdRef = useRef<string>(workbench.store.taskDrawerThreadId);
@@ -1053,6 +1050,17 @@ export function AssistantPage({
     waitingThreadId: null,
     unreadDoneCount: 0,
   });
+  const renderAssistantTasksTabBadge = useCallback(
+    (fallback: ReactNode, variant: "pill" | "overlay") => (
+      <AssistantNeedsYouTabBadge
+        variant={variant}
+        fallback={fallback}
+        mattersEnabled={mattersEnabled}
+        unreadDoneCount={tasksSummary.unreadDoneCount}
+      />
+    ),
+    [mattersEnabled, tasksSummary.unreadDoneCount],
+  );
   const [rightRailVisible, setRightRailVisible] = useState(true);
   const computerScopeKey = workbenchSidebarScopeKey({ surface, assistantThreadId });
   const sidebarOpen = Boolean(sidebarExpanded && computerScopeKey && sidebarScopeKey === computerScopeKey);
@@ -2510,7 +2518,8 @@ export function AssistantPage({
   }, [shouldPreloadInitialPrimaryGuide]);
 
   const layout = <AssistantHomeLayout
-    sidebarOpen={sidebarOpen}
+    sidebarOpen={sidebarOpen && companionSplitOpen}
+    sidebarCovers={sidebarOpen && !companionSplitOpen}
     overlay={panelsAvailable ? overlay : null}
     onOverlayChange={setOverlay}
     defaultActiveTab={initialRightTab}
@@ -2610,10 +2619,13 @@ export function AssistantPage({
         <AssistantSyncPill visible={previewState.syncIndicatorVisible || (catchUp.syncing && !loadFailure)} />
       </div>
     </div>
-    {state.returnedDraft && thread && !localDraft ? <NoticeBanner className="chat-recovery" tone="danger" required role="status">
-      <span className="chat-recovery__text">{t("assistant.errors.routerChanged")}</span>
-      <Button type="button" variant="outline" size="sm" onClick={() => service.restoreInitialDraft()}>{t("assistant.conversation.restoreDraft")}</Button>
-    </NoticeBanner> : null}
+    {state.returnedDraft && thread && !localDraft ? (
+      <NoticeBanner className="chat-recovery" tone="danger" required icon={null}>
+        <WorkbenchError layout="compact" className="flex-[1_1_180px]" scene="chat" live="status" message={t("assistant.errors.routerChanged")}>
+          <ErrorStateAction onClick={() => service.restoreInitialDraft()}>{t("assistant.conversation.restoreDraft")}</ErrorStateAction>
+        </WorkbenchError>
+      </NoticeBanner>
+    ) : null}
     {renderedDraftIds.map((draftId) => {
       const draftEntry = tabs.drafts[draftId];
       if (!draftEntry) return null;
@@ -3378,7 +3390,7 @@ const AssistantConversation = memo(function AssistantConversation({
     }
   }, [paneGuestConversations.length]);
 
-  const handleOpenTask = useCallback(
+  const handleOpenTask = useDetachedCallback(
     (taskThreadId: string) => {
       if (!taskThreadId) return;
       if (isMatterOverlayOpen) {
@@ -3413,7 +3425,7 @@ const AssistantConversation = memo(function AssistantConversation({
       },
     };
   }, [focusedMatterId]);
-  const handleComposerJumpToQuote = useCallback(
+  const handleComposerJumpToQuote = useDetachedCallback(
     (payload: ConversationQuotePayload) => {
       if (!payload.messageId) return;
       if (matterQuoteJump) return matterQuoteJump.request(payload);
@@ -3604,6 +3616,7 @@ const AssistantConversation = memo(function AssistantConversation({
       state.answeringQuestionOptionIds,
       state.dismissingQuestionReplyIds,
       supersededQuestionReplyIds,
+      threadState.thread.status,
       unavailableTaskIds,
     ],
   );
@@ -3652,17 +3665,12 @@ const AssistantConversation = memo(function AssistantConversation({
       const keyError = referenceHydrationErrors[key];
       if (keyError) {
         return (
-          <div className="dokod-alert" role="alert">
-            <span>{keyError}</span>
-            <Button
-              type="button"
-              size="xs"
-              variant="secondary"
-              onClick={() => service.retryHydrateReferences?.(routerConversationId)}
-            >
-              {t("common.actions.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            scene="chat"
+            className="px-4 py-2"
+            message={keyError}
+            onRetry={() => service.retryHydrateReferences?.(routerConversationId)}
+          />
         );
       }
       return null;
@@ -3672,12 +3680,15 @@ const AssistantConversation = memo(function AssistantConversation({
       handleProactiveFollowUp,
       missingReferenceKeys,
       proactiveFollowUpDisabled,
+      questionActionDisabled,
       referenceHydrationErrors,
       renderQuestionCard,
       replyById,
       routerConversationId,
       service,
       t,
+      thread,
+      threadState.thread.status,
     ],
   );
   const publishedReplies = useMemo(
@@ -3962,7 +3973,7 @@ const AssistantConversation = memo(function AssistantConversation({
     runCount: threadState.runs.length,
     onClear: onClearPrimarySetupGuidance,
   });
-  const handleResendPrimaryGuidedMessage = useCallback(
+  const handleResendPrimaryGuidedMessage = useDetachedCallback(
     (text: string) => {
       onClearPrimarySetupGuidance(conversationScopeKey);
       thread.changeText(text);
@@ -4109,7 +4120,7 @@ const AssistantConversation = memo(function AssistantConversation({
     },
     [service],
   );
-  const handleConversationSend = useCallback((mode: "auto" | "queue" = "auto") => {
+  const handleConversationSend = useDetachedCallback((mode: "auto" | "queue" = "auto") => {
     if (thread.store.switchingExecution) return false;
     const rawText = thread.store.text;
     const sentText = rawText.trim();
@@ -4204,7 +4215,7 @@ const AssistantConversation = memo(function AssistantConversation({
       ),
     [routerConversationId, state.agent?.pendingReports],
   );
-  const handleOpenAssistantGeneralSettings = useCallback(
+  const handleOpenAssistantGeneralSettings = useDetachedCallback(
     () => onOpenSettings?.("general"),
     [onOpenSettings],
   );
@@ -4301,7 +4312,7 @@ const AssistantConversation = memo(function AssistantConversation({
     }
     return out;
   }, [paneNeedsYouItems]);
-  const handleLocateExternalConfirmation = useCallback(
+  const handleLocateExternalConfirmation = useDetachedCallback(
     (target: BlockingConfirmationItem) => {
       const match = paneNeedsYouByAttachmentId.get(target.id);
       if (match) {

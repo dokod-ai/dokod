@@ -31,6 +31,7 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
@@ -39,6 +40,7 @@ import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import { ArchiveHistoryIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { IAgentWorkbench } from "../../agent/contract";
 import { agentDisplayName } from "../../agent-management/contract";
+import { PanelPinButton } from "../../companion-sidebar/presentation/PanelPinButton";
 import { IComputerDirectory, isLocalComputer, type LocalConnectionPath } from "../../computer-directory/contract";
 import {
   IWorkspaceCatalog,
@@ -224,16 +226,14 @@ export function ComputerDetailPanel({
       <DrawerHeader className="dokod-detail-drawer__header">
         <div className="flex min-w-0 items-center gap-3">
           {onBack ? (
-            <QuickTooltip label={t("workspaces.preview.backPreviousTitle")}>
-              <BareIconButton
-                aria-label={t("workspaces.preview.backPreviousAria")}
-                title=""
-                className="shrink-0"
-                onClick={onBack}
-              >
-                <ArrowLeftIcon aria-hidden size={15} />
-              </BareIconButton>
-            </QuickTooltip>
+            <BareIconButton
+              aria-label={t("workspaces.preview.backPreviousAria")}
+              title=""
+              className="shrink-0"
+              onClick={onBack}
+            >
+              <ArrowLeftIcon aria-hidden size={15} />
+            </BareIconButton>
           ) : null}
           <WorkspaceLocationIcon local={local} />
           <div className="min-w-0">
@@ -248,22 +248,20 @@ export function ComputerDetailPanel({
                 <span>{statusText}</span>
               </span>
               {shownTab !== "terminal" ? (
-                <QuickTooltip label={t("workspaces.metrics.refresh")}>
-                  <BareIconButton
-                    size="sm"
-                    aria-label={t("workspaces.metrics.refresh")}
-                    title=""
-                    className="-ms-1.5 -my-0.5 shrink-0"
-                    disabled={refreshing}
-                    onClick={refresh}
-                  >
-                    <RefreshIcon
-                      aria-hidden
-                      size={14}
-                      className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined}
-                    />
-                  </BareIconButton>
-                </QuickTooltip>
+                <BareIconButton
+                  size="sm"
+                  aria-label={t("workspaces.metrics.refresh")}
+                  title=""
+                  className="-ms-1.5 -my-0.5 shrink-0"
+                  disabled={refreshing}
+                  onClick={refresh}
+                >
+                  <RefreshIcon
+                    aria-hidden
+                    size={14}
+                    className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined}
+                  />
+                </BareIconButton>
               ) : null}
             </div>
             {inDrawer ? <DrawerDescription asChild>{specification}</DrawerDescription> : specification}
@@ -271,16 +269,14 @@ export function ComputerDetailPanel({
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <DropdownMenu modal={false}>
-            <QuickTooltip label={t("common.actions.more")}>
-              <DropdownMenuTrigger asChild>
-                <BareIconButton
-                  aria-label={t("workspaces.card.moreActionsAria", { name: title })}
-                  title=""
-                >
-                  <MoreHorizontalIcon aria-hidden size={15} />
-                </BareIconButton>
-              </DropdownMenuTrigger>
-            </QuickTooltip>
+            <DropdownMenuTrigger asChild>
+              <BareIconButton
+                aria-label={t("workspaces.card.moreActionsAria", { name: title })}
+                title=""
+              >
+                <MoreHorizontalIcon aria-hidden size={15} />
+              </BareIconButton>
+            </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[164px] p-1">
               <DropdownMenuItem
                 variant="destructive"
@@ -293,6 +289,7 @@ export function ComputerDetailPanel({
             </DropdownMenuContent>
           </DropdownMenu>
           <span aria-hidden className="mx-0.5 h-4 w-px bg-[var(--border-1)]" />
+          <PanelPinButton />
           <QuickTooltip label={t("common.actions.collapse")}>
             <BareIconButton
               aria-label={t("workspaces.page.drawerCloseAria", { name: title })}
@@ -517,12 +514,7 @@ function ObservationMessage({
   }
   if (error) {
     return (
-      <p role="alert" className="m-0 type-small">
-        {error}
-        <Button variant="ghost" size="sm" className="ml-2" onClick={onRetry}>
-          {t("workspaces.page.retry")}
-        </Button>
-      </p>
+      <WorkbenchError message={error} retryLabel={t("workspaces.page.retry")} onRetry={onRetry} />
     );
   }
   if (phase === "ready") {
@@ -599,7 +591,7 @@ function TaskList({
         {items.map((task) => {
           const thread = threadsById[task.id];
           const agentKey = thread?.agentKey ?? task.agentKey ?? "";
-          const title = thread?.title?.trim() || task.title;
+          const title = thread?.title?.trim() || task.title || t("workspaces.common.untitledTask");
           const agentLabel = agentKey ? agentDisplayName(agentKey) : "";
           const timestamp = task.createdAt
             ? formatLocaleDateTime(
@@ -663,7 +655,7 @@ function TaskList({
       </ul>
       {cursor ? (
         <div className="mt-1">
-          {olderError ? <div role="alert" className="mb-1.5 type-small text-[var(--state-danger)]">{olderError}</div> : null}
+          {olderError ? <WorkbenchError layout="compact" className="mb-1.5" message={olderError} /> : null}
           <Button
             className="w-full"
             size="sm"

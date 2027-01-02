@@ -1,39 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useService } from "@dokod/infra/di";
 import { playUiSound } from "@dokod/ui-system/sound";
-import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { useDokodI18n } from "../../../i18n";
 import { useAssistantDispatchPreferencesDialog } from "../../../shared/AssistantRoutingInlineLink";
 import type {
   PromptComputerCatalog,
   PromptComputerMention,
 } from "../../../shared/chat/promptTypes";
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
-import {
-  computerEntryCurrent,
-  computerTitle,
-  IComputerDirectory,
-} from "../../computer-directory/contract";
-import {
-  nextWorkspaceOverloadExpiryMs,
-  workspaceOverload,
-  type WorkspaceOverloadInfo,
-} from "../domain/workspaceOverload";
-
-function formatOverloadDetail(info: WorkspaceOverloadInfo, t: DokodTranslateFn): string {
-  const parts: string[] = [];
-  if (info.diskPct !== undefined) {
-    parts.push(t("assistant.workspace.overloadDisk", { pct: info.diskPct }));
-  }
-  if (info.memoryPct !== undefined) {
-    parts.push(t("assistant.workspace.overloadMemory", { pct: info.memoryPct }));
-  }
-  if (info.cpuPct !== undefined) {
-    parts.push(t("assistant.workspace.overloadCpu", { pct: info.cpuPct }));
-  }
-  return t("assistant.workspace.overloadDetail", {
-    reason: parts.join(t("assistant.workspace.overloadSeparator")),
-  });
-}
+import { computerTitle, IComputerDirectory } from "../../computer-directory/contract";
+import { ComputerOverloadStatus } from "./ComputerOverloadStatus";
+import { ComputerTaskCount } from "./ComputerTaskCount";
+import { useFixedWorkspaceFolders } from "./useFixedWorkspaceFolders";
 
 /**
  * Provides the account's computers for the Assistant composer `/` rich-link palette.
@@ -42,23 +20,10 @@ function formatOverloadDetail(info: WorkspaceOverloadInfo, t: DokodTranslateFn):
 export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputerCatalog | undefined {
   const { t } = useDokodI18n();
   const directory = useService(IComputerDirectory);
-  const directoryState = usePaneSnapshot(directory.store.directory);
-  const listed = usePaneSnapshot(directory.store.listed);
+  const { computers } = usePaneSnapshot(directory.store.directory);
   const dispatchPreferencesDialog = useAssistantDispatchPreferencesDialog();
-  const [overloadFreshnessTick, setOverloadFreshnessTick] = useState(0);
 
-  const { computers } = directoryState;
-  const metrics = listed.metrics;
-
-  useEffect(() => {
-    if (computers.length === 0) return;
-    const delay = nextWorkspaceOverloadExpiryMs(computers, metrics, Date.now());
-    if (delay === null) return;
-    const timer = setTimeout(() => {
-      setOverloadFreshnessTick((tick) => tick + 1);
-    }, delay);
-    return () => clearTimeout(timer);
-  }, [computers, metrics, overloadFreshnessTick]);
+  const folders = useFixedWorkspaceFolders(directory);
 
   const onOpen = useCallback(() => {
     void directory.refresh();
@@ -76,13 +41,8 @@ export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputer
 
   return useMemo<PromptComputerCatalog | undefined>(() => {
     if (computers.length === 0) return undefined;
-    const now = Date.now();
     const items: PromptComputerMention[] = computers.map((computer) => {
       const name = computerTitle(computer, computers);
-      const current = computerEntryCurrent(directoryState, computer.computerId);
-      const overload = current
-        ? workspaceOverload(computer, metrics[computer.computerId], now)
-        : null;
       const status: PromptComputerMention["status"] =
         computer.status === "ready"
           ? "ready"
@@ -106,12 +66,6 @@ export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputer
         name,
         status,
         ...(statusLabel ? { statusLabel } : {}),
-        ...(overload
-          ? {
-              overloadLabel: t("assistant.workspace.overloadShort"),
-              overloadDetail: formatOverloadDetail(overload, t),
-            }
-          : {}),
         searchKeywords:
           computer.kind === "local" ? "local mac 本地 电脑" : "cloud 云电脑 电脑",
       };
@@ -119,6 +73,9 @@ export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputer
 
     return {
       items,
+      OverloadStatus: ComputerOverloadStatus,
+      TaskCount: ComputerTaskCount,
+      ...(folders ? { folders } : {}),
       ...(lastComputerId ? { lastComputerId } : {}),
       onOpen,
       ...(onOpenPreferences ? { onOpenPreferences } : {}),
@@ -126,10 +83,8 @@ export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputer
     };
   }, [
     computers,
-    directoryState,
+    folders,
     lastComputerId,
-    metrics,
-    overloadFreshnessTick,
     onOpen,
     onOpenPreferences,
     onPreloadPreferences,

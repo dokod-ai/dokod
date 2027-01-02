@@ -166,8 +166,6 @@ export const zhCNDrive = {
     previousItem: "上一个",
     nextItem: "下一个",
     htmlModePreview: "预览",
-    htmlModeCode: "源码",
-    htmlModeLabel: "查看模式",
     htmlLoading: "正在准备文档…",
     htmlError: "无法预览此文档",
     archiveEmpty: "压缩包为空",

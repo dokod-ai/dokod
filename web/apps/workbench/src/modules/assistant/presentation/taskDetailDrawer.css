@@ -421,12 +421,6 @@ button.dokod-home-task-detail__runtime-capsule:focus-visible {
   padding: 16px var(--task-detail-gutter);
 }
 
-.dokod-home-task-detail__error > .dokod-home-tasks__empty {
-  width: 100%;
-  max-width: var(--task-detail-content-max);
-  margin-inline: auto;
-}
-
 .dokod-home-task-detail__live-body {
   padding: 16px var(--task-detail-gutter) 20px;
 }

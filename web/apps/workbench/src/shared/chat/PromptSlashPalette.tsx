@@ -375,7 +375,7 @@ export function PromptSlashPalette({
 
   const hasAnyItems = sections.length > 0;
   const effectiveLoading = loading && !hasAnyItems;
-  const effectiveError = !hasAnyItems ? error : "";
+  const effectiveError = !hasAnyItems ? t(error) : "";
 
   const emptyLabel = isDollarTrigger
     ? trimmedQuery
@@ -506,7 +506,7 @@ export function PromptSlashPalette({
     : t("common.chat.composer.slash.listboxAria");
 
   return (
-    <TooltipProvider delayDuration={220} skipDelayDuration={100}>
+    <TooltipProvider skipDelayDuration={100}>
       <div
         ref={paletteInnerRef}
         className={

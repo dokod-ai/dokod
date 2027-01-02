@@ -4,7 +4,6 @@ import { useService } from "@dokod/infra/di";
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import { Badge } from "@dokod/ui-system/components/badge";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import { Button } from "@dokod/ui-system/components/button";
 import { RollingText } from "@dokod/ui-system/components/rolling-number";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
@@ -72,11 +71,14 @@ import { AgentOfficialAccount, finishedLoginLabelKey } from "./AgentOfficialAcco
 import { InstallationStatusIndicator } from "./InstallationStatus";
 import {
   displayRemainingPercent,
+  hasRemainingOfficialQuota,
   orderUsageWindows,
+  remainingUsagePercent,
   selectCompactUsageWindows,
   usageRemainingLevel,
 } from "../domain/usageLimits";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAgentWorkbench } from "../../agent/contract";
 import { IComputerDirectory } from "../../computer-directory/contract";
 import type { WorkRegion } from "../../work-region/contract";
@@ -89,7 +91,7 @@ import {
   routerMigrationCandidateKey,
   type RouterMigrationAction,
   type RouterMigrationCandidate,
-} from "../../assistant/presentation";
+} from "../../assistant/presentation/RouterMigrationSection";
 import "./agentCard.css";
 
 type ConfirmAction = "upgrade" | "retry";
@@ -108,6 +110,11 @@ interface AgentUnavailableReason {
 
 function sourceDisplayRank(kind: string): number {
   return kind === "official_subscription" ? 0 : 1;
+}
+
+function usagePercentLabel(usedPercent: number): number | string {
+  const percent = displayRemainingPercent(usedPercent);
+  return percent === 0 && remainingUsagePercent(usedPercent) > 0 ? "<1" : percent;
 }
 
 const compactUsageTimeFormat: Intl.DateTimeFormatOptions = {
@@ -280,6 +287,7 @@ function useAgentStatusModel({
     uninstalling,
     failed,
     effectiveAvailable,
+    hasUsableCustomSource,
     computerSleeping,
     unavailableReason,
     officialSignedOut,
@@ -569,6 +577,7 @@ function UpgradeAvailableGlyph() {
 export function AgentCard({
   computer,
   computerName,
+  dispatchable,
   managed,
   directoryReady,
   focused,
@@ -585,6 +594,7 @@ export function AgentCard({
 }: {
   computer: Computer;
   computerName: string;
+  dispatchable?: boolean;
   managed: ManagedAgent;
   directoryReady: boolean;
   focused: boolean;
@@ -670,6 +680,7 @@ export function AgentCard({
         id: w.id,
         shortLabel,
         percent,
+        percentLabel: usagePercentLabel(w.usedPercent),
         level: usageRemainingLevel(percent),
       };
     });
@@ -694,10 +705,9 @@ export function AgentCard({
                 ? t("computers.management.officialAccount.usageSession")
                 : w.id;
       const period = w.scope ? `${base} / ${w.scope}` : base;
-      const percent = displayRemainingPercent(w.usedPercent);
       const summary = t("computers.management.officialAccount.usageSummary", {
         period,
-        percent,
+        percent: usagePercentLabel(w.usedPercent),
       });
       if (!w.resetsAt) return summary;
       const resetText = t("computers.management.officialAccount.usageResets", {
@@ -859,11 +869,15 @@ export function AgentCard({
           ? t("computers.management.card.keepAccountHint")
           : "3/3";
 
-  // Keep the card header silent for healthy, sleeping, in-progress, and failed states
-  // (outer computer chrome conveys sleep; card body conveys progress/errors). Surface
-  // only a compact amber dot in the top-right slot when an installed Agent is
-  // unavailable so the Agent name has full breathing room; full detail stays in the
-  // tooltip and the config dialog header.
+  const canTakeTasks =
+    directoryReady &&
+    dispatchable &&
+    installed &&
+    !inProgress &&
+    effectiveAvailable &&
+    (statusModel.hasUsableCustomSource ||
+      (officialSignedIn && hasRemainingOfficialQuota(officialUsageWindows, Date.now())));
+
   // The sign-in button on this card already says what is missing.
   const signInTellsWhy =
     showOfficialLoginChip &&
@@ -1060,9 +1074,14 @@ export function AgentCard({
               className="dokod-agent-title-group flex min-w-0 flex-1 flex-col justify-center"
           >
             <div className="dokod-agent-title-row flex min-w-0 items-center gap-1.5">
-              <h3 className="dokod-agent-title m-0 min-w-0 flex-1 truncate">
+              <h3 className="dokod-agent-title m-0 min-w-0 truncate">
                 {label}
               </h3>
+              {canTakeTasks ? (
+                <span className="dokod-agent-ready">
+                  <span aria-hidden="true">✓</span> {t("computers.management.card.canTakeTasks")}
+                </span>
+              ) : null}
             </div>
           </div>
           {(() => {
@@ -1085,22 +1104,20 @@ export function AgentCard({
                     {hasCardActions ? (
                       <div className="dokod-agent-card-actions flex shrink-0 items-center gap-1">
                         <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
-                          <QuickTooltip label={t("computers.management.card.moreActionsTitle")}>
-                            <DropdownMenuTrigger asChild>
-                              <BareIconButton
-                                aria-label={t("computers.management.card.moreActionsAria", { label })}
-                                title=""
-                                size="sm"
-                                className="dokod-card-more-btn size-6 shrink-0 text-[var(--text-tertiary)] hover:bg-[var(--transparency-hover)] hover:text-[var(--text-primary)]"
-                                onPointerDown={(event) => event.stopPropagation()}
-                                onMouseDown={(event) => event.stopPropagation()}
-                                onTouchStart={(event) => event.stopPropagation()}
-                                onClick={(event) => event.stopPropagation()}
-                              >
-                                <MoreHorizontalIcon aria-hidden size={15} className="size-3.5" />
-                              </BareIconButton>
-                            </DropdownMenuTrigger>
-                          </QuickTooltip>
+                          <DropdownMenuTrigger asChild>
+                            <BareIconButton
+                              aria-label={t("computers.management.card.moreActionsAria", { label })}
+                              title=""
+                              size="sm"
+                              className="dokod-card-more-btn size-6 shrink-0 text-[var(--text-tertiary)] hover:bg-[var(--transparency-hover)] hover:text-[var(--text-primary)]"
+                              onPointerDown={(event) => event.stopPropagation()}
+                              onMouseDown={(event) => event.stopPropagation()}
+                              onTouchStart={(event) => event.stopPropagation()}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <MoreHorizontalIcon aria-hidden size={15} className="size-3.5" />
+                            </BareIconButton>
+                          </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
                             className="min-w-[164px]"
@@ -1183,31 +1200,29 @@ export function AgentCard({
               )}
             </div>
           ) : failed || refused ? (
-            <div className="my-auto flex min-h-[38px] items-center justify-between gap-2.5">
-              <div className="min-w-0 flex-1 text-[12px] leading-[17px]">
-                {refused ? (
-                  <p className="m-0 text-[var(--text-tertiary)]">{status}</p>
-                ) : null}
-                <p role="alert" className="m-0 text-[var(--status-danger-strong)]">
-                  {managedState.error ||
-                    actionErrorMessage(managedState.management.errorCode) ||
-                    t("computers.management.card.installFailedFallback")}
-                </p>
-              </div>
-              <Button
-                variant="outline"
-                size="xs"
-                disabled={busy}
-                onPointerDown={(event) => event.stopPropagation()}
-                onMouseDown={(event) => event.stopPropagation()}
-                onTouchStart={(event) => event.stopPropagation()}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  triggerAction("retry");
-                }}
+            <div className="my-auto min-w-0">
+              {refused ? <p className="m-0 mb-1 type-meta text-[var(--text-tertiary)]">{status}</p> : null}
+              <WorkbenchError
+                layout="compact"
+                message={
+                  managedState.error ||
+                  actionErrorMessage(managedState.management.errorCode) ||
+                  t("computers.management.card.installFailedFallback")
+                }
               >
-                {t("common.actions.retry")}
-              </Button>
+                <ErrorStateAction
+                  disabled={busy}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onMouseDown={(event) => event.stopPropagation()}
+                  onTouchStart={(event) => event.stopPropagation()}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    triggerAction("retry");
+                  }}
+                >
+                  {t("common.actions.retry")}
+                </ErrorStateAction>
+              </WorkbenchError>
             </div>
           ) : installed ? (
             missingSources && !showOfficialLoginChip ? (
@@ -1326,7 +1341,7 @@ export function AgentCard({
                                 {item.shortLabel}
                               </span>
                               <span className="dokod-agent-usage-item__val">
-                                {item.percent}%
+                                {item.percentLabel}%
                               </span>
                               <span className="dokod-agent-usage-item__track" aria-hidden="true">
                                 <i style={{ width: `${item.percent > 0 ? Math.max(4, item.percent) : 0}%` }} />
@@ -1389,12 +1404,7 @@ export function AgentCard({
           )}
 
           {!failed && !refused && managedState.error ? (
-            <p
-              role="alert"
-              className="m-0 type-meta text-[var(--status-danger-strong)]"
-            >
-              {managedState.error}
-            </p>
+            <WorkbenchError layout="compact" message={managedState.error} />
           ) : null}
 
           {managedState.agentBusy ? (

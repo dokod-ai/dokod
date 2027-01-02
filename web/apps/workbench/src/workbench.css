@@ -242,6 +242,10 @@ html[data-desktop-window="true"]
 .dokod-desktop-browser-tabs-strip::-webkit-scrollbar {
   display: none;
 }
+.dokod-strip-tab-label[data-overflowing="true"] {
+  -webkit-mask-image: linear-gradient(to right, var(--black-stationary) calc(100% - min(16px, 40%)), transparent);
+  mask-image: linear-gradient(to right, var(--black-stationary) calc(100% - min(16px, 40%)), transparent);
+}
 .dokod-browser-loading-bar {
   position: absolute;
   inset-inline: 0;
@@ -351,6 +355,23 @@ html[data-desktop-window="true"]
   .dokod-companion-host
   :is([data-companion-layout="compact"] > :last-child:not([id$="-main"]), [data-companion-overlay="true"]) {
   padding-top: var(--dokod-topbar-h, 36px);
+}
+/* Separate a maximized companion panel's own tab strip from the workbench
+   conversation bar floating above it, with breathing room above the tab pills. */
+.dokod-workbench-column > .dokod-topbar:not([data-tasks-hidden="true"])
+  ~ .dokod-workbench-body
+  .dokod-companion-host
+  [data-companion-panel="true"][data-companion-maximized="true"]
+  > div {
+  border-top: 1px solid var(--border-1);
+}
+.dokod-workbench-column > .dokod-topbar:not([data-tasks-hidden="true"])
+  ~ .dokod-workbench-body
+  .dokod-companion-host
+  [data-companion-panel="true"][data-companion-maximized="true"]
+  .dokod-desktop-browser-tabbar:not(.dokod-desktop-browser-tabbar .dokod-desktop-browser-tabbar) {
+  height: 40px;
+  padding-top: 4px;
 }
 .dokod-topbar-actions,
 .dokod-assistant-topbar-actions-content {
@@ -1315,18 +1336,6 @@ html[data-desktop-window="true"]
   .dokod-side-thread-body {
     --side-thread-gutter: 12px;
   }
-}
-.dokod-side-thread-error {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: var(--text-small);
 }
 .dokod-workbench [data-slot="scroll-area-scrollbar"] {
   opacity: 0 !important;

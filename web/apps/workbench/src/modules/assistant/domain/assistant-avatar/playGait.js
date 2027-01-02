@@ -64,16 +64,16 @@ function walk(ph, st, yaw, amp, side) {
 
 // Three beats and a float, the rump swung out.
 function run(ph, st, yaw, amp, side) {
-  const a = ph * TAU, gate = sin(yaw) ** 2, face = facing(yaw), lift = 14 * near(ph, .8, .21);
+  const a = ph * TAU, gate = sin(yaw) ** 2, face = facing(yaw), lift = 10 * near(ph, .8, .45);
   const turn = side * (.36 - .5 * max(0, face)) + (.24 + .1 * gate) * amp * sin(a + .3);
   const hip = wave(ph - .75), chest = wave(ph - .94), pose = {};
   const step = { on: .27, reach: RUN.base * st, lift, turn, ease: .85 };
-  foot(pose, "bl", ph, { ...step, f: -42, r: -21, up: 20 });
-  foot(pose, "br", ph - .15, { ...step, f: -34, r: 21, up: 24 });
-  foot(pose, "fl", ph - .17, { ...step, f: 28, r: -18, up: 21 - 9 * gate });
-  foot(pose, "fr", ph - .33, { ...step, f: 42, r: 18, up: 21 - 9 * gate });
+  foot(pose, "bl", ph, { ...step, f: -42, r: -21, up: 9 });
+  foot(pose, "br", ph - .15, { ...step, f: -34, r: 21, up: 13 });
+  foot(pose, "fl", ph - .17, { ...step, f: 28, r: -18, up: 14 - 4 * gate });
+  foot(pose, "fr", ph - .33, { ...step, f: 42, r: 18, up: 14 - 4 * gate });
   Object.assign(pose, {
-    hf: -36, cf: 23, kf: 53 + 2 * chest, hu: 62 + 8 * hip, cu: 60 + 9 * chest, ku: 104 + 8 * wave(ph - .99),
+    hf: -36, cf: 23, kf: 53 + 2 * chest, hu: 62 + 7 * hip, cu: 60 + 7 * chest, ku: 104 + 5 * wave(ph - .99),
     arch: 8 - 3 * hip, hp: .07 * chest, hl: side * -.07 + .06 * hip, ear: .08 + .13 * wave(ph - .58), pup: .87, lift,
   });
   return { pose, turn, look: -turn * steady(yaw, .4), tail: chain(u => curl(u, side, face, {

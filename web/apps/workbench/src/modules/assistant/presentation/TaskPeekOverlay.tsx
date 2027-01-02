@@ -35,6 +35,7 @@ import {
 } from "../../agent/contract";
 import { IDriveItemViewer, type DriveViewerEntry } from "../../drive/contract";
 import { IWebPreview } from "../../web-preview/contract";
+import { openTaskWebPreview } from "./openTaskWebPreview";
 import {
   buildHomeTaskPeekData,
   type HomeTaskDeliverable,
@@ -240,6 +241,8 @@ export interface TaskPeekOverlayProps {
   /** Pointer position when the peek opened, so it opens within reach on a wide row. */
   readonly pointerX?: number;
   readonly open: boolean;
+  /** False while the card shows only what the page already holds: no refresh, read or live subscription. */
+  readonly syncEnabled?: boolean;
   readonly onCancelClose: () => void;
   readonly onRequestClose: (threadId?: string) => void;
   readonly onDismissImmediate: (threadId?: string) => void;
@@ -256,6 +259,7 @@ export function TaskPeekOverlay({
   openNonce,
   pointerX,
   open,
+  syncEnabled = true,
   onCancelClose,
   onRequestClose,
   onDismissImmediate,
@@ -313,12 +317,15 @@ export function TaskPeekOverlay({
   // Reuse the live directory first; only fetch HTTP-only read-only thread metadata when missing or refreshing preview (never wakes any sandbox).
   useEffect(() => {
     setStepsExpanded(false);
+  }, [hasDirectoryThread, threadId]);
+  useEffect(() => {
     if (hasDirectoryThread) {
-      workbench.taskProgress.refreshPreview(threadId);
+      if (syncEnabled) workbench.taskProgress.refreshPreview(threadId);
       return;
     }
     const cached = workbench.taskProgress.peekThreadMetadata(threadId);
     setFetchedMetadata(cached?.id === threadId ? cached : null);
+    if (!syncEnabled) return;
     let cancelled = false;
     void workbench.taskProgress
       .readThreadMetadata(threadId)
@@ -330,7 +337,7 @@ export function TaskPeekOverlay({
     return () => {
       cancelled = true;
     };
-  }, [hasDirectoryThread, threadId, workbench]);
+  }, [hasDirectoryThread, syncEnabled, threadId, workbench]);
 
   useEffect(() => {
     if (!open) return;
@@ -383,7 +390,7 @@ export function TaskPeekOverlay({
   const unreadDone = Boolean(thread && isHomeTaskUnreadDone(thread, status));
   const peekRead = Boolean(thread && unreadDone && isHomeTaskPeekRead(thread, unreadState));
   useHomeTaskPeekReadDwell(
-    Boolean(open && thread && status === "done" && unreadDone && !peekRead),
+    Boolean(open && syncEnabled && thread && status === "done" && unreadDone && !peekRead),
     thread?.id ?? "",
     thread ? resolveHomeTaskPeekReadToken(thread) : "",
     () => {
@@ -502,7 +509,7 @@ export function TaskPeekOverlay({
 
   const peekSummary = useTaskPeekSummary(peek, title, meta.workspaceLocation);
   const runningProgress = useHomeTaskPeekProgress(threadId, status, peek, open, {
-    subscribeLive: status === "running" && Boolean(thread && !isWorkingAfterRunEnded(thread)),
+    subscribeLive: syncEnabled && status === "running" && Boolean(thread && !isWorkingAfterRunEnded(thread)),
   });
 
   const sidebarScopeKey = workbenchSidebarScopeKey({
@@ -613,7 +620,11 @@ export function TaskPeekOverlay({
   const handleOpenDeliverable = useCallback(
     (targetThreadId: string, deliverable: HomeTaskDeliverable) => {
       playUiSound("tick");
-      if (deliverable.kind === "web-preview" || deliverable.kind === "external-link") {
+      if (deliverable.kind === "web-preview") {
+        openTaskWebPreview(sidebar, webPreview, deliverable.url);
+        return;
+      }
+      if (deliverable.kind === "external-link") {
         if (!openDesktopBrowserPanel(sidebar, sidebar.store.scopeKey, deliverable.url)) {
           window.open(deliverable.url, "_blank", "noopener,noreferrer");
         }
@@ -645,7 +656,7 @@ export function TaskPeekOverlay({
       }
       handleSelectThread(targetThreadId);
     },
-    [driveViewer, handleSelectThread, peek.deliverables, workbench.previewAttachments],
+    [driveViewer, handleSelectThread, peek.deliverables, sidebar, webPreview, workbench.previewAttachments],
   );
 
   const handleOpenAgent = useCallback(
@@ -769,6 +780,7 @@ export function TaskPeekOverlay({
           runningProgress={runningProgress}
           meta={meta}
           isPeekOpen={open}
+          remoteSyncEnabled={syncEnabled}
           canToggleSteps={canToggleSteps}
           stepsExpanded={stepsExpanded}
           onToggleSteps={() => setStepsExpanded((prev) => !prev)}

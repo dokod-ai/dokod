@@ -1,5 +1,6 @@
 import { day, displayDate } from "./format";
 import { useDokodI18n } from "../../../../i18n";
+import { WorkbenchError } from "../../../../shared/WorkbenchError";
 import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@dokod/ui-system/components/button";
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
@@ -12,7 +13,7 @@ import {
   SelectValue,
 } from "@dokod/ui-system/components/select";
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
-import { QuickTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
 import type { AccountCreditsService } from "../../contract";
 import type { CenterData, Dataset, Resource } from "../../domain/center";
 import { ChevronRightIcon, CloseIcon, CopyIcon, SuccessFilledIcon } from "@dokod/ui-system/icons";
@@ -27,17 +28,15 @@ export function CopyText({ text, label }: { text: string; label: string }) {
     failedLabel: t("accountCenter.copyError"),
   });
   return (
-    <QuickTooltip label={copied ? t("common.actions.copied") : label}>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        className="ac-copy"
-        aria-label={copied ? t("common.actions.copied") : label}
-        onClick={event => void copy(text, { anchor: event.currentTarget })}
-      >
-        <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={14} />} />
-      </Button>
-    </QuickTooltip>
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      className="ac-copy"
+      aria-label={copied ? t("common.actions.copied") : label}
+      onClick={event => void copy(text, { anchor: event.currentTarget })}
+    >
+      <CopyStateIcon copied={copied} idleIcon={<CopyIcon size={14} />} />
+    </Button>
   );
 }
 
@@ -136,9 +135,7 @@ export function DetailDialog({
         {noteFirst && children}
         {warning && <p data-testid="dialog-warning">{warning}</p>}
         {error && (
-          <p role="alert" className="ac-notice-error">
-            {error}
-          </p>
+          <WorkbenchError layout="compact" message={error} />
         )}
         <div className="ac-dialog-buttons">
           <Button disabled={busy} variant={onConfirm ? (appearance === "switch" ? "outline" : "ghost") : done ? "default" : "secondary"} onClick={onClose}>
@@ -265,12 +262,7 @@ export function CenterSession({ credits, children }: { credits: AccountCreditsSe
   const session = ready ? credits.session : null;
   if (failed)
     return (
-      <div role="alert" className="ac-data-error">
-        {t("accountCenter.failed")}
-        <Button size="sm" variant="outline" onClick={() => credits.retryCenter()}>
-          {t("common.actions.retry")}
-        </Button>
-      </div>
+      <WorkbenchError layout="block" title={t("accountCenter.failed")} onRetry={() => credits.retryCenter()} />
     );
   if (!session) return <LoadingRows height={180} />;
   return <CenterContext.Provider value={session}>{children}</CenterContext.Provider>;
@@ -283,8 +275,12 @@ export function Feedback() {
     session = useCenter();
   if (!state.actionError && !state.notice) return null;
   return (
-    <div className="ac-feedback" role={state.actionError ? "alert" : "status"}>
-      <span className={state.actionError ? "ac-notice-error" : undefined}>{t(state.actionError || state.notice)}</span>
+    <div className="ac-feedback" role={state.actionError ? undefined : "status"}>
+      {state.actionError ? (
+        <WorkbenchError layout="compact" className="flex-[1_1_160px]" message={t(state.actionError)} />
+      ) : (
+        <span>{t(state.notice)}</span>
+      )}
       {state.externalLink && (
         <Button asChild size="sm" variant="outline">
           <a href={state.externalLink} target="_blank" rel="noopener noreferrer">
@@ -329,13 +325,13 @@ export function ResourceView<K extends Dataset>({
   return (
     <>
       {cell.error && (
-        <div role="alert" className="ac-data-error" aria-busy={cell.busy}>
-          {t(cell.error)}
-          {cell.data ? t("accountCenter.stale") : ""}
-          <Button size="sm" variant="outline" disabled={cell.busy} onClick={() => void session.read(id)}>
-            {cell.busy ? t("common.status.loading") : t("common.actions.retry")}
-          </Button>
-        </div>
+        <WorkbenchError
+          className="ac-data-error"
+          message={t(cell.data ? "accountCenter.stale" : cell.error)}
+          retryLabel={cell.busy ? t("common.status.loading") : undefined}
+          retrying={cell.busy}
+          onRetry={() => void session.read(id)}
+        />
       )}
       {cell.data !== undefined ? children(cell.data) : !cell.error && <LoadingRows height={height} />}
     </>

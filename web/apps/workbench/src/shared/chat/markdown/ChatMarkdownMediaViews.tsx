@@ -244,6 +244,7 @@ export function renderArtifactMediaLoadingCard({
       data-gallery-tile={galleryTile ? "true" : undefined}
       style={video?.cardStyle}
     >
+      {footer}
       <span
         className="chat-media-loading"
         data-media-kind={kind}
@@ -253,7 +254,6 @@ export function renderArtifactMediaLoadingCard({
           <span className="chat-media-loading__video-stage" style={video.stageStyle}>{skeleton}</span>
         ) : skeleton}
       </span>
-      {footer}
     </span>
   );
 }
@@ -389,44 +389,57 @@ export function ArtifactMedia({
       deferMetadata: true,
       onOpenInSidebar: openInSidePanel,
     }) : null;
+    const isImageCard = resolvedKind === "image";
+    const errorEl = (
+      <span role="status" className="chat-media-error">
+        {!fileFooter && (
+          <span className="chat-media-error__file">
+            <span className="chat-media-error__icon" aria-hidden="true">
+              <ArtifactFileIcon name={resolvedFileName} mimeType={resolvedMime} size={14} />
+            </span>
+            {openInSidePanel ? (
+              <button
+                type="button"
+                className="chat-media-error__open"
+                aria-label={t("common.chat.markdown.previewInSidePanelAria", { label: resolvedFileName })}
+                onClick={(e) => openInSidePanel(e.currentTarget)}
+              >
+                <span className="chat-media-error__name">{resolvedFileName}</span>
+              </button>
+            ) : (
+              <span className="chat-media-error__name">{resolvedFileName}</span>
+            )}
+          </span>
+        )}
+        <span className="chat-media-error__status">
+          <span>{t("common.chat.markdown.previewLoadFailed")}</span>
+          <button type="button" onClick={retry}>
+            {t("common.actions.retry")}
+          </button>
+        </span>
+      </span>
+    );
     return (
       <span
         ref={attachRef}
-        className={resolvedKind === "image" ? "chat-image-card" : "chat-media-card"}
+        className={isImageCard ? "chat-image-card" : "chat-media-card"}
         data-failed="true"
         data-media-kind={resolvedKind || "image"}
         data-image-artifact={!resolvedKind || resolvedKind === "image" ? artifactId : undefined}
         data-gallery-tile={galleryTile ? "true" : undefined}
-        style={resolvedKind === "image" && galleryTile ? buildChatImageStyle(knownMetrics, layout, long) : undefined}
+        style={isImageCard && galleryTile ? buildChatImageStyle(knownMetrics, layout, long) : undefined}
       >
-        <span role="status" className="chat-media-error">
-          {!fileFooter && (
-            <span className="chat-media-error__file">
-              <span className="chat-media-error__icon" aria-hidden="true">
-                <ArtifactFileIcon name={resolvedFileName} mimeType={resolvedMime} size={14} />
-              </span>
-              {openInSidePanel ? (
-                <button
-                  type="button"
-                  className="chat-media-error__open"
-                  aria-label={t("common.chat.markdown.previewInSidePanelAria", { label: resolvedFileName })}
-                  onClick={(e) => openInSidePanel(e.currentTarget)}
-                >
-                  <span className="chat-media-error__name">{resolvedFileName}</span>
-                </button>
-              ) : (
-                <span className="chat-media-error__name">{resolvedFileName}</span>
-              )}
-            </span>
-          )}
-          <span className="chat-media-error__status">
-            <span>{t("common.chat.markdown.previewLoadFailed")}</span>
-            <button type="button" onClick={retry}>
-              {t("common.actions.retry")}
-            </button>
-          </span>
-        </span>
-        {fileFooter}
+        {isImageCard ? (
+          <>
+            {errorEl}
+            {fileFooter}
+          </>
+        ) : (
+          <>
+            {fileFooter}
+            {errorEl}
+          </>
+        )}
       </span>
     );
   }
@@ -515,6 +528,7 @@ export function ArtifactMedia({
         data-media-kind={resolvedKind}
         style={mediaCardStyle}
       >
+        {mediaFooterNode}
         <ChatMarkdownMediaPlayer
           kind={resolvedKind}
           mediaMenuItems={actionsId ? <DriveSaveAction variant="menu" input={{ kind: "attachment", id: actionsId }} /> : null}
@@ -528,7 +542,6 @@ export function ArtifactMedia({
           onLoadedData={resolvedKind === "video" ? recordVideoMetrics : undefined}
           onError={handleMediaError}
         />
-        {mediaFooterNode}
       </span>
     );
   }

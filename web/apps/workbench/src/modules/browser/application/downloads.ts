@@ -1,15 +1,54 @@
 import type { IDriveSaves } from "../../drive/contract";
 import type { DesktopBrowserDownload, DesktopBrowserTabSummary } from "../contract.ts";
 
-// The desktop bridge exposes metadata only. Never replay the download URL.
-export function chooseDownload(saves: IDriveSaves, id: string) {
+/** A chosen file that is not the one that was downloaded, and what shows it. */
+export interface WrongDownload {
+  readonly file: File;
+  readonly reason: "name" | "size";
+}
+
+/**
+ * Catches a slip in the file dialog, and no more than that: a file that passes may still be another
+ * one. Without `savedBytes` only a smaller file is surely wrong, because the last progress can be
+ * short of the end, and servers announce the size of compressed data.
+ */
+export function wrongDownload(
+  { filename, receivedBytes, totalBytes, savedBytes }: DesktopBrowserDownload,
+  file: File,
+): WrongDownload | null {
+  // macOS may spell the same accented name in two ways.
+  if (file.name.normalize() !== filename.normalize()) return { file, reason: "name" };
+  const sizeDiffers =
+    savedBytes === undefined ? file.size < Math.max(receivedBytes, totalBytes) : file.size !== savedBytes;
+  return sizeDiffers ? { file, reason: "size" } : null;
+}
+
+/**
+ * Lets the user pick the file that was downloaded, and saves it as that download. The desktop bridge
+ * exposes metadata only. Never replay the download URL.
+ */
+export function chooseDownload(
+  saves: IDriveSaves,
+  download: DesktopBrowserDownload,
+  /** Once the dialog is gone. Nothing was uploaded when the file is another one. */
+  onEnd: (result: "cancelled" | "uploading" | WrongDownload) => void,
+): void {
   const picker = document.createElement("input");
   picker.type = "file";
+  picker.oncancel = () => onEnd("cancelled");
   picker.onchange = () => {
     const file = picker.files?.[0];
-    if (file) void saves.save({ kind: "file", key: "desktop:" + id, createFile: () => file });
+    if (!file) return onEnd("cancelled");
+    const wrong = wrongDownload(download, file);
+    onEnd(wrong ?? "uploading");
+    if (!wrong) void saves.save({ kind: "file", key: "desktop:" + download.id, createFile: () => file });
   };
   picker.click();
+}
+
+/** Uploads a file that the user picked instead of the download, without a link between the two. */
+export async function savePickedFile(saves: IDriveSaves, file: File): Promise<void> {
+  await saves.save({ kind: "file", key: "picked:" + crypto.randomUUID(), createFile: () => file });
 }
 
 /**

@@ -4,7 +4,6 @@ import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { useDocumentDarkTheme } from "../../../shared/useDocumentDarkTheme";
 import { useSettingsNavigation } from "../../../shared/useSettingsNavigation";
-import { Button } from "@dokod/ui-system/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@dokod/ui-system/components/dialog";
 import { Separator } from "@dokod/ui-system/components/separator";
 import { ChevronRightIcon } from "@dokod/ui-system/icons/linear-icons";
@@ -31,8 +30,10 @@ import { PersonaSettingsDisclosure } from "./PersonaSettingsSection";
 import { ProactiveSuggestionsSettingsSection } from "./ProactiveSuggestionsSettingsSection";
 import { TaskPreferenceSettings } from "./TaskPreferenceSettings";
 import { ComputerPreferenceSettings } from "./ComputerPreferenceSettings";
+import { usePreferenceNoteAutosize } from "./PreferenceNoteField";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { AgentModelCard } from "./AgentModelCard";
 
 export interface AssistantSettingsDialogProps {
@@ -205,14 +206,12 @@ export function AssistantSettingsDialog({
   const agentPending = state.phase === "loading" ? (
     <PanelLoadingSkeleton label={t("assistant.settings.loading")} className="w-full max-w-xl" rows={4} />
   ) : (
-    <div className="flex flex-col items-start gap-3">
-      <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-        {state.error || t("assistant.settings.loadFailed")}
-      </p>
-      <Button variant="outline" size="sm" onClick={() => void service.refreshBindings()}>
-        {t("assistant.settings.retry")}
-      </Button>
-    </div>
+    <WorkbenchError
+      layout="block"
+      title={t("assistant.settings.loadFailed")}
+      message={state.error}
+      onRetry={() => void service.refreshBindings()}
+    />
   );
 
   useLayoutEffect(() => {
@@ -416,8 +415,10 @@ function IdentitySection({ personaRequested, agentPending }: {
 
 function PreferencesSection() {
   const { t } = useDokodI18n();
+  const containerRef = useRef<HTMLDivElement>(null);
+  usePreferenceNoteAutosize(containerRef, containerRef);
   return (
-    <div className="flex flex-col gap-7">
+    <div ref={containerRef} className="flex flex-col gap-7">
       <TaskPreferenceSettings
         framed={false}
         title={t("assistant.settings.sections.agentPreferences")}

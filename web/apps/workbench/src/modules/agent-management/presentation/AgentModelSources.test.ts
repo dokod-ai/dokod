@@ -739,7 +739,7 @@ describe("AgentModelSources Direction B segmented flow", () => {
       await act(async () => {
         resolveDelete({ ok: false, error: "delete failed reason", errorCode: "UNAVAILABLE" });
       });
-      const dialogAlert = dialog.querySelector<HTMLElement>('.dokod-source-delete-error[role="alert"]');
+      const dialogAlert = dialog.querySelector<HTMLElement>('.dokod-source-delete-body [role="alert"]');
       assert.ok(dialogAlert);
       assert.equal(dialogAlert.textContent, "delete failed reason");
       assert.equal(confirmBtn.disabled, false);
@@ -834,7 +834,7 @@ describe("AgentModelSources Direction B segmented flow", () => {
       assert.ok(submitError);
       assert.equal(submitError.textContent, "server unavailable");
       const footer = container.querySelector<HTMLElement>(".dokod-source-form__footer");
-      assert.equal(submitError.parentElement?.nextElementSibling, footer);
+      assert.equal(submitError.closest(".dokod-source-form__submit-error")?.nextElementSibling, footer);
     } finally {
       await act(async () => root.unmount());
       container.remove();

@@ -9,7 +9,6 @@ import {
 
 import { useService } from "@dokod/infra/di";
 import type { RemoteTab as RemoteTabType } from "@dokod/remote-tab";
-import { Badge } from "@dokod/ui-system/components/badge";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Input } from "@dokod/ui-system/components/input";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
@@ -17,7 +16,6 @@ import {
   ArrowLeftIcon,
   ArrowRightIcon,
   CloseIcon,
-  IncognitoLinedIcon,
   LockFilledIcon,
   MoreHorizontalIcon,
   RefreshIcon,
@@ -26,20 +24,31 @@ import {
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { DelayedDocumentLoader } from "../../../shared/PortalDocumentLoader";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
 import { PanelWindowControls } from "../../companion-sidebar/presentation/PanelWindowControls";
 import { IWebPreview, previewTabKey } from "../../web-preview/contract";
-import { useWorkbenchShell } from "../../workbench-shell/presentation";
+import { useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
 import { useOpenedTabs } from "../../web-preview/presentation/useOpenedTabs";
 import { closeCloudTab } from "../application/closeCloudTab";
 import { tabDownloads } from "../application/downloads";
 import { showNativePage } from "../application/nativePage";
 import { openBrowserTab, takeLinksBefore } from "../application/openPanel";
+import { moveBrowserStripTab, stripTabKey } from "../application/stripTabOrder";
+import {
+  focusPanelOf,
+  isEditableKeyboardTarget,
+  isMacKeyboard,
+  tabInStep,
+  tabStepOf,
+  takePanelFocus,
+} from "../application/tabKeyboard";
 import {
   activeVisibleDesktopBrowserTab,
   clearsSignInOnClose,
+  isBlankUserTab,
   visibleDesktopBrowserTabs,
 } from "../application/tabs";
 import {
@@ -50,6 +59,7 @@ import {
   type DesktopBrowserOverlayConfig,
   type DesktopBrowserPanelRect,
   type DesktopBrowserState,
+  type DesktopBrowserTabShortcut,
   type DesktopBrowserTabSummary,
 } from "../contract";
 import { BrowserImportButton } from "./BrowserImportButton";
@@ -61,6 +71,7 @@ import {
 } from "./browserPanelMenu";
 import { BrowserTabStrip } from "./BrowserTabStrip";
 import { cloudBrowserTabMessages } from "./cloudBrowserMessages";
+import { PageBadges } from "./PageBadges";
 import { PageFailure } from "./PageFailure";
 import { DownloadCard, DownloadLines } from "./TabDownload";
 import { useBrowserTabAgents } from "./useBrowserTabAgents";
@@ -68,6 +79,7 @@ import { useCloudBrowserTabs } from "./useCloudBrowserTabs";
 import { useDesktopBrowserDownloads } from "./useDesktopBrowserDownloads";
 import { useDesktopBrowserTabs } from "./useDesktopBrowserTabs";
 import { useHasImported } from "./useHasImported";
+import { useOrderedBrowserStripTabs } from "./useOrderedBrowserStripTabs";
 import { usePanelCover } from "./usePanelCover";
 
 function browserStateEqual(a: DesktopBrowserState, b: DesktopBrowserState): boolean {
@@ -85,13 +97,6 @@ let remoteTabModulePromise: Promise<typeof import("@dokod/remote-tab")> | null =
 function loadRemoteTabModule(): Promise<typeof import("@dokod/remote-tab")> {
   remoteTabModulePromise ??= import("@dokod/remote-tab");
   return remoteTabModulePromise;
-}
-
-function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
 /**
@@ -139,23 +144,29 @@ export function DesktopBrowserPanel({
   const stage = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<DesktopBrowserState>(emptyDesktopBrowserState);
   const tabsSnapshot = useDesktopBrowserTabs();
-  const downloads = useDesktopBrowserDownloads(visible);
+  const { downloads, known: downloadsKnown } = useDesktopBrowserDownloads(visible);
   const cloudBrowser = useService(ICloudBrowser);
   const cloudTabs = useCloudBrowserTabs();
   const sidebar = useService(ICompanionSidebar);
   const previews = useService(IWebPreview);
-  const opened = useOpenedTabs();
   const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const [optimisticTabId, setOptimisticTabId] = useState<string | null>(null);
   const [address, setAddress] = useState("");
   const [addressFocused, setAddressFocused] = useState(false);
   const addressInput = useRef<HTMLInputElement>(null);
+  /** The empty tab for which the address took the cursor by itself, while it has it. */
+  const addressFocusedFor = useRef<string | undefined>(undefined);
+  /** Set while an empty tab waits for the downloads to be known, with what had the cursor when it appeared. */
+  const addressWait = useRef<{ readonly cursor: Element | null } | null>(null);
   const [error, setError] = useState("");
   const hoveredCloudTabRef = useRef<{ readonly contextId: string; readonly tabId: string } | null>(null);
 
   const visibleTabs = visibleDesktopBrowserTabs(tabsSnapshot);
   const activeVisibleTab = activeVisibleDesktopBrowserTab(tabsSnapshot);
-  const allStripTabs = [...visibleTabs, ...cloudTabs];
+  const allStripTabs = useOrderedBrowserStripTabs(visibleTabs, cloudTabs);
+  const localBlank = isBlankUserTab(activeVisibleTab) ? activeVisibleTab?.tabId : undefined;
+  const opened = useOpenedTabs(allStripTabs, visible ? activeVisibleTab ?? undefined : undefined);
   const { badgeOf: agentBadgeOf } = useBrowserTabAgents(allStripTabs);
   const activeAgentKey =
     activeVisibleTab?.ownerKind === "agent" ? (agentBadgeOf(activeVisibleTab)?.agentKey ?? "") : "";
@@ -249,6 +260,25 @@ export function DesktopBrowserPanel({
   const { card: download, lines: downloadLines } = tabDownloads(downloads, activeVisibleTab);
   const activeUrl = activeTabForToolbar ? activeTabForToolbar.url : state.url;
   const shownUrl = activeUrl || (download?.url ?? "");
+  useEffect(() => {
+    addressWait.current = null;
+    if (!visible || !localBlank || download || (openUrl && (openRequest ?? 0) > lastTakenRequest)) return;
+    setAddress("");
+    setError("");
+    addressWait.current = { cursor: document.activeElement };
+  }, [visible, localBlank, download, openUrl, openRequest]);
+  // An empty tab takes the cursor in its address, but one that turns out to hold a download does not.
+  useEffect(() => {
+    const wait = addressWait.current;
+    if (!wait || !downloadsKnown) return;
+    addressWait.current = null;
+    // The user may have gone to a field meanwhile, such as this one.
+    const focused = document.activeElement;
+    if (focused !== wait.cursor && isEditableKeyboardTarget(focused)) return;
+    addressInput.current?.focus();
+    addressFocusedFor.current = localBlank;
+  }, [visible, localBlank, downloadsKnown, download, openUrl, openRequest]);
+
   const canGoBack = activeTabForToolbar ? activeTabForToolbar.canGoBack : state.canGoBack;
   const canGoForward = activeTabForToolbar ? activeTabForToolbar.canGoForward : state.canGoForward;
   const isSecure = activeTabForToolbar ? activeTabForToolbar.secure : state.secure;
@@ -353,8 +383,11 @@ export function DesktopBrowserPanel({
     let rafId = 0;
     const reportBounds = (): void => {
       const rect = target.getBoundingClientRect();
+      // The page goes where the panel ends up, not where its opening slide has it now.
+      const sliding = target.closest("[data-companion-opening]");
+      const slideX = sliding ? new DOMMatrixReadOnly(getComputedStyle(sliding).transform).m41 : 0;
       const bounds: DesktopBrowserPanelRect = {
-        x: Math.round(rect.left),
+        x: Math.round(rect.left - slideX),
         y: Math.round(rect.top),
         width: Math.round(rect.width),
         height: Math.round(rect.height),
@@ -410,18 +443,61 @@ export function DesktopBrowserPanel({
 
   const pageSnapshot = usePanelCover(bridge, stage, visible);
 
-  const closeLocalTab = (tabId: string): void => {
-    void bridge?.closeTab?.(tabId);
-    if (visibleTabs.some((other) => other.tabId !== tabId)) return;
+  /** `from` is where the user pressed a key for it: in the page, or in the panel around it. */
+  const showStripTab = (next: DesktopBrowserTabSummary, from?: "page" | "panel"): void => {
+    if (next.cloudContextId) {
+      if (from) focusPanelOf(next);
+      openBrowserTab(sidebar, sidebar.store.scopeKey, next);
+      return;
+    }
+    setOptimisticTabId(next.tabId);
+    void bridge?.selectTab?.(next.tabId, from === "page" ? { focus: true } : undefined);
+  };
+  const closeLocalTab = (tabId: string, from?: "page" | "panel"): void => {
+    // The page on screen gives way to its neighbor in the strip, as a cloud tab does. The client only
+    // knows its own tabs, so the neighbor is chosen here, before the tab closes.
+    const moved =
+      activeVisibleTab?.tabId === tabId &&
+      opened.selectNeighbor(stripTabKey(activeVisibleTab), (next) => showStripTab(next, from));
+    void bridge?.closeTab?.(tabId, from ? { unlessAgent: true } : undefined);
+    if (moved || visibleTabs.some((other) => other.tabId !== tabId)) return;
     // The last page is gone: on to the file beside it, or back to what the sidebar covers.
     const beside = opened.tabs.at(-1);
     const { scopeKey } = sidebar.store;
     if (beside && scopeKey) previews.openTab(scopeKey, previewTabKey(beside));
     else {
       close({ restoreFocus: true });
-      setRightInspectorOpen(true);
+      // A floating sidebar left the rail as it was.
+      if (companionSplitOpen) setRightInspectorOpen(true);
     }
   };
+
+  // The client sends the tab keys of a page here, so that they follow the same strip as everything
+  // else. The panel has the keyboard until the next page takes it, which a page of an Agent does not.
+  const onTabShortcut = ({ shortcut, tabId }: DesktopBrowserTabShortcut): void => {
+    panelRef.current?.focus({ preventScroll: true });
+    if (shortcut === "close-tab") {
+      closeLocalTab(tabId, "page");
+      return;
+    }
+    const next = tabInStep(allStripTabs, tabId, shortcut === "next-tab" ? 1 : -1);
+    if (next) showStripTab(next, "page");
+  };
+  const newestTabActions = useRef({ onTabShortcut, closeLocalTab, showStripTab });
+  newestTabActions.current = { onTabShortcut, closeLocalTab, showStripTab };
+  useEffect(() => {
+    if (!visible) return undefined;
+    return bridge?.onTabShortcut?.((event) => newestTabActions.current.onTabShortcut(event));
+  }, [bridge, visible]);
+
+  // After the keys led here from a cloud tab. Runs after the effect that puts the cursor in the address of an empty tab.
+  const focusSettled = !localBlank || downloadsKnown;
+  useEffect(() => {
+    if (!visible || !activeVisibleTab || !focusSettled) return;
+    // The client shows the tab it had last until it has switched, and that one may be empty.
+    const left = addressFocusedFor.current && addressFocusedFor.current !== activeVisibleTab.tabId;
+    takePanelFocus(activeVisibleTab, panelRef.current, left ? addressInput.current : null);
+  }, [visible, activeVisibleTab?.tabId, focusSettled]);
 
   // Complement native WebContentsView shortcuts only while focus sits inside
   // this browser panel's React chrome, never hijacking the chat pane or modals.
@@ -429,7 +505,7 @@ export function DesktopBrowserPanel({
     if (!visible || !bridge) return undefined;
     const panel = panelRef.current;
     if (!panel) return undefined;
-    const isMac = typeof navigator !== "undefined" && /mac/i.test(navigator.platform || navigator.userAgent);
+    const isMac = isMacKeyboard();
     const onKeyDown = (event: KeyboardEvent): void => {
       if (isImeKeyboardEvent(event) || event.defaultPrevented) return;
       const targetNode = event.target instanceof Node ? event.target : null;
@@ -443,19 +519,13 @@ export function DesktopBrowserPanel({
       const code = event.code;
       const editable = isEditableKeyboardTarget(event.target);
 
-      if (event.ctrlKey && !event.metaKey && !event.altKey && code === "Tab" && allStripTabs.length > 1) {
+      const step = tabStepOf(event);
+      if (step && allStripTabs.length > 1) {
         if (editable) return;
-        const currentIdx = allStripTabs.findIndex((tab) => tab.tabId === selectedTabId);
-        const delta = event.shiftKey ? -1 : 1;
-        const nextTab = allStripTabs[(Math.max(0, currentIdx) + delta + allStripTabs.length) % allStripTabs.length];
+        const nextTab = tabInStep(allStripTabs, selectedTabId, step);
         if (!nextTab) return;
         event.preventDefault();
-        if (nextTab.cloudContextId) {
-          openBrowserTab(sidebar, sidebar.store.scopeKey, nextTab);
-        } else {
-          setOptimisticTabId(nextTab.tabId);
-          void bridge.selectTab?.(nextTab.tabId);
-        }
+        newestTabActions.current.showStripTab(nextTab, "panel");
         return;
       }
 
@@ -486,7 +556,8 @@ export function DesktopBrowserPanel({
       }
       if (code === "KeyW" && !event.shiftKey && activeVisibleTab && activeVisibleTab.ownerKind !== "agent" && bridge.closeTab) {
         event.preventDefault();
-        closeLocalTab(activeVisibleTab.tabId);
+        // Keys that are still down since a page closed must not close the next one too.
+        if (!event.repeat) newestTabActions.current.closeLocalTab(activeVisibleTab.tabId, "panel");
         return;
       }
       if (code === "KeyR" && !isAgentControlled) {
@@ -585,6 +656,10 @@ export function DesktopBrowserPanel({
     }
     const target = address.trim();
     if (!target) return;
+    if (localBlank && opened.switchToOpenPage(target)) {
+      addressInput.current?.blur();
+      return;
+    }
     void bridge?.navigate(target).then((navigated) => {
       setError(navigated ? "" : t("workspaces.preview.service.invalidHttpsUrl"));
     });
@@ -593,22 +668,30 @@ export function DesktopBrowserPanel({
   return (
     <aside
       ref={panelRef}
+      tabIndex={-1}
       aria-label={t("workspaces.preview.sitePreviewAria")}
-      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)]"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)] outline-none"
     >
       {/* The panel reaches the window's top edge and the native page covers
           everything below the chrome, so tooltips open sideways and stay inside
           the chrome band instead of flipping over the page. */}
       <BrowserTabStrip
         visible={visible}
-        before={opened.row}
+        previews={opened.rows}
         tabs={allStripTabs}
         selectedId={selectedTabId}
         agentBadgeOf={agentBadgeOf}
         downloadOf={(tab) => tabDownloads(downloads, tab).card}
         onHoverTab={handleHoverTab}
         onContextMenuTab={handleTabContextMenu}
-        onReorderLocalTabs={bridge?.reorderTabs ? (order) => void bridge.reorderTabs?.(order) : undefined}
+        onReorderTabs={(fromTab, toTab) =>
+          moveBrowserStripTab(
+            fromTab,
+            toTab,
+            allStripTabs,
+            bridge?.reorderTabs ? (order) => bridge.reorderTabs?.(order) : undefined,
+          )
+        }
         select={(tab) => {
           setError("");
           if (tab.cloudContextId) {
@@ -669,7 +752,7 @@ export function DesktopBrowserPanel({
         ) : null}
 
         <form
-          className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)] hover:border-[color-mix(in_srgb,var(--text-primary)_18%,var(--border-1))]"
+          className="@container flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)] hover:border-[color-mix(in_srgb,var(--text-primary)_18%,var(--border-1))]"
           onKeyDown={preventImeSubmit}
           onSubmit={submit}
         >
@@ -716,7 +799,10 @@ export function DesktopBrowserPanel({
                 setAddressFocused(true);
                 event.currentTarget.select();
               }}
-              onBlur={() => setAddressFocused(false)}
+              onBlur={() => {
+                addressFocusedFor.current = undefined;
+                setAddressFocused(false);
+              }}
               onKeyDown={(event) => {
                 if (isImeKeyboardEvent(event)) return;
                 if (event.key !== "Escape") return;
@@ -726,6 +812,7 @@ export function DesktopBrowserPanel({
                 event.currentTarget.blur();
               }}
               onChange={(event) => {
+                addressFocusedFor.current = undefined;
                 setAddress(event.target.value);
                 setError("");
               }}
@@ -733,57 +820,44 @@ export function DesktopBrowserPanel({
               className="block h-full w-full min-w-0 truncate rounded-none border-0 bg-transparent p-0 type-meta focus-visible:shadow-none text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none"
             />
           </OverflowTooltip>
-          {activeVisibleTab?.isEphemeral && tabsSnapshot ? (
-            <Badge
-              variant="outline"
-              data-slot="desktop-browser-private-badge"
-              className="border-[color-mix(in_srgb,var(--brand-primary)_28%,transparent)] bg-[var(--dokod-brand-soft)] text-[var(--brand-ink)]"
-            >
-              <IncognitoLinedIcon aria-hidden />
-              {clearsSignInOnClose(activeVisibleTab, tabsSnapshot)
-                ? t("workspaces.preview.desktopBrowserPrivateTab")
-                : t("agent.composer.browserHandoff.privateTab")}
-            </Badge>
-          ) : null}
+          <PageBadges
+            cloud={false}
+            isPrivate={Boolean(activeVisibleTab?.isEphemeral)}
+            clearsSignIn={Boolean(activeVisibleTab && tabsSnapshot && clearsSignInOnClose(activeVisibleTab, tabsSnapshot))}
+          />
           {isLoading && !isAgentControlled && bridge?.stop ? (
-            <QuickTooltip label={t("workspaces.preview.desktopBrowserStopLoading")} side="left">
-              <BareIconButton
-                size="sm"
-                className="size-6 shrink-0 rounded-full"
-                aria-label={t("workspaces.preview.desktopBrowserStopLoading")}
-                title=""
-                onClick={() => void bridge.stop?.()}
-              >
-                <CloseIcon aria-hidden size={13} />
-              </BareIconButton>
-            </QuickTooltip>
+            <BareIconButton
+              size="sm"
+              className="size-6 shrink-0 rounded-full"
+              aria-label={t("workspaces.preview.desktopBrowserStopLoading")}
+              title=""
+              onClick={() => void bridge.stop?.()}
+            >
+              <CloseIcon aria-hidden size={13} />
+            </BareIconButton>
           ) : (
-            <QuickTooltip label={t("workspaces.preview.reloadTitle")} side="left">
-              <BareIconButton
-                size="sm"
-                className="size-6 shrink-0 rounded-full"
-                aria-label={t("workspaces.preview.reloadSiteAria")}
-                title=""
-                onClick={() => void bridge?.reload()}
-              >
-                <RefreshIcon aria-hidden size={13} />
-              </BareIconButton>
-            </QuickTooltip>
+            <BareIconButton
+              size="sm"
+              className="size-6 shrink-0 rounded-full"
+              aria-label={t("workspaces.preview.reloadSiteAria")}
+              title=""
+              onClick={() => void bridge?.reload()}
+            >
+              <RefreshIcon aria-hidden size={13} />
+            </BareIconButton>
           )}
         </form>
 
         <div className="flex shrink-0 items-center gap-0.5">
           {hasImported ? null : <BrowserImportButton />}
-          <QuickTooltip label={t("common.actions.more")} side="left">
-            <BareIconButton
-              aria-label={t("common.actions.more")}
-              title=""
-              aria-haspopup="menu"
-              onClick={openMenu}
-            >
-              <MoreHorizontalIcon aria-hidden size={15} />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            aria-label={t("common.actions.more")}
+            title=""
+            aria-haspopup="menu"
+            onClick={openMenu}
+          >
+            <MoreHorizontalIcon aria-hidden size={15} />
+          </BareIconButton>
         </div>
         {isLoading ? (
           <div aria-hidden className="dokod-browser-loading-bar" data-slot="desktop-browser-loading-bar" />
@@ -791,12 +865,11 @@ export function DesktopBrowserPanel({
       </header>
 
       {error ? (
-        <p
-          role="alert"
-          className="m-0 shrink-0 border-b border-[var(--border-1)] bg-[color-mix(in_srgb,var(--status-danger-strong)_8%,var(--background))] px-3 py-1.5 type-meta text-[var(--state-danger)]"
-        >
-          {error}
-        </p>
+        <WorkbenchError
+          layout="compact"
+          className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5"
+          message={error}
+        />
       ) : null}
 
       <DownloadLines downloads={downloadLines} act={actOnDownload} visible={visible} />
@@ -819,11 +892,13 @@ export function DesktopBrowserPanel({
         {activeVisibleTab?.failure && activeVisibleTab.ownerKind !== "agent" ? (
           <PageFailure tab={activeVisibleTab} reload={() => void bridge?.reload()} />
         ) : download ? (
-          <DownloadCard download={download} act={actOnDownload} />
+          <DownloadCard key={download.id} download={download} act={actOnDownload} />
         ) : activeVisibleTab?.loading ? (
           <div className="absolute inset-0">
             <DelayedDocumentLoader kind="website" delayMs={150} />
           </div>
+        ) : localBlank && visible ? (
+          opened.recent
         ) : activeUrl ? null : (
           <>
             <WebIcon aria-hidden size={22} />

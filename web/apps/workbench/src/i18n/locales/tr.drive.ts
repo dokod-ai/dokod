@@ -169,8 +169,6 @@ export const trDrive = {
     previousItem: "Önceki",
     nextItem: "Sonraki",
     htmlModePreview: "Önizleme",
-    htmlModeCode: "Kaynak",
-    htmlModeLabel: "Görünüm modu",
     htmlLoading: "Belge hazırlanıyor…",
     htmlError: "Bu belge önizlenemiyor",
     archiveEmpty: "Arşiv boş",

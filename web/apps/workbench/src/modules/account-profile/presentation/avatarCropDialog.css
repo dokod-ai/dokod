@@ -1,0 +1,68 @@
+.avatar-zoom {
+  --avatar-zoom-thumb: 16px;
+  --avatar-zoom-shadow:
+    0 0 0 1px color-mix(in srgb, var(--black-stationary) 12%, transparent),
+    0 1px 4px color-mix(in srgb, var(--black-stationary) 22%, transparent);
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.avatar-zoom::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  /* The fill ends under the middle of the thumb, which stays inside the track at both ends. */
+  background: linear-gradient(var(--brand-primary), var(--brand-primary)) no-repeat
+    0 / calc(var(--avatar-zoom-thumb) / 2 + (100% - var(--avatar-zoom-thumb)) * var(--avatar-zoom-ratio))
+    var(--control-border);
+}
+
+.avatar-zoom::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--avatar-zoom-thumb);
+  height: var(--avatar-zoom-thumb);
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--white-stationary);
+  box-shadow: var(--avatar-zoom-shadow);
+}
+
+.avatar-zoom::-moz-range-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--control-border);
+}
+
+.avatar-zoom::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+}
+
+.avatar-zoom::-moz-range-thumb {
+  width: var(--avatar-zoom-thumb);
+  height: var(--avatar-zoom-thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--white-stationary);
+  box-shadow: var(--avatar-zoom-shadow);
+}
+
+.avatar-zoom:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--border-focus);
+}
+
+.avatar-zoom:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--border-focus);
+}
+
+.avatar-zoom:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

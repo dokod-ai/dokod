@@ -9,6 +9,7 @@ import { serveNodeChannel, upgradeRequired, type ComponentCall, type ComponentRe
 import type { ComputerComponent } from "./components.js";
 import { applySnapshot, RegistrationChanged, type ComputerNode } from "./entry.js";
 import type { Channel, ConnectionPath } from "./control.js";
+import { keepAwake } from "./keep-awake.js";
 import { loginEnvironment, runGateway } from "./gateway.js";
 import { publishGateway, runOwner } from "./tunnel.js";
 import { privateDir, writePrivate } from "../private-files.js";
@@ -59,6 +60,11 @@ export async function runComputer(options: Options, signal: AbortSignal) {
   await mkdir(cliBin, { mode: 0o700 });
   const tunnel = join(sockets, "owner");
   const channel = nodeTransport(() => keeper.current, release, options.diagnostics).channel(node);
+  // Sent once. An ending run sends nothing, so that it never waits for the network.
+  if (options.diagnostics) options.diagnostics.telemetry.report = fact => {
+    void channel.report({ ...fact, app_version: release }, AbortSignal.any([active, AbortSignal.timeout(10_000)]))
+      .catch(() => {});
+  };
   const workspace = new WorkspaceService(join(sockets, "workspace"), log, active, () => {
     void channel.report({ gateway_listening: true }, AbortSignal.any([active, AbortSignal.timeout(10_000)]))
       .catch(error => { if (!active.aborted) log.error("gateway listener report", error); });
@@ -90,6 +96,7 @@ export async function runComputer(options: Options, signal: AbortSignal) {
   }
   const signingFile = join(sockets, "signing.json");
   const children: Promise<void>[] = [];
+  const awake = keepAwake(log);
   let expiredRecorded = false;
   const markExpiredOnce = () => {
     if (expiredRecorded) return;
@@ -121,7 +128,7 @@ export async function runComputer(options: Options, signal: AbortSignal) {
       config.computerId, () => keeper.current, log, active);
     children.push(
       owner.done,
-      runGateway(options, login, cliBin, directory, config, signingFile, channel.clock, log, active, async (address, running) => {
+      runGateway(options, login, cliBin, directory, config, signingFile, channel.clock, log, active, awake, async (address, running) => {
         const port = Number(address.split(":").at(-1));
         serviceChanged("gateway", true);
         workspace.gatewayChanged(port);
@@ -183,7 +190,7 @@ export async function runComputer(options: Options, signal: AbortSignal) {
       throw new NodeError("UNAUTHENTICATED");
     };
     await serveNodeChannel({
-      ...channel, open, execute, diagnostics: options.diagnostics,
+      ...channel, open, execute, turnActivity: awake.turnActivity, diagnostics: options.diagnostics,
       record(state, message) {
         const connected = state === "connected";
         owner.channelChanged(connected);
@@ -232,7 +239,7 @@ export async function runComputer(options: Options, signal: AbortSignal) {
     unsubscribeKeeper();
     if (ownsKeeper) keeper.close();
     stop.abort();
-    await Promise.all(children);
+    await Promise.all(children).finally(awake.close);
     await rm(sockets, { recursive: true, force: true });
   }
 }

@@ -620,6 +620,7 @@ export const ptBRAssistant = {
     },
     channels: {
       connect: "Conectar",
+      comingSoon: "Em breve",
       manageChannel: "Gerenciar canal",
       guestPermissions: "Permissões de grupos e convidados",
       guestPermissionsTitle: "Permissões de grupos e convidados no {{brand}}",
@@ -629,6 +630,8 @@ export const ptBRAssistant = {
         discord: "Converse com o doko por DM e nos seus servidores",
         feishu: "Chat em equipe e fluxos com documentos",
         lark: "Chat global em equipe e fluxos com documentos",
+        teams: "Delegue tarefas nas suas conversas do Teams",
+        line: "Delegue tarefas nas suas conversas do LINE",
       },
       moreActionsAria: "Mais ações para {{brand}}",
       disconnect: "Desconectar",
@@ -887,6 +890,7 @@ export const ptBRAssistant = {
     actions: {
       archive: "Arquivar",
       unarchive: "Desarquivar",
+      markDone: "Marcar como concluída",
       locateInChat: "Ir para a mensagem original",
       locating: "Buscando a mensagem vinculada",
       locateFailed: "Não foi possível carregar a mensagem vinculada. Tente novamente.",
@@ -908,6 +912,8 @@ export const ptBRAssistant = {
       copyBranchWithName: "Copiar branch: {{branch}}",
       openBranchDiff: "Ver alterações da branch local",
       workspaceLabel: "Computador:",
+      filesOffline: "Offline, não é possível alterar os arquivos",
+      computerUnknown: "Computador desconhecido",
       initialTitle: "Originalmente: {{title}}",
       openPreview: "Abrir prévia",
       openFile: "Abrir arquivo",

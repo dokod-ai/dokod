@@ -1,3 +1,4 @@
+import { ErrorIllo } from "@dokod/ui-system/components/error-state";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { RetryLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
@@ -56,15 +57,16 @@ export function InlineHtmlLoadingPlaceholder({
             {displayTitle}
           </span>
         ) : null}
-        <span className="flex min-w-0 flex-wrap items-center justify-between gap-2.5">
-          <span className="min-w-0 type-small text-[var(--text-tertiary)]">
+        <span className="flex min-w-0 flex-wrap items-center gap-2.5">
+          <ErrorIllo scene="document" className="w-10" />
+          <span className="min-w-0 flex-[1_1_9rem] type-small text-[var(--text-primary)] [overflow-wrap:anywhere]">
             {t(presentation.labelKey)}
           </span>
           {presentation.showRetry && onRetry ? (
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--border-1)] bg-[var(--card)] px-2.5 type-meta font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--transparency-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none"
+              className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--border-1)] bg-[var(--card)] px-3 type-meta font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--transparency-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] motion-reduce:transition-none"
             >
               <RetryLinedIcon size={12} aria-hidden />
               <span>{t("common.actions.retry")}</span>

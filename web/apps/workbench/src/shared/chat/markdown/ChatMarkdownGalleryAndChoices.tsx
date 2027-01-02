@@ -20,6 +20,8 @@ import { isLongImage } from "../longImage";
 import { useRestingPointer } from "../../restingPointer";
 import {
   createChoiceHoverIntentController,
+  createChoicePointerTrail,
+  distanceToCard,
   type ChoiceHoverIntentController,
 } from "./choiceHoverIntent";
 import { parseUnresolvedWorkspaceFileLink } from "../markdownPlugins";
@@ -43,6 +45,14 @@ import type { StandaloneMarkdownImageItem } from "./gallerySegments";
 const INLINE_CHOICE_EXIT_MS = 300;
 
 const PENDING_CHOICE_BADGE_EXIT_MS = 220;
+
+/** The quote card that belongs to one of these choices, while it is open. */
+function openQuoteCardOf(group: HTMLElement | null): HTMLElement | null {
+  const cardId = group
+    ?.querySelector(":scope > [data-quote-card-open]")
+    ?.getAttribute("data-quote-card-open");
+  return cardId ? document.getElementById(cardId) : null;
+}
 
 export const ChatPendingChoiceBadge = memo(function ChatPendingChoiceBadge({
   active,
@@ -166,6 +176,7 @@ export const ChatInlineChoices = memo(function ChatInlineChoices({
     });
   }
   const hoverController = hoverControllerRef.current;
+  const [pointerTrail] = useState(createChoicePointerTrail);
   const pointer = useRestingPointer(waitForPointerMove);
 
   const startExit = useCallback(
@@ -246,7 +257,24 @@ export const ChatInlineChoices = memo(function ChatInlineChoices({
       data-no-enter-animation={animateEnter ? undefined : "true"}
       aria-hidden={isExiting || undefined}
     >
-      <div className="chat-inline-choices" role="group">
+      <div
+        className="chat-inline-choices"
+        role="group"
+        onPointerMove={
+          onHoverChoice
+            ? (event) => {
+                if (event.pointerType === "touch") return;
+                const point = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+                const card = openQuoteCardOf(event.currentTarget);
+                if (card) {
+                  hoverController.pointerMove(distanceToCard(point, card.getBoundingClientRect()));
+                }
+                pointerTrail.add(point);
+              }
+            : undefined
+        }
+        onPointerLeave={onHoverChoice ? pointerTrail.clear : undefined}
+      >
         {items.map((item, index) => {
           const choice = item.label;
           const canHighlight =
@@ -274,9 +302,20 @@ export const ChatInlineChoices = memo(function ChatInlineChoices({
               onPointerOver={
                 canHighlight
                   ? (event) => {
-                      if (event.pointerType !== "touch" && pointer.entered()) {
+                      if (event.pointerType === "touch" || !pointer.entered()) return;
+                      const card = openQuoteCardOf(event.currentTarget.parentElement);
+                      if (!card) {
                         hoverController.pointerEnter(item, event.currentTarget);
+                        return;
                       }
+                      const point = { x: event.clientX, y: event.clientY, at: event.timeStamp };
+                      const cardBox = card.getBoundingClientRect();
+                      hoverController.pointerEnter(item, event.currentTarget, {
+                        distance: distanceToCard(point, cardBox),
+                        leaving:
+                          (event.relatedTarget instanceof Node && card.contains(event.relatedTarget)) ||
+                          pointerTrail.isLeaving(point, cardBox),
+                      });
                     }
                   : onHoverChoice
                     ? (event) => {
@@ -291,14 +330,6 @@ export const ChatInlineChoices = memo(function ChatInlineChoices({
                   ? (event) => {
                       if (event.pointerType !== "touch" && pointer.movedAfterEnter()) {
                         hoverController.pointerEnter(item, event.currentTarget);
-                      }
-                      // Passing over this choice on the way to the open card of another one.
-                      if (
-                        event.currentTarget.parentElement?.querySelector(
-                          ":scope > [data-quote-card-open]",
-                        )
-                      ) {
-                        hoverController.pointerMove();
                       }
                     }
                   : undefined

@@ -149,6 +149,7 @@
     color var(--duration-tactile, 120ms) var(--ease-mechanical, cubic-bezier(0.2, 0, 0, 1));
 }
 
+.automation-rule-item:not([data-selected="true"]):has(.automation-rule-menu[data-confirming], .automation-rule-menu [data-state="open"]),
 .automation-rule-item:not([data-selected="true"]):not([data-disabled="true"]):hover {
   background: var(--background-hover);
 }
@@ -244,6 +245,7 @@
 }
 
 .automation-rule-slot {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
@@ -255,6 +257,23 @@
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
+}
+
+/* Takes no room until the row is pointed at, yet stays reachable with Tab. */
+.automation-rule-menu {
+  position: absolute;
+  right: 0;
+  display: inline-flex;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.automation-rule-item:not([data-disabled="true"]):hover .automation-rule-menu,
+.automation-rule-item:has(:focus-visible) .automation-rule-menu,
+.automation-rule-menu:is([data-confirming], :has([data-state="open"])) {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .automation-rule-status-view .animate-pulse {
@@ -332,16 +351,6 @@
 
 .automation-hint > button {
   width: 100%;
-}
-
-.automation-problem {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  color: var(--state-danger, var(--destructive));
-  font-size: var(--text-sm);
-  padding-block: 8px;
 }
 
 .automation-field-error {
@@ -1043,12 +1052,6 @@
   color: var(--status-warning-strong);
 }
 
-.automation-github-inline-alert--danger {
-  border: 1px solid color-mix(in srgb, var(--state-danger) 28%, transparent);
-  background: var(--surface-danger-subtle);
-  color: var(--status-danger-strong);
-}
-
 .automation-github-inline-alert--ok {
   border: 1px solid var(--status-ok-border);
   background: var(--status-ok-bg);
@@ -1585,6 +1588,7 @@
 
 .automation-history {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-top: 24px;
   padding-top: 28px;

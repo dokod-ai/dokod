@@ -29,6 +29,7 @@ import {
 import { projectRequestCardAnchors } from "../../../shared/chat/requestCardAnchors";
 import type { CompanionSidebarScopeKey } from "../../companion-sidebar/contract";
 import { CompanionPanelHeader } from "../../../shared/CompanionPanelHeader";
+import { PanelPinButton } from "../../companion-sidebar/presentation/PanelPinButton";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { AgentAvatar, AgentTimelineViewport } from "../../../shared/chat/ChatLayout";
@@ -42,6 +43,7 @@ import { ModelLabel } from "../../../shared/chat/ModelLabel";
 import { AgentConversationFlow, AgentTranscriptSkeleton } from "../../../shared/chat/ConversationMessages";
 import { projectDokodConversation } from "../../../shared/chat/conversation";
 import { t as translateStatic, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { historicalInput } from "../domain/historicalInput";
 import { HistoricalUserInput } from "./HistoricalUserInput";
 import { ArtifactCardFooter } from "./RunDeliverableCards";
@@ -561,16 +563,14 @@ export function SubTaskSidebarPanel({
           leading={
             <>
               {onBack ? (
-                <QuickTooltip label={t("agent.conversation.subtask.backToParent")}>
-                  <BareIconButton
-                    aria-label={t("agent.conversation.subtask.backToParent")}
-                    title=""
-                    className="shrink-0"
-                    onClick={onBack}
-                  >
-                    <ArrowLeftIcon aria-hidden size={15} />
-                  </BareIconButton>
-                </QuickTooltip>
+                <BareIconButton
+                  aria-label={t("agent.conversation.subtask.backToParent")}
+                  title=""
+                  className="shrink-0"
+                  onClick={onBack}
+                >
+                  <ArrowLeftIcon aria-hidden size={15} />
+                </BareIconButton>
               ) : null}
               {parentTitle ? (
                 <>
@@ -621,6 +621,7 @@ export function SubTaskSidebarPanel({
               {(!compact || onClose) && canStop ? (
                 <span aria-hidden className="mx-0.5 h-4 w-px bg-[var(--border-1)]" />
               ) : null}
+              <PanelPinButton />
               {!compact ? (
                 <QuickTooltip
                   label={
@@ -687,12 +688,14 @@ export function SubTaskSidebarPanel({
         </div>
 
         {error ? (
-          <div className="dokod-side-thread-error" role="alert">
-            <p>{error}</p>
-            <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-              {t("assistant.conversation.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            layout="block"
+            scene="chat"
+            className="min-h-0 flex-1"
+            message={error}
+            retryLabel={t("assistant.conversation.retry")}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
         ) : subTask ? (
           <div className="chat-pane dokod-side-thread-pane flex min-h-0 flex-1 flex-col overflow-hidden">
             <AgentTimelineViewport>

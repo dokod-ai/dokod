@@ -5,9 +5,11 @@ import { messages } from "../../app/i18n/messages.ts";
 import {
   handbackErrorText,
   computeAgentOverlayState,
+  computeGlowCutoutRects,
   computeGlowScreenBounds,
   computeMaxPillWidth,
   computePillContentBounds,
+  defaultPillCutoutShapes,
   doesActivityMatchTab,
   mapRpcMethodToActionText,
   movePillPlace,
@@ -510,4 +512,67 @@ test("sanitizeOverlayConfig normalizes known provider aliases and strips unknown
   assert.equal(sanitizeOverlayConfig({ agentKey: "unknown-agent" }).agentKey, "");
   assert.equal(sanitizeOverlayConfig({ agentKey: 123 }).agentKey, undefined);
   assert.equal(sanitizeOverlayConfig({}).agentKey, undefined);
+});
+
+test("defaultPillCutoutShapes derives inset pill bar and drops degenerate sizes", () => {
+  assert.deepEqual(defaultPillCutoutShapes({ width: 394, height: 58 }), [
+    { x: 10, y: 10, width: 374, height: 38, radius: 12 },
+  ]);
+  // Taller view (e.g. error banner above pill) anchors the default pill bar to the bottom inset.
+  assert.deepEqual(defaultPillCutoutShapes({ width: 394, height: 96 }), [
+    { x: 10, y: 48, width: 374, height: 38, radius: 12 },
+  ]);
+  assert.deepEqual(defaultPillCutoutShapes({ width: 20, height: 58 }), []);
+});
+
+test("computeGlowCutoutRects maps pill shapes into glow viewport coordinates and clamps", () => {
+  const contentBounds = { x: 100, y: 80, width: 1060, height: 672 };
+  const glowBounds = { x: 340, y: 128, width: 820, height: 624 };
+  const pillBounds = { x: 447, y: 614, width: 407, height: 58 };
+
+  // Falls back to defaultPillCutoutShapes when measured shapes are absent.
+  assert.deepEqual(
+    computeGlowCutoutRects({ contentBounds, glowBounds, pillBounds }),
+    [{ x: 217, y: 576, width: 387, height: 38, radius: 12 }],
+  );
+
+  // Uses measured shapes (e.g. error banner + pill) and rounds to 0.5px increments.
+  assert.deepEqual(
+    computeGlowCutoutRects({
+      contentBounds,
+      glowBounds,
+      pillBounds: { x: 447, y: 576, width: 407, height: 96 },
+      shapes: [
+        { x: 40.2, y: 10.3, width: 326.6, height: 30.2, radius: 10 },
+        { x: 10, y: 48, width: 387, height: 38, radius: 12 },
+      ],
+    }),
+    [
+      { x: 247, y: 538.5, width: 326.5, height: 30, radius: 10 },
+      { x: 217, y: 576, width: 387, height: 38, radius: 12 },
+    ],
+  );
+
+  // Clamps shapes extending past glow bounds and drops shapes completely outside or tiny.
+  assert.deepEqual(
+    computeGlowCutoutRects({
+      contentBounds,
+      glowBounds,
+      pillBounds: { x: 220, y: 614, width: 400, height: 58 },
+      shapes: [
+        { x: 10, y: 10, width: 380, height: 38, radius: 30 },
+        { x: 0, y: 0, width: 1, height: 38, radius: 12 },
+      ],
+    }),
+    [{ x: 0, y: 576, width: 370, height: 38, radius: 19 }],
+  );
+
+  assert.deepEqual(
+    computeGlowCutoutRects({
+      contentBounds,
+      glowBounds: { x: 0, y: 0, width: 1, height: 600 },
+      pillBounds,
+    }),
+    [],
+  );
 });

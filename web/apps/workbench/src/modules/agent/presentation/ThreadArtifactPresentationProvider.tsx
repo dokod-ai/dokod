@@ -258,6 +258,7 @@ export function ThreadArtifactPresentationProvider({
       publishing,
       local,
       deferMetadata,
+      onCollapse,
     }) => {
       const activeId = previewArtifactId ?? artifactId;
       return (
@@ -281,6 +282,7 @@ export function ThreadArtifactPresentationProvider({
             Boolean(onOpenArtifact && onOpenInSidebar && activeId && activeAttachmentId === activeId)
           }
           hideFileMeta={hideFileMeta}
+          onCollapse={onCollapse}
           publishing={publishing}
           local={local}
           deferMetadata={deferMetadata}

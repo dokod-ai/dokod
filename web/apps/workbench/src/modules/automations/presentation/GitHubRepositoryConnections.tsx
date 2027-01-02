@@ -19,6 +19,7 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import type { GitHubConnectionsSummary } from "../domain/github";
 import { GitHubRepositoryAccess } from "./GitHubRepositoryAccess";
 import { useAutomations } from "./shared";
@@ -114,149 +115,118 @@ export function GitHubRepositoryInlineBanner({
     return null;
   }
 
+  const bannerText = !banner
+    ? ""
+    : banner.kind === "unavailable"
+      ? t("automations.service.validation.githubUnavailable")
+      : banner.kind === "env_disabled"
+        ? t("automations.github.envDisabled")
+        : banner.kind === "reauth_required"
+          ? t("automations.github.inlineReauthBanner")
+          : banner.kind === "not_connected"
+            ? t("automations.github.inlineConnectBanner")
+            : banner.kind === "account_error"
+              ? github.userAccess.error
+              : t("automations.github.inlineNoActiveReposBanner");
+  const bannerActions = banner ? (
+    <>
+      {banner.kind === "not_connected" ||
+      banner.kind === "reauth_required" ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={disabled || github.busy}
+          onClick={() => void service.authorizeGitHub()}
+        >
+          <GitHubBrandIcon aria-hidden size={12} />
+          {banner.kind === "reauth_required"
+            ? t("automations.github.reconnectGitHub")
+            : t("automations.github.connectGitHub")}
+        </Button>
+      ) : null}
+      {banner.kind === "reauth_required" && !showUserAccessError ? (
+        <Button
+          type="button"
+          size="xs"
+          variant={banner.tone === "danger" ? "outline" : "ghost"}
+          disabled={disabled || github.userAccess.checking}
+          onClick={() => void service.refreshGitHubUser()}
+        >
+          {t("common.actions.retry")}
+        </Button>
+      ) : null}
+      {banner.kind === "account_error" ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={disabled || github.userAccess.checking}
+          onClick={() => void service.refreshGitHubUser()}
+        >
+          {t("common.actions.retry")}
+        </Button>
+      ) : null}
+      {banner.kind === "no_active_repos" ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          disabled={disabled}
+          onClick={onOpenManager}
+        >
+          {t("automations.github.enableRepositoryAction")}
+        </Button>
+      ) : banner.kind !== "unavailable" &&
+        banner.kind !== "env_disabled" ? (
+        <Button
+          type="button"
+          size="xs"
+          variant={banner.tone === "danger" ? "outline" : "ghost"}
+          disabled={disabled}
+          onClick={onOpenManager}
+        >
+          {t("automations.github.manageRepositories")}
+        </Button>
+      ) : null}
+    </>
+  ) : null;
+
   return (
     <div className="grid min-w-0 gap-2">
       {banner ? (
-        <div
-          role={banner.tone === "danger" ? "alert" : "status"}
-          className={
-            banner.tone === "danger"
-              ? "automation-github-inline-alert automation-github-inline-alert--danger"
-              : "automation-github-inline-alert automation-github-inline-alert--warn"
-          }
-        >
-          <div className="automation-github-inline-alert-lead">
-            <WarningLinedIcon
-              size={14}
-              aria-hidden
-              className="mt-0.5 shrink-0"
-            />
-            <span className="min-w-0 flex-1">
-              {banner.kind === "unavailable"
-                ? t("automations.service.validation.githubUnavailable")
-                : banner.kind === "env_disabled"
-                  ? t("automations.github.envDisabled")
-                  : banner.kind === "reauth_required"
-                    ? t("automations.github.inlineReauthBanner")
-                    : banner.kind === "not_connected"
-                      ? t("automations.github.inlineConnectBanner")
-                      : banner.kind === "account_error"
-                        ? github.userAccess.error
-                        : t("automations.github.inlineNoActiveReposBanner")}
-            </span>
+        banner.tone === "danger" ? (
+          <WorkbenchError message={bannerText}>{bannerActions}</WorkbenchError>
+        ) : (
+          <div role="status" className="automation-github-inline-alert automation-github-inline-alert--warn">
+            <div className="automation-github-inline-alert-lead">
+              <WarningLinedIcon size={14} aria-hidden className="mt-0.5 shrink-0" />
+              <span className="min-w-0 flex-1">{bannerText}</span>
+            </div>
+            <div className="automation-github-inline-alert-actions">{bannerActions}</div>
           </div>
-          <div className="automation-github-inline-alert-actions">
-            {banner.kind === "not_connected" ||
-            banner.kind === "reauth_required" ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={disabled || github.busy}
-                onClick={() => void service.authorizeGitHub()}
-              >
-                <GitHubBrandIcon aria-hidden size={12} />
-                {banner.kind === "reauth_required"
-                  ? t("automations.github.reconnectGitHub")
-                  : t("automations.github.connectGitHub")}
-              </Button>
-            ) : null}
-            {banner.kind === "reauth_required" && !showUserAccessError ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                disabled={disabled || github.userAccess.checking}
-                onClick={() => void service.refreshGitHubUser()}
-              >
-                {t("common.actions.retry")}
-              </Button>
-            ) : null}
-            {banner.kind === "account_error" ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={disabled || github.userAccess.checking}
-                onClick={() => void service.refreshGitHubUser()}
-              >
-                {t("common.actions.retry")}
-              </Button>
-            ) : null}
-            {banner.kind === "no_active_repos" ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="outline"
-                disabled={disabled}
-                onClick={onOpenManager}
-              >
-                {t("automations.github.enableRepositoryAction")}
-              </Button>
-            ) : banner.kind !== "unavailable" &&
-              banner.kind !== "env_disabled" ? (
-              <Button
-                type="button"
-                size="xs"
-                variant="ghost"
-                disabled={disabled}
-                onClick={onOpenManager}
-              >
-                {t("automations.github.manageRepositories")}
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        )
       ) : null}
       {showUserAccessError ? (
-        <div
-          role="alert"
-          className="automation-github-inline-alert automation-github-inline-alert--danger"
-        >
-          <div className="automation-github-inline-alert-lead">
-            <WarningLinedIcon
-              size={14}
-              aria-hidden
-              className="mt-0.5 shrink-0"
-            />
-            <span className="min-w-0 flex-1">{github.userAccess.error}</span>
-          </div>
-          <div className="automation-github-inline-alert-actions">
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              disabled={disabled || github.userAccess.checking}
-              onClick={() => void service.refreshGitHubUser()}
-            >
-              {t("common.actions.retry")}
-            </Button>
-          </div>
-        </div>
+        <WorkbenchError
+          message={github.userAccess.error}
+          retryDisabled={disabled || github.userAccess.checking}
+          onRetry={() => void service.refreshGitHubUser()}
+        />
       ) : null}
       {showTransientError ? (
-        <div
-          role="alert"
-          className="automation-github-inline-alert automation-github-inline-alert--danger"
-        >
-          <span className="min-w-0 flex-1">{github.error}</span>
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            disabled={disabled}
-            onClick={onOpenManager}
-          >
+        <WorkbenchError message={github.error}>
+          <ErrorStateAction disabled={disabled} onClick={onOpenManager}>
             {t("automations.github.manageRepositories")}
-          </Button>
-        </div>
+          </ErrorStateAction>
+        </WorkbenchError>
       ) : null}
       {showTransientNotice ? (
         <div
           role="status"
           className="automation-github-inline-alert automation-github-inline-alert--ok"
         >
-          <span className="min-w-0 flex-1">{github.notice}</span>
+          <span className="min-w-0 flex-1">{t(github.notice)}</span>
         </div>
       ) : null}
     </div>
@@ -314,19 +284,14 @@ export function GitHubRepositoryConnectionsDialog({
 
           <div className="automation-github-dialog-body">
             {github.error ? (
-              <div
-                role="alert"
-                className="automation-github-inline-alert automation-github-inline-alert--danger"
-              >
-                <span className="min-w-0 flex-1">{github.error}</span>
-              </div>
+              <WorkbenchError message={github.error} />
             ) : null}
             {github.notice ? (
               <div
                 role="status"
                 className="automation-github-inline-alert automation-github-inline-alert--ok"
               >
-                <span className="min-w-0 flex-1">{github.notice}</span>
+                <span className="min-w-0 flex-1">{t(github.notice)}</span>
               </div>
             ) : null}
             {github.loading ? (
@@ -345,9 +310,7 @@ export function GitHubRepositoryConnectionsDialog({
               ) : (
                 <div className="grid min-w-0 gap-3">
                   {account.error ? (
-                    <p role="alert" className="automation-github-help">
-                      {account.error}
-                    </p>
+                    <WorkbenchError layout="compact" message={account.error} />
                   ) : null}
                   {account.checking && !account.connection ? (
                     <p role="status" className="automation-github-help">

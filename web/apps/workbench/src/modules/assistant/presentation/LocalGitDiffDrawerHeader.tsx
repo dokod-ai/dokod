@@ -211,35 +211,31 @@ export function LocalGitDiffDrawerHeader({
           <span className="dokod-git-origin-tag">
             {t("assistant.localGitDiff.badge")}
           </span>
-          <QuickTooltip label={t("assistant.inbox.pullRequestDetail.refresh")}>
-            <BareIconButton
-              aria-label={t("assistant.inbox.pullRequestDetail.refresh")}
-              title=""
-              className="-ml-0.5"
-              disabled={busy}
-              onClick={onRefresh}
-            >
-              <RefreshIcon
-                aria-hidden
-                size={15}
-                className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined}
-              />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            aria-label={t("assistant.inbox.pullRequestDetail.refresh")}
+            title=""
+            className="-ml-0.5"
+            disabled={busy}
+            onClick={onRefresh}
+          >
+            <RefreshIcon
+              aria-hidden
+              size={15}
+              className={refreshing ? "animate-spin motion-reduce:animate-none" : undefined}
+            />
+          </BareIconButton>
         </div>
         <div className="dokod-inbox-detail-header-tools">
           {displayTarget.branch || displayTarget.computerId ? (
             <DropdownMenu modal={false}>
-              <QuickTooltip label={t("assistant.inbox.moreAria")}>
-                <DropdownMenuTrigger asChild>
-                  <BareIconButton
-                    aria-label={t("assistant.inbox.moreAria")}
-                    title=""
-                  >
-                    <MoreHorizontalIcon aria-hidden size={15} />
-                  </BareIconButton>
-                </DropdownMenuTrigger>
-              </QuickTooltip>
+              <DropdownMenuTrigger asChild>
+                <BareIconButton
+                  aria-label={t("assistant.inbox.moreAria")}
+                  title=""
+                >
+                  <MoreHorizontalIcon aria-hidden size={15} />
+                </BareIconButton>
+              </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="min-w-[176px] p-1">
                 {displayTarget.branch ? (
                   <DropdownMenuItem

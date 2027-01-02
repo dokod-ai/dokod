@@ -8,6 +8,20 @@ import type { AgentActivityEvent } from "../command/sock-rpc.ts";
 export type AgentPointerKind = DrawnPointerKind | "clear";
 export type AgentPointerBox = PixelRect;
 
+/** A visible rounded box inside the pill view or glow viewport. */
+export interface GlowCutoutRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly radius: number;
+}
+
+export interface GlowCutoutUpdate {
+  readonly rects: readonly GlowCutoutRect[];
+  readonly animateMs?: number;
+}
+
 export interface AgentPointerEvent {
   readonly tabId: string;
   readonly kind: AgentPointerKind;
@@ -265,8 +279,69 @@ export function computeMaxPillWidth(input: {
 
 /** The view of the pill without an error above it. It has 10px of room around the pill on every side. */
 const PILL_VIEW_HEIGHT_PX = 58;
+const PILL_PADDING_PX = 10;
+const PILL_BAR_HEIGHT_PX = 38;
+const PILL_RADIUS_PX = 12;
 /** The pill goes to an edge that it is this close to. */
 const PILL_SNAP_PX = 12;
+
+export function defaultPillCutoutShapes(size: {
+  readonly width: number;
+  readonly height: number;
+}): readonly GlowCutoutRect[] {
+  const width = Math.max(0, size.width - PILL_PADDING_PX * 2);
+  const height = Math.min(PILL_BAR_HEIGHT_PX, Math.max(0, size.height - PILL_PADDING_PX * 2));
+  if (width < 2 || height < 2) return [];
+  return [
+    {
+      x: PILL_PADDING_PX,
+      y: Math.max(PILL_PADDING_PX, size.height - PILL_PADDING_PX - height),
+      width,
+      height,
+      radius: PILL_RADIUS_PX,
+    },
+  ];
+}
+
+/** Maps visible pill shapes from main-window content coordinates into glow-window viewport coordinates. */
+export function computeGlowCutoutRects(input: {
+  readonly contentBounds: PixelRect;
+  readonly glowBounds: PixelRect;
+  readonly pillBounds: PixelRect;
+  readonly shapes?: readonly GlowCutoutRect[];
+}): readonly GlowCutoutRect[] {
+  if (input.glowBounds.width < 2 || input.glowBounds.height < 2) return [];
+  const source =
+    input.shapes && input.shapes.length > 0
+      ? input.shapes
+      : defaultPillCutoutShapes(input.pillBounds);
+  const originX = input.contentBounds.x + input.pillBounds.x - input.glowBounds.x;
+  const originY = input.contentBounds.y + input.pillBounds.y - input.glowBounds.y;
+  const result: GlowCutoutRect[] = [];
+  for (const shape of source) {
+    const localLeft = Math.max(0, Math.min(shape.x, input.pillBounds.width));
+    const localTop = Math.max(0, Math.min(shape.y, input.pillBounds.height));
+    const localRight = Math.max(localLeft, Math.min(shape.x + shape.width, input.pillBounds.width));
+    const localBottom = Math.max(localTop, Math.min(shape.y + shape.height, input.pillBounds.height));
+
+    const left = Math.max(0, Math.min(originX + localLeft, input.glowBounds.width));
+    const top = Math.max(0, Math.min(originY + localTop, input.glowBounds.height));
+    const right = Math.max(left, Math.min(originX + localRight, input.glowBounds.width));
+    const bottom = Math.max(top, Math.min(originY + localBottom, input.glowBounds.height));
+    const width = right - left;
+    const height = bottom - top;
+    if (width < 2 || height < 2) continue;
+    const radius = Math.max(0, Math.min(shape.radius, width / 2, height / 2));
+    result.push({
+      x: Math.round(left * 2) / 2,
+      y: Math.round(top * 2) / 2,
+      width: Math.round(width * 2) / 2,
+      height: Math.round(height * 2) / 2,
+      radius: Math.round(radius * 2) / 2,
+    });
+  }
+  return result;
+}
 
 /** Where the user put the pill of a tab: how much of the way that it can go across and down, from 0 to 1. */
 export interface PillPlace {

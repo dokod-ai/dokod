@@ -9,6 +9,7 @@ import {
 import { useEffect, useState } from "react";
 import { useSnapshot } from "valtio";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IConnectorGuidance, type ConnectorReference, type FeishuIntegrations } from "../contract";
 import { AccountConnectorsPanel, GitHubConnectionConnectorCard } from "./AccountConnectors";
 
@@ -60,9 +61,7 @@ export function ConnectorGuidanceDialog({ initial, onDismiss, feishuIntegrations
           ) : null}
         </DialogHeader>
         {guidance.setupError ? (
-          <p role="alert" className="m-0 shrink-0 type-small text-[var(--state-danger)]">
-            {guidance.setupError}
-          </p>
+          <WorkbenchError layout="compact" className="shrink-0" message={guidance.setupError} />
         ) : null}
         {guidance.selecting ? (
           <p role="status" className="m-0 shrink-0 type-small text-[var(--text-secondary)]">

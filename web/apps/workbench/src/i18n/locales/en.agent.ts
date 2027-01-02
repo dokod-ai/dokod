@@ -357,8 +357,8 @@ export const enAgent = {
     jumpToUnread_one: "{{count}} new reply",
     jumpToUnread_other: "{{count}} new replies",
     jumpToUnreadOverflow: "{{count}}+ new replies",
-    jumpToChoices: "Suggested next steps",
-    jumpToChoicesMultiple: "Suggested next steps ({{count}})",
+    jumpToChoices: "Unseen suggestions",
+    jumpToChoicesMultiple: "Unseen suggestions ({{count}})",
     needsYou_one: "{{count}} needs your call",
     needsYou_other: "{{count}} need your call",
     pendingChoice: {

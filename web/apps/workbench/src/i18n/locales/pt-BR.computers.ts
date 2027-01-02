@@ -99,6 +99,7 @@ export const ptBRComputers = {
     card: {
       officialAccount: "Conta oficial",
       installFailed: "Falha na instalação",
+      canTakeTasks: "Disponível",
       waitingToWake: "Aguardando ativação",
       unavailable: "Indisponível",
       unavailableWithReason: "Indisponível: {{reason}}",

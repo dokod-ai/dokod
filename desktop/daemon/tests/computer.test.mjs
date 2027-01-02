@@ -215,10 +215,10 @@ case "$1" in exec) shift; exec "$@" ;; check) cat "$0.answer" ;; *) exit 2 ;; es
   const report = next => { state = { ...state, ...next }; };
   const channels = () => requests.filter(r => r.path.startsWith(computerEndpoint.path + "/channel?")).length;
   return { support, computer, root, config, registration, snapshot, clock, gateway, unsettled, reportCodes, resultCodes, requests, admission, login, readSession, configuration, results, channels, report, agents, state: () => state,
-    mockNode: async (signal, execute, log = () => {}, diagnostics) => {
+    mockNode: async (signal, execute, log = () => {}, diagnostics, turnActivity) => {
       const transport = internal.nodeTransport(await readSession(), "test", diagnostics);
       const http = transport.channel(computerEndpoint);
-      await internal.serveNodeChannel({ ...http, execute, diagnostics, snapshot: async () => {}, record:channel=>report({channel}),log },signal).catch(error=>{if(!signal.aborted) throw error;});
+      await internal.serveNodeChannel({ ...http, execute, diagnostics, turnActivity, snapshot: async () => {}, record:channel=>report({channel}),log },signal).catch(error=>{if(!signal.aborted) throw error;});
     },
     monitor: async (signal, release="test", tunnel=fixtureTunnel) => {
       const programs = await component({root}, await fixtureGateway(root),tunnel);
@@ -237,12 +237,13 @@ const call = (id, method, request = {}) => ({ type: "call", call_id: id, method:
 
 const status = async f => f.state() ?? {};
 
-async function fixtureGateway(root) {
+async function fixtureGateway(root, foreground = false) {
   const path = join(root, "fixture-gateway.mjs");
   await writeFile(path, `#!${process.execPath}
 import { writeFileSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 const config = JSON.parse(readFileSync(process.argv[3], "utf8"));
+writeFileSync(config.foregroundFd, JSON.stringify({ foregroundActive: ${foreground} }) + "\\n");
 if (config.clockFromStdin) {
   const { createInterface } = await import("node:readline");
   createInterface({ input: process.stdin }).on("line", line => {
@@ -3011,7 +3012,7 @@ test("a Mac opts in to gateway memory pressure handling, and each gateway launch
   const stop = new AbortController();
   const log = internal.DaemonLog.open(f.root);
   const run = internal.runGateway({ access: join(f.root, "dokod-access"), gateway: await fixtureGateway(f.root), tools: f.root, root: f.root },
-    internal.loginEnvironment(t.signal), join(f.root, "bin"), f.computer, f.configuration, join(f.root, "signing.json"), { attach() {} }, log, AbortSignal.any([t.signal, stop.signal]),
+    internal.loginEnvironment(t.signal), join(f.root, "bin"), f.computer, f.configuration, join(f.root, "signing.json"), { attach() {} }, log, AbortSignal.any([t.signal, stop.signal]), internal.keepAwake(log),
     (_, running) => once(running, "abort"));
   t.after(async () => { stop.abort(); await run; });
   let previous;
@@ -3487,48 +3488,75 @@ test("network diagnostics cap queued output and discard overlong child lines bef
   assert.doesNotMatch(text,/secret|session.opened/);
 });
 
-test("the Mac is held awake from a command's start until five minutes after the last one ends", async t => {
-  const { Readable } = await import("node:stream");
+test("the Mac receives turn activity after the node channel rotates, without an RPC", { timeout: 15_000 }, async t => {
+  const f = await fixture(t);
+  const stop = new AbortController();
+  let pulses = 0;
+  const run = f.mockNode(stop.signal, assert.fail, undefined, undefined, () => pulses++);
+  try {
+    const stream = await f.stream();
+    stream.send({ type: "turn_activity" });
+    await waitFor(() => pulses === 1);
+    const next = f.stream();
+    stream.close("lifetime");
+    (await next).send({ type: "turn_activity" });
+    await waitFor(() => pulses === 2);
+    assert.equal(f.results().length, 0);
+  } finally {
+    stop.abort();
+    await run;
+  }
+});
+
+test("a turn and foreground commands share one idle sleep assertion across gateway restarts", async t => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const log = internal.DaemonLog.open(await mkdtemp(join(dir, "awake-")));
   const events = [];
-  log.onComponent = record => events.push(record);
-  let holds = 0, held = false;
-  const awake = internal.keepAwake(log, () => { holds++; held = true; return () => { held = false; }; });
-  const gateway = async (...lines) => {
-    const stream = Readable.from(lines.map(([step, execution_id]) => JSON.stringify({ event: "command_gateway.exec." + step, execution_id }) + "\n"));
-    log.capture("gateway", stream, awake.record);
-    await once(stream, "end");
-  };
-  await gateway(["started", "a"], ["started", "b"], ["finished", "a"]);
-  assert.ok(held);
-  await gateway(["finished", "b"]);
+  log.onComponent = record => events.push(record.held);
+  let held = false;
+  const awake = internal.keepAwake(log, () => { held = true; return () => { held = false; }; });
+  awake.foreground(false);
+  assert.equal(held, false);
+  // Twelve minutes without running a command.
+  for (let n = 0; n < 24; n++) {
+    awake.turnActivity();
+    t.mock.timers.tick(30_000);
+    assert.equal(held, true);
+  }
+  awake.foreground(true);
+  awake.gatewayExited();
+  assert.equal(held, true);
+  awake.foreground(true);
+  t.mock.timers.tick(300_000);
+  assert.equal(held, true);
+  awake.foreground(false);
   t.mock.timers.tick(299_999);
-  assert.ok(held);
-  await gateway(["started", "c"], ["finished", "c"]);
-  t.mock.timers.tick(299_999);
-  assert.ok(held);
+  assert.equal(held, true);
   t.mock.timers.tick(1);
-  assert.ok(!held);
-  assert.equal(holds, 1);
-  assert.deepEqual(events, [{ event: "keep_awake", held: true }, { event: "keep_awake", held: false }]);
-  // The gateway process ends, and its commands with it.
-  await gateway(["started", "d"]);
-  assert.ok(held);
+  assert.deepEqual(events, [true, false]);
+  awake.turnActivity();
+  t.mock.timers.tick(300_000);
+  assert.equal(held, false);
+  awake.foreground(true);
+  awake.gatewayExited();
+  assert.equal(held, false);
+  awake.turnActivity();
   awake.close();
-  assert.ok(!held);
+  assert.equal(held, false);
 });
 
-test("a command the gateway reports takes an idle sleep assertion that ends with the daemon", {
+test("gateway foreground status takes a Mac idle sleep assertion until process exit", {
   skip: process.platform !== "darwin" || process.env.CI === "true",
-  timeout: 10_000,
+  timeout: 15_000,
 }, async t => {
-  const log = internal.DaemonLog.open(await mkdtemp(join(dir, "caffeinate-")));
+  const f = await fixture(t);
+  const log = internal.DaemonLog.open(f.root);
   const awake = internal.keepAwake(log);
   const stop = new AbortController();
-  const gateway = internal.runChild({ name: "gateway", binary: process.execPath, onGateway: awake.record,
-    args: ["-e", 'console.error(JSON.stringify({ event: "command_gateway.exec.started", execution_id: "a" })); setInterval(() => {}, 1000)'],
-  }, log, stop.signal, (_, active) => internal.untilStopped(active)).catch(() => {});
+  const programs = await component(f, await fixtureGateway(f.root, true));
+  const gateway = internal.runGateway({ ...programs, root: f.root }, internal.loginEnvironment(t.signal),
+    join(f.root, "bin"), f.computer, f.configuration, join(f.root, "signing.json"),
+    { attach() {} }, log, AbortSignal.any([t.signal, stop.signal]), awake, (_, running) => once(running, "abort"));
   const holder = () => exec("/usr/bin/pgrep", ["-P", String(process.pid), "-x", "caffeinate"]).then(({ stdout }) => stdout.trim(), () => "");
   try {
     let pid;
@@ -3539,7 +3567,6 @@ test("a command the gateway reports takes an idle sleep assertion that ends with
   } finally {
     stop.abort();
     await gateway;
-    awake.close();
   }
   while (await holder()) await delay(50, undefined, { signal: t.signal });
 });
@@ -3600,6 +3627,116 @@ test("VM diagnostics keep original host time, failure stage and stop reason with
   assert.ok(events.some(e => e.event === "vm.stopped" && e.cause === "failure"));
   assert.ok(events.some(e => e.method === "ReadLogin" && e.state === "STATE_FAILED"));
   assert.doesNotMatch(await readFile(internal.logPath(root), "utf8"), /secret|Users/);
+});
+
+function telemetryHarness(t) {
+  const facts = [];
+  const clock = {wall: 1_000_000};
+  const log = {network() {}};
+  const trace = new internal.NetworkDiagnostics(log, "http://localhost", t.signal, {wall: () => clock.wall});
+  t.after(() => trace.close());
+  trace.telemetry.report = fact => facts.push(fact);
+  const connect = () => { trace.begin(); trace.received(false); trace.connected("c"); };
+  return {trace, log, clock, connect, take: () => facts.splice(0)};
+}
+
+test("telemetry reports only the breaks of an open channel over 15 seconds, once it is back", t => {
+  const {trace, clock, connect, take} = telemetryHarness(t);
+  trace.hostEvent("initial v4 off");
+  trace.begin();
+  trace.received(false);
+  trace.lost("snapshot");
+  clock.wall += 60_000;
+  connect();
+  assert.deepEqual(take(), [], "the first connection of a run is no return");
+
+  const broken = (reason, gap, retry) => {
+    clock.wall += 5000;
+    trace.lost(reason);
+    clock.wall += gap;
+    if (retry) { trace.begin(); trace.lost(retry); }
+    connect();
+    return take();
+  };
+  assert.deepEqual(broken("lifetime", 300), []);
+  assert.deepEqual(broken("read", 15_000), []);
+  const offline = (reason, offline_ms) => [{offline: {offline_ms, reason}}];
+  assert.deepEqual(broken("read", 15_001), offline("network", 15_001));
+  // A silent stream ended with its last frame, not when the idle timeout saw it.
+  assert.deepEqual(broken("idle", 20_000), offline("network", 25_000));
+  assert.deepEqual(broken("shutdown", 20_000, "request"), offline("server", 20_000));
+  assert.deepEqual(broken("lifetime", 20_000, "http"), offline("server", 20_000));
+  assert.deepEqual(broken("snapshot", 20_000), offline("unknown", 20_000));
+
+  clock.wall += 5000;
+  trace.lost("read");
+  clock.wall += 60_000;
+  trace.close();
+  assert.deepEqual(take(), [], "a run that ends offline never came back");
+});
+
+test("telemetry tells sleep from a lost network and admits when it cannot", t => {
+  const {trace, clock, connect, take} = telemetryHarness(t);
+  trace.hostEvent("initial v4 off");
+  connect();
+  clock.wall += 1000;
+  trace.hostEvent("sleep");
+  clock.wall += 3_600_000;
+  trace.hostEvent("wake");
+  trace.lost("read");
+  clock.wall += 2000;
+  connect();
+  assert.deepEqual(take(), [{offline: {offline_ms: 3_603_000, reason: "sleep"}}]);
+
+  trace.lost("read");
+  clock.wall += 5000;
+  trace.hostEvent("sleep");
+  clock.wall += 60_000;
+  trace.hostEvent("wake");
+  connect();
+  assert.deepEqual(take(), [{offline: {offline_ms: 65_000, reason: "sleep"}}]);
+
+  trace.hostEvent("unavailable");
+  trace.lost("read");
+  clock.wall += 20_000;
+  connect();
+  assert.deepEqual(take(), [{offline: {offline_ms: 20_000, reason: "unknown"}}]);
+});
+
+test("telemetry turns VM lines into one start or one stop", t => {
+  const {log, take} = telemetryHarness(t);
+  const line = value => { const record = internal.vmRecord(JSON.stringify(value)); if (record) log.onComponent(record); return JSON.parse(JSON.stringify(take())); };
+  assert.deepEqual(line({msg: "vm.starting"}), []);
+  assert.deepEqual(line({msg: "vm.ready", duration_ms: 4200, prepare_ms: 300, boot_ms: 2400, agent_ready_ms: 1500}),
+    [{vm_start: {total_ms: 4200, prepare_ms: 300, boot_ms: 2400, agent_ready_ms: 1500}}]);
+  assert.deepEqual(line({msg: "vm.stopped", cause: "failure", step: "boot", duration_ms: 60300, prepare_ms: 300, error: "secret"}),
+    [{vm_start: {failed_step: "boot", total_ms: 60300, prepare_ms: 300}}]);
+  assert.deepEqual(line({msg: "vm.stopped", cause: "idle", duration_ms: 904200, uptime_ms: 900000, memory_mb: 3100, memory_limit_mb: 8192}),
+    [{vm_stop: {reason: "idle", uptime_ms: 900000, memory_mb: 3100, memory_limit_mb: 8192}}]);
+  assert.deepEqual(line({msg: "vm.stopped", cause: "shutdown", duration_ms: 900}), [], "a cancelled start");
+  assert.deepEqual(line({msg: "vm.stopped", cause: "failure", step: "/Users/secret", duration_ms: 900}), []);
+});
+
+test("Computer sends each VM start to dokod once and nothing while it stops", {timeout: 15_000}, async t => {
+  const { f, start, d } = await computerFixture(t);
+  await start();
+  const sent = () => f.requests.filter(r => r.path.endsWith("/report") && (r.body.vm_start || r.body.vm_stop)).map(r => r.body);
+  let calls = 0;
+  // The host refuses calls until its process answers.
+  const prewarm = () => waitFor(async () => {
+    const id = "prewarm-" + ++calls;
+    f.streams.at(-1).send({...call(id, "", {}), method: "dokod.agentvm.v1.AgentVM/Prewarm"});
+    await waitFor(() => f.results().some(r => r.call_id === id));
+    return f.results().find(r => r.call_id === id).code === "OK";
+  });
+  await prewarm();
+  await prewarm();
+  await waitFor(() => sent().length);
+  const { app_version, ...started } = sent()[0];
+  assert.ok(app_version);
+  assert.deepEqual(started, {vm_start: {total_ms: 900, prepare_ms: 100, boot_ms: 500, agent_ready_ms: 300}});
+  await d.call("POST /components/computer/stop");
+  assert.equal(sent().length, 1);
 });
 
 test("RPC diagnostics distinguish execution failures, expired calls and lost results without logging payloads", async t => {

@@ -1,5 +1,4 @@
 import { type ModelSource, type Thread, type SourceModelCatalog, type DokodClient } from "@dokod/sdk";
-import { t } from "../../../../i18n";
 import type { AgentManagementService, ManagedAgent, ReadonlyState } from "../../../agent-management/contract";
 import {
   settingsThreadOf,
@@ -15,17 +14,11 @@ import {
 const OPAQUE_SOURCE_ID_RE =
   /^(?:[0-9a-f]{24,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
-function readableSourceLabel(row: {
-  readonly modelSourceId: string;
-  readonly name?: string;
-  readonly kind?: string;
-}): string {
+/** The name the source was given; "" when it has none to show. */
+function readableSourceLabel(row: { readonly modelSourceId: string; readonly name?: string }): string {
   const trimmed = row.name?.trim() ?? "";
   const opaque = !trimmed || trimmed === row.modelSourceId || OPAQUE_SOURCE_ID_RE.test(trimmed);
-  if (row.kind === "official_subscription") {
-    return opaque ? t("common.chat.modelSource.officialLabel") : trimmed;
-  }
-  return opaque ? t("common.threadSettings.currentSource") : trimmed;
+  return opaque ? "" : trimmed;
 }
 
 function thread(value: Thread): SettingsThread {

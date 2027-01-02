@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useSnapshot } from "valtio";
 import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { CheckIcon } from "@dokod/ui-system/icons/system-icons";
 import type { AccountProfileService, AvatarSource } from "../contract";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
+import "./avatarCropDialog.css";
 
 export function AvatarCropDialog({ service }: { service: AccountProfileService }) {
   const { t } = useDokodI18n();
@@ -57,8 +59,8 @@ function AvatarCrop({ source, service }: { source: AvatarSource; service: Accoun
       <img src={source.url} alt={t("common.profile.cropImageAlt")} draggable={false} className="pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none" style={{ width: source.width * scale, height: source.height * scale, transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))` }} />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-full border border-white/70" />
     </div>
-    <label className="flex items-center gap-3 type-small text-[var(--text-secondary)]"><span>{t("common.profile.zoomLabel")}</span><input aria-label={t("common.profile.zoomAriaLabel")} className="min-w-0 flex-1 accent-[var(--text-primary)]" type="range" min="1" max="3" step="0.01" value={zoom} disabled={state.saving} onChange={event => { setOffset({ x, y }); setZoom(Number(event.currentTarget.value)); }} /><span className="w-11 text-right tabular-nums"><RollingNumber value={Math.round(zoom * 100)} />%</span></label>
-    {state.error ? <p role="alert" className="type-small text-[var(--state-danger)]">{state.error}</p> : null}
+    <label className="flex items-center gap-3 type-small text-[var(--text-secondary)]"><span>{t("common.profile.zoomLabel")}</span><input aria-label={t("common.profile.zoomAriaLabel")} data-slot="avatar-zoom" className="avatar-zoom" style={{ "--avatar-zoom-ratio": (zoom - 1) / 2 } as CSSProperties} type="range" min="1" max="3" step="0.01" value={zoom} disabled={state.saving} onChange={event => { setOffset({ x, y }); setZoom(Number(event.currentTarget.value)); }} /><span className="w-11 text-right tabular-nums"><RollingNumber value={Math.round(zoom * 100)} />%</span></label>
+    {state.error ? <WorkbenchError layout="compact" message={state.error} /> : null}
     <DialogFooter><Button variant="ghost" disabled={state.saving} onClick={() => service.cancel()}>{t("common.actions.cancel")}</Button><Button disabled={state.saving} onClick={() => void service.save({ x: (source.width * scale - size) / (2 * scale) - x / scale, y: (source.height * scale - size) / (2 * scale) - y / scale, width: size / scale, height: size / scale })}><CheckIcon aria-hidden size={14} />{state.saving ? t("common.profile.saving") : t("common.actions.save")}</Button></DialogFooter>
   </div>;
 }

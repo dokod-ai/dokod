@@ -11,9 +11,9 @@ import {
   FileViewer,
   type FileViewerResourceAdapter,
 } from "@dokod/file-viewer/react";
-import { Button } from "@dokod/ui-system/components/button";
 import { RefreshIcon } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../i18n";
+import { ErrorStateAction, WorkbenchError } from "./WorkbenchError";
 import { errorMessage } from "./errors";
 import {
   isPrefetchableDocumentContent,
@@ -75,19 +75,12 @@ class DocumentViewerErrorBoundary extends Component<
   override render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="dokod-search-output-state" role="alert">
-          <p className="dokod-search-output-state__text">{this.props.fallbackText}</p>
-          <Button
-            type="button"
-            size="xs"
-            variant="outline"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={this.handleRetry}
-          >
-            <RefreshIcon size={12} aria-hidden />
+        <WorkbenchError layout="block" className="flex-1" message={this.props.fallbackText}>
+          <ErrorStateAction onMouseDown={(event) => event.preventDefault()} onClick={this.handleRetry}>
+            <RefreshIcon size={14} aria-hidden />
             {this.props.retryLabel}
-          </Button>
-        </div>
+          </ErrorStateAction>
+        </WorkbenchError>
       );
     }
     return this.props.children;
@@ -346,19 +339,17 @@ export function OutputDocumentPreview({
 
   if (effectiveError) {
     return (
-      <div className="dokod-search-output-state" role="alert" data-testid="palette-output-doc-error">
-        <p className="dokod-search-output-state__text">{effectiveError}</p>
-        <Button
-          type="button"
-          size="xs"
-          variant="outline"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={handleRetry}
-        >
-          <RefreshIcon size={12} aria-hidden />
+      <WorkbenchError
+        layout="block"
+        className="flex-1"
+        testId="palette-output-doc-error"
+        message={effectiveError}
+      >
+        <ErrorStateAction onMouseDown={(event) => event.preventDefault()} onClick={handleRetry}>
+          <RefreshIcon size={14} aria-hidden />
           {t("common.actions.retry")}
-        </Button>
-      </div>
+        </ErrorStateAction>
+      </WorkbenchError>
     );
   }
 
@@ -387,8 +378,6 @@ export function OutputDocumentPreview({
           }}
           htmlLabels={{
             preview: t("drive.preview.htmlModePreview"),
-            code: t("drive.preview.htmlModeCode"),
-            mode: t("drive.preview.htmlModeLabel"),
             loading: t("common.chat.markdown.previewLoading"),
             error: t("common.chat.markdown.inlineHtmlFailed"),
           }}

@@ -15,7 +15,6 @@ export {
   type WorkspaceMediaPlayerProps,
 } from "./WorkspaceMediaPlayer.tsx";
 export type {
-  FileViewerDocumentMode,
   FileViewerResourceAdapter,
   PreparedFileViewerHtml,
 } from "./WorkspaceFileViewer.tsx";

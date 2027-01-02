@@ -618,6 +618,7 @@ export const deAssistant = {
     },
     channels: {
       connect: "Verbinden",
+      comingSoon: "Demnächst",
       manageChannel: "Kanal verwalten",
       guestPermissions: "Gruppen- & Gastrechte",
       guestPermissionsTitle: "{{brand}} Gruppen- & Gastrechte",
@@ -627,6 +628,8 @@ export const deAssistant = {
         discord: "Per DM und auf deinen Servern mit doko chatten",
         feishu: "Team-Chat- und Dokument-Workflows",
         lark: "Globale Team-Chat- und Dokument-Workflows",
+        teams: "Tasks aus deinen Teams-Chats vergeben",
+        line: "Tasks aus deinen LINE-Chats vergeben",
       },
       moreActionsAria: "Weitere Aktionen für {{brand}}",
       disconnect: "Trennen",
@@ -885,6 +888,7 @@ export const deAssistant = {
     actions: {
       archive: "Archivieren",
       unarchive: "Wiederherstellen",
+      markDone: "Als erledigt markieren",
       locateInChat: "Zur ursprünglichen Nachricht",
       locating: "Verknüpfte Nachricht wird gesucht",
       locateFailed: "Die verknüpfte Nachricht konnte nicht geladen werden. Versuche es erneut.",
@@ -906,6 +910,8 @@ export const deAssistant = {
       copyBranchWithName: "Branch kopieren: {{branch}}",
       openBranchDiff: "Lokale Branch-Änderungen anzeigen",
       workspaceLabel: "Computer:",
+      filesOffline: "Offline, daher können die Dateien nicht geändert werden",
+      computerUnknown: "Unbekannter Computer",
       initialTitle: "Ursprünglich: {{title}}",
       openPreview: "Vorschau öffnen",
       openFile: "Datei öffnen",

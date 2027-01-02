@@ -20,6 +20,7 @@ export {
   MAX_WEBSITE_COMMENTS,
   websiteCommentTextError,
 } from "./domain/annotations";
+export { classifyWebsiteEmbedPolicy } from "./domain/embedPolicy";
 
 export type WebsitePreviewContext = {
   readonly kind: "assistant" | "thread";
@@ -81,6 +82,7 @@ export interface IWebsiteAnnotations {
 
 export const IWebsiteAnnotations = createDecorator<IWebsiteAnnotations>("website-annotations");
 
+export const NEW_TAB_SIDEBAR_KIND = "new-tab" as const;
 export const WEBSITE_SIDEBAR_KIND = "website" as const;
 export const ATTACHMENT_SIDEBAR_KIND = "attachment" as const;
 export const DRIVE_ITEM_SIDEBAR_KIND = "drive-item" as const;
@@ -163,7 +165,11 @@ export interface ImageUrlSidebarPayload {
 
 /** A file or page the user opened: enough to open it again, also after a page load. */
 export interface PreviewTab {
-  readonly kind: typeof WEBSITE_SIDEBAR_KIND | typeof ATTACHMENT_SIDEBAR_KIND | typeof DRIVE_ITEM_SIDEBAR_KIND;
+  readonly kind: typeof WEBSITE_SIDEBAR_KIND | typeof ATTACHMENT_SIDEBAR_KIND | typeof DRIVE_ITEM_SIDEBAR_KIND
+    | typeof IMAGE_URL_SIDEBAR_KIND | typeof NEW_TAB_SIDEBAR_KIND;
+  /** Insertion point of a filled blank: "start", "end", or the preceding browser tab key. */
+  readonly afterBrowser?: string;
+  readonly openedAtMs?: number;
   /** Attachment ID, Drive item ID, or address. */
   readonly id: string;
   /** Empty while nothing told the name of the file; an address needs none. */
@@ -179,9 +185,18 @@ export interface PreviewTab {
 /** What the content of a tab turned out to be once it was read. */
 export type PreviewTabFacts = Pick<PreviewTab, "name" | "mimeType" | "title">;
 
+export interface NewTabDestination {
+  readonly blankKey?: string;
+  readonly afterBrowser: string;
+}
+
 export interface PreviewTabsSnapshot {
   /** By sidebar scope, oldest first. */
   scopes: Record<string, { tabs: PreviewTab[]; selected: string }>;
+  /** Last visit to each browser tab in this session, without storing its URL. */
+  browserOpenedAt: Record<string, number>;
+  /** Session-only verified absolute paths on this Mac for opened attachments. */
+  verifiedMacPaths: Record<string, string>;
 }
 
 export function previewTabKey(tab: Pick<PreviewTab, "kind" | "id">): string {
@@ -192,6 +207,12 @@ export function previewTabKey(tab: Pick<PreviewTab, "kind" | "id">): string {
 export function previewTabKeyOf(
   content: { readonly kind: string; readonly payload: unknown } | null | undefined,
 ): string {
+  if (content?.kind === NEW_TAB_SIDEBAR_KIND) {
+    return previewTabKey({ kind: content.kind, id: content.payload as string });
+  }
+  if (content?.kind === IMAGE_URL_SIDEBAR_KIND) {
+    return previewTabKey({ kind: content.kind, id: (content.payload as ImageUrlSidebarPayload).url });
+  }
   if (content?.kind === WEBSITE_SIDEBAR_KIND) {
     return previewTabKey({ kind: WEBSITE_SIDEBAR_KIND, id: (content.payload as WebsiteSidebarPayload).url });
   }
@@ -204,6 +225,12 @@ export interface PreviewTabFiles {
   readonly resolver: SidebarAttachmentResolver & {
     prefetchContent(id: string): Promise<ReturnType<SidebarAttachmentResolver["peekContent"]>>;
   };
+  /** Already-verified absolute path on this Mac for an attachment in this session. */
+  verifiedMacPathOf?(attachmentId: string): string | undefined;
+  /** Checks once per session whether an attachment's delivered file is still present on this Mac. */
+  verifyMacPath?(attachmentId: string, options?: { readonly forceRefresh?: boolean }): Promise<string | null>;
+  /** Whether an attachment originated on a cloud computer (`true`) or local computer (`false`), or `undefined` when unknown. */
+  sourceIsCloudOf?(attachmentId: string, threadId?: string): boolean | undefined;
   /** The way to cite in a sidebar scope; `undefined` when its conversation takes no input. */
   citeIn(scopeKey: CompanionSidebarScopeKey): ((target: SidebarCiteTarget) => void) | undefined;
 }
@@ -242,6 +269,7 @@ export interface SidebarAttachmentState {
   readonly mimeType?: string;
   readonly sizeBytes?: string | number;
   readonly resourceId?: string;
+  readonly threadId?: string;
   readonly url?: string;
   readonly previewUrl?: string;
   readonly previewFailed?: boolean;
@@ -266,6 +294,7 @@ export interface SidebarAttachmentResolver {
     mimeType: string;
     sizeBytes?: string;
     resourceId?: string;
+    threadId?: string;
     width?: number;
     height?: number;
     durationMs?: number;
@@ -315,10 +344,17 @@ export interface IWebPreview {
   canSaveExcerptToInbox(): boolean;
   saveExcerptToInbox(input: PreviewSaveInboxExcerptInput): boolean;
   prefetchTabAttachment(id: string): Promise<ReturnType<SidebarAttachmentResolver["peekContent"]>>;
+  newTab(scopeKey: string): void;
+  /** Open a catalog entry or address in the current blank slot. */
+  fillTab(destination: NewTabDestination, open: () => void): void;
   openTab(scopeKey: CompanionSidebarScopeKey, key: string, options?: { opener?: HTMLElement | null }): void;
   /** Closes a tab. The one next to it takes its place on screen, or `fallback` after the last one. */
   closeTab(scopeKey: CompanionSidebarScopeKey, key: string, fallback?: CompanionSidebarContent | null): void;
   describeTab(scopeKey: CompanionSidebarScopeKey, key: string, facts: PreviewTabFacts): void;
+  /** Verifies once on file open whether an attachment's local copy still exists on this Mac. */
+  verifyTabMacPath?(attachmentId: string, options?: { readonly forceRefresh?: boolean }): void;
+  /** Whether an attachment originated on a cloud computer (`true`) or local computer (`false`), or `undefined` when unknown. */
+  attachmentSourceIsCloud?(attachmentId: string, threadId?: string): boolean | undefined;
   /** Switches between the opened content and what the sidebar covers. `fallback` shows without tabs. */
   toggleOpened(
     scopeKey: CompanionSidebarScopeKey,

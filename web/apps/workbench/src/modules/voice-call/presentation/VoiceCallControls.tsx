@@ -58,18 +58,12 @@ function ApprovalPopover({ approvalId }: { readonly approvalId: string }) {
 export default function VoiceCallControls({ placement }: { readonly placement: "rail" | "topbar" }) {
   const { t } = useDokodI18n();
   const call = useService(IVoiceCall);
-  const { phase, connectedAt, speaking, working, muted, approval } = usePaneSnapshot(call.store);
+  const { phase, connectedAt, audible, speaking, working, muted, approval } = usePaneSnapshot(call.store);
   const rail = placement === "rail";
   const live = phase === "live";
-  const voice = !live
-    ? "quiet"
-    : speaking
-      ? "speaking"
-      : working && !approval
-        ? "working"
-        : muted
-          ? "quiet"
-          : "listening";
+  const voice = !live || muted ? "quiet"
+    : audible ? (speaking ? "speaking" : "listening")
+    : working && !approval ? "working" : "quiet";
   const muteLabel = t(muted ? "common.voiceCall.unmute" : "common.voiceCall.mute");
   const status = !live ? phase : approval ? "waiting" : muted ? "muted" : "connected";
   const time = connectedAt ? <CallTime since={connectedAt} /> : null;

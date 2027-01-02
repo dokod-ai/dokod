@@ -68,6 +68,12 @@ export function activeVisibleDesktopBrowserTab(
   return visible.find((tab) => tab.tabId === snapshot.activeTabId) ?? null;
 }
 
+/** The desktop host leaves a user's blank page to the workbench. */
+export function isBlankUserTab(tab: DesktopBrowserTabSummary | null | undefined): boolean {
+  return Boolean(tab && !tab.cloudContextId && tab.createdBy === "user" && tab.ownerKind !== "agent" &&
+    !tab.url && !tab.loading && !tab.failure);
+}
+
 /** Compact label for a tab button: title first, then host/address, then fallback. */
 export function desktopBrowserTabLabel(
   tab: Pick<DesktopBrowserTabSummary, "title" | "url">,
@@ -94,6 +100,43 @@ export function desktopBrowserTabSite(url: string): { readonly host: string; rea
   const { protocol, host, pathname } = new URL(url);
   if (protocol !== "http:" && protocol !== "https:") return null;
   return { host, path: pathname === "/" ? "" : pathname };
+}
+
+/** What sets the name of a website apart from that of a page in a title. */
+const TITLE_BREAK = /\s[-–—/]\s|\s?[|｜·•»›：]\s*|:\s+/g;
+
+/** The part of a name after the beginning that it shares with another one. */
+function ownPart(name: string, others: readonly string[], breaks: RegExp): string {
+  let start = 0;
+  for (const { index, 0: mark } of name.matchAll(breaks)) {
+    const end = index + mark.length;
+    const shared = name.slice(0, end);
+    if (end < name.length && others.some((other) => other !== name && other.startsWith(shared))) start = end;
+  }
+  return name.slice(start);
+}
+
+/**
+ * What the tabs are called in a narrow row. Names that begin alike start where they differ, and pages
+ * of the same name go by their address.
+ */
+export function distinctTabLabels(tabs: readonly { readonly label: string; readonly url: string }[]): string[] {
+  const labels = tabs.map(({ label }) => label);
+  const addresses = tabs.map(({ url }) => {
+    const site = desktopBrowserTabSite(url);
+    return site ? site.host + site.path : "";
+  });
+  const names = labels.map((label, index) => {
+    const address = addresses[index]!;
+    const namesakes = addresses.filter((other, at) => other && other !== address && labels[at] === label);
+    return address && namesakes.length > 0
+      ? { full: address, short: ownPart(address, namesakes.map((other) => `${other}/`), /\//g) }
+      : { full: label, short: ownPart(label, labels, TITLE_BREAK) };
+  });
+  // What is left of a name may be the same as another one, or as what is left of it.
+  return names.map(({ full, short }) =>
+    names.some((other) => other.full !== full && (other.short === short || other.full === short)) ? full : short,
+  );
 }
 
 /** What the user is told about a page that did not load. */

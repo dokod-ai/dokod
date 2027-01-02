@@ -1,5 +1,5 @@
 import type { Automation } from "@dokod/sdk";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
@@ -23,6 +23,7 @@ import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { AutomationsNavigationIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import { SurfaceErrorBoundary } from "../../../shared/SurfaceErrorBoundary";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAgentWorkbench } from "../../agent/contract";
 import { IAssistantMatters, IAssistantService } from "../../assistant/contract";
 import { automationMentionMarkdown, IAutomationSummaryCatalog } from "../contract";
@@ -30,6 +31,7 @@ import type { AutomationFilter } from "../domain/models";
 import type { AutomationExampleSceneId } from "../domain/templates";
 import { AutomationTemplates } from "./AutomationTemplates";
 import { AutomationSidebar } from "./AutomationSidebar";
+import { AutomationDetail, preloadAutomationDetail } from "./automationDetailLazy";
 import { Hint, Problem, useAutomations } from "./shared";
 import { AutomationCreateButton, AutomationWorkspaceSkeleton } from "./AutomationsLoading";
 
@@ -41,12 +43,8 @@ const preloadAutomationEditor = () => {
   void automationEditor.preload().catch(() => undefined);
 };
 
-const automationDetail = preloadableLazy(() =>
-  import("./AutomationDetail").then(({ AutomationDetail }) => ({ default: AutomationDetail })),
-);
-const AutomationDetail = automationDetail.Component;
-const preloadAutomationDetail = () => {
-  void automationDetail.preload().catch(() => undefined);
+const warmAutomationDetail = () => {
+  void preloadAutomationDetail().catch(() => undefined);
 };
 
 export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }: {
@@ -60,9 +58,14 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
   const assistantMatters = useService(IAssistantMatters);
   const summaryCatalog = useService(IAutomationSummaryCatalog);
   const { state, service } = useAutomations();
-  useEffect(preloadAutomationEditor, []);
+  useEffect(() => {
+    preloadAutomationEditor();
+    warmAutomationDetail();
+  }, []);
   const content = useRef<HTMLElement>(null);
   const [narrowView, setNarrowView] = useState<"list" | "detail">("detail");
+  const [revealRunOf, setRevealRunOf] = useState("");
+  const handleRunRevealed = useCallback(() => setRevealRunOf(""), []);
   useEffect(() => {
     void service.activate();
     return () => service.deactivate();
@@ -280,16 +283,9 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
   const banners = (
     <>
       {state.signedOut && (
-        <div className="automation-problem">
-          {t("automations.page.sessionExpiredBanner")}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => service.startLogin()}
-          >
-            {t("automations.page.signInAgain")}
-          </Button>
-        </div>
+        <WorkbenchError className="py-2" message={t("automations.page.sessionExpiredBanner")}>
+          <ErrorStateAction onClick={() => service.startLogin()}>{t("automations.page.signInAgain")}</ErrorStateAction>
+        </WorkbenchError>
       )}
       <Problem
         message={state.error}
@@ -381,13 +377,15 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
           onFilterChange={changeFilter}
           initialLoading={!state.loaded && state.loading}
           onPreloadRule={id => {
-            preloadAutomationDetail();
+            warmAutomationDetail();
             service.preloadHistory(id);
           }}
           onSelectRule={(id) => {
             setNarrowView("detail");
             void service.select(id);
           }}
+          onRevealRun={setRevealRunOf}
+          onAskAssistant={(item) => handleAskAssistant(JSON.parse(JSON.stringify(item)) as Automation)}
         />
         <section
           id="automation-workspace"
@@ -402,6 +400,8 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
               <Suspense fallback={<AutomationWorkspaceSkeleton />}>
                 <AutomationDetail
                   item={selectedDetail}
+                  revealRun={revealRunOf === selectedDetail.id}
+                  onRunRevealed={handleRunRevealed}
                   onBackToList={() => setNarrowView("list")}
                   onAskAssistant={handleAskAssistant}
                   onOpenAssistantSettings={onOpenAssistantSettings}

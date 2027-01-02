@@ -1,3 +1,4 @@
+import { HOVER_OPEN_DELAY_MS, HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import { signInModal } from "./sign-in/signInModalEntry";
 import { Suspense, useState, useRef, useCallback, useEffect, type MouseEvent as ReactMouseEvent, type ComponentProps, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
@@ -46,6 +47,7 @@ import {
   type SettingsService,
 } from "../modules/settings/contract";
 import { warmGeneralSettingsData } from "./RailSettingsButton";
+import { CompactPersonaAvatar } from "../modules/assistant/presentation/CompactPersonaAvatar";
 import { SettingsDialog } from "../modules/settings/presentation";
 import { IAccountProfile } from "../modules/account-profile/contract";
 import { onDesktopSettingsOpenRequested } from "../shared/desktopShell";
@@ -55,7 +57,10 @@ import { websiteUrl } from "../shared/webConfig";
 import { useCopyFeedback } from "../shared/useCopyFeedback";
 import { AccountProfileAvatar, AccountProfileHeader, AccountAvatarEditor } from "../modules/account-profile/presentation";
 import { useDokodI18n } from "../i18n";
+import { WorkbenchError } from "../shared/WorkbenchError";
 import { markGitHubStarred, resolveGitHubStarRepoUrl } from "../shared/githubStarPrompt";
+
+const ACCOUNT_MENU_HOVER_CLOSE_DELAY_MS = 200;
 
 const ACCOUNT_MENU_COMMUNITY_LINKS = [
   { id: "github", label: "GitHub", href: "https://github.com/dokod-ai", Icon: GitHubBrandIcon },
@@ -165,10 +170,36 @@ export function AccountMenu({
   const { railCollapsed } = useWorkbenchShell();
   const state = useSnapshot(application.store);
   const [open, setOpen] = useState(false);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const openedByHoverRef = useRef(false);
+  const pointerInTriggerRef = useRef(false);
+  const pointerInContentRef = useRef(false);
+  const hoverOpenTimerRef = useRef<number | undefined>(undefined);
+  const hoverCloseTimerRef = useRef<number | undefined>(undefined);
+  const pinningPointerDownEventRef = useRef<Event | null>(null);
+  const pinningFocusTimerRef = useRef<number | undefined>(undefined);
+  const pinningFocusRef = useRef(false);
   const pendingCenter = useRef<AccountCenterEntry | null>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const closeForCrop = useCallback(() => setOpen(false), []);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const cancelHoverOpen = useCallback(() => {
+    window.clearTimeout(hoverOpenTimerRef.current);
+    hoverOpenTimerRef.current = undefined;
+  }, []);
+  const cancelHoverClose = useCallback(() => {
+    window.clearTimeout(hoverCloseTimerRef.current);
+    hoverCloseTimerRef.current = undefined;
+  }, []);
+  const cancelHoverTimers = useCallback(() => {
+    cancelHoverOpen();
+    cancelHoverClose();
+  }, [cancelHoverOpen, cancelHoverClose]);
+  useEffect(() => () => {
+    cancelHoverTimers();
+    window.clearTimeout(pinningFocusTimerRef.current);
+  }, [cancelHoverTimers]);
   const accountScope = application.accountScope;
   const account = accountScope?.account;
   const settings = accountScope?.container.invokeFunction(accessor => accessor.get(ISettings));
@@ -202,15 +233,45 @@ export function AccountMenu({
     onNavigateSurface?.("usage");
   };
   const warmCreditsMenu = () => { void accountCreditsMenu.preload().catch(() => undefined); };
-  const handleOpenChange = useCallback((nextOpen: boolean) => {
+  const applyOpenChange = useCallback((nextOpen: boolean, viaHover = false) => {
+    cancelHoverTimers();
     if (nextOpen) {
-      preloadAccountCenter();
-      // Reads only what the plans page has not read yet; pointing at its entry reads regardless of the network.
-      if (!shouldSkipBackgroundPreload()) credits?.preloadCenter("plan");
-      if (application.accountScope) warmGeneralSettingsData(application.accountScope, false);
+      if (!openRef.current) {
+        openedByHoverRef.current = viaHover;
+        preloadAccountCenter();
+        // Reads only what the plans page has not read yet; pointing at its entry reads regardless of the network.
+        if (!shouldSkipBackgroundPreload()) credits?.preloadCenter("plan");
+        if (application.accountScope) warmGeneralSettingsData(application.accountScope, false);
+      } else if (!viaHover) {
+        openedByHoverRef.current = false;
+      }
+    } else {
+      pointerInContentRef.current = false;
     }
+    openRef.current = nextOpen;
     setOpen(nextOpen);
-  }, [application, credits]);
+  }, [application, cancelHoverTimers, credits]);
+  const handleOpenChange = useCallback((nextOpen: boolean) => {
+    applyOpenChange(nextOpen, false);
+  }, [applyOpenChange]);
+  const closeForCrop = useCallback(() => {
+    applyOpenChange(false, false);
+  }, [applyOpenChange]);
+  const scheduleHoverClose = useCallback(() => {
+    cancelHoverTimers();
+    if (!openRef.current || !openedByHoverRef.current) return;
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      hoverCloseTimerRef.current = undefined;
+      if (!openRef.current || !openedByHoverRef.current) return;
+      if (pointerInTriggerRef.current || pointerInContentRef.current) return;
+      try {
+        if (triggerRef.current?.matches(":hover") || contentRef.current?.matches(":hover")) return;
+      } catch {
+        // Environments like jsdom do not support :hover matching.
+      }
+      applyOpenChange(false, false);
+    }, ACCOUNT_MENU_HOVER_CLOSE_DELAY_MS);
+  }, [applyOpenChange, cancelHoverTimers]);
   const openPendingCenter = useCallback((event: Event) => {
     const entry = pendingCenter.current;
     if (!entry) return;
@@ -219,6 +280,24 @@ export function AccountMenu({
     triggerRef.current?.focus({ preventScroll: true });
     credits?.openCenter(entry, "account_menu");
   }, [credits]);
+  const handleCloseAutoFocus = useCallback((event: Event) => {
+    const wasOpenedByHover = openedByHoverRef.current;
+    openedByHoverRef.current = false;
+    if (pendingCenter.current) {
+      openPendingCenter(event);
+      return;
+    }
+    if (wasOpenedByHover) {
+      event.preventDefault();
+    }
+  }, [openPendingCenter]);
+  // Radix forwards the opening focus event to FocusScope, but only exposes the closing event in its menu types.
+  const menuFocusHandlers = {
+    onOpenAutoFocus(event: Event) {
+      if (openedByHoverRef.current) event.preventDefault();
+    },
+    onCloseAutoFocus: handleCloseAutoFocus,
+  };
   const error = state.logoutError || state.error;
   const isLoadError = !account && state.phase === "error";
   const isSignedOut = !account && state.phase === "signed-out";
@@ -261,9 +340,9 @@ export function AccountMenu({
     event.stopPropagation();
     // Closing the menu unmounts its header avatar, so keep the pointer spot.
     const rect = event.currentTarget.getBoundingClientRect();
-    setOpen(false);
+    applyOpenChange(false, false);
     copyAccountId({ x: rect.left + rect.width / 2, y: rect.top });
-  }, [accountId, copyAccountId]);
+  }, [accountId, applyOpenChange, copyAccountId]);
   const triggerBody = (
     <>
       <span className="dokod-rail-account-trigger__avatar" aria-hidden="true" onContextMenu={handleAvatarContextMenu}>
@@ -333,7 +412,54 @@ export function AccountMenu({
           aria-label={t("common.account.openMenuAriaLabel")}
           variant="ghost"
           size="lg"
-          onPointerEnter={warmCreditsMenu}
+          onPointerEnter={(event) => {
+            warmCreditsMenu();
+            if (event.pointerType !== "mouse" || event.buttons !== 0) return;
+            pointerInTriggerRef.current = true;
+            cancelHoverClose();
+            if (openRef.current || hoverOpenTimerRef.current !== undefined) return;
+            hoverOpenTimerRef.current = window.setTimeout(() => {
+              hoverOpenTimerRef.current = undefined;
+              if (!pointerInTriggerRef.current || openRef.current) return;
+              applyOpenChange(true, true);
+            }, HOVER_OPEN_DELAY_MS);
+          }}
+          onPointerLeave={(event) => {
+            if (event.pointerType !== "mouse") return;
+            pointerInTriggerRef.current = false;
+            cancelHoverOpen();
+            scheduleHoverClose();
+          }}
+          onPointerDown={(event) => {
+            if (event.button !== 0 || event.ctrlKey) return;
+            cancelHoverTimers();
+            if (openRef.current && openedByHoverRef.current) {
+              // Clicking while already open from hover pins the menu open instead of closing it.
+              event.preventDefault();
+              openedByHoverRef.current = false;
+              pinningPointerDownEventRef.current = event.nativeEvent;
+              pinningFocusRef.current = true;
+              window.clearTimeout(pinningFocusTimerRef.current);
+              pinningFocusTimerRef.current = window.setTimeout(() => {
+                pinningPointerDownEventRef.current = null;
+                pinningFocusRef.current = false;
+                pinningFocusTimerRef.current = undefined;
+              }, 0);
+              return;
+            }
+            openedByHoverRef.current = false;
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" && event.key !== " " && event.key !== "ArrowDown") return;
+            cancelHoverTimers();
+            if (openRef.current && openedByHoverRef.current) {
+              event.preventDefault();
+              openedByHoverRef.current = false;
+              contentRef.current?.focus({ preventScroll: true });
+              return;
+            }
+            openedByHoverRef.current = false;
+          }}
           onFocus={warmCreditsMenu}
           data-signed-in={account ? "true" : undefined}
           className="dokod-rail-account-trigger"
@@ -342,13 +468,44 @@ export function AccountMenu({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
+        ref={contentRef}
         mobilePresentation="anchored"
         align="start"
         side="top"
         sideOffset={8}
         collisionPadding={12}
         className="dokod-account-menu"
-        onCloseAutoFocus={openPendingCenter}
+        style={HOVER_OPEN_STYLE}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "mouse") return;
+          pointerInContentRef.current = true;
+          cancelHoverClose();
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "mouse") return;
+          pointerInContentRef.current = false;
+          scheduleHoverClose();
+        }}
+        {...menuFocusHandlers}
+        onPointerDownOutside={(event) => {
+          if (
+            pinningPointerDownEventRef.current &&
+            event.detail.originalEvent === pinningPointerDownEventRef.current
+          ) {
+            pinningPointerDownEventRef.current = null;
+            event.preventDefault();
+          }
+        }}
+        onFocusOutside={(event) => {
+          const target = event.detail.originalEvent.target;
+          if (
+            pinningFocusRef.current &&
+            target instanceof Node &&
+            triggerRef.current?.contains(target)
+          ) {
+            event.preventDefault();
+          }
+        }}
       >
         {account ? (
           <>
@@ -400,12 +557,7 @@ export function AccountMenu({
               );
             })()}
             {error ? (
-              <p
-                role="alert"
-                className="break-words px-3 py-2 type-small text-[var(--text-secondary)]"
-              >
-                {error}
-              </p>
+              <WorkbenchError layout="compact" className="px-3 py-2" message={error} />
             ) : null}
             {credits ? (
               <Suspense fallback={<DropdownMenuSeparator />}>
@@ -457,27 +609,7 @@ export function AccountMenu({
           </>
         ) : (
           <>
-            <div className="dokod-account-guest-header">
-              <span
-                className="dokod-account-guest-avatar dokod-account-guest-avatar--md"
-                data-tone="error"
-                aria-hidden="true"
-              >
-                <WarningLinedIcon aria-hidden="true" size={18} />
-                <span className="dokod-account-guest-avatar__dot" aria-hidden="true" />
-              </span>
-              <div className="dokod-account-guest-copy">
-                <div className="dokod-account-guest-title-row">
-                  <p className="dokod-account-guest-title truncate">{guestTitle}</p>
-                </div>
-                <p
-                  role="alert"
-                  className="dokod-account-guest-sub dokod-account-guest-sub--error"
-                >
-                  {loadErrorSubtitle}
-                </p>
-              </div>
-            </div>
+            <WorkbenchError className="px-3 py-2" title={guestTitle} message={loadErrorSubtitle} />
             <div className="dokod-account-guest-actions">
               <DropdownMenuItem
                 className="dokod-account-menu__cta"
@@ -517,6 +649,7 @@ export function AccountMenu({
           unreadRecaps={unreadRecaps}
           accountSettings={accountSettings}
           developerSettings={developerSettings}
+          renderAssistantAvatar={size => <CompactPersonaAvatar size={size} />}
           assistantSettingsIcon={
             onOpenAssistantSettings
               ? <DokoSettingsIcon size={15} />

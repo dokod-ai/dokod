@@ -28,6 +28,10 @@ registerHooks({
 });
 
 const { ASSISTANT_TABS_STORAGE_KEY_PREFIX } = await import("./assistantBootPrefs.ts");
+const {
+  AUTOMATION_PAGE_SIZE,
+  LAST_SELECTED_AUTOMATION_STORAGE_KEY,
+} = await import("../modules/automations/domain/models.ts");
 const { NavigationPreloadController } = await import(
   "../modules/agent/domain/navigationPreload.ts"
 );
@@ -636,15 +640,21 @@ describe("subpage API prewarm slots (Home / Drive / Automations)", () => {
 
   it("chains read-only automations run-history and GitHub catalog/repos prewarm and invalidates them together", async () => {
     confirmBootPrefetchAccount("acc-1");
-    let listCalls = 0;
+    const listPageSizes: number[] = [];
     let runsCalls: Array<{ id: string; size: number }> = [];
     let catalogCalls = 0;
     let reposCalls = 0;
     const fakeDokod = {
       automation: {
-        list: async () => {
-          listCalls += 1;
-          return { automations: [{ id: "auto-1" }, { id: "auto-2" }], nextPageToken: "" };
+        list: async (pageSize: number) => {
+          listPageSizes.push(pageSize);
+          return {
+            automations: [
+              { id: "auto-1", triggers: [{ type: "cron" }] },
+              { id: "auto-2", triggers: [{ type: "interval" }] },
+            ],
+            nextPageToken: "",
+          };
         },
         runs: async (id: string, size: number) => {
           runsCalls.push({ id, size });
@@ -665,7 +675,7 @@ describe("subpage API prewarm slots (Home / Drive / Automations)", () => {
 
     const storage = {
       getItem: (key: string) =>
-        key === "dokod.automations.lastSelectedId" ? "auto-2" : null,
+        key === LAST_SELECTED_AUTOMATION_STORAGE_KEY ? "auto-2" : null,
     };
 
     const res = prefetchSubpageAutomationsList(fakeDokod, "acc-1", { storage });
@@ -673,13 +683,13 @@ describe("subpage API prewarm slots (Home / Drive / Automations)", () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    assert.equal(listCalls, 1);
+    assert.deepEqual(listPageSizes, [AUTOMATION_PAGE_SIZE]);
     assert.deepEqual(runsCalls, [{ id: "auto-2", size: 6 }]);
     assert.equal(catalogCalls, 1);
     assert.equal(reposCalls, 1);
 
     // Foreground claims consume every prefetched slot with zero extra network calls.
-    const claimedList = await fakeDokod.automation.list(20, "", new AbortController().signal, undefined);
+    const claimedList = await fakeDokod.automation.list(AUTOMATION_PAGE_SIZE, "", new AbortController().signal, undefined);
     const claimedRuns = await fakeDokod.automation.runs("auto-2", 6, "", new AbortController().signal);
     const claimedCatalog = await fakeDokod.automation.github.catalog(new AbortController().signal);
     const claimedRepos = await fakeDokod.automation.github.repositories(new AbortController().signal);
@@ -687,7 +697,7 @@ describe("subpage API prewarm slots (Home / Drive / Automations)", () => {
     assert.equal(claimedRuns.runs.length, 1);
     assert.equal(claimedCatalog.available, true);
     assert.equal(claimedRepos.repositories.length, 1);
-    assert.equal(listCalls, 1);
+    assert.equal(listPageSizes.length, 1);
     assert.equal(runsCalls.length, 1);
     assert.equal(catalogCalls, 1);
     assert.equal(reposCalls, 1);
@@ -698,5 +708,61 @@ describe("subpage API prewarm slots (Home / Drive / Automations)", () => {
     invalidateSubpagePrewarm(fakeDokod, "automations");
     await fakeDokod.automation.runs("auto-2", 6, "", new AbortController().signal);
     assert.equal(runsCalls.length, 3);
+  });
+
+  it("prefetches runs for the page's default scheduled selection and skips runs when only GitHub rules exist", async () => {
+    confirmBootPrefetchAccount("acc-1");
+    let runsCalls: Array<{ id: string; size: number }> = [];
+    const mixedDokod = {
+      automation: {
+        list: async () => ({
+          automations: [
+            { id: "gh-1", triggers: [{ type: "github" }] },
+            { id: "time-1", triggers: [{ type: "cron" }] },
+            { id: "time-2", triggers: [{ type: "once" }] },
+          ],
+          nextPageToken: "",
+        }),
+        runs: async (id: string, size: number) => {
+          runsCalls.push({ id, size });
+          return { runs: [{ id: "run-time-1" }], nextPageToken: "" };
+        },
+      },
+    } as unknown as Parameters<typeof prefetchSubpageAutomationsList>[0];
+
+    const rememberedGitHub = createMemoryStorage({
+      [LAST_SELECTED_AUTOMATION_STORAGE_KEY]: "gh-1",
+    });
+    const res = prefetchSubpageAutomationsList(mixedDokod, "acc-1", {
+      storage: rememberedGitHub,
+    });
+    await res.promise;
+    await Promise.resolve();
+    await Promise.resolve();
+
+    assert.deepEqual(runsCalls, [{ id: "time-1", size: 6 }]);
+
+    runsCalls = [];
+    const githubOnlyDokod = {
+      automation: {
+        list: async () => ({
+          automations: [{ id: "gh-1", triggers: [{ type: "github" }] }],
+          nextPageToken: "",
+        }),
+        runs: async (id: string, size: number) => {
+          runsCalls.push({ id, size });
+          return { runs: [], nextPageToken: "" };
+        },
+      },
+    } as unknown as Parameters<typeof prefetchSubpageAutomationsList>[0];
+
+    const githubOnly = prefetchSubpageAutomationsList(githubOnlyDokod, "acc-1", {
+      storage: rememberedGitHub,
+    });
+    await githubOnly.promise;
+    await Promise.resolve();
+    await Promise.resolve();
+
+    assert.deepEqual(runsCalls, []);
   });
 });

@@ -15,13 +15,13 @@ import {
   createDesktopBrowserSidebarContent,
   type CloudBrowserTabPayload,
 } from "../../browser/contract";
-import { agentBrowserWork } from "../../browser/domain/attention";
+import { desktopBrowserOrbState, groupOrbTasks } from "../../browser/domain/attention";
 import { BrowserActivityPreview } from "../../browser/presentation/orb";
 import { useCloudBrowserTabs } from "../../browser/presentation/useCloudBrowserTabs";
 import { useDesktopBrowserTabs } from "../../browser/presentation/useDesktopBrowserTabs";
 import { useOrbProjection } from "../../browser/presentation/useOrbProjection";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
-import { useWorkbenchShell } from "../../workbench-shell/presentation";
+import { useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
 import { IWebPreview } from "../contract";
 
 /** The tab on screen in a view of the cloud Browser, which may be a popup of the one it opened. */
@@ -51,26 +51,29 @@ function OpenedWindowIcon() {
 }
 
 /** Switches the right side of Home between the tasks and what is open in this conversation: files,
- * pages and the tabs of the browser. While an Agent works in the browser it counts those tabs, and
- * leads to them first. Without opened content it is hidden but keeps its place. */
-export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds: readonly string[] }) {
+ * pages and the tabs of the browser. Like the orb of the other pages it counts the tasks in the
+ * preview, turns amber while one waits for the user, and leads to their tabs first. Without opened
+ * content it is hidden but keeps its place. */
+export function OpenedContentToggle() {
   const { t } = useDokodI18n();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const sidebar = useService(ICompanionSidebar);
   const previews = useService(IWebPreview);
   const { setRightInspectorOpen } = useWorkbenchShell();
+  const { companionSplitOpen } = useWorkbenchDetailTrack();
   const { scopeKey, open, content, panelElementId } = useSnapshot(sidebar.store);
   const { scopes } = useSnapshot(previews.tabs);
   const desktop = useDesktopBrowserTabs();
   const localTabs = visibleDesktopBrowserTabs(desktop);
   const cloudTabs = useCloudBrowserTabs();
   const activity = useOrbProjection();
-  const work = agentBrowserWork(activity, idleThreadIds);
-  const running = work.state === "running" ? work.tabs.length : 0;
-  // The number stays while it fades out after the last Agent stops.
-  const [count, setCount] = useState(running);
-  if (running > 0 && running !== count) setCount(running);
-  const waiting = work.state === "waiting";
+  const agentTabs = [...activity.attentionItems, ...activity.runningItems];
+  const agentState = agentTabs.length > 0 ? desktopBrowserOrbState(activity) : undefined;
+  const waiting = agentState === "attention";
+  const tasks = groupOrbTasks(activity).length;
+  // The number stays while it fades out after the last task.
+  const [count, setCount] = useState(tasks);
+  if (tasks > 0 && tasks !== count) setCount(tasks);
 
   const shown = Boolean(scopeKey && open && (!content || content.tabbed));
   const shownTabId = !shown
@@ -80,14 +83,15 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
       : content?.kind === DESKTOP_BROWSER_SIDEBAR_KIND
         ? desktop?.activeTabId
         : null;
-  const agentTab = work.target;
-  const showsAgentTab = work.tabs.some((tab) => tab.tabId === shownTabId);
+  const agentTab = agentTabs.find((tab) => tab.tabId === activity.primaryTabId);
+  // While a tab waits for the user, the others do not count as the one to see.
+  const showsAgentTab = agentTabs.some((tab) => tab.tabId === shownTabId && (!waiting || tab.isHandoff));
   // The activity outlasts the last tab for a moment.
   const target = [...localTabs, ...cloudTabs].some((tab) => tab.tabId === agentTab?.tabId) && !showsAgentTab ? agentTab : undefined;
-  const previewsActivity = work.state !== "none" && (!shown || Boolean(target));
+  const previewsActivity = Boolean(agentState) && (!shown || Boolean(target));
 
   const label = target
-    ? t(waiting ? "common.desktopBrowserOrb.attentionSection" : "common.desktopBrowserOrb.runningSection")
+    ? t(target.group === "attention" ? "common.desktopBrowserOrb.attentionSection" : "common.desktopBrowserOrb.runningSection")
     : t(shown ? "common.companionSidebar.backToTasks" : "common.companionSidebar.openedContent");
   const hasContent =
     Boolean(scopeKey && scopes[scopeKey]?.tabs.length) || localTabs.length + cloudTabs.length + activity.totalCount > 0;
@@ -95,13 +99,13 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
   const button = (
     <BareIconButton
       ref={buttonRef}
-      aria-label={target && running > 0 ? `${label} (${running})` : label}
+      aria-label={target?.group === "running" ? `${label} (${tasks})` : label}
       title=""
       aria-expanded={shown}
       aria-controls={panelElementId || undefined}
       data-active={shown ? "true" : undefined}
       disabled={!scopeKey}
-      data-agent-running={running > 0 ? "true" : undefined}
+      data-agent-state={agentState}
       data-empty={hasContent ? undefined : "true"}
       className={`dokod-opened-toggle relative isolate ${waiting ? "!text-[var(--chroma-amber)]" : ""}`}
       onClick={(event) => {
@@ -117,7 +121,8 @@ export function OpenedContentToggle({ idleThreadIds }: { readonly idleThreadIds:
           openTab(target);
           return;
         }
-        if (shown) setRightInspectorOpen(true);
+        // A floating sidebar left the rail as it was.
+        if (shown && companionSplitOpen) setRightInspectorOpen(true);
         const lastCloudTab =
           last?.kind === CLOUD_BROWSER_TAB_SIDEBAR_KIND
             ? cloudTabs.find((tab) => tab.tabId === shownCloudTabId(last))

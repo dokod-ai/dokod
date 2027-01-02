@@ -125,8 +125,7 @@ export function useVoiceInputControl(field: VoiceInputField) {
   const { currentLabel: voiceLanguageName, selected: voicePackage } = useVoiceInputLanguage(voicePackages);
   // Offline models answer once the utterance is over, so they record in a capsule; streaming
   // models write as the user speaks and only the microphone button changes.
-  const voiceRecordsFirst =
-    voice.phase === "transcribing" || (voice.session?.kind ?? voicePackage?.kind) === "offline";
+  const voiceRecordsFirst = (voice.session?.kind ?? voicePackage?.kind) === "offline";
   const voiceEndLabel = t("common.chat.composer.voice.end");
   const voiceStartLabel = t("common.chat.composer.voice.start");
   // The words belong on the button, not in the composer: while the model is still arriving the
@@ -362,7 +361,7 @@ type VoiceInputControlState = ReturnType<typeof useVoiceInputControl>;
 /** The microphone button, or the recording capsule in its place. */
 export function VoiceInputControl({ voice }: { voice: VoiceInputControlState }) {
   if (!voice.offered) return null;
-  if (voice.phase !== "idle" && voice.recordsFirst) {
+  if (voice.phase !== "idle" && voice.phase !== "transcribing" && voice.recordsFirst) {
     return (
       <VoiceInputCapsule
         phase={voice.phase}

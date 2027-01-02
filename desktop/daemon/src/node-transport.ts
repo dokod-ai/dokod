@@ -7,6 +7,7 @@ import { ControlError } from "./control-contract.js";
 export type NodeFrame =
   | { type: "snapshot"; connection_id?: string; server_unix_ms?: number; configuration: unknown }
   | { type: "call"; call_id: string; method: string; deadline_unix_ms: number; request: unknown; route: string }
+  | { type: "turn_activity" }
   | { type: "noop"; server_unix_ms?: number }
   | { type: "close"; reason: "lifetime" | "revoked" | "shutdown" };
 export type NodeResult = { call_id: string; route: string } & (

@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const zhCNCommon = {
   driveSave: {
     choose: "选择刚下载的文件上传到云盘",
+    wrongFile: {
+      name: "刚下载的是 {{downloaded}}，选中的是 {{picked}}。",
+      size: "选中的 {{picked}} 和刚下载的文件大小不同，可能不是同一个。",
+    },
+    chooseAgain: "重新选择",
+    uploadSeparately: "单独上传这个文件",
     imageUnavailable: "浏览器无法读取原图，请检查原图链接是否直接可用、网站是否允许跨域访问。",
   },
   desktopUpdate: {
@@ -672,6 +678,8 @@ export const zhCNCommon = {
       modelChanged: "模型已切换为",
       agentChanged: "Agent 已切换为",
       environmentChanged: "运行环境已切换",
+      switchedTo: "已切换到",
+      taskContinues: "任务继续执行",
       switchReasonUsageLimitBackup: "（额度已用完，自动切至备用）",
       switchReasonUsageLimitRestored: "（额度已恢复，切回主配置）",
       switchReasonSignInBackup: "（登录或密钥已失效，自动切至备用）",
@@ -1232,6 +1240,8 @@ export const zhCNCommon = {
         delegatingTaskNamed: "正在委派 {{name}}",
         runningCommand: "正在执行命令",
         runningCommandNamed: "正在执行 {{command}}",
+        waitingSeconds_one: "等待 {{count}} 秒",
+        waitingSeconds_other: "等待 {{count}} 秒",
         readingFiles: "正在查看文件",
         readingFileNamed: "正在查看 {{file}}",
         buildingPage: "正在制作页面",
@@ -1405,6 +1415,8 @@ export const zhCNCommon = {
       usageLimitNoBackup: "当前模型额度已用完。",
       usageLimit: "当前模型额度已用完，请切换模型或稍后重试。",
       usageLimitSwitch: "当前模型额度已用完。可以换个模型，或等额度恢复。",
+      usageLimitSwitching: "当前模型额度已用完，正在切换到 {{target}}…",
+      usageLimitSwitchingBackup: "当前模型额度已用完，正在切换到备用 Agent…",
       modelCapacity: "模型服务暂时满载，请稍后重发。",
       modelProviderError: "模型服务出错，请稍后重发。",
       network: "网络连接失败，请稍后重发。",
@@ -1464,6 +1476,7 @@ export const zhCNCommon = {
     ariaLabel: "浏览器状态",
     attentionSection: "需要处理",
     runningSection: "Agent 正在使用浏览器",
+    tabCount_other: "{{count}} 个标签页",
     needsActionFallback: "需要你处理",
     takenOverSubtitle: "已接管，等待交还",
     untitledTab: "浏览器标签页",

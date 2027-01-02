@@ -26,6 +26,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { preventImeSubmit } from "@dokod/ui-system/utils";
 import { t as translate, useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import type { ChannelPermissionSnapshot, IAssistantService } from "../contract";
 import { DiscordService } from "../application/discord-service";
 import { classifyChannelListenerError } from "../domain/channelListenerError";
@@ -47,11 +48,6 @@ import {
 import { GuestConversationSettings } from "./GuestConversationSettings";
 
 const CARD = "rounded-[var(--radius-control)] border border-[var(--border-1)] bg-[var(--background-soft)] p-4";
-const WARNING_BOX =
-  "flex flex-col gap-2 rounded-lg border border-[color-mix(in_srgb,var(--status-warning-strong)_35%,var(--border-1))] bg-[var(--surface-warning-subtle)] px-3 py-2.5 type-meta text-[var(--status-warning-strong)]";
-const DANGER_BOX =
-  "flex flex-col gap-1 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_35%,var(--border-1))] bg-[var(--surface-danger-subtle)] px-3 py-2.5 type-meta text-[var(--status-danger-strong)]";
-
 export function DiscordDialogHost({
   api,
   refresh,
@@ -256,10 +252,11 @@ export function DiscordDialog({
                 ) : null}
               </div>
               {listenerError ? (
-                <div role="alert" className={listenerError.tone === "error" ? DANGER_BOX : WARNING_BOX}>
-                  <strong className="font-semibold">{discordListenerErrorTitle(listenerError.kind, t)}</strong>
-                  <span>{discordListenerErrorBody(listenerError.kind, t)}</span>
-                </div>
+                <WorkbenchError
+                  scene="chat"
+                  title={discordListenerErrorTitle(listenerError.kind, t)}
+                  message={discordListenerErrorBody(listenerError.kind, t)}
+                />
               ) : (
                 <>
                   <p role="status" className="m-0 flex items-start gap-1.5 type-small text-[var(--text-secondary)]">
@@ -326,34 +323,28 @@ export function DiscordDialog({
           <InlineLoadingSkeleton label={t("assistant.channels.discord.connecting")} className="h-4 w-28" />
         ) : null}
         {state.intentDisabled ? (
-          <div role="alert" className={WARNING_BOX}>
-            <strong className="font-semibold">{t("assistant.channels.discord.intentTitle")}</strong>
-            <span>{state.error}</span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Button asChild variant="outline" size="xs">
-                <a href={DISCORD_DEVELOPER_PORTAL_URL} target="_blank" rel="noopener noreferrer" data-open-external>
-                  <OpenLinkLinedIcon aria-hidden size={12} />
-                  {t("assistant.channels.discord.openDeveloperPortal")}
-                </a>
-              </Button>
-              <Button
-                type="submit"
-                form={replacing ? "discord-replace-form" : "discord-connect-form"}
-                variant="ghost"
-                size="xs"
-                disabled={state.busy || !tokenReady}
-              >
-                <RetryLinedIcon aria-hidden size={12} />
-                {t("common.actions.retry")}
-              </Button>
-            </div>
-          </div>
+          <WorkbenchError
+            scene="chat"
+            title={t("assistant.channels.discord.intentTitle")}
+            message={state.error}
+          >
+            <ErrorStateAction asChild>
+              <a href={DISCORD_DEVELOPER_PORTAL_URL} target="_blank" rel="noopener noreferrer" data-open-external>
+                <OpenLinkLinedIcon aria-hidden size={14} />
+                {t("assistant.channels.discord.openDeveloperPortal")}
+              </a>
+            </ErrorStateAction>
+            <ErrorStateAction
+              type="submit"
+              form={replacing ? "discord-replace-form" : "discord-connect-form"}
+              disabled={state.busy || !tokenReady}
+            >
+              <RetryLinedIcon aria-hidden size={14} />
+              {t("common.actions.retry")}
+            </ErrorStateAction>
+          </WorkbenchError>
         ) : state.error ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_35%,var(--border-1))] bg-[color-mix(in_srgb,var(--state-danger)_8%,transparent)] px-3 py-2 sm:flex-nowrap">
-            <p className="m-0 min-w-0 flex-1 type-meta text-[var(--state-danger)]" role="alert">
-              {state.error}
-            </p>
-          </div>
+          <WorkbenchError scene="chat" message={state.error} />
         ) : null}
 
         <DialogFooter>

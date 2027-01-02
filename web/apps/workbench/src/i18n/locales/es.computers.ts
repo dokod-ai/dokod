@@ -99,6 +99,7 @@ export const esComputers = {
     card: {
       officialAccount: "Cuenta oficial",
       installFailed: "Error al instalar",
+      canTakeTasks: "Disponible",
       waitingToWake: "En reposo",
       unavailable: "No disponible",
       unavailableWithReason: "No disponible: {{reason}}",

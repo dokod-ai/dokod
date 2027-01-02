@@ -168,8 +168,6 @@ export const esDrive = {
     previousItem: "Anterior",
     nextItem: "Siguiente",
     htmlModePreview: "Vista previa",
-    htmlModeCode: "Código fuente",
-    htmlModeLabel: "Modo de vista",
     htmlLoading: "Preparando documento…",
     htmlError: "No se puede previsualizar este documento",
     archiveEmpty: "El archivo comprimido está vacío",

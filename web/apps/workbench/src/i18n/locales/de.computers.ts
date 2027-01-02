@@ -104,6 +104,7 @@ export const deComputers = {
     card: {
       officialAccount: "Offizielles Konto",
       installFailed: "Installation fehlgeschlagen",
+      canTakeTasks: "Verfügbar",
       waitingToWake: "Bereit zum Aufwecken",
       unavailable: "Nicht verfügbar",
       unavailableWithReason: "Nicht verfügbar: {{reason}}",

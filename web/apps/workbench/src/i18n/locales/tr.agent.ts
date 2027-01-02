@@ -370,8 +370,8 @@ export const trAgent = {
     jumpToUnread_one: "{{count}} yeni yanıt",
     jumpToUnread_other: "{{count}} yeni yanıt",
     jumpToUnreadOverflow: "{{count}}+ yeni yanıt",
-    jumpToChoices: "Önerilen sonraki adımlar",
-    jumpToChoicesMultiple: "Önerilen sonraki adımlar ({{count}})",
+    jumpToChoices: "Görülmemiş öneriler",
+    jumpToChoicesMultiple: "Görülmemiş öneriler ({{count}})",
     needsYou_one: "{{count}} öğe için kararınız gerekiyor",
     needsYou_other: "{{count}} öğe için kararınız gerekiyor",
     pendingChoice: {

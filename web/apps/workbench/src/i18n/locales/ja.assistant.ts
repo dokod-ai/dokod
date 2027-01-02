@@ -618,6 +618,7 @@ export const jaAssistant = {
     },
     channels: {
       connect: "接続",
+      comingSoon: "近日公開",
       manageChannel: "チャネル管理",
       guestPermissions: "グループ・ゲスト権限",
       guestPermissionsTitle: "{{brand}} のグループ・ゲスト権限",
@@ -627,6 +628,8 @@ export const jaAssistant = {
         discord: "DM やサーバーで doko とやり取り",
         feishu: "チームチャットとドキュメント連携",
         lark: "グローバルチームチャットとドキュメント連携",
+        teams: "Teams のチャットからタスクを依頼",
+        line: "LINE のトークからタスクを依頼",
       },
       moreActionsAria: "{{brand}} のその他の操作",
       disconnect: "接続解除",
@@ -885,6 +888,7 @@ export const jaAssistant = {
     actions: {
       archive: "アーカイブ",
       unarchive: "アーカイブ解除",
+      markDone: "完了にする",
       locateInChat: "元のメッセージへ移動",
       locating: "関連メッセージを検索中",
       locateFailed: "関連メッセージを読み込めませんでした。もう一度お試しください。",
@@ -906,6 +910,8 @@ export const jaAssistant = {
       copyBranchWithName: "ブランチ名をコピー：{{branch}}",
       openBranchDiff: "ローカルブランチの変更を見る",
       workspaceLabel: "コンピュータ：",
+      filesOffline: "オフラインのためファイルを変更できません",
+      computerUnknown: "不明なコンピュータ",
       initialTitle: "旧称：{{title}}",
       openPreview: "プレビューを開く",
       openFile: "ファイルを開く",

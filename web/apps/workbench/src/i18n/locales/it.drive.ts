@@ -168,8 +168,6 @@ export const itDrive = {
     previousItem: "Precedente",
     nextItem: "Successivo",
     htmlModePreview: "Anteprima",
-    htmlModeCode: "Sorgente",
-    htmlModeLabel: "Modalità di visualizzazione",
     htmlLoading: "Preparazione documento…",
     htmlError: "Impossibile visualizzare l'anteprima di questo documento",
     archiveEmpty: "L'archivio è vuoto",

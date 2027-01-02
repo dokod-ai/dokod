@@ -3,6 +3,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { AgentNavigationIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 
 export function AssistantSetupHint({
   needsAgentInstallation,
@@ -43,11 +44,14 @@ export function AssistantSetupHint({
     </NoticeBanner>
   );
   if (needsAgentInstallation && installError) return (
-    <NoticeBanner className="chat-recovery" tone="danger" required role="alert">
-      <span className="chat-recovery__text">{installError}</span>
-      <Button type="button" size="sm" variant="outline" onClick={onRetryInstall}>
-        {t("assistant.settings.retry")}
-      </Button>
+    <NoticeBanner className="chat-recovery" tone="danger" required icon={null}>
+      <WorkbenchError
+        layout="compact"
+        className="flex-[1_1_180px]"
+        message={installError}
+        retryLabel={t("assistant.settings.retry")}
+        onRetry={onRetryInstall}
+      />
     </NoticeBanner>
   );
   if (needsAgentInstallation) {

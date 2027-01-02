@@ -34,6 +34,7 @@ import {
 } from "./conversation";
 import type { ChatAvatarActivity } from "./ToolResult";
 import { formatLocaleDateTime, useDokodI18n, type DokodLocale, type DokodTranslateFn } from "../../i18n";
+import { WorkbenchError } from "../WorkbenchError";
 import type { InlineHtmlSend } from "./markdown/context";
 
 export interface ExecutionBoundaryChange {
@@ -43,6 +44,12 @@ export interface ExecutionBoundaryChange {
   readonly modelChanged: boolean;
   readonly computerChanged: boolean;
   readonly workspaceChanged: boolean;
+  /** The backup runs the message of `previousRun` again. */
+  readonly resumedOnBackup?: boolean;
+}
+/** Server runs the message of a Run that used up its quota again under this input ID. */
+export function backupReplayInputId(runId: string): string {
+  return `usage-backup-${runId}`;
 }
 type LinkAction =
   | { type: "open-url"; url: string }
@@ -105,7 +112,7 @@ export interface AttachmentNavigation {
     id: string,
     signal: AbortSignal,
     locate?: (row: HTMLElement) => HTMLElement | Range | null,
-    options?: Pick<RevealMessageOptions, "behavior" | "align" | "topOffset" | "skipHighlight">,
+    options?: Pick<RevealMessageOptions, "behavior" | "align" | "topOffset" | "bottomClearance" | "skipHighlight">,
   ): Promise<HTMLElement | null>;
 }
 
@@ -194,6 +201,10 @@ export type ConversationMessagesProps = {
   canSaveToInbox?: (m: DokodTranscriptMessage, final: boolean) => boolean;
   onSaveToInbox?: (m: DokodTranscriptMessage) => void;
   routerBackup?: "unknown" | "configured" | "none";
+  /** Inputs the server still holds in the queue, without the blocked ones. */
+  queuedInputIds?: readonly string[];
+  /** Names the Agent and model a Run uses. */
+  resolveRunTargetName?: (run: TranscriptRun) => string;
   renderRunFailureActions?: (run: TranscriptRun) => ReactNode;
   onOpenAgentThread?: (threadId: string) => void;
   onRetryStoppedRun?: (run: TranscriptRun, text: string) => void;
@@ -480,6 +491,8 @@ export const RunFooterContext = createContext<{
   readonly renderRunFailureActions?: ConversationMessagesProps["renderRunFailureActions"];
   readonly routerBackup?: ConversationMessagesProps["routerBackup"];
   readonly switchedRunIds: ReadonlySet<string>;
+  /** Failed Runs whose message waits to start on the backup, with the backup's name once its Run is known. */
+  readonly switchingRunTargets: ReadonlyMap<string, string>;
   readonly retryableStoppedRun: {
     readonly runId: string;
     readonly text: string;
@@ -487,6 +500,7 @@ export const RunFooterContext = createContext<{
   readonly retryStoppedRunDisabled: boolean;
 }>({
   switchedRunIds: new Set(),
+  switchingRunTargets: new Map(),
   retryableStoppedRun: null,
   retryStoppedRunDisabled: false,
 });
@@ -566,6 +580,7 @@ export function RunFooter({
     routerBackup,
     renderRunFailureActions,
     switchedRunIds,
+    switchingRunTargets,
     retryableStoppedRun,
     retryStoppedRunDisabled,
   } = useContext(RunFooterContext);
@@ -575,53 +590,77 @@ export function RunFooter({
   const usageLimit = run.errorClass === "FAILURE_CLASS_USAGE_LIMIT";
   const usageExhausted = usageLimit || run.errorClass === "FAILURE_CLASS_BALANCE_INSUFFICIENT";
   const showError = failed && Boolean(run.errorClass || run.errorMessage) && !(usageExhausted && switchedRunIds.has(run.id));
+  const switchingTarget = showError && usageExhausted ? switchingRunTargets.get(run.id) : undefined;
   const isStopped = isStoppedRunWithoutError(run);
   const retryText =
     (isStopped || isResendableFailedRun(run)) && retryableStoppedRun?.runId === run.id
       ? retryableStoppedRun.text
       : null;
   const showStoppedRow = isStopped && (!suppressStoppedLabel || retryText !== null);
+  const errorTone = runFailureTone(run.errorClass);
+  let errorText = "";
+  if (showError) {
+    errorText = usageLimit && routerBackup === "none"
+      ? t("common.chat.failures.usageLimitNoBackup")
+      : runFailureNotice(run.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, { ...accountPlan, noLocal: !localRemedy }, resolveAgentComputerName?.(run), {
+          agent: run.agentComputerId ? resolveWorkspaceName?.(run.agentComputerId) : undefined,
+          workspace: run.workspaceComputerId && run.workspaceComputerId !== run.agentComputerId
+            ? resolveWorkspaceName?.(run.workspaceComputerId)
+            : undefined,
+        });
+    if (Number(run.errorResetsAtUnixMs) > 0) {
+      errorText += ` ${failureResetsAt(Number(run.errorResetsAtUnixMs), t, locale)}`;
+    }
+  }
+  const errorActions = showError && (
+    <>
+      {renderRunFailureActions?.(run)}
+      {!isStopped && retryText !== null && (
+        <ConfirmRetry
+          disabled={retryStoppedRunDisabled}
+          onRetry={() => onRetryStoppedRun(run, retryText)}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-w-full h-auto min-h-7 whitespace-normal"
+              disabled={retryStoppedRunDisabled}
+            >
+              <RetryLinedIcon size={12} aria-hidden />
+              <span>{t("common.actions.retry")}</span>
+            </Button>
+          }
+        />
+      )}
+    </>
+  );
+  if (switchingTarget !== undefined) {
+    return (
+      <div className="chat-run-error" data-tone="warning">
+        <span role="status" className="min-w-0 flex-[1_1_20rem]">
+          {switchingTarget
+            ? t("common.chat.failures.usageLimitSwitching", { target: switchingTarget })
+            : t("common.chat.failures.usageLimitSwitchingBackup")}
+        </span>
+        <div className="chat-run-error__actions" />
+      </div>
+    );
+  }
   return (
     <>
       {showError && (
-        <div className="chat-run-error" data-tone={runFailureTone(run.errorClass)}>
-          <span role="alert" className="min-w-0 flex-[1_1_20rem]">
-            {usageLimit && routerBackup === "none"
-              ? t("common.chat.failures.usageLimitNoBackup")
-              : runFailureNotice(run.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, { ...accountPlan, noLocal: !localRemedy }, resolveAgentComputerName?.(run), {
-                  agent: run.agentComputerId ? resolveWorkspaceName?.(run.agentComputerId) : undefined,
-                  workspace: run.workspaceComputerId && run.workspaceComputerId !== run.agentComputerId
-                    ? resolveWorkspaceName?.(run.workspaceComputerId)
-                    : undefined,
-                })}
-            {Number(run.errorResetsAtUnixMs) > 0 && (
-              <>
-                {" "}
-                {failureResetsAt(Number(run.errorResetsAtUnixMs), t, locale)}
-              </>
-            )}
-          </span>
-          <div className="chat-run-error__actions">
-            {renderRunFailureActions?.(run)}
-            {!isStopped && retryText !== null && (
-              <ConfirmRetry
-                disabled={retryStoppedRunDisabled}
-                onRetry={() => onRetryStoppedRun(run, retryText)}
-                trigger={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="max-w-full h-auto min-h-7 whitespace-normal"
-                    disabled={retryStoppedRunDisabled}
-                  >
-                    <RetryLinedIcon size={12} aria-hidden />
-                    <span>{t("common.actions.retry")}</span>
-                  </Button>
-                }
-              />
-            )}
-          </div>
+        <div className="chat-run-error" data-tone={errorTone}>
+          {errorTone === "danger" ? (
+            <WorkbenchError scene="chat" message={errorText}>
+              <div className="chat-run-error__actions">{errorActions}</div>
+            </WorkbenchError>
+          ) : (
+            <>
+              <span role="alert" className="min-w-0 flex-[1_1_20rem]">{errorText}</span>
+              <div className="chat-run-error__actions">{errorActions}</div>
+            </>
+          )}
         </div>
       )}
       {showStoppedRow && (

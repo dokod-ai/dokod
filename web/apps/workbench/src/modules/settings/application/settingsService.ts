@@ -20,6 +20,8 @@ import type { PreferencesPort } from "../ports/preferencesPort";
 
 const LAST_SETTINGS_SECTION_KEY = "dokod.settings.lastSection";
 const GENERAL_SETTINGS_STORAGE_KEY = GENERAL_PREFERENCES_STORAGE_KEY;
+/** Kept on this device for every account, across sign-outs and updates. */
+const DEVELOPER_UNLOCKED_KEY = "dokod.settings.developerUnlocked";
 const DEVELOPER_UNLOCK_TAPS = 5;
 const DEVELOPER_UNLOCK_INTERVAL_MS = 1200;
 
@@ -36,6 +38,14 @@ function initialSettingsSection(current: SettingsSection): SettingsSection {
 
 /** Settings reopens at the last section, except the hidden one. */
 const isRememberedSection = (section: SettingsSection) => section !== "developer";
+
+function readDeveloperUnlocked(): boolean {
+  try {
+    return window.localStorage.getItem(DEVELOPER_UNLOCKED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 function writeLastSettingsSection(section: SettingsSection): void {
   if (!isRememberedSection(section)) return;
@@ -109,11 +119,11 @@ export class SettingsService implements SettingsContract {
     }
     if (target !== undefined) {
       const resolved = resolveSettingsSection(target);
-      this.state.developerUnlocked = resolved === "developer";
+      this.state.developerUnlocked = resolved === "developer" || readDeveloperUnlocked();
       this.setSection(resolved);
       return;
     }
-    this.state.developerUnlocked = false;
+    this.state.developerUnlocked = readDeveloperUnlocked();
     this.state.section = initialSettingsSection(this.state.section);
   }
   setSection(section: SettingsSection): void {
@@ -133,6 +143,11 @@ export class SettingsService implements SettingsContract {
     this.lastTitleTapAt = now;
     if (this.titleTapCount >= DEVELOPER_UNLOCK_TAPS) {
       this.state.developerUnlocked = true;
+      try {
+        window.localStorage.setItem(DEVELOPER_UNLOCKED_KEY, "1");
+      } catch {
+        // Ignore storage failures.
+      }
       this.resetTitleTap();
       this.state.section = "developer";
       return true;

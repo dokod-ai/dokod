@@ -13,6 +13,15 @@ const settled=new Set([...typing,"A007","A047"]);
 const none={eye:0,gaze:0,head:0,blink:0};
 // A quarter of a CSS pixel, half a dot of a sharp screen.
 const FLOAT_STEP=.25;
+// The doorway is clear of the open lid. Both canvases share this mark
+// until the cat is through, even if the task changes during the leap.
+const center={x:0,y:0};
+function doorway(station,width){
+  if(!station||!width)return center;
+  // The browser's second screen moves the whole keyboard to the left.
+  const hinge=station.e*286/width-143;
+  return {x:clamp(hinge-24,-85,-33),y:-7};
+}
 
 // How much of the live director's face the current take lets through.
 function influence(p,scene,clicked,card,still){
@@ -111,7 +120,7 @@ export class FlowActor {
       queueMicrotask(()=>{if(predecessor===last)predecessor=null;});
     }
     this.unobserve?.();
-    this.stage?.remove();this.stage=null;this.parkedDesk=null;
+    this.stage?.remove();this.stage=null;this.parkedDesk=null;this.parkedAt=null;this.parkedPaint=null;
   }
   // Drawn joints and props are stored in canvas pixels.
   inherit(){
@@ -119,6 +128,7 @@ export class FlowActor {
     this.before=null;
     if(!before||before.width!==canvas.width||before.height!==canvas.height)return;
     this.rig=before.rig;this.now=before.now;this.stamp=before.stamp;
+    this.grid={width:before.width,height:before.height};
   }
   /** One tag is one take. Inside it nothing blends unless its clock jumps. */
   follow(key,at,dt){
@@ -139,6 +149,14 @@ export class FlowActor {
   }
   recallFromEscape(){
     this.recall(true);
+  }
+  // The parked computer is kept in the pixels of the canvas it left from. Rescale it to the
+  // current backing store when another screen or page zoom resizes the canvas.
+  parked(canvas){
+    const v=this.parkedDesk,at=this.parkedAt;
+    if(!v||!at||!at.width||!at.height||at.width===canvas.width&&at.height===canvas.height)return v;
+    const r=canvas.width/at.width,q=canvas.height/at.height;
+    return {...v,a:v.a*r,b:v.b*q,c:v.c*r,d:v.d*q,e:v.e*r,f:v.f*q};
   }
   /** Moves the clock on by time that passed without a drawing, and counts on from here. */
   advance(seconds){
@@ -208,14 +226,21 @@ export class FlowActor {
     const opt={full,dark,dx:scene.dx,dy:scene.dy,foldOnly:scene.foldOnly,attention:0};
     const g=canvas.getContext("2d",{willReadFrequently:true});
     const d=canvas.width/286;
+    const drewAt=this.grid;
+    this.grid={width:canvas.width,height:canvas.height};
+    const resized=!!(drewAt&&(drewAt.width!==canvas.width||drewAt.height!==canvas.height));
     const play=f.playing&&!f.still&&f.active;
     if(!play)this.departAt=null;
     if((!f.active||f.still)&&this.stage){
-      this.stage.remove();this.stage=null;this.parkedDesk=null;this.onTrip(false);this.recall();
+      this.stage.remove();this.stage=null;this.parkedDesk=null;this.parkedAt=null;this.parkedPaint=null;this.onTrip(false);this.recall();
     }
     // Keep the laptop stationary at home while doko leaves to play.
     if(play&&!this.stage&&this.departAt==null){
       this.parkedDesk=Flow.station;
+      this.parkedAt=drewAt??this.grid;
+      this.door=full?center:doorway(this.parkedDesk,this.parkedAt.width);
+      this.fold=0;
+      this.parkedPaint=null;
       this.departAt=this.now+Flow.depart;
     }
     const leaving=play&&!this.stage&&this.now<this.departAt;
@@ -225,7 +250,7 @@ export class FlowActor {
       !f.wearing&&signal?.ready!==false);
     this.fast=!!(play||away||key!=="idle"||Flow.moving||clicked);
     this.settled=false;
-    if(f.reduced)Flow.reset();
+    if(f.reduced||resized&&!away&&!leaving)Flow.reset();
     const frameName=away?"play":leaving?"depart":key;
     if(canvas.dataset.flowScene!==frameName)canvas.dataset.flowScene=frameName;
     const tag=leaving?"play/stand":key+"/"+(typing.has(key)?0:scene.cycle??0)+(this.browsing?"/browser":"");
@@ -248,10 +273,9 @@ export class FlowActor {
     const enabled=f.hero&&f.active&&!f.still&&!f.reduced&&!away&&!leaving&&
       !f.wearing&&!f.inviting&&(desk||this.free&&!f.card);
     const control=this.control,pointed=enabled?f.pointedControl:undefined;
-    // Ease out over bare space. A competing response takes the same frame
-    // without restarting the scene clock or lifting either paw off the desk.
-    if(!enabled||pointed==="settings")control.call=0;
-    if(!enabled||pointed==="call")control.settings=control.slide=0;
+    // Switching directly between buttons eases both responses from the
+    // current pose. Neither gesture owns the keyboard clock.
+    if(!enabled)control.call=control.settings=control.slide=0;
     live=respond(control,pointed,desk,dt,live);
     if(control.call+control.settings>.002)this.fast=true;
     if(desk&&control.settings>.002)opt.curious=control.settings;
@@ -272,21 +296,48 @@ export class FlowActor {
         Lull.quiet();
         this.play??=rig.createPlay();
         if(!this.stage)this.onTrip(true);
-        if(!playFrame(this,canvas,dt,dark,play)){
-          if(this.parkedDesk)Flow.drawStation(g,this.parkedDesk);
+        if(!play&&!this.returning&&(!scene.desk||!this.parkedDesk))this.door=center;
+        if(!playFrame(this,canvas,dt,dark,play,!!this.parkedDesk&&!scene.desk)){
+          // Repaint only on a change. If work ended out of sight, put the
+          // laptop away before the cat comes back through the door.
+          if(this.parkedDesk){
+            const painted=this.parkedPaint;
+            if(!scene.desk||this.fold||!painted||painted.desk!==this.parkedDesk||painted.width!==canvas.width||
+                painted.height!==canvas.height||painted.dark!==dark){
+              g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.restore();
+              // Close in the time it takes to open the return portal. A
+              // quick reversal picks up the hinge where it actually is.
+              this.fold=Math.max(0,this.fold+(scene.desk?-2:2)*dt);
+              const desk=this.parked(canvas);
+              const shown=this.fold?Flow.foldStation(desk,this.fold):desk;
+              if(shown.k<=.004){this.parkedDesk=null;this.parkedPaint=null;return;}
+              Flow.drawStation(g,shown);
+              this.parkedPaint={desk:this.parkedDesk,width:canvas.width,height:canvas.height,dark};
+            }
+          }else{
+            this.parkedPaint=null;
+          }
           return;
         }
-        this.stage.remove();this.stage=null;this.departAt=null;this.returning=false;
+        this.stage.remove();this.stage=null;this.departAt=null;this.returning=false;this.parkedPaint=null;
         this.onTrip(false);
+        // The top clear was skipped while the stage was up. Clear once before painting landing.
+        g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.restore();
         // A new request during landing belongs to the next trip. Finishing
         // an old animation must not switch off the new one.
         Flow.begin(g,time,mode,false);Flow.scene("played-return");
-        if(this.parkedDesk){
-          Flow.drawStation(g,this.parkedDesk);
-          Flow.keepStation(this.parkedDesk);
-          this.parkedDesk=null;
+        if(this.parkedDesk&&scene.desk){
+          const desk=Flow.foldStation(this.parked(canvas),this.fold);
+          Flow.drawStation(g,desk);
+          Flow.keepStation(desk);
         }
+        this.parkedDesk=null;this.parkedAt=null;
+        g.translate(this.door.x,this.door.y);
         this.hits=rig.Still.rest(g,full,dark);
+        // Still reports local points. Hit testing uses rail coordinates.
+        if(!full)for(const p of [this.hits.head,this.hits.earL,this.hits.earR]){
+          p[0]+=this.door.x;p[1]+=this.door.y;
+        }
         return;
       }
       Flow.scene(tag);
@@ -298,6 +349,7 @@ export class FlowActor {
         opt.typingFrames=this.frames;
       }
       const shift=Flow.deskSpace(g,this.browsing?1:0);
+      if(leaving)g.translate(this.door.x,this.door.y);
       // The second screen grows from its foot and folds away behind the cat.
       if(this.browsing)Flow.item(g,"screen",37,20,()=>f.monitor(g,pose.beat,dark),true);
       if(shift){

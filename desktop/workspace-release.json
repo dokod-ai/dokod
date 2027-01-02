@@ -4,19 +4,19 @@
     "sha256": "9b7b7cfc74892eab46c2c85d6cb7dc4863bf8dab0a222cfcfb8ae4604c69c86c"
   },
   "nativeGateway": {
-    "version": "v0.3.53",
-    "sha256": "fcc56698e58f9d440c8a9ec0635c320dfb2068222d6ac6d8574d406ce6ee4c1f"
+    "version": "v0.3.54",
+    "sha256": "842033b8aed710dc3b7deeb6a8f7030ec4a976b77fb5e463e71f7d51e0f01bf2"
   },
   "tunnelNative": {
-    "version": "v0.1.10",
-    "sha256": "3457e9ee5d4011429ac113280ec72823b14a66978a82f1e46e76f23978eb6127"
+    "version": "v0.1.11",
+    "sha256": "6d1752bddf4cc61daca27e15e764f8c7b3f0b0809fcb93fcfb2001b8e3e2fd13"
   },
   "workspaceService": {
-    "version": "v0.0.31",
-    "sha256": "6e0f64dc6c6b124b0aa9de4c194bf1ee568009b71578dced8f042ff983d17a50"
+    "version": "v0.0.34",
+    "sha256": "e5047f35f067b3cad073c4e034d5f02dcee0e9377498f965df0aabbace02f59a"
   },
   "agentVM": {
-    "version": "sha-429a38b6f6d58b4205195acd475897bb8ea76880",
-    "sha256": "90b7dc1c03b5f333cc50a02974594d80baf9c82fcbae9a71703c03b7c2bfb9e6"
+    "version": "sha-3ab447627d66aa73a8e77aec11354d7d454cb876",
+    "sha256": "4b4f4ad97e16cef3cc7c4036bbbd21127cf2b08a45d2919da797dc31b8c99d47"
   }
 }

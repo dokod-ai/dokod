@@ -12,6 +12,7 @@ import {
 } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber, RollingText } from "@dokod/ui-system/components/rolling-number";
 import type {
@@ -36,6 +37,7 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import {
   CodeBlock,
   MarkdownInlineCode,
@@ -51,13 +53,14 @@ import { locateAndHighlightTextInContainer } from "../../../shared/chat/previewO
 import { AgentTranscriptSelectionActionProvider } from "../../../shared/chat/quoteSelection";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { useSlidingIndicator } from "../../../shared/useSlidingIndicator";
+import { IAgentWorkbench } from "../../agent/contract";
 import {
   buildPullRequestActivityTimeline,
   countPullRequestChecks,
   sortPullRequestChecks,
   type PullRequestDiagnosticSummary,
 } from "../domain/inbox";
-import { InboxPullRequestFiles } from "./InboxPullRequestFiles";
+import { InboxPullRequestFiles, type PullRequestFilesView } from "./InboxPullRequestFiles";
 import {
   createPullRequestQuoteSelectionAction,
   parsePullRequestLocateLocation,
@@ -773,6 +776,7 @@ export function InboxPullRequestDetail({
   const { repository, number } = pr;
   const headSha = detail?.headSha ?? "";
   const panelRef = useRef<HTMLDivElement | null>(null);
+  const filesViewRef = useRef<PullRequestFilesView | null>(null);
   const quoteTargetRef = useRef(quoteTarget);
   quoteTargetRef.current = quoteTarget;
   const onSaveExcerptRef = useRef(onSaveExcerptToInbox);
@@ -875,6 +879,7 @@ export function InboxPullRequestDetail({
         {detail?.headSha ? (
           <InboxPullRequestFiles
             key={detail.headSha}
+            viewRef={filesViewRef}
             requestKey={requestKey}
             headSha={detail.headSha}
             totalFiles={pr.diff?.changedFiles}
@@ -981,24 +986,31 @@ export function InboxPullRequestLoadError({ reason, url, onRetry }: {
   readonly onRetry?: () => void;
 }) {
   const { t } = useDokodI18n();
+  const workbench = useService(IAgentWorkbench);
   const message = reason === "GITHUB_REAUTH_REQUIRED" ? "errorReconnect"
     : reason === "GITHUB_REPOSITORY_INACCESSIBLE" ? "errorInaccessible"
     : reason === "GITHUB_RATE_LIMITED" ? "errorRateLimited"
     : "error";
   return (
-    <div className="dokod-inbox-pr-file-note" role="status">
-      <span>{t(`${copy}.${message}`)}</span>
+    <WorkbenchError
+      className="mb-3 px-2"
+      live="status"
+      message={t(`${copy}.${message}`)}
+      onRetry={message === "errorReconnect" ? undefined : onRetry}
+    >
+      {message === "errorReconnect" || message === "errorInaccessible" ? (
+        <ErrorStateAction onClick={() => workbench.navigate("connectors")}>
+          {t(message === "errorReconnect" ? "assistant.inbox.reconnectAction" : "assistant.inbox.manageConnectors")}
+        </ErrorStateAction>
+      ) : null}
       {url ? (
-        <Button size="xs" variant="outline" asChild>
+        <ErrorStateAction asChild>
           <a href={url} target="_blank" rel="noreferrer">
-            <OpenLinkLinedIcon aria-hidden size={13} />
+            <OpenLinkLinedIcon aria-hidden size={14} />
             {t(`${copy}.viewOnGitHub`)}
           </a>
-        </Button>
+        </ErrorStateAction>
       ) : null}
-      {onRetry ? (
-        <Button size="xs" variant="ghost" onClick={onRetry}>{t("common.actions.retry")}</Button>
-      ) : null}
-    </div>
+    </WorkbenchError>
   );
 }

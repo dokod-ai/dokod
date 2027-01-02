@@ -1182,6 +1182,187 @@ describe("AccountService pushes and reads that change only the version", () => {
     }
   });
 
+  describe("a wait the owner sets aside", () => {
+    const at = "2026-12-12T10:00:00Z";
+    const waiting = { section: "needs_me", state: "waiting", runId: "run-1", canMarkWaitDone: true, waitingSummary: "Pick a day", lastActivityAt: at };
+    const done = { section: "done", state: "finished", runId: "run-1", canUnmarkDone: true, lastActivityAt: at };
+    const next = { section: "working", state: "working", runId: "run-2", lastActivityAt: "2026-12-12T10:05:00Z" };
+    const offline = async () => { throw new Error("offline"); };
+    /** A waiting Task, counted once; `press` marks the row as the list shows it. */
+    const startWaiting = async () => {
+      const thread = working("t-wait", { currentRunState: "completed", progress: waiting });
+      const h = await started([thread]);
+      const port = h.port as Record<string, unknown>;
+      port.thread = offline;
+      port.progressCounts = offline;
+      Object.assign(h.service.taskProgress.store.counts, { needs_me: 1, working: 0, done: 0, active: 1, completed: 0 });
+      const held = () => h.service.store.threadsById["t-wait"];
+      return {
+        h, port, thread, held,
+        press: (row = held()!) => h.service.taskProgress.markWaitDone(row as never),
+        pushed: (progress: Record<string, unknown>, version: string) =>
+          h.emitHint("dokod.thread.changed", push(working("t-wait", { currentRunState: progress.state === "working" ? "running" : "completed", progress }), version)),
+        listed: async (version: string) => {
+          h.list([{ ...thread, version }]);
+          await h.service.refreshThreads({ silent: true });
+        },
+        counts: () => {
+          const { needs_me, working: running, done: marked, active, completed } = h.service.taskProgress.store.counts;
+          return [needs_me, running, marked, active, completed];
+        },
+      };
+    };
+
+    it("moves at once and stays there when older reads and pushes arrive late", async () => {
+      const t = await startWaiting();
+      const seen: unknown[] = [];
+      // Something else of the Thread changed unseen, so the mark is version 12.
+      t.port.markThreadDone = async () => {
+        await t.listed("10");
+        seen.push(t.held()?.progress?.state);
+        t.pushed(waiting, "10");
+        seen.push(t.held()?.progress?.state);
+        return { ...done, threadVersion: "12" };
+      };
+      try {
+        assert.equal(await t.press(), true);
+        t.pushed(waiting, "11");
+        assert.deepEqual(seen, ["finished", "finished"]);
+        assert.deepEqual([t.held()?.version, t.held()?.progress?.state, t.counts()], ["12", "finished", [0, 0, 1, 0, 1]]);
+        await t.listed("11");
+        assert.equal(t.held()?.progress?.state, "finished");
+        t.pushed(next, "13");
+        assert.equal(t.held()?.progress?.state, "working");
+      } finally {
+        t.h.service.dispose();
+      }
+    });
+
+    it("goes back when the press never arrived", async () => {
+      const t = await startWaiting();
+      t.port.markThreadDone = offline;
+      try {
+        assert.equal(await t.press(), false);
+        assert.deepEqual([t.held()?.progress?.state, t.held()?.progress?.waitingSummary, t.counts()], ["waiting", "Pick a day", [1, 0, 0, 1, 0]]);
+      } finally {
+        t.h.service.dispose();
+      }
+    });
+
+    it("shows the new Run, counted once, when the Task went on before the press arrived", async () => {
+      for (const first of ["push", "read"]) {
+        const t = await startWaiting();
+        t.port.markThreadDone = async () => {
+          if (first === "push") t.pushed(next, "11");
+          t.port.thread = async () => working("t-wait", { version: "11", progress: next });
+          throw new Error("changed");
+        };
+        try {
+          assert.equal(await t.press(), false);
+          assert.deepEqual([t.held()?.version, t.held()?.currentRunState, t.held()?.progress?.runId, t.counts()], ["11", "running", "run-2", [0, 1, 0, 1, 0]], first);
+        } finally {
+          t.h.service.dispose();
+        }
+      }
+    });
+
+    it("counts as done when only the reply was lost", async () => {
+      for (const told of ["push", "read"]) {
+        const t = await startWaiting();
+        t.port.markThreadDone = async () => {
+          if (told === "push") t.pushed(done, "11");
+          else t.port.thread = async () => working("t-wait", { version: "11", currentRunState: "completed", progress: done });
+          throw new Error("connection lost");
+        };
+        try {
+          assert.equal(await t.press(), true);
+          assert.deepEqual([t.held()?.version, t.held()?.progress?.state, t.counts()], ["11", "finished", [0, 0, 1, 0, 1]], told);
+        } finally {
+          t.h.service.dispose();
+        }
+      }
+    });
+
+    it("goes by what Server says when something else of the Task changed before the press failed", async () => {
+      for (const told of ["directory", "push", "push without progress"]) {
+        for (const readable of [true, false]) {
+          const t = await startWaiting();
+          t.port.markThreadDone = async () => {
+            if (told === "directory") await t.listed("11");
+            else t.h.emitHint("dokod.thread.changed", { ...push(t.thread, "11", { title: "Renamed" }), ...(told === "push" ? {} : { progress: undefined }) });
+            if (readable) t.port.thread = async () => ({ ...t.thread, version: "11" });
+            throw new Error("connection lost");
+          };
+          try {
+            assert.equal(await t.press(), false);
+            assert.deepEqual([t.held()?.version, t.held()?.progress?.state, t.held()?.progress?.waitingSummary], ["11", "waiting", "Pick a day"], `${told}, ${readable}`);
+            // The directory brings no change to the counts; they are read again.
+            if (told !== "directory") assert.deepEqual(t.counts(), [1, 0, 0, 1, 0], told);
+          } finally {
+            t.h.service.dispose();
+          }
+        }
+      }
+    });
+
+    it("shows a Task that goes on with its own SubTask as working, whatever arrives first", async () => {
+      const goesOn = { section: "working", state: "working", runId: "run-1", lastActivityAt: at };
+      for (const first of ["reply", "directory", "title push", "lost reply"]) {
+        const t = await startWaiting();
+        t.port.markThreadDone = async () => {
+          const thread = { ...t.thread, version: "11", progress: goesOn };
+          if (first === "directory") {
+            t.h.list([thread]);
+            await t.h.service.refreshThreads({ silent: true });
+            t.pushed(goesOn, "11");
+          }
+          if (first === "title push") t.h.emitHint("dokod.thread.changed", { ...push(t.thread, "12", { title: "Renamed" }), progress: undefined });
+          if (first === "lost reply") {
+            t.port.thread = async () => thread;
+            throw new Error("connection lost");
+          }
+          return { ...goesOn, threadVersion: "11" };
+        };
+        try {
+          assert.equal(await t.press(), true, first);
+          assert.equal(t.held()?.progress?.state, "working", first);
+        } finally {
+          t.h.service.dispose();
+        }
+      }
+    });
+
+    it("stays gone when it is deleted while it is read after a failed press", async () => {
+      const t = await startWaiting();
+      t.port.markThreadDone = offline;
+      t.port.thread = async () => {
+        t.h.emitHint("dokod.thread.changed", { threadId: "t-wait", version: "12", threadState: { id: "t-wait", status: "deleted" } });
+        return t.thread;
+      };
+      try {
+        assert.equal(await t.press(), false);
+        assert.equal(t.held(), undefined);
+      } finally {
+        t.h.service.dispose();
+      }
+    });
+
+    it("sends one press, and goes by the directory when the row is an older copy", async () => {
+      const t = await startWaiting();
+      let writes = 0;
+      t.port.markThreadDone = async () => { writes += 1; return { ...done, threadVersion: "11" }; };
+      try {
+        assert.deepEqual(await Promise.all([t.press(), t.press()]), [true, true]);
+        assert.equal(await t.press(t.thread as never), true);
+        t.pushed(next, "12");
+        assert.equal(await t.press(t.thread as never), false);
+        assert.equal(writes, 1);
+      } finally {
+        t.h.service.dispose();
+      }
+    });
+  });
+
   it("leaves a Task that runs again alone when an older copy of it is marked done", async () => {
     const finished = working("t-again", {
       currentRunState: "completed",

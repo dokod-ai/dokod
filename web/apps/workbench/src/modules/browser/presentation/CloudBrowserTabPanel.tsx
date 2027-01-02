@@ -1,7 +1,7 @@
 import { DriveSaveAction } from "../../drive/presentation";
 import "@dokod/remote-tab/style.css";
 import "./browserAgentHeading.css";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { RemoteTab, type RemoteTabDownload, type RemoteTabState } from "@dokod/remote-tab";
 import type { BrowserHandbackOutcome } from "@dokod/sdk";
@@ -25,7 +25,6 @@ import {
   ArrowLeftIcon,
   CloseIcon,
   CopyIcon,
-  IncognitoLinedIcon,
   InfoLinedIcon,
   LockFilledIcon,
   MoreHorizontalIcon,
@@ -36,6 +35,7 @@ import {
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { formatVersionedModelLabel } from "../../../shared/chat/compactModelLabel";
 import { ModelLabel } from "../../../shared/chat/ModelLabel";
 import { errorMessage } from "../../../shared/errors";
@@ -45,15 +45,22 @@ import { useDocumentDarkTheme } from "../../../shared/useDocumentDarkTheme";
 import { sleepingDokoIcon } from "../../assistant/contract";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
 import { PanelWindowControls } from "../../companion-sidebar/presentation/PanelWindowControls";
-import { IWebPreview, previewTabKey } from "../../web-preview/contract";
 import { useOpenedTabs } from "../../web-preview/presentation/useOpenedTabs";
 import { closeCloudTab } from "../application/closeCloudTab";
 import { openBrowserTab } from "../application/openPanel";
 import { reportFrom } from "../application/reportBrowserOperation";
+import { moveBrowserStripTab, stripTabKey } from "../application/stripTabOrder";
+import {
+  focusPanelOf,
+  isCloudPageKeyboard,
+  isEditableKeyboardTarget,
+  tabInStep,
+  tabStepOf,
+  takePanelFocus,
+} from "../application/tabKeyboard";
 import { shownCloudBrowserTab, visibleDesktopBrowserTabs } from "../application/tabs";
 import {
   createCloudBrowserTabContent,
-  createDesktopBrowserSidebarContent,
   desktopBrowserBridge,
   ICloudBrowser,
   type CloudBrowserTab,
@@ -65,10 +72,12 @@ import { BrowserImportButton } from "./BrowserImportButton";
 import { browserImportStrings, browserPanelMenuCommands } from "./browserPanelMenu";
 import { BrowserTabStrip } from "./BrowserTabStrip";
 import { cloudBrowserTabMessages } from "./cloudBrowserMessages";
+import { PageBadges } from "./PageBadges";
 import { useCloudBrowserTabs } from "./useCloudBrowserTabs";
 import { type BrowserTabAgentBadge, useBrowserTabAgents } from "./useBrowserTabAgents";
 import { useDesktopBrowserTabs } from "./useDesktopBrowserTabs";
 import { useHasImported } from "./useHasImported";
+import { useOrderedBrowserStripTabs } from "./useOrderedBrowserStripTabs";
 
 type Translate = ReturnType<typeof useDokodI18n>["t"];
 
@@ -97,11 +106,18 @@ function DownloadNotice({ download, onDismiss }: {
   }, [completed, download, onDismiss]);
   const dismiss = () => onDismiss(download);
   if (download.state === "elsewhere") return null;
+  if (download.state === "failed") {
+    return (
+      <div data-slot="cloud-browser-download" className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5">
+        <WorkbenchError layout="compact" message={cloudText(t, downloadTexts.failed, { name: download.name })} />
+      </div>
+    );
+  }
   return (
     <p
-      role={download.state === "failed" ? "alert" : "status"}
+      role="status"
       data-slot="cloud-browser-download"
-      className={`m-0 shrink-0 border-b border-[var(--border-1)] px-3 py-1.5 type-meta [overflow-wrap:anywhere] ${download.state === "failed" ? "text-[var(--state-danger)]" : "text-[var(--text-secondary)]"}`}
+      className="m-0 shrink-0 border-b border-[var(--border-1)] px-3 py-1.5 type-meta [overflow-wrap:anywhere] text-[var(--text-secondary)]"
     >
       {cloudText(t, downloadTexts[download.state], { name: download.name })}
       {completed ? (
@@ -256,10 +272,9 @@ export function CloudBrowserTabPanel({
   const browser = useService(ICloudBrowser);
   const { running, tabs: listed, wantedTab } = useSnapshot(browser.store);
   const cloudTabs = useCloudBrowserTabs();
-  const previews = useService(IWebPreview);
-  const opened = useOpenedTabs();
   const localTabs = visibleDesktopBrowserTabs(useDesktopBrowserTabs());
 
+  const panelRef = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const view = useRef<PooledRemoteTab | null>(null);
   const leaseRef = useRef<{
@@ -450,11 +465,15 @@ export function CloudBrowserTabPanel({
     wasRunning.current = running;
   }, [running, visible]);
 
-  const tabs: DesktopBrowserTabSummary[] = [
-    ...localTabs,
-    ...cloudTabs.map((other) => (other.tabId === tab.tabId ? tab : other)),
-    ...(cloudTabs.some((other) => other.tabId === tab.tabId) ? [] : [tab]),
-  ];
+  const effectiveCloudTabs = useMemo(
+    () => [
+      ...cloudTabs.map((other) => (other.tabId === tab.tabId ? tab : other)),
+      ...(cloudTabs.some((other) => other.tabId === tab.tabId) ? [] : [tab]),
+    ],
+    [cloudTabs, tab],
+  );
+  const tabs = useOrderedBrowserStripTabs(localTabs, effectiveCloudTabs);
+  const opened = useOpenedTabs(tabs, visible ? tab : undefined);
   const { badgeOf } = useBrowserTabAgents(tabs);
   const activeAgentBadge = tab.ownerKind === "agent" ? badgeOf(tab) : null;
   useEffect(() => {
@@ -467,6 +486,24 @@ export function CloudBrowserTabPanel({
     setError(undefined);
     if (state?.tabs.some((popup) => popup.id === next.tabId)) void view.current?.show(next.tabId);
     else openBrowserTab(sidebar, sidebar.store.scopeKey, next);
+  };
+  useEffect(() => {
+    if (visible) takePanelFocus(tab, panelRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, tab.tabId]);
+  // The tab keys go around the whole strip, also from inside the page, which would get them otherwise.
+  const switchTabByKey = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const step = tabStepOf(event);
+    if (!step || tabs.length < 2 || isImeKeyboardEvent(event)) return;
+    // The picture takes its keys in a hidden field. Any other field is one that the user types in.
+    const inPage = isCloudPageKeyboard(event.target);
+    if (inPage ? tab.ownerKind === "agent" : isEditableKeyboardTarget(event.target)) return;
+    const next = tabInStep(tabs, tab.tabId, step);
+    if (!next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    focusPanelOf(next);
+    select(next);
   };
   const onHoverTab = (other: DesktopBrowserTabSummary | null) => {
     if (!browser.livePool) return;
@@ -491,13 +528,11 @@ export function CloudBrowserTabPanel({
     view.current?.act({ type });
   };
   const showNext = () => {
+    if (opened.tabs.length && opened.selectNeighbor(stripTabKey(tab), select)) return;
     const others = tabs.filter((other) => other.tabId !== tab.tabId);
     const position = tabs.findIndex((other) => other.tabId === tab.tabId);
     const next = others[position] ?? others[position - 1];
-    const beside = opened.tabs.at(-1);
-    const { scopeKey } = sidebar.store;
     if (next) select(next);
-    else if (beside && scopeKey) previews.openTab(scopeKey, previewTabKey(beside));
     else if (bridge) close();
     else sidebar.showHome();
   };
@@ -577,8 +612,11 @@ export function CloudBrowserTabPanel({
 
   return (
     <aside
+      ref={panelRef}
+      tabIndex={-1}
+      onKeyDownCapture={switchTabByKey}
       aria-label={t("workspaces.preview.sitePreviewAria")}
-      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)]"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)] outline-none"
       data-slot="cloud-browser-panel"
     >
       <BrowserTabStrip
@@ -587,6 +625,14 @@ export function CloudBrowserTabPanel({
         selectedId={tab.tabId}
         agentBadgeOf={badgeOf}
         onHoverTab={onHoverTab}
+        onReorderTabs={(fromTab, toTab) =>
+          moveBrowserStripTab(
+            fromTab,
+            toTab,
+            tabs,
+            bridge?.reorderTabs ? (order) => bridge.reorderTabs?.(order) : undefined,
+          )
+        }
         select={select}
         canClose={(other) => Boolean(other.cloudContextId || bridge?.closeTab)}
         close={(other, task) => {
@@ -620,16 +666,8 @@ export function CloudBrowserTabPanel({
             setError(cause);
           });
         }}
-        newTab={() => {
-          // What the user opens stays on this computer.
-          if (!bridge) sidebar.showHome();
-          else
-            void bridge.newTab?.().then(() => {
-              const { scopeKey } = sidebar.store;
-              if (scopeKey) sidebar.open(scopeKey, createDesktopBrowserSidebarContent());
-            });
-        }}
-        before={opened.row}
+        newTab={opened.newTab}
+        previews={opened.rows}
         after={
           <PanelWindowControls
             label={t("workspaces.preview.layout.websiteSidebarLabel")}
@@ -660,7 +698,7 @@ export function CloudBrowserTabPanel({
           </QuickTooltip>
         ) : null}
         <form
-          className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)]"
+          className="@container flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-[var(--radius-control)] border border-transparent bg-[var(--background-soft)] pr-1 pl-2.5 transition focus-within:border-[var(--border-focus)] focus-within:bg-[var(--background)]"
           onKeyDown={preventImeSubmit}
           onSubmit={submit}
         >
@@ -710,38 +748,25 @@ export function CloudBrowserTabPanel({
               {cloudText(t, "stillsMode")}
             </Badge>
           ) : null}
-          {tab.isEphemeral ? (
-            <Badge
-              variant="outline"
-              data-slot="cloud-browser-private-badge"
-              className="border-[color-mix(in_srgb,var(--brand-primary)_28%,transparent)] bg-[var(--dokod-brand-soft)] text-[var(--brand-ink)]"
-            >
-              <IncognitoLinedIcon aria-hidden />
-              {t("agent.composer.browserHandoff.privateTab")}
-            </Badge>
-          ) : null}
-          <QuickTooltip label={t("workspaces.preview.reloadTitle")} side="left">
-            <BareIconButton
-              size="sm"
-              className="size-6 shrink-0 rounded-full"
-              aria-label={t("workspaces.preview.reloadSiteAria")}
-              title=""
-              disabled={!usable}
-              onClick={() => act("reload")}
-            >
-              <RefreshIcon aria-hidden size={13} />
-            </BareIconButton>
-          </QuickTooltip>
+          <PageBadges cloud isPrivate={tab.isEphemeral} />
+          <BareIconButton
+            size="sm"
+            className="size-6 shrink-0 rounded-full"
+            aria-label={t("workspaces.preview.reloadSiteAria")}
+            title=""
+            disabled={!usable}
+            onClick={() => act("reload")}
+          >
+            <RefreshIcon aria-hidden size={13} />
+          </BareIconButton>
         </form>
         {hasImported ? null : <BrowserImportButton />}
         <DropdownMenu modal={false}>
-          <QuickTooltip label={t("common.actions.more")} side="left">
-            <DropdownMenuTrigger asChild>
-              <BareIconButton aria-label={t("common.actions.more")} title="">
-                <MoreHorizontalIcon aria-hidden size={15} />
-              </BareIconButton>
-            </DropdownMenuTrigger>
-          </QuickTooltip>
+          <DropdownMenuTrigger asChild>
+            <BareIconButton aria-label={t("common.actions.more")} title="">
+              <MoreHorizontalIcon aria-hidden size={15} />
+            </BareIconButton>
+          </DropdownMenuTrigger>
           <DropdownMenuContent align="end" mobilePresentation="anchored" className="w-max min-w-[180px] p-1">
             {menuCommands.map(({ id, label, enabled, separatorBefore }) => {
               const Icon = menuIcons[id];
@@ -760,12 +785,7 @@ export function CloudBrowserTabPanel({
       </header>
 
       {problem && !controlled ? (
-        <p
-          role="alert"
-          className="m-0 shrink-0 border-b border-[var(--border-1)] bg-[color-mix(in_srgb,var(--status-danger-strong)_8%,var(--background))] px-3 py-1.5 type-meta text-[var(--state-danger)]"
-        >
-          {problem}
-        </p>
+        <WorkbenchError layout="compact" className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5" message={problem} />
       ) : null}
       {recentDownloads.map((file) => (
         <DownloadNotice key={file.completed!.key} download={file} onDismiss={dismissDownload} />

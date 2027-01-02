@@ -11,6 +11,7 @@ import {
 import { CircuitStatusTrack, type CircuitState } from "./CircuitStatusTrack";
 import { DokodWordmark } from "./DokodWordmark";
 import { useDokodI18n } from "../i18n";
+import { WorkbenchError } from "./WorkbenchError";
 
 export type AuthCallbackStatus = "running" | "ok" | "error" | "info";
 
@@ -153,12 +154,14 @@ export function AuthCallbackCard({
 
       <main className="w-full max-w-[448px] rounded-[var(--radius-dialog)] border border-[var(--border-1)] bg-[var(--background-fronted)] p-6 shadow-[var(--shadow-panel)] sm:p-7">
         <div className="flex items-start gap-3.5">
-          <div
-            className="grid size-10 shrink-0 place-items-center rounded-xl border"
-            style={iconPalette}
-          >
-            {statusIcon}
-          </div>
+          {status === "error" && message ? null : (
+            <div
+              className="grid size-10 shrink-0 place-items-center rounded-xl border"
+              style={iconPalette}
+            >
+              {statusIcon}
+            </div>
+          )}
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="type-meta font-medium text-[var(--text-tertiary)]">
@@ -191,23 +194,13 @@ export function AuthCallbackCard({
 
         {message ? (
           status === "error" ? (
-            <div
-              role="alert"
-              className="mt-4 rounded-[var(--radius-control)] border px-3.5 py-2.5 type-small leading-relaxed"
-              style={{
-                color: "var(--state-danger)",
-                borderColor: "color-mix(in srgb, var(--state-danger) 28%, var(--border-1))",
-                backgroundColor: "color-mix(in srgb, var(--state-danger) 7%, var(--background-fronted))",
-              }}
-            >
-              {message}
-            </div>
+            <WorkbenchError className="mt-4" message={message} />
           ) : (
             <p
               role="status"
               className="mt-4 type-small leading-relaxed text-[var(--text-secondary)]"
             >
-              {message}
+              {t(message)}
             </p>
           )
         ) : null}

@@ -373,7 +373,7 @@ describe("createHomeTaskPeekIndex equivalence", () => {
       peek.deliverables.map((d) => ({ kind: d.kind, key: d.key, label: d.label })),
       [
         { kind: "image", key: "att:att-new-img", label: "final.png" },
-        { kind: "web-preview", key: "web:https://t-p-2.aneway.ai/live", label: "t-p-2.aneway.ai" },
+        { kind: "web-preview", key: "web:https://t-p-2.aneway.ai/live", label: "" },
         { kind: "attachment", key: "att:att-old-html", label: "prototype.html" },
         { kind: "web-preview", key: "web:https://t-p-1.aneway.ai/demo", label: "Prototype Demo" },
       ],

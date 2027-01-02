@@ -3,13 +3,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Badge } from "@dokod/ui-system/components/badge";
 import { Button } from "@dokod/ui-system/components/button";
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@dokod/ui-system/components/dropdown-menu";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { StatusBadge } from "@dokod/ui-system/components/status-badge";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
@@ -20,16 +13,11 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   CopyIcon,
-  DeleteIcon,
-  EditIcon,
   FileIcon,
-  MoreHorizontalIcon,
   PlayIcon,
 } from "@dokod/ui-system/icons";
 import { AgentMessageMarkdown } from "../../../shared/chat/ChatMarkdown";
-import { ConfirmPopover } from "../../../shared/ConfirmPopover";
 import { OverflowTooltip, Tooltip, TooltipContent, TooltipTrigger } from "@dokod/ui-system/components/tooltip";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { AssistantMonochromeIcon } from "../../../shared/WorkbenchSurfaceIcons";
@@ -39,23 +27,29 @@ import type { Automation } from "../contract";
 import { automationRunReasonLabel } from "../domain/runReasons";
 import { timeZoneLabel } from "../../../shared/timeZoneLabel";
 import { automationDisplayTimezone, triggerLabel } from "../domain/summary";
+import { AutomationActionsMenu, focusActiveRun, useAutomationActions } from "./AutomationActions";
 import { AutomationMentionPill } from "./AutomationMentionCard";
 import { AutomationRunHistory } from "./AutomationRunHistory";
 import { Hint, Timestamp, useAutomations } from "./shared";
 
 export function AutomationDetail({
   item,
+  revealRun,
+  onRunRevealed,
   onBackToList,
   onAskAssistant,
   onOpenAssistantSettings,
 }: {
   item: Automation;
+  /** Asks to move to the run in progress once this automation is shown. */
+  revealRun: boolean;
+  onRunRevealed: () => void;
   onBackToList?: () => void;
   onAskAssistant?: (item: Automation) => void;
   onOpenAssistantSettings: () => void;
 }) {
   const { t, locale } = useDokodI18n();
-  const { state, service } = useAutomations();
+  const { service } = useAutomations();
   useSurfaceBootReady(true);
   const [promptExpanded, setPromptExpanded] = useState(false);
   const [promptOverflows, setPromptOverflows] = useState(false);
@@ -92,27 +86,14 @@ export function AutomationDetail({
     [copyWithFeedback, item.prompt],
   );
 
-  const resyncing = state.resyncingIds.includes(item.id);
-  const activeRun = state.runs.find((r) =>
-    ["pending", "starting", "running"].includes(r.state),
-  );
-  const runPending =
-    (state.pending?.action === "run" && state.pending.id === item.id) ||
-    service.isRunningCommand(item.id);
-  const githubOnly = item.triggers.every((trigger) => trigger.type === "github");
-  const canRun =
-    item.state === "enabled" ||
-    (item.state === "paused" && !item.pauseReason && !githubOnly);
-  const runDisabled = !canRun || runPending;
-  const runDisabledReason = runPending
-    ? t("automations.detail.runAlreadyRunning")
-    : !canRun
-      ? item.pauseReason
-        ? t("automations.detail.runDisabledPaused")
-        : githubOnly && item.state === "paused"
-          ? t("automations.detail.runDisabledPausedGitHub")
-          : t("automations.service.errors.AUTOMATION_NOT_ENABLED")
-      : "";
+  const {
+    resyncing, syncFailed, activeRun, runPending, githubOnly, runDisabled, runDisabledReason, viewRun,
+  } = useAutomationActions(item);
+  useEffect(() => {
+    if (!revealRun) return;
+    focusActiveRun();
+    onRunRevealed();
+  }, [revealRun, onRunRevealed]);
   const executionModeLabel =
     item.executionMode === "project"
       ? t("automations.editor.independentProject")
@@ -205,15 +186,7 @@ export function AutomationDetail({
               type="button"
               variant="ghost"
               className="automation-view-run"
-              onClick={() => {
-                if (activeRun.routerConversationId) {
-                  void service.openResult(activeRun);
-                } else {
-                  const row = document.getElementById("automation-active-run");
-                  row?.focus({ preventScroll: true });
-                  row?.scrollIntoView({ block: "nearest" });
-                }
-              }}
+              onClick={() => viewRun(focusActiveRun)}
             >
               <StatusDot tone="brand" pulse />
               {t("automations.detail.viewRun")}
@@ -232,77 +205,11 @@ export function AutomationDetail({
               </Button>
             </Hint>
           )}
-          <ConfirmPopover
-            open={state.deleting?.id === item.id}
-            onOpenChange={(open) => {
-              if (!open) service.cancelDelete();
-            }}
-            tone="destructive"
-            title={t("automations.page.deleteDialogTitle")}
-            description={t("automations.page.deleteDialogDescription", {
-              title: item.title,
-            })}
-            confirmLabel={t("automations.page.deleteConfirm")}
-            cancelLabel={t("automations.page.deleteCancel")}
-            onConfirm={() => void service.confirmDelete()}
-            onCancel={() => service.cancelDelete()}
-            anchor={
-              <span className="inline-flex">
-                <DropdownMenu modal={false}>
-                  <QuickTooltip label={t("automations.detail.moreActionsAria", { title: item.title })}>
-                    <DropdownMenuTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("automations.detail.moreActionsAria", {
-                          title: item.title,
-                        })}
-                      >
-                        <MoreHorizontalIcon />
-                      </Button>
-                    </DropdownMenuTrigger>
-                  </QuickTooltip>
-                  <DropdownMenuContent
-                    align="end"
-                    onCloseAutoFocus={(event) => {
-                      if (service.store.deleting?.id === item.id) {
-                        event.preventDefault();
-                      }
-                    }}
-                  >
-                    <DropdownMenuItem
-                      disabled={runPending || resyncing}
-                      onSelect={() => service.edit(item.id)}
-                    >
-                      <EditIcon />
-                      {t("common.actions.edit")}
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      disabled={runPending || resyncing}
-                      onSelect={() => service.duplicate(item.id)}
-                    >
-                      <CopyIcon />
-                      {t("automations.detail.duplicate")}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={runPending || resyncing}
-                      onSelect={() => requestAnimationFrame(() => service.requestDelete(item.id))}
-                    >
-                      <DeleteIcon />
-                      {t("automations.detail.delete")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </span>
-            }
-          />
+          <AutomationActionsMenu item={item} />
         </div>
       </header>
 
-      {item.syncState === "failed" && !resyncing ? (
+      {syncFailed ? (
         <div role="status" className="automation-detail-callout automation-detail-callout--danger">
           <span>{t("automations.detail.syncFailedNotice")}</span>
           <Button type="button" size="sm" variant="outline" onClick={() => void service.resync(item.id)}>

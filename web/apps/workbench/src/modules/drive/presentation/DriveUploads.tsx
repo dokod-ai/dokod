@@ -31,6 +31,7 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { IDriveUploads, type UploadTask } from "../contract";
@@ -256,16 +257,14 @@ export function DriveUploads() {
                 {t("common.actions.clear")}
               </Button>
             ) : null}
-            <QuickTooltip label={t("drive.uploads.collapseAria")}>
-              <PopoverClose asChild>
-                <BareIconButton
-                  size="md"
-                  aria-label={t("drive.uploads.collapseAria")}
-                >
-                  <ChevronDownIcon size={15} />
-                </BareIconButton>
-              </PopoverClose>
-            </QuickTooltip>
+            <PopoverClose asChild>
+              <BareIconButton
+                size="md"
+                aria-label={t("drive.uploads.collapseAria")}
+              >
+                <ChevronDownIcon size={15} />
+              </BareIconButton>
+            </PopoverClose>
           </div>
         </header>
         <div className="drive-upload-list">
@@ -305,10 +304,7 @@ export function DriveUploads() {
                     <span className="drive-upload-name">{task.name}</span>
                   </OverflowTooltip>
                   {inlineFileError ? (
-                    <p role="alert" className="drive-upload-error-inline">
-                      <WarningLinedIcon size={12} aria-hidden="true" />
-                      <span>{task.error}</span>
-                    </p>
+                    <WorkbenchError layout="compact" className="mt-1" message={task.error} />
                   ) : (
                     <>
                       <span
@@ -337,9 +333,7 @@ export function DriveUploads() {
                         </OverflowTooltip>
                       ) : null}
                       {task.error ? (
-                        <p role="alert" className="drive-upload-error">
-                          {task.error}
-                        </p>
+                        <WorkbenchError layout="compact" className="mt-1" message={task.error} />
                       ) : null}
                     </>
                   )}
@@ -380,16 +374,14 @@ export function DriveUploads() {
                         </BareIconButton>
                       </QuickTooltip>
                     ) : (
-                      <QuickTooltip label={t("common.actions.close")}>
-                        <BareIconButton
-                          size="md"
-                          className="drive-upload-dismiss"
-                          aria-label={t("common.actions.close")}
-                          onClick={() => service.dismiss(task.id)}
-                        >
-                          <CloseIcon size={14} />
-                        </BareIconButton>
-                      </QuickTooltip>
+                      <BareIconButton
+                        size="md"
+                        className="drive-upload-dismiss"
+                        aria-label={t("common.actions.close")}
+                        onClick={() => service.dismiss(task.id)}
+                      >
+                        <CloseIcon size={14} />
+                      </BareIconButton>
                     )}
                   </div>
                 ) : null}

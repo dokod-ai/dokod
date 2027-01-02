@@ -15,6 +15,8 @@ if (existsSync(join(directory, "offline"))) process.exit(1);
 // The VM of this host. Tests write the file to stop it, as the idle window does.
 const vmState = join(directory, "vm-state");
 writeFileSync(vmState, "STATE_STOPPED");
+const vmLine = fields => process.stderr.write(JSON.stringify(fields) + "\n");
+let vmReady = false;
 const server = createServer(async (req, res) => {
   let body = "";
   for await (const part of req) body += part;
@@ -30,6 +32,8 @@ const server = createServer(async (req, res) => {
       res.end(JSON.stringify({code:"unavailable",message:"fixture VM"}));
       return;
     }
+    if (!vmReady) vmLine({ msg: "vm.ready", duration_ms: 900, prepare_ms: 100, boot_ms: 500, agent_ready_ms: 300 });
+    vmReady = true;
   }
   if (request.hold) return;
   if (request.crash) process.exit(1);
@@ -45,6 +49,7 @@ const server = createServer(async (req, res) => {
 server.listen(socket);
 process.once("SIGTERM", () => {
   record("closed");
+  if (vmReady) vmLine({ msg: "vm.stopped", cause: "shutdown", duration_ms: 5900, uptime_ms: 5000 });
   process.stdin.destroy();
   server.close();
   server.closeAllConnections();

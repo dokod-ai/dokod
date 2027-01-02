@@ -19,7 +19,6 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import type { InboxPullRequestView } from "./inboxCard";
 
 const copy = "assistant.inbox.pullRequestDetail";
@@ -70,17 +69,15 @@ export function InboxPullRequestMenu({
   return (
     <>
       <DropdownMenu modal={false}>
-        <QuickTooltip label={t("assistant.inbox.moreAria")}>
-          <DropdownMenuTrigger asChild>
-            <BareIconButton
-              ref={moreButtonRef}
-              aria-label={t("assistant.inbox.moreAria")}
-              title=""
-            >
-              <MoreHorizontalIcon aria-hidden size={15} />
-            </BareIconButton>
-          </DropdownMenuTrigger>
-        </QuickTooltip>
+        <DropdownMenuTrigger asChild>
+          <BareIconButton
+            ref={moreButtonRef}
+            aria-label={t("assistant.inbox.moreAria")}
+            title=""
+          >
+            <MoreHorizontalIcon aria-hidden size={15} />
+          </BareIconButton>
+        </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
           mobilePresentation="anchored"

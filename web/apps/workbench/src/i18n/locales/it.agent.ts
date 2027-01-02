@@ -360,8 +360,8 @@ export const itAgent = {
     jumpToUnread_one: "{{count}} nuova risposta",
     jumpToUnread_other: "{{count}} nuove risposte",
     jumpToUnreadOverflow: "{{count}}+ nuove risposte",
-    jumpToChoices: "Prossimi passi suggeriti",
-    jumpToChoicesMultiple: "Prossimi passi suggeriti ({{count}})",
+    jumpToChoices: "Suggerimenti non visti",
+    jumpToChoicesMultiple: "Suggerimenti non visti ({{count}})",
     needsYou_one: "Decidi tu: {{count}}",
     needsYou_other: "Decidi tu: {{count}}",
     pendingChoice: {

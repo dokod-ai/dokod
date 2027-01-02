@@ -618,6 +618,7 @@ export const itAssistant = {
     },
     channels: {
       connect: "Connetti",
+      comingSoon: "Prossimamente",
       manageChannel: "Gestisci canale",
       guestPermissions: "Permessi gruppi e ospiti",
       guestPermissionsTitle: "Permessi gruppi e ospiti {{brand}}",
@@ -627,6 +628,8 @@ export const itAssistant = {
         discord: "Chatta con doko in DM e nei tuoi server",
         feishu: "Chat di team e workflow su documenti",
         lark: "Chat di team globale e workflow su documenti",
+        teams: "Assegna task dalle tue chat Teams",
+        line: "Assegna task dalle tue chat LINE",
       },
       moreActionsAria: "Altre azioni per {{brand}}",
       disconnect: "Disconnetti",
@@ -885,6 +888,7 @@ export const itAssistant = {
     actions: {
       archive: "Archivia",
       unarchive: "Ripristina",
+      markDone: "Segna come completata",
       locateInChat: "Vai al messaggio originale",
       locating: "Ricerca del messaggio collegato",
       locateFailed: "Impossibile caricare il messaggio collegato. Riprova.",
@@ -906,6 +910,8 @@ export const itAssistant = {
       copyBranchWithName: "Copia branch: {{branch}}",
       openBranchDiff: "Visualizza modifiche del branch locale",
       workspaceLabel: "Computer:",
+      filesOffline: "Offline, non è possibile modificare i file",
+      computerUnknown: "Computer sconosciuto",
       initialTitle: "In origine: {{title}}",
       openPreview: "Apri anteprima",
       openFile: "Apri file",

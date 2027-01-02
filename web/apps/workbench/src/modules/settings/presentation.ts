@@ -2,6 +2,7 @@ import { createElement, lazy, Suspense } from "react";
 
 export {
   SettingsDialogGate as SettingsDialog,
+  loadSettingsDialog,
   preloadSettingsDialog,
 } from "./presentation/SettingsDialogGate";
 

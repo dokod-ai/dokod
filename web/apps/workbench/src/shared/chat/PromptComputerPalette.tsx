@@ -14,11 +14,13 @@ import { SlidersLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
 import { QuickTooltip } from "../QuickTooltip";
 import { computerDisplayName } from "./mentions";
-import type { PromptComputerMention } from "./promptTypes";
+import type { PromptComputerCatalog, PromptComputerMention } from "./promptTypes";
 
 export interface PromptComputerPaletteProps {
   readonly id: string;
   readonly items: readonly PromptComputerMention[];
+  readonly OverloadStatus?: PromptComputerCatalog["OverloadStatus"];
+  readonly TaskCount?: PromptComputerCatalog["TaskCount"];
   readonly query: string;
   readonly highlightedKey: string | null;
   onHighlightKey(key: string): void;
@@ -67,22 +69,15 @@ export function promptComputerItemKey(item: PromptComputerMention): string {
   return `computers:${item.computerId}`;
 }
 
-export function PromptComputerPalette({
-  id,
-  items,
-  query,
-  highlightedKey,
-  onHighlightKey,
-  onSelect,
-  onMove,
+export function ComputerPreferencesButton({
   onOpenPreferences,
   onPreloadPreferences,
   onDismiss,
-}: PromptComputerPaletteProps) {
+}: Pick<PromptComputerPaletteProps, "onPreloadPreferences" | "onDismiss"> & {
+  onOpenPreferences(): void;
+}) {
   const { t } = useDokodI18n();
-  const title = t("assistant.workspace.title");
-
-  const headerAction = onOpenPreferences ? (
+  return (
     <QuickTooltip
       label={t("assistant.workspace.computerPreferencesSettings")}
       side="top"
@@ -104,6 +99,87 @@ export function PromptComputerPalette({
         <SlidersLinedIcon size={13} aria-hidden />
       </button>
     </QuickTooltip>
+  );
+}
+
+export function PromptComputerRow({
+  item,
+  OverloadStatus,
+  TaskCount,
+}: Pick<PromptComputerPaletteProps, "OverloadStatus" | "TaskCount"> & {
+  readonly item: PromptComputerMention;
+}) {
+  const { t } = useDokodI18n();
+  const Icon = item.computerKind === "local" ? LocalRuntimeLinedIcon : CloudRuntimeLinedIcon;
+  const status =
+    item.status === "ready" ? (
+      <StatusDot
+        tone="green"
+        size="xs"
+        pulse
+        ariaLabel={t("common.commandPalette.sources.live")}
+      />
+    ) : item.statusLabel ? (
+      <OverflowTooltip label={item.statusLabel}>
+        <span className="min-w-0 truncate text-xs text-[var(--text-tertiary)]">
+          {item.statusLabel}
+        </span>
+      </OverflowTooltip>
+    ) : null;
+  return (
+    <>
+      <div
+        className="grid min-w-0 auto-cols-[minmax(0,max-content)] grid-flow-col items-center gap-2.5"
+        data-computer-id={item.computerId}
+      >
+        <span
+          className="flex size-4 shrink-0 items-center justify-center text-[var(--text-secondary)]"
+          aria-hidden
+        >
+          <Icon size={15} />
+        </span>
+        <OverflowTooltip
+          label={item.name}
+          alwaysShow={computerDisplayName(item.name) !== item.name}
+        >
+          <span className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
+            {computerDisplayName(item.name)}
+          </span>
+        </OverflowTooltip>
+        {OverloadStatus ? (
+          <OverloadStatus computerId={item.computerId}>{status}</OverloadStatus>
+        ) : (
+          status
+        )}
+      </div>
+      {TaskCount && item.status === "ready" ? <TaskCount computerId={item.computerId} /> : null}
+    </>
+  );
+}
+
+export function PromptComputerPalette({
+  id,
+  items,
+  OverloadStatus,
+  TaskCount,
+  query,
+  highlightedKey,
+  onHighlightKey,
+  onSelect,
+  onMove,
+  onOpenPreferences,
+  onPreloadPreferences,
+  onDismiss,
+}: PromptComputerPaletteProps) {
+  const { t } = useDokodI18n();
+  const title = t("assistant.workspace.title");
+
+  const headerAction = onOpenPreferences ? (
+    <ComputerPreferencesButton
+      onOpenPreferences={onOpenPreferences}
+      onPreloadPreferences={onPreloadPreferences}
+      onDismiss={onDismiss}
+    />
   ) : undefined;
 
   const state = buildMentionPaletteModel<PromptComputerMention>({
@@ -125,7 +201,7 @@ export function PromptComputerPalette({
   });
 
   return (
-    <TooltipProvider delayDuration={220} skipDelayDuration={100}>
+    <TooltipProvider skipDelayDuration={100}>
       <MentionPalette
         scrollLeftLabel={t("common.actions.scrollLeft")}
         scrollRightLabel={t("common.actions.scrollRight")}
@@ -133,62 +209,9 @@ export function PromptComputerPalette({
         listboxId={id}
         highlightedKey={highlightedKey}
         getItemKey={(item) => item.computerId}
-        renderItem={(item) => {
-          const Icon =
-            item.computerKind === "local"
-              ? LocalRuntimeLinedIcon
-              : CloudRuntimeLinedIcon;
-          return (
-            <div
-              className="grid min-w-0 auto-cols-[minmax(0,max-content)] grid-flow-col items-center gap-2.5"
-              data-computer-id={item.computerId}
-            >
-              <span
-                className="flex size-4 shrink-0 items-center justify-center text-[var(--text-secondary)]"
-                aria-hidden
-              >
-                <Icon size={15} />
-              </span>
-              <OverflowTooltip
-                label={item.name}
-                alwaysShow={computerDisplayName(item.name) !== item.name}
-              >
-                <span className="min-w-0 truncate text-sm font-medium text-[var(--text-primary)]">
-                  {computerDisplayName(item.name)}
-                </span>
-              </OverflowTooltip>
-              {item.overloadLabel ? (
-                <QuickTooltip
-                  label={item.overloadDetail || item.overloadLabel}
-                  side="top"
-                  onceKey={false}
-                >
-                  <span
-                    className="inline-flex min-w-0 items-center gap-1 text-xs text-[var(--state-warning)]"
-                    aria-label={item.overloadDetail || item.overloadLabel}
-                    data-testid="workspace-row-overload"
-                  >
-                    <StatusDot tone="amber" size="xs" />
-                    <span className="truncate">{item.overloadLabel}</span>
-                  </span>
-                </QuickTooltip>
-              ) : item.status === "ready" ? (
-                <StatusDot
-                  tone="green"
-                  size="xs"
-                  pulse
-                  ariaLabel={t("common.commandPalette.sources.live")}
-                />
-              ) : item.statusLabel ? (
-                <OverflowTooltip label={item.statusLabel}>
-                  <span className="min-w-0 truncate text-xs text-[var(--text-tertiary)]">
-                    {item.statusLabel}
-                  </span>
-                </OverflowTooltip>
-              ) : null}
-            </div>
-          );
-        }}
+        renderItem={(item) => (
+          <PromptComputerRow item={item} OverloadStatus={OverloadStatus} TaskCount={TaskCount} />
+        )}
         labels={{
           listbox: title,
           loading: t("common.status.loading"),

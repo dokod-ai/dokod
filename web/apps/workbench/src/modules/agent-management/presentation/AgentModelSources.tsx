@@ -58,6 +58,7 @@ import {
 } from "../domain/modelSourceCompatibility";
 import { ModelSourceDeleteImpact } from "./ModelSourceDeleteImpact";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { InlineLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 
 export type AgentModelSourceTab = "official" | "apikey";
@@ -709,55 +710,19 @@ export function AgentModelSources({
     t,
   ]);
 
-  const loadErrorBanner =
-    state.phase === "error" ? (
-      <div className="dokod-source-error-banner">
-        {state.error ? (
-          <p
-            role="alert"
-            className="m-0 rounded-[var(--radius-control)] border border-[color-mix(in_srgb,var(--state-danger)_32%,var(--border-1))] bg-[color-mix(in_srgb,var(--state-danger)_6%,transparent)] px-3 py-2 type-meta text-[var(--state-danger)]"
-          >
-            {state.error}
-          </p>
-        ) : null}
-        <div>
-          <Button
-            variant="ghost"
-            size="xs"
-            disabled={state.refreshing}
-            onClick={() => void service.refreshConfiguration()}
-          >
-            {t("computers.management.sources.retryLoad")}
-          </Button>
-        </div>
-      </div>
-    ) : null;
-
+  const loadFailed = state.phase === "error";
   const listErrorBanner =
-    state.error || state.phase === "error" ? (
+    state.error || loadFailed ? (
       <div className="dokod-source-error-banner">
-        {state.error ? (
-          <p
-            role="alert"
-            className="m-0 rounded-[var(--radius-control)] border border-[color-mix(in_srgb,var(--state-danger)_32%,var(--border-1))] bg-[color-mix(in_srgb,var(--state-danger)_6%,transparent)] px-3 py-2 type-meta text-[var(--state-danger)]"
-          >
-            {state.error}
-          </p>
-        ) : null}
-        {state.phase === "error" ? (
-          <div>
-            <Button
-              variant="ghost"
-              size="xs"
-              disabled={state.refreshing}
-              onClick={() => void service.refreshConfiguration()}
-            >
-              {t("computers.management.sources.retryLoad")}
-            </Button>
-          </div>
-        ) : null}
+        <WorkbenchError
+          message={state.error}
+          retryLabel={t("computers.management.sources.retryLoad")}
+          retryDisabled={state.refreshing}
+          onRetry={loadFailed ? () => void service.refreshConfiguration() : undefined}
+        />
       </div>
     ) : null;
+  const loadErrorBanner = loadFailed ? listErrorBanner : null;
 
   const renderSourceRow = (source: ModelSource) => {
     const isBound = bound.has(source.modelSourceId);
@@ -1048,9 +1013,7 @@ export function AgentModelSources({
               />
             ) : null}
             {deleteError ? (
-              <p role="alert" className="dokod-source-delete-error">
-                {deleteError}
-              </p>
+              <WorkbenchError layout="compact" message={deleteError} />
             ) : null}
           </div>
         ) : null}

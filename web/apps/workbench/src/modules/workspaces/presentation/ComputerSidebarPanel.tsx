@@ -90,11 +90,9 @@ export function ComputerSidebarPanel({
         <>
           <CompanionPanelHeader
             leading={canGoBack ? (
-              <QuickTooltip label={t("workspaces.preview.backPreviousTitle")}>
-                <BareIconButton aria-label={t("workspaces.preview.backPreviousAria")} title="" onClick={onBack}>
-                  <ArrowLeftIcon aria-hidden size={15} />
-                </BareIconButton>
-              </QuickTooltip>
+              <BareIconButton aria-label={t("workspaces.preview.backPreviousAria")} title="" onClick={onBack}>
+                <ArrowLeftIcon aria-hidden size={15} />
+              </BareIconButton>
             ) : undefined}
             title={t("workspaces.common.defaultName")}
             actions={

@@ -10,6 +10,62 @@ const forbiddenTags = new Set(["script", "style", "link", "meta", "base", "ifram
 const forbiddenAttributes = new Set(["srcset", "sizes", "srcdoc", "nonce", "integrity", "action", "formaction", "ping"]);
 const directives = new Set(["default-src", "img-src", "font-src", "connect-src", "style-src", "style-src-elem", "style-src-attr", "script-src", "script-src-elem", "script-src-attr", "frame-src", "child-src", "object-src", "base-uri", "form-action"]);
 
+/** html2canvas reads only rgb() and hsl(), and fails the whole capture at any other color function. */
+const unreadableColor = /^(?:color|color-mix|hwb|lab|lch|oklab|oklch)$/iu;
+function readableColors(): (value: string) => string {
+  const known = new Map<string, string>();
+  let context: CanvasRenderingContext2D | null = null;
+  const rgba = (color: string): string => {
+    let result = known.get(color);
+    if (result) return result;
+    if (!context) {
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 1;
+      context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new BridgeError("CAPTURE_FAILED", "canvas_context_missing");
+    }
+    // A color the canvas cannot read leaves the transparent one in place.
+    context.fillStyle = "transparent";
+    context.fillStyle = color;
+    context.clearRect(0, 0, 1, 1);
+    context.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+    result = `rgba(${red},${green},${blue},${Number((alpha! / 255).toFixed(3))})`;
+    known.set(color, result);
+    return result;
+  };
+  const values = new Map<string, string>();
+  return (value) => {
+    if (!/(?:color|color-mix|hwb|lab|lch)\(/iu.test(value)) return value;
+    const converted = values.get(value);
+    if (converted !== undefined) return converted;
+    let ast: cssTree.CssNode;
+    try {
+      ast = cssTree.parse(value, { context: "value" });
+    } catch {
+      return value;
+    }
+    cssTree.walk(ast, {
+      visit: "Function",
+      enter(node, item, list) {
+        if (!unreadableColor.test(node.name)) return;
+        const raw: cssTree.Raw = { type: "Raw", value: rgba(cssTree.generate(node)) };
+        if (list) list.replace(item, list.createItem(raw));
+        return cssTree.walk.skip;
+      },
+    });
+    const result = cssTree.generate(ast);
+    values.set(value, result);
+    return result;
+  };
+}
+
+/** What stopped the rendering, without the page's own text. */
+function renderFailure(error: unknown): BridgeError {
+  const cssFunction = error instanceof Error ? /unsupported \w+ function "([a-z-]{1,40})"/iu.exec(error.message)?.[1] : undefined;
+  return new BridgeError("CAPTURE_FAILED", "render_failed", { ...(error instanceof Error ? { errorName: error.name } : {}), ...(cssFunction ? { cssFunction } : {}) });
+}
+
 /** A renderer owns one frozen capture. The parent disposes its entire frame on every terminal path. */
 export class RendererRuntime {
   private used = false;
@@ -79,9 +135,11 @@ export class RendererRuntime {
         cssTree.walk(ast, (node) => { if (node.type === "Url" && failedImages.has(node.value)) node.value = emptyImageDataURL; });
         return cssTree.generate(ast);
       };
+      const readable = readableColors();
       const bindStyle = (style: Record<string, string>, apply: (css: string) => void) => {
-        const values = Object.entries(style).map(([property, value]) => {
-          if (!/^(?:--[a-zA-Z0-9_-]+|-?[a-zA-Z][a-zA-Z0-9-]*)$/u.test(property) || typeof value !== "string") throw new BridgeError("INVALID_REQUEST");
+        const values = Object.entries(style).map(([property, frozenValue]) => {
+          if (!/^(?:--[a-zA-Z0-9_-]+|-?[a-zA-Z][a-zA-Z0-9-]*)$/u.test(property) || typeof frozenValue !== "string") throw new BridgeError("INVALID_REQUEST");
+          const value = readable(frozenValue);
           if (!/url\s*\(/iu.test(value)) return property + ":" + value;
           const urls = new Set<string>();
           try {
@@ -223,7 +281,7 @@ export class RendererRuntime {
     } catch (error) {
       if (Date.now() >= deadlineAt) throw new BridgeError("TIMEOUT");
       if (signal.aborted) throw new BridgeError("CANCELLED");
-      throw error instanceof BridgeError ? error : new BridgeError("CAPTURE_FAILED");
+      throw error instanceof BridgeError ? error : renderFailure(error);
     } finally {
       clearTimeout(timer);
       controller.abort();

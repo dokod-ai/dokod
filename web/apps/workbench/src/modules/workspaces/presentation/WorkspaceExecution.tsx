@@ -15,13 +15,12 @@ import {
   FolderIcon,
   LinkIcon,
   PlayIcon,
-  RetryLinedIcon,
   TerminalLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { preloadPlanUpgrade, requestPlanUpgrade, type PlanRefusal } from "../../../shared/planUpgrade";
 import { useUpgradeOffered } from "../../../shared/useUpgradeOffered";
 import { PaywallActions } from "../../account-credits/presentation/PaywallActions";
@@ -180,17 +179,14 @@ export function WorkspaceFileBrowser({
     if (shown.refusal) return <PlanRefused refusal={shown.refusal} message={shown.error} retryLabel={t("workspaces.execution.retry")} onRetry={onRefresh} />;
     return (
       <Centered>
-        <p className="m-0 type-small text-[var(--state-danger)]" role="alert">
-          {shown.error}
-        </p>
-        <div className="flex gap-2">
-          <Button type="button" variant="secondary" onClick={onRefresh}>
-            {t("workspaces.execution.retry")}
-          </Button>
-          <Button type="button" variant="secondary" onClick={onWake}>
-            {t("workspaces.execution.connectWorkspace")}
-          </Button>
-        </div>
+        <WorkbenchError
+          layout="block"
+          message={shown.error}
+          retryLabel={t("workspaces.execution.retry")}
+          onRetry={onRefresh}
+        >
+          <ErrorStateAction onClick={onWake}>{t("workspaces.execution.connectWorkspace")}</ErrorStateAction>
+        </WorkbenchError>
       </Centered>
     );
   }
@@ -260,27 +256,23 @@ export function WorkspaceFileBrowser({
               );
             })}
           </nav>
-          <QuickTooltip
-            label={pathCopied ? t("common.actions.copied") : t("common.actions.copy")}
+          <BareIconButton
+            size="sm"
+            aria-label={t("common.actions.copy")}
+            title=""
+            className={
+              pathCopied
+                ? "shrink-0 text-[var(--status-success-strong)]"
+                : "shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
+            }
+            onClick={(event) => handleCopyPath(shown.path, event.currentTarget)}
           >
-            <BareIconButton
-              size="sm"
-              aria-label={t("common.actions.copy")}
-              title=""
-              className={
-                pathCopied
-                  ? "shrink-0 text-[var(--status-success-strong)]"
-                  : "shrink-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)]"
-              }
-              onClick={(event) => handleCopyPath(shown.path, event.currentTarget)}
-            >
-              <CopyStateIcon
-                copied={pathCopied}
-                idleIcon={<CopyIcon aria-hidden size={13} />}
-                copiedIcon={<CheckIcon aria-hidden size={13} />}
-              />
-            </BareIconButton>
-          </QuickTooltip>
+            <CopyStateIcon
+              copied={pathCopied}
+              idleIcon={<CopyIcon aria-hidden size={13} />}
+              copiedIcon={<CheckIcon aria-hidden size={13} />}
+            />
+          </BareIconButton>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {onQueryChange ? (
@@ -386,35 +378,31 @@ export function WorkspaceFileBrowser({
                   {entry.kind === "file" && isCloudComputer(workspace.kind) && workspaceIsRunning(workspace.status) ? (
                     <DriveSaveAction input={{ kind: "workspace", computerId: workspace.computerId, path: entry.path, version: listing }} />
                   ) : null}
-                  <QuickTooltip
-                    label={rowCopied ? t("common.actions.copied") : t("common.actions.copy")}
-                  >
-                    <BareIconButton
-                      size="sm"
-                      aria-label={`${t("common.actions.copy")} ${entry.path}`}
-                      title=""
-                      className={`size-6 shrink-0 transition-opacity ${
-                        rowCopied
-                          ? "pointer-events-auto opacity-100 text-[var(--status-success-strong)]"
-                          : "pointer-events-none opacity-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:none),(pointer:coarse)]:pointer-events-auto [@media(hover:none),(pointer:coarse)]:opacity-100"
-                      }`}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.stopPropagation();
-                        }
-                      }}
-                      onClick={(event) => {
+                  <BareIconButton
+                    size="sm"
+                    aria-label={`${t("common.actions.copy")} ${entry.path}`}
+                    title=""
+                    className={`size-6 shrink-0 transition-opacity ${
+                      rowCopied
+                        ? "pointer-events-auto opacity-100 text-[var(--status-success-strong)]"
+                        : "pointer-events-none opacity-0 text-[var(--text-tertiary)] hover:text-[var(--text-primary)] group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 [@media(hover:none),(pointer:coarse)]:pointer-events-auto [@media(hover:none),(pointer:coarse)]:opacity-100"
+                    }`}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
                         event.stopPropagation();
-                        handleCopyPath(entry.path, event.currentTarget);
-                      }}
-                    >
-                      <CopyStateIcon
-                        copied={rowCopied}
-                        idleIcon={<CopyIcon aria-hidden size={12} />}
-                        copiedIcon={<CheckIcon aria-hidden size={12} />}
-                      />
-                    </BareIconButton>
-                  </QuickTooltip>
+                      }
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      handleCopyPath(entry.path, event.currentTarget);
+                    }}
+                  >
+                    <CopyStateIcon
+                      copied={rowCopied}
+                      idleIcon={<CopyIcon aria-hidden size={12} />}
+                      copiedIcon={<CheckIcon aria-hidden size={12} />}
+                    />
+                  </BareIconButton>
                 </div>
               </li>
             );
@@ -490,31 +478,31 @@ function TerminalSurface({
   if (shown?.phase === "error" && shown.refusal) {
     return <PlanRefused refusal={shown.refusal} message={shown.error} retryLabel={t("workspaces.execution.reconnect")} onRetry={onConnect} />;
   }
+  if (shown?.phase === "error") {
+    return (
+      <Centered>
+        <WorkbenchError
+          layout="block"
+          message={shown.error}
+          retryLabel={t("workspaces.execution.reconnect")}
+          onRetry={onConnect}
+        />
+      </Centered>
+    );
+  }
   const running = workspaceIsRunning(workspace.status);
   return (
     <Centered>
-      {shown?.phase === "error" ? (
-        <p className="m-0 type-small text-[var(--state-danger)]" role="alert">
-          {shown.error}
-        </p>
-      ) : (
-        <p className="m-0 max-w-md type-small text-[var(--text-secondary)]">
-          {running ? t("workspaces.execution.terminalConnectPrompt") : startPrompt(workspace, t)}
-        </p>
-      )}
+      <p className="m-0 max-w-md type-small text-[var(--text-secondary)]">
+        {running ? t("workspaces.execution.terminalConnectPrompt") : startPrompt(workspace, t)}
+      </p>
       <Button type="button" onClick={onConnect}>
-        {shown?.phase === "error" ? (
-          <RetryLinedIcon aria-hidden size={14} />
-        ) : running ? (
+        {running ? (
           <TerminalLinedIcon aria-hidden size={14} />
         ) : (
           <PlayIcon aria-hidden size={14} />
         )}
-        {shown?.phase === "error"
-          ? t("workspaces.execution.reconnect")
-          : running
-            ? t("workspaces.execution.connect")
-            : t("workspaces.execution.wake")}
+        {running ? t("workspaces.execution.connect") : t("workspaces.execution.wake")}
       </Button>
     </Centered>
   );
@@ -537,7 +525,7 @@ function PlanRefused({
   return (
     <Centered>
       <p className="m-0 max-w-md type-small text-[var(--text-primary)]" role="alert">
-        {message}
+        {t(message)}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {refusal === "time" ? (

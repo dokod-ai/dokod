@@ -9,7 +9,7 @@ import {
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
 import { QuickTooltip } from "@dokod/ui-system/components/tooltip";
 import { playUiSound } from "@dokod/ui-system/sound";
-import { MessageActionTooltip, messageCopyFeedback } from "./MessageActionTooltip";
+import { messageCopyFeedback } from "./MessageActionTooltip";
 import { useBubbleMatterAttribution } from "./bubbleMatterContext";
 import { SaveToInboxButton } from "./SaveToInboxButton";
 import { errorMessage } from "../errors";
@@ -255,22 +255,20 @@ export const Message = memo(function Message() {
         <span className="chat-message-actions" role="group" data-copied={copied || undefined}>
           {!user && customAction}
           {canCopy && (
-            <MessageActionTooltip label={t("common.chat.messages.copyMessage")}>
-              <button
-                type="button"
-                data-sound="none"
-                aria-label={t("common.chat.messages.copyMessage")}
-                onClick={(event) => {
-                  void copyMessageContent(event.currentTarget);
-                }}
-              >
-                <CopyStateIcon
-                  copied={copied}
-                  idleIcon={<CopyIcon size={14} aria-hidden />}
-                  copiedIcon={<CheckIcon size={14} aria-hidden />}
-                />
-              </button>
-            </MessageActionTooltip>
+            <button
+              type="button"
+              data-sound="none"
+              aria-label={t("common.chat.messages.copyMessage")}
+              onClick={(event) => {
+                void copyMessageContent(event.currentTarget);
+              }}
+            >
+              <CopyStateIcon
+                copied={copied}
+                idleIcon={<CopyIcon size={14} aria-hidden />}
+                copiedIcon={<CheckIcon size={14} aria-hidden />}
+              />
+            </button>
           )}
           {user && customAction}
           {canSaveToInbox ? (

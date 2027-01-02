@@ -488,7 +488,7 @@ describe("AssistantMattersController", () => {
     assert.deepEqual(calls, ["stop task_1"]);
     assert.equal(await controller.setArchived("mat_1", true, stop(true)), true);
     assert.deepEqual(calls, ["stop task_1", "stop task_1", "archive"]);
-    assert.deepEqual((await controller.readTasksToStop("mat_1"))?.map((task) => task.id), ["task_1"]);
+    assert.deepEqual((await controller.readAllTasks("mat_1"))?.map((task) => task.id), ["task_1"]);
     controller.dispose();
   });
 
@@ -508,7 +508,7 @@ describe("AssistantMattersController", () => {
       return true;
     });
     assert.equal(archived, false);
-    assert.equal(await controller.readTasksToStop("mat_1"), null);
+    assert.equal(await controller.readAllTasks("mat_1"), null);
     assert.deepEqual(calls, []);
     controller.dispose();
   });

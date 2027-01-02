@@ -1,3 +1,4 @@
+import { HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import {
   createContext,
   useContext,
@@ -265,7 +266,7 @@ export function FloatingHoverPopover({
         data-state="open"
         data-side={side}
         className={cn(FLOATING_HOVER_BASE_CLASS, className)}
-        style={style as CSSProperties}
+        style={{ ...HOVER_OPEN_STYLE, ...(style as CSSProperties) }}
         {...rest}
       >
         <FloatingHoverZIndexContext.Provider value={resolvedZIndex}>

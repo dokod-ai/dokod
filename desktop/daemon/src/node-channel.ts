@@ -16,6 +16,7 @@ export interface ComponentReply {
 interface NodeChannel {
   diagnostics?: NetworkDiagnostics;
   clock: { now(localNow?: number): number };
+  turnActivity(): void;
   snapshot(configuration: unknown): Promise<void>;
   execute(call: ComponentCall): Promise<ComponentReply>;
   record(state: "connected" | "disconnected", message?: string): void;
@@ -149,6 +150,7 @@ export async function serveNodeChannel(node: NodeChannel, active: AbortSignal): 
       for await (const frame of frames) {
         trace?.received(frame.type === "noop");
         if (frame.type === "close") { reason = frame.reason; break; }
+        if (frame.type === "turn_activity") node.turnActivity();
         if (frame.type === "call") void forward(frame);
       }
     } catch (error) {

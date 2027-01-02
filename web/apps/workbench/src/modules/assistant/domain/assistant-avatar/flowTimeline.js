@@ -38,8 +38,8 @@ export class Timeline {
   pendingAt=-100; lastDelivery=""; settingsAt=-100; settingsOut=-100; settingsLength=0;
   choose(host,pose,f) {
     const {now:t}=host, old=this.previous;
-    const away=!!(f.playing||host.stage);
-    if(f.signal?.ready===false && !away && old?.signal && old.signal.ready!==false &&
+    const away=!parked(f)&&!!(f.playing||host.stage);
+    if(f.signal?.ready===false && old?.signal && old.signal.ready!==false &&
         f.signal.thread===old.signal.thread){
       this.unreadAt??=t;
       const going=old.signal.run&&(isWork(old.activity)||old.signal.waiting);
@@ -106,7 +106,9 @@ export class Timeline {
     if(away || sig.ready===false){
       this.closing=null;this.lastDelivery=sig.delivered||"";
       host.free=false;host.gesture=null;
-      return handoff("idle",0);
+      // The travelling cat has no props. The desk at home still belongs to
+      // the current run (including a real wait), never to the departure.
+      return handoff("idle",0,{desk:sig.ready!==false&&!f.wearing&&(work||waiting)});
     }
     if(this.motion!==pose.motionId){this.motion=pose.motionId;this.motionAt=t;}
     if(changed)this.changed=landed&&waiting?t-3.5:t;

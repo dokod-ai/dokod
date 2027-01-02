@@ -3,6 +3,7 @@ import { proxy } from "valtio/vanilla";
 import { DokodServerError, type FeishuClient, type FeishuResourceAuthorization } from "@dokod/sdk";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { t } from "../../../i18n";
+import { keyParam } from "../../../i18n/keyParam";
 import type { RegistrationBrand } from "../domain/registration";
 import {
   FEISHU_MAX_ADDITIONAL_SCOPES,
@@ -88,8 +89,8 @@ export class FeishuResourcesService {
 
   private brandName(): string {
     return this.state.brand === "lark"
-      ? t("assistant.channels.brands.lark")
-      : t("assistant.channels.brands.feishu");
+      ? keyParam("assistant.channels.brands.lark")
+      : keyParam("assistant.channels.brands.feishu");
   }
 
   private stop(): void {

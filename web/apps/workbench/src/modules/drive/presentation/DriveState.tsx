@@ -13,12 +13,12 @@ import {
   DeleteIcon,
   FolderOpenLinedIcon,
   LinkIcon,
-  RefreshIcon,
   SearchIcon,
   UploadIcon,
   WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import type { IDriveService } from "../contract";
 import { searchQueryTooLong } from "../domain/models";
@@ -79,11 +79,34 @@ export function DriveState({
     </Button>
   ) : null;
 
+  if (kind === "error" && !invalidQuery) {
+    return (
+      <WorkbenchError
+        layout="block"
+        className="drive-state dokod-page-empty"
+        title={t(content.title)}
+        message={error}
+        retryLabel={t("common.actions.reload")}
+        onRetry={() => service.refresh()}
+      >
+        {onClearSearch ? (
+          <ErrorStateAction onClick={onClearSearch}>
+            {t("common.commandPalette.clearAriaLabel")}
+          </ErrorStateAction>
+        ) : state.folderId !== "root" ? (
+          <ErrorStateAction onClick={() => service.openFolder("root")}>
+            {t("drive.state.backToMyFiles")}
+          </ErrorStateAction>
+        ) : null}
+      </WorkbenchError>
+    );
+  }
+
   return (
     <Empty
       variant="boxed"
       className="drive-state dokod-page-empty gap-5 bg-[var(--surface-card)]"
-      role={kind === "error" ? "alert" : kind === "search" ? "status" : undefined}
+      role={invalidQuery ? "alert" : kind === "search" ? "status" : undefined}
     >
       <EmptyHeader className="w-full max-w-md">
         <EmptyMedia variant="icon" aria-hidden>
@@ -93,24 +116,12 @@ export function DriveState({
           />
         </EmptyMedia>
         <EmptyTitle asChild>
-          <h2>{invalidQuery ? error : t(content.title)}</h2>
+          <h2>{invalidQuery ? t(error ?? "") : t(content.title)}</h2>
         </EmptyTitle>
         {description && !invalidQuery ? <EmptyDescription>{description}</EmptyDescription> : null}
       </EmptyHeader>
       {kind === "search" || invalidQuery ? (
         <EmptyContent>{clearSearch}</EmptyContent>
-      ) : kind === "error" ? (
-        <EmptyContent className="drive-state-actions">
-          <Button type="button" size="sm" onClick={() => service.refresh()}>
-            <RefreshIcon size={14} aria-hidden />
-            {t("common.actions.reload")}
-          </Button>
-          {clearSearch ?? (state.folderId !== "root" ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => service.openFolder("root")}>
-              {t("drive.state.backToMyFiles")}
-            </Button>
-          ) : null)}
-        </EmptyContent>
       ) : kind === "root" && state.canAdd ? (
         <EmptyContent className="drive-state-actions" data-testid="drive-root-empty-actions">
           {onUploadFiles ? (

@@ -11,6 +11,9 @@ import {
   ATTACHMENT_SIDEBAR_KIND,
   DRIVE_ITEM_SIDEBAR_KIND,
   IMAGE_URL_SIDEBAR_KIND,
+  NEW_TAB_SIDEBAR_KIND,
+  type NewTabDestination,
+  type PreviewTab,
   WEBSITE_SIDEBAR_KIND,
   previewTabKey,
   previewTabKeyOf,
@@ -52,6 +55,7 @@ export class WebPreviewService implements IWebPreview {
   private readonly releaseDiscardSub: () => void;
   private tabFiles: PreviewTabFiles | null = null;
   private selectionHost: PreviewSelectionHost | null = null;
+  private destination?: NewTabDestination;
   private disposed = false;
 
   constructor(
@@ -127,12 +131,45 @@ export class WebPreviewService implements IWebPreview {
     return this.tabFiles.resolver.prefetchContent(id);
   }
 
+  newTab(scopeKey: string): void {
+    this.showBlank(scopeKey, crypto.randomUUID());
+  }
+
+  private showBlank(scopeKey: string, id: string): void {
+    const kind = NEW_TAB_SIDEBAR_KIND;
+    if (this.sidebar.open(scopeKey, { kind, key: id, payload: id, tabbed: true })) {
+      this.previewTabs.record(scopeKey, { kind, id, name: "", mimeType: "", afterBrowser: "end" });
+    }
+  }
+
+  // Catalog openers synchronously register the panel, before any file data arrives.
+  fillTab(destination: NewTabDestination, open: () => void): void {
+    const previous = this.destination;
+    this.destination = destination;
+    try {
+      open();
+    } finally {
+      this.destination = previous;
+    }
+  }
+
+  private recordTab(scopeKey: string, tab: PreviewTab): void {
+    this.previewTabs.record(scopeKey, tab, this.destination);
+  }
+
   openTab(scopeKey: CompanionSidebarScopeKey, key: string, options?: { opener?: HTMLElement | null }): void {
     const tab = this.previewTabs.find(scopeKey, key);
     if (!tab || (this.sidebar.isOpenFor(scopeKey) && previewTabKeyOf(this.sidebar.store.content) === key)) return;
     const { id, name, mimeType, annotationContext } = tab;
     const { opener } = options ?? {};
-    if (tab.kind === WEBSITE_SIDEBAR_KIND) {
+    if (tab.kind === NEW_TAB_SIDEBAR_KIND) {
+      this.showBlank(scopeKey, id);
+    } else if (tab.kind === IMAGE_URL_SIDEBAR_KIND) {
+      this.openImageUrl({
+        scopeKey, url: id, name, annotationContext, opener,
+        onCite: tab.canCite ? this.tabFiles?.citeIn(scopeKey) : undefined,
+      });
+    } else if (tab.kind === WEBSITE_SIDEBAR_KIND) {
       this.open(id, scopeKey, { annotationContext, opener });
     } else if (tab.kind === DRIVE_ITEM_SIDEBAR_KIND) {
       this.openDriveItem({ scopeKey, itemId: id, name, mimeType, annotationContext, opener });
@@ -168,9 +205,33 @@ export class WebPreviewService implements IWebPreview {
   }
 
   describeTab(scopeKey: CompanionSidebarScopeKey, key: string, facts: PreviewTabFacts): void {
-    // The name of a Drive item may only turn out now to be that of an image, which has no tab.
-    if (isPreviewImageResource(facts.name, facts.mimeType)) this.previewTabs.remove(scopeKey, key);
-    else this.previewTabs.describe(scopeKey, key, facts);
+    // Only images explicitly opened in a new tab keep their slot when metadata arrives.
+    if (isPreviewImageResource(facts.name, facts.mimeType) && this.previewTabs.find(scopeKey, key)?.afterBrowser === undefined) {
+      this.previewTabs.remove(scopeKey, key);
+    } else this.previewTabs.describe(scopeKey, key, facts);
+  }
+
+  verifyTabMacPath(attachmentId: string, options?: { readonly forceRefresh?: boolean }): void {
+    if (this.disposed || !attachmentId || !this.tabFiles) return;
+    if (!options?.forceRefresh) {
+      const verified = this.tabFiles.verifiedMacPathOf?.(attachmentId);
+      if (verified) {
+        this.previewTabs.setVerifiedMacPath(attachmentId, verified);
+        return;
+      }
+    }
+    const verify = this.tabFiles.verifyMacPath;
+    if (!verify) return;
+    void verify(attachmentId, options)
+      .then((path) => {
+        if (!this.disposed) this.previewTabs.setVerifiedMacPath(attachmentId, path);
+      })
+      .catch(() => undefined);
+  }
+
+  attachmentSourceIsCloud(attachmentId: string, threadId?: string): boolean | undefined {
+    if (this.disposed || !attachmentId) return undefined;
+    return this.tabFiles?.sourceIsCloudOf?.(attachmentId, threadId);
   }
 
   toggleOpened(
@@ -259,7 +320,7 @@ export class WebPreviewService implements IWebPreview {
       this.releaseUrlFrameVersion(versionKey);
       return t("workspaces.preview.service.threadSwitched");
     }
-    this.previewTabs.record(scopeKey, {
+    this.recordTab(scopeKey, {
       kind: WEBSITE_SIDEBAR_KIND,
       id: url.href,
       name: "",
@@ -286,7 +347,8 @@ export class WebPreviewService implements IWebPreview {
       resolver: input.resolver,
       onCite: input.onCite,
     });
-    const image = isPreviewImageResource(input.name, input.mimeType);
+    const unlistedImage = isPreviewImageResource(input.name, input.mimeType) && !this.destination &&
+      !this.previewTabs.find(input.scopeKey, previewTabKey({ kind: ATTACHMENT_SIDEBAR_KIND, id: input.attachmentId }));
     const displayName = input.name || t("workspaces.preview.attachmentFallbackName");
     const mimeType = input.mimeType ?? "";
     const locate = this.buildLocate(input.locate);
@@ -305,15 +367,15 @@ export class WebPreviewService implements IWebPreview {
     };
     const opened = this.sidebar.open(
       input.scopeKey,
-      { kind: ATTACHMENT_SIDEBAR_KIND, key: input.attachmentId, payload, tabbed: !image },
+      { kind: ATTACHMENT_SIDEBAR_KIND, key: input.attachmentId, payload, tabbed: !unlistedImage },
       { opener: input.opener },
     );
     if (!opened) {
       this.bindings.delete(bindingId);
       return;
     }
-    if (!image) {
-      this.previewTabs.record(input.scopeKey, {
+    if (!unlistedImage) {
+      this.recordTab(input.scopeKey, {
         kind: ATTACHMENT_SIDEBAR_KIND,
         id: input.attachmentId,
         name: input.name,
@@ -322,6 +384,7 @@ export class WebPreviewService implements IWebPreview {
         canSaveToDrive: input.canSaveToDrive,
         annotationContext: input.annotationContext,
       });
+      if (!isPreviewImageResource(input.name, mimeType)) this.verifyTabMacPath(input.attachmentId);
     }
     void input.resolver.prepare(input.attachmentId);
   }
@@ -345,14 +408,15 @@ export class WebPreviewService implements IWebPreview {
       annotationContext: input.annotationContext,
       ...(locate ? { locate } : {}),
     };
-    const image = isPreviewImageResource(input.name, input.mimeType);
+    const unlistedImage = isPreviewImageResource(input.name, input.mimeType) && !this.destination &&
+      !this.previewTabs.find(input.scopeKey, previewTabKey({ kind: DRIVE_ITEM_SIDEBAR_KIND, id: itemId }));
     const opened = this.sidebar.open(
       input.scopeKey,
-      { kind: DRIVE_ITEM_SIDEBAR_KIND, key: `drive:${itemId}`, payload, tabbed: !image },
+      { kind: DRIVE_ITEM_SIDEBAR_KIND, key: `drive:${itemId}`, payload, tabbed: !unlistedImage },
       { opener: input.opener },
     );
-    if (!opened || image) return;
-    this.previewTabs.record(input.scopeKey, {
+    if (!opened || unlistedImage) return;
+    this.recordTab(input.scopeKey, {
       kind: DRIVE_ITEM_SIDEBAR_KIND,
       id: itemId,
       name: input.name,
@@ -450,13 +514,20 @@ export class WebPreviewService implements IWebPreview {
       canCite: Boolean(input.onCite),
       annotationContext: input.annotationContext,
     };
+    const kind = IMAGE_URL_SIDEBAR_KIND;
+    const tabbed = Boolean(this.destination || this.previewTabs.find(input.scopeKey, previewTabKey({ kind, id: safeUrl })));
     const opened = this.sidebar.open(
       input.scopeKey,
-      { kind: IMAGE_URL_SIDEBAR_KIND, key: safeUrl, payload },
+      { kind, key: safeUrl, payload, tabbed },
       { opener: input.opener },
     );
     if (!opened) {
       this.bindings.delete(bindingId);
+    } else if (tabbed) {
+      this.recordTab(input.scopeKey, {
+        kind, id: safeUrl, name: payload.name, mimeType: "image/*",
+        annotationContext: payload.annotationContext, canCite: payload.canCite,
+      });
     }
   }
 

@@ -24,6 +24,7 @@ import {
 import { cn, preventImeSubmit } from "@dokod/ui-system/utils";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { InlineLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import type { FeishuResourcesController, IAssistantService } from "../contract";
@@ -277,12 +278,7 @@ export function FeishuResourcesDialog({
           ) : null}
 
           {state.error ? (
-            <p
-              role="alert"
-              className="m-0 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_35%,var(--border-1))] bg-[color-mix(in_srgb,var(--state-danger)_8%,transparent)] px-3 py-2 type-meta text-[var(--state-danger)]"
-            >
-              {state.error}
-            </p>
+            <WorkbenchError scene="chat" message={state.error} />
           ) : null}
 
           {assistantService && state.connectionId ? (

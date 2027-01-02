@@ -6,11 +6,11 @@ import {
   useState,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type ReactElement,
   type ReactNode,
   type Ref,
 } from "react";
+import { HOVER_OPEN_DELAY_MS, HOVER_OPEN_STYLE } from "@dokod/ui-system/hover-timing";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { CopyStateIcon } from "@dokod/ui-system/components/copy-feedback";
 import { Popover, PopoverAnchor, PopoverContent } from "@dokod/ui-system/components/popover";
@@ -19,9 +19,9 @@ import { CopyIcon, OpenLinkLinedIcon } from "@dokod/ui-system/icons/system-icons
 import { cn } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../i18n";
 import { useCopyFeedback } from "../useCopyFeedback";
+import { openExternalWebUrl } from "./openExternalWebUrl";
 import { SlashWrapText } from "./SlashWrapText";
 
-const OPEN_DELAY_MS = 300;
 const CLOSE_DELAY_MS = 300;
 const BAR_MAX_WIDTH = 360;
 const VIEWPORT_GAP = 8;
@@ -153,7 +153,7 @@ function CopyBarContent({
   side: "top" | "bottom";
   buttonRef: Ref<HTMLButtonElement>;
   openButtonRef: Ref<HTMLButtonElement>;
-  onOpen?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  onOpen?: () => void;
   onCopyKeyDown: (event: ReactKeyboardEvent) => void;
   onOpenKeyDown: (event: ReactKeyboardEvent) => void;
   children: ReactNode;
@@ -230,8 +230,8 @@ export function HoverCopyBar({
   kind?: CopyKind;
   /** Replaces the value, cut to one line, as the text of the bar. A string is a path or URL. */
   content?: ReactNode;
-  /** Opens the target link using the trigger's own navigation logic. */
-  onOpen?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  /** Replaces opening the value outside the workbench, for a page its own address cannot show. */
+  onOpen?: () => void;
   children: ReactElement<HTMLAttributes<HTMLElement>>;
 }) {
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -286,7 +286,7 @@ export function HoverCopyBar({
       },
       { capture: true, passive: true, signal: hover.watch.signal },
     );
-    hover.timer = window.setTimeout(show, OPEN_DELAY_MS);
+    hover.timer = window.setTimeout(show, HOVER_OPEN_DELAY_MS);
   };
   const keepOpen = () => {
     if (hoverRef.current.open) window.clearTimeout(hoverRef.current.timer);
@@ -365,7 +365,10 @@ export function HoverCopyBar({
               "relative w-auto items-center gap-1 overflow-visible bg-[var(--popover-raised)] py-1 ring-[var(--popover-raised-edge)] before:absolute before:inset-x-0 before:bottom-full before:h-0.5 after:absolute after:inset-x-0 after:top-full after:h-0.5",
               placement.leftward ? "flex-row-reverse pr-1 pl-2.5" : "flex-row pr-2.5 pl-1",
             )}
-            style={{ maxWidth: placement.maxWidth }}
+            style={{
+              maxWidth: placement.maxWidth,
+              ...HOVER_OPEN_STYLE,
+            }}
             onOpenAutoFocus={(event) => event.preventDefault()}
             onCloseAutoFocus={(event) => event.preventDefault()}
             onFocusOutside={(event) => event.preventDefault()}
@@ -388,10 +391,10 @@ export function HoverCopyBar({
               openButtonRef={openButtonRef}
               onOpen={
                 showOpenButton
-                  ? (event) => {
+                  ? () => {
                       dismiss();
-                      if (onOpen) onOpen(event);
-                      else window.open(value, "_blank", "noopener,noreferrer");
+                      if (onOpen) onOpen();
+                      else openExternalWebUrl(value);
                     }
                   : undefined
               }

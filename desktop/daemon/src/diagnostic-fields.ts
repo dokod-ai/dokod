@@ -125,6 +125,7 @@ const vmStages = new Set([
 ]);
 const vmReasons = new Set(["eof", "truncated", "cancelled", "closed", "native", "system", "timeout", "invalid_json", "exit", "unknown"]);
 const vmCauses = new Set(["idle", "failure", "shutdown", "stalled", "restarted", "wake", "path_change"]);
+const vmSteps = new Set(["prepare", "boot", "agent_ready"]);
 const vmStates = new Set(["STATE_STOPPED", "STATE_STARTING", "STATE_RUNNING", "STATE_STOPPING", "STATE_FAILED"]);
 
 export function rpcMethod(value: string) {
@@ -157,7 +158,8 @@ export function vmRecord(line: string) {
   try { data = JSON.parse(line); } catch { return; }
   if (!vmEvents.has(data?.msg)) return;
   const fields: Record<string, number | boolean | string> = {};
-  for (const key of ["duration_ms", "inflight", "errno", "native_code", "exit_code", "signal", "http_status"]) {
+  for (const key of ["duration_ms", "inflight", "errno", "native_code", "exit_code", "signal", "http_status",
+    "prepare_ms", "boot_ms", "agent_ready_ms", "uptime_ms", "memory_mb", "memory_limit_mb"]) {
     if (Number.isSafeInteger(data[key])) fields[key] = data[key];
   }
   if (typeof data.time === "string" && /^\d{4}-\d\d-\d\dT/.test(data.time) && Number.isFinite(Date.parse(data.time)))
@@ -167,6 +169,7 @@ export function vmRecord(line: string) {
   if (typeof data.failed === "boolean") fields.failed = data.failed;
   if (vmStates.has(data.state)) fields.state = data.state;
   if (vmStages.has(data.stage)) fields.stage = data.stage;
+  if (vmSteps.has(data.step)) fields.step = data.step;
   if (vmReasons.has(data.reason)) fields.reason = data.reason;
   if (vmCauses.has(data.cause)) fields.cause = data.cause;
   if (data.code) fields.code = rpcCode(data.code);

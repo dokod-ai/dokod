@@ -1,5 +1,5 @@
 import type { IDriveSaves } from "../../drive/contract";
-import type { CompanionSidebarScopeKey, ICompanionSidebar } from "../../companion-sidebar/contract.ts";
+import type { CompanionSidebarContent, CompanionSidebarScopeKey, ICompanionSidebar } from "../../companion-sidebar/contract.ts";
 import {
   cloudBrowserTabFromLink,
   createCloudBrowserTabContent,
@@ -70,6 +70,17 @@ async function openDeliveredPage(
   else await (await import("./deliveredPageRefusal.ts")).showDeliveredPageRefusal(opened.reason);
 }
 
+/** A delivered page replaces its source tab only once the shell accepts its proxy. */
+export function openCloudBrowserLink(rawUrl: string, open: (content: CompanionSidebarContent) => boolean): boolean {
+  const cloudTab = cloudTabOf(rawUrl);
+  if (!cloudTab) return false;
+  const bridge = desktopBrowserBridge();
+  const page = bridge?.openDeliveredPage && deliveredPageFromLink(rawUrl, appOrigin()!);
+  if (!page) return open(createCloudBrowserTabContent(cloudTab));
+  void openDeliveredPage(bridge, page, () => open(createDesktopBrowserSidebarContent()));
+  return true;
+}
+
 /**
  * Opens `rawUrl` in the browser panel and reports whether it did. A link to a tab of the
  * cloud Browser opens that tab, in any browser; other pages need the desktop client. That one
@@ -85,14 +96,8 @@ export function openDesktopBrowserPanel(
   rawUrl: string,
 ): boolean {
   if (!scopeKey) return false;
-  const cloudTab = cloudTabOf(rawUrl);
+  if (openCloudBrowserLink(rawUrl, (content) => sidebar.open(scopeKey, content))) return true;
   const bridge = desktopBrowserBridge();
-  if (cloudTab) {
-    const page = bridge?.openDeliveredPage && deliveredPageFromLink(rawUrl, appOrigin()!);
-    if (!page) return sidebar.open(scopeKey, createCloudBrowserTabContent(cloudTab));
-    void openDeliveredPage(bridge, page, () => sidebar.open(scopeKey, createDesktopBrowserSidebarContent()));
-    return true;
-  }
   if (!bridge) return false;
   const url = desktopBrowserUrl(rawUrl);
   if (!url) return false;

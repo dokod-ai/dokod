@@ -64,6 +64,7 @@ import {
   ConversationMessagesConfigContext,
   RunFooter,
   RunFooterContext,
+  backupReplayInputId,
   dispatchLink,
   formatChatTimeSeparator,
   hasVisibleRunFooter,
@@ -548,6 +549,7 @@ function Thread(p: ConversationMessagesProps) {
   });
   const {
     windowJumpRevision,
+    filling,
     windowBounds,
     collapsibleMotionBridge,
     anchorHandleRef,
@@ -907,18 +909,24 @@ function Thread(p: ConversationMessagesProps) {
   const retryStoppedRunDisabled = Boolean(p.retryStoppedRunDisabled);
   const runFooterContextValue = useMemo(() => {
     const switchedRunIds = new Set<string>();
+    const switchingRunTargets = new Map<string, string>();
     if (p.routerBackup) {
-      for (const [index, { previousRun, nextRun }] of executionBoundaryByIndex) {
-        // Every automatic move to the backup names its cause as "<cause>_backup".
-        if (nextRun.switchReason?.endsWith("_backup") &&
-            previousRun.threadId === nextRun.threadId &&
-            lastRowIndexByRun.get(previousRun.id) === index - 1) {
-          // The switch also applies to later independent inputs. Only a replay
-          // of this message supersedes its error, even across task callbacks.
-          const row = rows[index];
-          const message = row?.kind === "message" ? messages[row.index] : undefined;
-          if (message?.role !== "user" || message.input?.inputId !== `usage-backup-${previousRun.id}`) continue;
+      for (const [index, { previousRun, resumedOnBackup }] of executionBoundaryByIndex) {
+        if (resumedOnBackup && lastRowIndexByRun.get(previousRun.id) === index - 1) {
           switchedRunIds.add(previousRun.id);
+        }
+      }
+      const failedRun = c.runs.at(-1)?.run;
+      if (failedRun && !p.historyFocused) {
+        // Only a replay the server already accepted counts; a configured backup alone does not.
+        const replayId = backupReplayInputId(failedRun.id);
+        const startsReplay = effectiveStartingRun?.switchReason?.endsWith("_backup") &&
+          messages.some((message) => message.runId === effectiveStartingRun.id &&
+            message.role === "user" && message.input?.inputId === replayId);
+        if (effectiveStartingRun && startsReplay) {
+          switchingRunTargets.set(failedRun.id, p.resolveRunTargetName?.(effectiveStartingRun) ?? "");
+        } else if (effectivePreparingInputId === replayId || p.queuedInputIds?.includes(replayId)) {
+          switchingRunTargets.set(failedRun.id, "");
         }
       }
     }
@@ -926,10 +934,11 @@ function Thread(p: ConversationMessagesProps) {
       routerBackup: p.routerBackup,
       renderRunFailureActions: p.renderRunFailureActions,
       switchedRunIds,
+      switchingRunTargets,
       retryableStoppedRun,
       retryStoppedRunDisabled,
     };
-  }, [executionBoundaryByIndex, lastRowIndexByRun, messages, rows, p.routerBackup, p.renderRunFailureActions, retryStoppedRunDisabled, retryableStoppedRun]);
+  }, [c.runs, effectivePreparingInputId, effectiveStartingRun, executionBoundaryByIndex, lastRowIndexByRun, messages, p.historyFocused, p.queuedInputIds, p.resolveRunTargetName, p.routerBackup, p.renderRunFailureActions, retryStoppedRunDisabled, retryableStoppedRun]);
   const messagesConfig = useMemo<ConversationMessagesConfig>(
     () => ({
       threadId: c.thread.id,
@@ -1137,6 +1146,7 @@ function Thread(p: ConversationMessagesProps) {
         followEndMode={p.followEndMode}
         expansionKey={insertExpansionKey}
         firstMountedKey={firstMountedKey}
+        filling={filling}
         windowJumpRevision={windowJumpRevision}
         listRef={list}
         getViewport={host}

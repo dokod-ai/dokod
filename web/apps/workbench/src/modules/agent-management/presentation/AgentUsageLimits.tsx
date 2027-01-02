@@ -18,8 +18,8 @@ import {
   usageRemainingLevel,
 } from "../domain/usageLimits";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 
 const SEGMENT_COUNT = 50;
 const SEGMENT_INDICES = Array.from({ length: SEGMENT_COUNT }, (_, index) => index);
@@ -265,9 +265,7 @@ export function AgentUsageLimits({
           )}
 
           {state.usageError ? (
-            <p role="alert" className="dokod-usage-error">
-              {state.usageError}
-            </p>
+            <WorkbenchError layout="compact" message={state.usageError} />
           ) : null}
         </div>
 
@@ -334,24 +332,22 @@ export function AgentUsageLimits({
               })}
             </span>
           ) : null}
-          <QuickTooltip label={t("computers.management.officialAccount.usageRefresh")} disabled={confirming}>
-            <span className="dokod-usage-refresh-anchor">
-              <ConfirmPopover
-                open={confirming}
-                onOpenChange={setConfirming}
-                title={t("computers.management.officialAccount.usageConfirmWakeTitle")}
-                description={t("computers.management.officialAccount.usageConfirmWakeDesc")}
-                confirmLabel={t("computers.management.officialAccount.usageConfirmWakeButton")}
-                cancelLabel={t("common.actions.cancel")}
-                confirmDisabled={state.usageRefreshing}
-                onConfirm={() => {
-                  setConfirming(false);
-                  void triggerRefresh("confirmed");
-                }}
-                anchor={refreshButton}
-              />
-            </span>
-          </QuickTooltip>
+          <span className="dokod-usage-refresh-anchor">
+            <ConfirmPopover
+              open={confirming}
+              onOpenChange={setConfirming}
+              title={t("computers.management.officialAccount.usageConfirmWakeTitle")}
+              description={t("computers.management.officialAccount.usageConfirmWakeDesc")}
+              confirmLabel={t("computers.management.officialAccount.usageConfirmWakeButton")}
+              cancelLabel={t("common.actions.cancel")}
+              confirmDisabled={state.usageRefreshing}
+              onConfirm={() => {
+                setConfirming(false);
+                void triggerRefresh("confirmed");
+              }}
+              anchor={refreshButton}
+            />
+          </span>
         </span>
       </div>
 
@@ -371,9 +367,7 @@ export function AgentUsageLimits({
       )}
 
       {state.usageError ? (
-        <p role="alert" className="dokod-usage-error">
-          {state.usageError}
-        </p>
+        <WorkbenchError layout="compact" message={state.usageError} />
       ) : null}
 
       <span aria-live="polite" className="sr-only">

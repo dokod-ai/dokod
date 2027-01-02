@@ -38,6 +38,7 @@ import {
 import { ArchiveHistoryIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import type { InboxConnectorStatus, InboxItem, InboxItemState } from "@dokod/sdk";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { useActionPreview } from "../../../shared/actionPreview";
 import { previewInComposer } from "../../../shared/chat/composerPreview";
 import { hasConnectedImChannel } from "../../../shared/imConnectionState";
@@ -1355,25 +1356,23 @@ export const InboxPanel = memo(function InboxPanel({
   const panelToolbarActions = (
     <div className="dokod-inspector-toolbar-right">
       {!sharedHeader?.actionsHost ? archiveRecentAction : null}
-      <QuickTooltip label={t(showRefreshing ? "assistant.inbox.refreshing" : "assistant.inbox.refresh")}>
-        <BareIconButton
-          size="sm"
-          aria-label={t(showRefreshing ? "assistant.inbox.refreshing" : "assistant.inbox.refresh")}
-          disabled={showRefreshing}
-          title=""
-          onClick={() => {
-            playUiSound("tick");
-            handleRefresh();
-          }}
-        >
-          <RefreshIcon
-            aria-hidden
-            size={14}
-            className="dokod-inbox-refresh-icon"
-            data-spinning={showRefreshing ? "true" : undefined}
-          />
-        </BareIconButton>
-      </QuickTooltip>
+      <BareIconButton
+        size="sm"
+        aria-label={t(showRefreshing ? "assistant.inbox.refreshing" : "assistant.inbox.refresh")}
+        disabled={showRefreshing}
+        title=""
+        onClick={() => {
+          playUiSound("tick");
+          handleRefresh();
+        }}
+      >
+        <RefreshIcon
+          aria-hidden
+          size={14}
+          className="dokod-inbox-refresh-icon"
+          data-spinning={showRefreshing ? "true" : undefined}
+        />
+      </BareIconButton>
       <QuickTooltip label={t("assistant.inbox.manageDenoise")}>
         <BareIconButton
           size="sm"
@@ -1503,20 +1502,17 @@ export const InboxPanel = memo(function InboxPanel({
 
     <InboxBannerReveal value={state.error} onSettled={syncListScrollFade}>
       {(error) => (
-        <div className="dokod-inbox-error" role="alert">
-          <span className="min-w-0 flex-1">{error}</span>
-          <button
-            type="button"
-            className="dokod-inbox-inline-link"
-            disabled={showRefreshing || state.loadingMore}
-            onClick={() => {
-              playUiSound("tick");
-              void inbox.retry();
-            }}
-          >
-            {t("assistant.inbox.retry")}
-          </button>
-        </div>
+        <WorkbenchError
+          scene="mail"
+          title={state.items.length > 0 ? t("assistant.outputsRail.refreshFailed") : undefined}
+          message={error}
+          retryLabel={t("assistant.inbox.retry")}
+          retryDisabled={showRefreshing || state.loadingMore}
+          onRetry={() => {
+            playUiSound("tick");
+            void inbox.retry();
+          }}
+        />
       )}
     </InboxBannerReveal>
 
@@ -1869,7 +1865,7 @@ export const InboxCardRow = memo(function InboxCardRow({
   const statusNode = statusBadge ? (
     <span className="dokod-inbox-inline-status" data-tone={statusBadge.tone || undefined}>
       <span className="dokod-inbox-inline-status-dot" aria-hidden="true" />
-      <OverflowTooltip label={statusBadge.label} side="bottom" delayDuration={250}>
+      <OverflowTooltip label={statusBadge.label} side="bottom">
         <span className="dokod-inbox-inline-status-label">{statusBadge.label}</span>
       </OverflowTooltip>
     </span>
@@ -1998,7 +1994,6 @@ export const InboxCardRow = memo(function InboxCardRow({
                 side="left"
                 align="center"
                 sideOffset={54}
-                delayDuration={250}
                 contentClassName="max-w-[min(360px,calc(100vw-24px))] rounded-[var(--radius-control)] py-1.5 whitespace-normal text-left leading-[1.45] [overflow-wrap:anywhere]"
               >
                 <div className="dokod-inbox-card-line">

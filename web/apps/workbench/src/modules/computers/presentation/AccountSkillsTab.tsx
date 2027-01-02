@@ -49,6 +49,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import type { AccountSkills } from "../contract";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { isSkillSlugChar } from "../../../shared/chat/skillChipCatalog";
 import { isWorkflowSkill } from "../../../shared/chat/workflowSkill";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
@@ -329,12 +330,7 @@ export function AccountSkillsTab({
         </div>
       ) : null}
       {state.error ? (
-        <div role="alert" className="flex items-center gap-2 type-small text-[var(--state-danger)]">
-          <span>{state.error}</span>
-          <Button variant="ghost" size="xs" onClick={() => service.open({ force: true })}>
-            {t("common.actions.retry")}
-          </Button>
-        </div>
+        <WorkbenchError message={state.error} onRetry={() => service.open({ force: true })} />
       ) : null}
 
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
@@ -487,7 +483,7 @@ export function AccountSkillsTab({
                       </label>
                     </td>
                     <td className="py-2.5 type-meta text-[var(--text-secondary)]">
-                      {row.error ||
+                      {(row.error && t(row.error)) ||
                         {
                           ready: t("computers.skills.tab.importStateReady"),
                           uploading: t("computers.skills.tab.importStateUploading"),
@@ -744,9 +740,7 @@ export function AccountSkillsTab({
                 <PanelLoadingSkeleton label={t("computers.skills.tab.loadingDetail")} rows={4} />
               ) : null
             ) : state.detail.phase === "error" ? (
-              <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-                {state.detail.error}
-              </p>
+              <WorkbenchError layout="inline" message={state.detail.error} />
             ) : state.detail.data ? (
               <div className="flex flex-col gap-3">
                 {state.detail.data.files.length > 1 ? (

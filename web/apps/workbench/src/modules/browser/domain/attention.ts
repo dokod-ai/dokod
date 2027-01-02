@@ -21,7 +21,7 @@ export interface DesktopBrowserOrbItem {
   /** Thread that holds the tab, or gets it back from the user. */
   readonly threadId?: string;
   readonly group: DesktopBrowserOrbGroup;
-  /** A private (ephemeral) tab, rendered like a regular tab with an incognito indicator. */
+  /** A private (ephemeral) tab, rendered like a regular tab with a tinted thumbnail. */
   readonly isPrivate: boolean;
   /** Whether the panel shows the tab. */
   readonly canOpen: boolean;
@@ -58,34 +58,39 @@ export function desktopBrowserOrbState(
   return projection.hasRunning ? "running" : "taken-over";
 }
 
-export interface AgentBrowserWork {
-  readonly state: "running" | "waiting" | "none";
-  /** The tabs that the state is about. */
-  readonly tabs: readonly DesktopBrowserOrbItem[];
-  /** The one to go to. Absent when the panel shows none of them. */
-  readonly target?: DesktopBrowserOrbItem;
+/** What the preview shows in one row: the tabs of a Thread, or one tab whose Thread is not known. */
+export interface DesktopBrowserOrbTask {
+  readonly key: string;
+  /** The tab that the row shows and leads to. */
+  readonly item: DesktopBrowserOrbItem;
+  readonly tabCount: number;
 }
 
 /**
- * Whether Agents work in the browser now, or else wait for the user there. An Agent keeps its tabs
- * when its Run ends, so those of `idleThreadIds` do not count. Single commands are no measure: this
- * computer reports none between two steps, and the cloud Browser reports none at all. A tab that
- * the user took over does not count either: nothing happens in it.
+ * Puts the tabs of a Thread together, in the place of the first one. The row leads to a tab that needs
+ * the user, then to the one an Agent works in or did last, see `lastOperated`.
  */
-export function agentBrowserWork(
-  projection: Pick<DesktopBrowserOrbProjection, "attentionItems" | "runningItems">,
-  idleThreadIds: readonly string[],
-): AgentBrowserWork {
-  const running = projection.runningItems.filter(
-    (item) => item.isActivelyOperating || !item.threadId || !idleThreadIds.includes(item.threadId),
-  );
-  const tabs = running.length > 0 ? running : projection.attentionItems.filter((item) => item.isHandoff);
-  const openable = tabs.filter((item) => item.canOpen);
-  return {
-    state: running.length > 0 ? "running" : tabs.length > 0 ? "waiting" : "none",
-    tabs,
-    target: openable.find((item) => item.isActivelyOperating) ?? openable[0],
-  };
+export function groupOrbTasks(
+  { attentionItems, runningItems }: Pick<DesktopBrowserOrbProjection, "attentionItems" | "runningItems">,
+  lastOperated?: ReadonlyMap<string, string>,
+): readonly DesktopBrowserOrbTask[] {
+  const tasks = new Map<string, DesktopBrowserOrbItem[]>();
+  for (const item of [...attentionItems, ...runningItems]) {
+    const key = item.threadId ?? item.tabId;
+    const tabs = tasks.get(key);
+    if (tabs) tabs.push(item);
+    else tasks.set(key, [item]);
+  }
+  return [...tasks].map(([key, tabs]) => {
+    const openable = tabs.filter((item) => item.canOpen);
+    const item =
+      openable.find((tab) => tab.group === "attention") ??
+      openable.find((tab) => tab.isActivelyOperating) ??
+      openable.find((tab) => tab.tabId === lastOperated?.get(key)) ??
+      openable[0] ??
+      tabs[0]!;
+    return { key, item, tabCount: tabs.length };
+  });
 }
 
 const EMPTY_PROJECTION: DesktopBrowserOrbProjection = {
@@ -194,23 +199,44 @@ export function projectDesktopBrowserOrb(
     });
   }
 
-  const attentionItems = [...handoffItems, ...takenOverItems];
+  return assembleOrb([...handoffItems, ...takenOverItems], runningItems);
+}
+
+function assembleOrb(
+  attentionItems: readonly DesktopBrowserOrbItem[],
+  runningItems: readonly DesktopBrowserOrbItem[],
+): DesktopBrowserOrbProjection {
   const totalCount = attentionItems.length + runningItems.length;
   if (totalCount === 0) return EMPTY_PROJECTION;
 
   const openableRunning = runningItems.filter((item) => item.canOpen);
   const activeRunning = openableRunning.find((item) => item.isActivelyOperating) ?? openableRunning[0];
-  const primaryTabId = attentionItems[0]?.tabId ?? activeRunning?.tabId ?? null;
-
   return {
     attentionItems,
     runningItems,
     totalCount,
-    attentionCount: handoffItems.length,
+    attentionCount: attentionItems.filter((item) => item.isHandoff).length,
     hasRunning: runningItems.length > 0,
     hasActiveOperation: runningItems.some((item) => item.isActivelyOperating),
-    primaryTabId,
+    primaryTabId: attentionItems[0]?.tabId ?? activeRunning?.tabId ?? null,
   };
+}
+
+/**
+ * Keeps, of the tabs that Agents control, those of a Thread at work, or in which a command runs now.
+ * A Run that ended leaves its tabs behind, and a Thread whose state is not known does not count.
+ * What waits for the user stays, whether or not the Run has stopped.
+ */
+export function keepWorkingOrb(
+  projection: DesktopBrowserOrbProjection,
+  workingThreadIds: readonly string[],
+): DesktopBrowserOrbProjection {
+  const runningItems = projection.runningItems.filter(
+    (item) => item.isActivelyOperating || (item.threadId !== undefined && workingThreadIds.includes(item.threadId)),
+  );
+  return runningItems.length === projection.runningItems.length
+    ? projection
+    : assembleOrb(projection.attentionItems, runningItems);
 }
 
 /** Maps a desktop browser RPC method name to a `common.desktopBrowserOrb` action key. */

@@ -18,6 +18,7 @@ import { DraftInput, type DraftInputHandle } from "./DraftInput";
 import { createPastedTextFile } from "./pastedText";
 import { shouldBlockComposerEnterSend } from "./promptSlashCommands";
 import { syncChatComposerDockHeight } from "./ChatLayout";
+import type { PromptFolder } from "./promptFolders";
 import { usePromptPalettes } from "./usePromptPalettes";
 import {
   clearPendingOpenWorkflowPalette,
@@ -640,10 +641,11 @@ function PromptEditor(p: AgentPromptComposerProps) {
       event.preventDefault();
     }
   };
-  const handlePaletteTrigger = (target: ComposerPaletteTriggerKind) => {
-    if (disabled) return;
+  /** Returns whether the palette of `target` is opening. */
+  const handlePaletteTrigger = (target: ComposerPaletteTriggerKind): boolean => {
+    if (disabled) return false;
     const draftHandle = input.current;
-    if (!draftHandle) return;
+    if (!draftHandle) return false;
     const context = draftHandle.readTriggerContext();
     const action = planComposerPaletteTriggerAction({
       target,
@@ -657,12 +659,12 @@ function PromptEditor(p: AgentPromptComposerProps) {
       if (!context.composing) {
         draftHandle.focus();
       }
-      return;
+      return false;
     }
     if (action.type === "dismiss") {
       palettes.dismiss();
       draftHandle.applyTriggerEdit({ text: "", replaceBefore: 0, atEndIfBlurred: false });
-      return;
+      return false;
     }
     setBeforeCursor(context.beforeCursor);
     if (action.type === "reopen") {
@@ -677,7 +679,29 @@ function PromptEditor(p: AgentPromptComposerProps) {
       palettesOpenRef.current = true;
     }
     draftHandle.applyTriggerEdit({ text: "", replaceBefore: 0, atEndIfBlurred: true });
+    return true;
   };
+  const folderSource = p.computerCatalog?.folders;
+  const pinnedFolder = folderSource?.pinned ?? null;
+  const openFixedWorkspace = (folder?: PromptFolder) => {
+    if (palettes.activePalette === "/" || handlePaletteTrigger("/")) {
+      palettes.openFixedWorkspace(folder);
+    }
+  };
+  /** Takes a single dropped folder; files and mixed drops stay attachments. */
+  const takeDroppedFolderRef = useRef((_transfer: DataTransfer): boolean => false);
+  takeDroppedFolderRef.current = (transfer) => {
+    if (!folderSource || transfer.files.length !== 1) return false;
+    const item = Array.from(transfer.items).find(({ kind }) => kind === "file");
+    if (!item?.webkitGetAsEntry?.()?.isDirectory) return false;
+    void folderSource.locateDropped(transfer.files[0]!).then(
+      (folder) => openFixedWorkspaceRef.current(folder ?? undefined),
+      () => openFixedWorkspaceRef.current(),
+    );
+    return true;
+  };
+  const openFixedWorkspaceRef = useRef(openFixedWorkspace);
+  openFixedWorkspaceRef.current = openFixedWorkspace;
   const openWorkflowPaletteRef = useRef(() => {});
   openWorkflowPaletteRef.current = () => {
     if (palettes.activePalette !== "$") handlePaletteTrigger("$");
@@ -839,6 +863,7 @@ function PromptEditor(p: AgentPromptComposerProps) {
       // Claim files before the rich editor can insert the same image's URL as text.
       event.preventDefault();
       if (disabled) return;
+      if (event.dataTransfer && takeDroppedFolderRef.current(event.dataTransfer)) return;
       playUiSound("confirm", { volume: 0.72 });
       onFilesRef.current(Array.from(files));
     };
@@ -941,6 +966,21 @@ function PromptEditor(p: AgentPromptComposerProps) {
       {p.toolbarPlacement === "top-start" && p.toolbar && (
         <div className="chat-toolbar">{p.toolbar}</div>
       )}
+      {folderSource && pinnedFolder ? (
+        <folderSource.Tag
+          folder={pinnedFolder}
+          computer={p.computerCatalog?.items.find(
+            (item) => item.computerId === pinnedFolder.computerId,
+          )}
+          open={palettes.fixedWorkspaceOpen}
+          disabled={disabled}
+          onOpen={() => {
+            if (palettes.fixedWorkspaceOpen) palettes.dismiss();
+            else openFixedWorkspace();
+          }}
+          onRemove={() => folderSource.unpin()}
+        />
+      ) : null}
       {(() => {
         const inputShell = (
           <div
@@ -954,6 +994,7 @@ function PromptEditor(p: AgentPromptComposerProps) {
             data-has-accessories={hasAccessories || replyPreviewing ? "true" : undefined}
             data-file-drag={fileDragActive ? "true" : undefined}
             data-voice-input={voice.active ? voice.phase : undefined}
+            data-fixed-workspace={pinnedFolder ? "true" : undefined}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) {
                 palettes.onFocusChange(false, event.relatedTarget);
@@ -1378,21 +1419,19 @@ function PromptEditor(p: AgentPromptComposerProps) {
                   e.target.value = "";
                 }}
               />
-              <QuickTooltip label={labels?.attach || t("common.chat.composer.attachAria")} side="top">
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-label={
-                    labels?.attach || t("common.chat.composer.attachAria")
-                  }
-                  onClick={() => {
-                    playUiSound("tick");
-                    picker.current?.click();
-                  }}
-                >
-                  <PaperclipIcon size={16} strokeWidth={COMPOSER_ACTION_ICON_STROKE_WIDTH} aria-hidden />
-                </button>
-              </QuickTooltip>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={
+                  labels?.attach || t("common.chat.composer.attachAria")
+                }
+                onClick={() => {
+                  playUiSound("tick");
+                  picker.current?.click();
+                }}
+              >
+                <PaperclipIcon size={16} strokeWidth={COMPOSER_ACTION_ICON_STROKE_WIDTH} aria-hidden />
+              </button>
               {showMentionTrigger && (
                 <QuickTooltip label={mentionTriggerLabel} side="top">
                   <button
@@ -1479,10 +1518,7 @@ function PromptEditor(p: AgentPromptComposerProps) {
                   label={
                     showStop
                       ? cancelLabel
-                      : setup?.label || p.submitDisabledReason ||
-                        p.disabledReason ||
-                        labels?.send ||
-                        t("common.chat.composer.send")
+                      : setup?.label || p.submitDisabledReason || p.disabledReason || undefined
                   }
                   side="top"
                 >

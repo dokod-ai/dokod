@@ -113,7 +113,7 @@ export class DaemonLog {
   onGateway?: (record: GatewayRecord) => void;
 
   // Child messages can contain arbitrary user input, including unterminated lines.
-  capture(source: string, stream: Readable, observe?: (record: GatewayRecord) => void) {
+  capture(source: string, stream: Readable) {
     let pending = "";
     let overflow = false;
     stream.setEncoding("utf8");
@@ -128,7 +128,6 @@ export class DaemonLog {
         if (!overflow && source === "gateway") {
           const record = gatewayRecord(pending);
           if (record) {
-            observe?.(record);
             if (this.onGateway) this.onGateway(record);
             else this.write(source, JSON.stringify(record));
           }

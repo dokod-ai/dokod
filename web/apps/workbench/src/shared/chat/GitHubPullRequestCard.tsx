@@ -5,7 +5,6 @@ import {
   GitPullRequestClosedIcon,
   GitPullRequestDraftIcon,
   GitPullRequestIcon,
-  OpenLinkLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
 import { HoverCopyBar } from "./HoverCopyBar";
@@ -165,28 +164,12 @@ function GitHubPullRequestCardView({
           </>
         )}
       </a>
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        className="chat-gh-pr-card__external"
-        // The bar opens from the card's main link, so Tab passes it once.
-        onFocus={(event) => event.stopPropagation()}
-        aria-label={t("assistant.inbox.pullRequestDetail.viewOnGitHub")}
-      >
-        <OpenLinkLinedIcon aria-hidden size={11.5} className="chat-gh-pr-card__ext" />
-      </a>
     </span>
   );
   if (staticPreview) return card;
   return (
     <HoverCopyBar
       value={href}
-      onOpen={(event) => {
-        if (!openPullRequestInDrawer(event)) {
-          window.open(href, "_blank", "noopener,noreferrer");
-        }
-      }}
       content={
         <>
           {title ? (

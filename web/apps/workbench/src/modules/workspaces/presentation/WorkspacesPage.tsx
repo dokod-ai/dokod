@@ -27,6 +27,7 @@ import { StatusDot } from "@dokod/ui-system/components/status-dot";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { formatEntityDocumentTitle, useSurfaceDocumentTitle } from "../../../host/documentTitle";
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import {
@@ -713,11 +714,14 @@ export function WorkspacesPage({
           {retentionNoticesNode}
           {unifiedAgents.topAlerts}
           {directory.error && (
-            <NoticeBanner tone="danger" role="alert" required>
-              <span className="chat-recovery__text">{directory.error}</span>
-              <Button variant="outline" size="sm" onClick={() => void computerDirectory.refresh()}>
-                {t("workspaces.page.retry")}
-              </Button>
+            <NoticeBanner tone="danger" icon={null} required>
+              <WorkbenchError
+                layout="compact"
+                className="flex-[1_1_180px]"
+                message={directory.error}
+                retryLabel={t("workspaces.page.retry")}
+                onRetry={() => void computerDirectory.refresh()}
+              />
             </NoticeBanner>
           )}
         </NoticeGroup>

@@ -6,6 +6,7 @@ import { Empty, EmptyTitle } from "@dokod/ui-system/components/empty";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
 import { ArrowRightIcon } from "@dokod/ui-system/icons/system-icons";
 import { formatLocaleDateTime, formatLocaleNumber, getDokodRuntime, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import { ISettings } from "../../settings/contract";
@@ -126,10 +127,14 @@ export function WorkspaceUsage({ usage, onRefresh, onLoadOlder }: {
   return (
     <div className="tabular-nums" aria-busy={usage.refreshing}>
       {usage.error && (
-        <div role="alert" className="mb-3 type-small">
-          {usage.phase === "ready" ? t("workspaces.metrics.errorWithSnapshot", { error: usage.error }) : usage.error}
-          <Button variant="ghost" size="sm" disabled={usage.refreshing} onClick={onRefresh}>{t("workspaces.page.retry")}</Button>
-        </div>
+        <WorkbenchError
+          className="mb-3"
+          message={usage.error}
+          note={usage.phase === "ready" ? `${t("workspaces.metrics.errorWithSnapshot", { error: "" }).trim()} ${t("workspaces.metrics.sampledAt")} ${formatLocaleDateTime(usage.observedAt, { dateStyle: "medium", timeStyle: "short" })}` : undefined}
+          retryLabel={t("workspaces.page.retry")}
+          retryDisabled={usage.refreshing}
+          onRetry={onRefresh}
+        />
       )}
       {usage.phase === "ready" && <>
         <div className="mb-5 flex flex-wrap items-start gap-3">
@@ -173,7 +178,7 @@ export function WorkspaceUsage({ usage, onRefresh, onLoadOlder }: {
         ))}
         {usage.cursor && (
           <div className="mt-3">
-            {usage.olderError && <div role="alert" className="type-small">{usage.olderError}</div>}
+            {usage.olderError && <WorkbenchError layout="compact" className="mb-1.5" message={usage.olderError} />}
             <Button className="w-full" size="sm" variant="ghost" disabled={usage.refreshing} onClick={onLoadOlder}>
               {usage.olderError ? t("workspaces.page.retry") : t("workspaces.usage.older")}
             </Button>

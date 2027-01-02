@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire, registerHooks } from "node:module";
@@ -100,10 +101,12 @@ export const IncognitoLinedIcon = Icon;
 export const LockFilledIcon = Icon;
 export const MaximizeIcon = Icon;
 export const MoreHorizontalIcon = Icon;
+export const NavAgentsIcon = Icon;
 export const OpenLinkLinedIcon = Icon;
 export const RefreshIcon = Icon;
 export const RestoreIcon = Icon;
 export const SignInIcon = Icon;
+export const SplitDockLinedIcon = Icon;
 export const WarningLinedIcon = Icon;
 export const WebIcon = Icon;
 export const prefersReducedMotion = () => true;
@@ -111,8 +114,10 @@ export const playUiSound = () => {};
 export const isImeKeyboardEvent = () => false;
 export const preventImeSubmit = () => {};`;
 const DI_STUB = `export const createDecorator = (id) => id;
-export const useService = (id) => id === "drive-saves" ? globalThis.__panelTestSaves : (id === "cloud-browser" ? globalThis.__panelTestCloud : globalThis.__panelTestSidebar);`;
-const I18N_STUB = `const t = (key) => key;
+export const useService = (id) => id === "drive-saves" ? globalThis.__panelTestSaves : id === "browser-sign-ins" ? globalThis.__panelTestSignIns : (id === "cloud-browser" ? globalThis.__panelTestCloud : globalThis.__panelTestSidebar);`;
+const I18N_STUB = `const t = (key) => key === "workspaces.preview.desktopBrowserHandbackNotRespondingError"
+  ? "This page isn’t responding. Reload it before handing control back to the Agent."
+  : key;
 export { t };
 export const formatLocaleNumber = (value) => String(value);
 export const formatLocaleDateTime = (value) => String(value);
@@ -124,7 +129,7 @@ const esbuild = createRequire(new URL("../../../../../package.json", import.meta
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith("@dokod/ui-system/")) {
+    if (specifier.startsWith("@dokod/ui-system/") && specifier !== "@dokod/ui-system/hover-timing") {
       return { url: `data:text/javascript,${encodeURIComponent(UI_STUB)}`, shortCircuit: true };
     }
     if (specifier === "@dokod/infra/di") {
@@ -135,11 +140,15 @@ registerHooks({
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../web-preview/presentation/useOpenedTabs") {
-      const source = "export const useOpenedTabs = () => ({ tabs: [], row: null });";
+      const source = "export const useOpenedTabs = () => ({ tabs: [], rows: new Map(), recent: null, selectNeighbor: () => false, switchToOpenPage: () => false });";
+      return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
+    }
+    if (specifier === "../../agent/presentation/useWorkingThreads") {
+      const source = `export const useWorkingThreads = () => (threadId) => threadId !== "idle-task";`;
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../workbench-shell/presentation") {
-      const source = "export const useWorkbenchShell = () => ({ setRightInspectorOpen() {} });";
+      const source = "export const useWorkbenchShell = () => ({ setRightInspectorOpen() {} }); export const useWorkbenchDetailTrack = () => ({ companionSplitOpen: false });";
       return { url: `data:text/javascript,${encodeURIComponent(source)}`, shortCircuit: true };
     }
     if (specifier === "../../../i18n") {
@@ -170,6 +179,7 @@ registerHooks({
     return { format: "module", source: code, shortCircuit: true };
   },
 });
+registerWorkbenchError();
 
 const { act, createElement } = await import("react");
 globalThis.__panelTestCreateElement = createElement;
@@ -188,7 +198,8 @@ function Notices({ sentRevision = 0 }: { sentRevision?: number }) {
 }
 
 const { proxy } = await import("valtio/vanilla");
-Object.assign(globalThis, { __panelTestSaves: { store: proxy({}) } });
+const signInStore = proxy<{ requests: Record<string, unknown> }>({ requests: {} });
+Object.assign(globalThis, { __panelTestSaves: { store: proxy({}) }, __panelTestSignIns: { store: signInStore } });
 const cloudStore = proxy<{ running: boolean; tabs: unknown[] }>({ running: false, tabs: [] });
 const cloud = {
   store: cloudStore,
@@ -1045,6 +1056,48 @@ test("shows the tabs of the cloud Browser next to its own, and asks for help in 
   }
 });
 
+test("a tab says only whether an Agent works in it or it waits for the user", async () => {
+  Object.assign(globalThis, { __panelTestSidebar: { store: { scopeKey: "thread:1" }, open: () => {} } });
+  const tab = (tabId: string, more: Record<string, unknown> = {}) => ({
+    ...handedOverTabs().tabs[0]!, tabId, cloudContextId: "context-1", isEphemeral: true, title: `Site – ${tabId}`,
+    ownerKind: "agent", createdBy: "agent", handoffReason: undefined, pageCrashed: undefined, threadId: "task", ...more,
+  });
+  cloudStore.tabs = [
+    tab("working"),
+    tab("idle", { threadId: "idle-task" }),
+    tab("sign-in"),
+    tab("handed-over", { ownerKind: "human", handoffReason: "Enter the code" }),
+    tab("signing-in", { ownerKind: "human" }),
+    tab("taken-over", { ownerKind: "human" }),
+  ];
+  signInStore.requests = {
+    request: { id: "request", tabId: "sign-in", local: false, state: "pending" },
+    other: { id: "other", tabId: "signing-in", local: false, state: "pending" },
+    elsewhere: { id: "elsewhere", tabId: "taken-over", local: true, state: "pending" },
+  };
+  const panel = await mount(undefined, { tabsState: async () => ({ tabs: [], activeTabId: null, agentRunningCount: 0 }) });
+  try {
+    const marks = [...document.querySelectorAll<HTMLElement>('[data-slot="desktop-browser-tab"]')].map((entry) => [
+      entry.dataset.tabId,
+      entry.querySelector('[data-slot="desktop-browser-tab-working"]') ? "working"
+        : entry.querySelector('[data-slot="desktop-browser-tab-waiting"]') ? "waiting" : "",
+      entry.querySelector('[role="tab"]')!.lastElementChild!.textContent,
+    ]);
+    assert.deepEqual(marks, [
+      ["working", "working", "working"],
+      ["idle", "", "idle"],
+      ["sign-in", "waiting", "sign-in"],
+      ["handed-over", "waiting", "handed-over"],
+      ["signing-in", "waiting", "signing-in"],
+      ["taken-over", "", "taken-over"],
+    ]);
+  } finally {
+    cloudStore.tabs = [];
+    signInStore.requests = {};
+    await panel.unmount();
+  }
+});
+
 test("the orb names a crash in the user's language and repeats what an Agent asks for", async () => {
   Object.assign(globalThis, { __panelTestSidebar: { store: { scopeKey: "thread:1" }, open: () => {} } });
   const waiting = { ...handedOverTabs().tabs[0]!, cloudContextId: "context-1" };
@@ -1095,7 +1148,7 @@ test("hands a tab back from the conversation", async () => {
     await handBack(host);
     assert.match(host.textContent!, /cloudBrowser\.actionFailed/);
     await handBack(host);
-    assert.match(host.textContent!, /desktopBrowserHandbackNotRespondingError/);
+    assert.match(host.querySelector('[role="alert"]')?.textContent ?? "", /Reload it before handing control back/);
     assert.equal(notices(host), 1);
     await handBack(host);
     assert.equal(host.textContent, "agent.composer.browserHandoff.agentNotNotified");
@@ -1115,7 +1168,7 @@ test("hands a tab back from the conversation", async () => {
     await act(async () => root.render(createElement(Notices, { key: "local" })));
     await handBack(host);
     assert.deepEqual(local, ["page"]);
-    assert.match(host.textContent!, /desktopBrowserHandbackNotRespondingError/);
+    assert.match(host.querySelector('[role="alert"]')?.textContent ?? "", /Reload it before handing control back/);
   } finally {
     cloudStore.tabs = [];
     await act(async () => root.unmount());

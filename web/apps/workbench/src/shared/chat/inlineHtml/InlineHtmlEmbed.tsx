@@ -102,6 +102,12 @@ export type InlineHtmlEmbedProps = {
   openImage(image: InlineHtmlImage): void;
   openInSidePanel(opener: HTMLElement): void;
   replyHandlers?: InlineHtmlReplyHandlers;
+  /** When true, the outer header bar renders the collapse button instead of a bottom row. */
+  collapseInHeader?: boolean;
+  /** Reports whether an expanded collapsible page can currently be collapsed. */
+  onCanCollapseChange?(canCollapse: boolean): void;
+  /** Receives the collapse handler while `canCollapse` is true. */
+  collapseRef?: RefObject<(() => void) | null>;
   onPhaseChange(phase: InlineHtmlEmbedPhase): void;
 };
 
@@ -374,6 +380,9 @@ export default function InlineHtmlEmbed({
   openImage,
   openInSidePanel,
   replyHandlers,
+  collapseInHeader = false,
+  onCanCollapseChange,
+  collapseRef,
   onPhaseChange,
 }: InlineHtmlEmbedProps) {
   const { t } = useDokodI18n();
@@ -508,10 +517,6 @@ export default function InlineHtmlEmbed({
   const showSurface =
     canMountFrame && !failed && (hasLoadedPage || hasEverRenderedSurface);
 
-  if (!shouldMountSession && !showSurface) {
-    return null;
-  }
-
   const showChrome = ready || hasBeenReady;
   const effectiveHeight = naturalHeight ?? initialHeight;
   const collapsible =
@@ -529,16 +534,54 @@ export default function InlineHtmlEmbed({
     effectiveHeight ?? INLINE_HTML_INITIAL_HEIGHT,
     fullHeightExpanded,
   );
-  const setInPlaceExpanded = (next: boolean) => {
-    setFullHeightExpanded(next);
-    rememberInlineHtmlExpanded(artifactId, next);
-    if (!next) {
-      const container = containerRef.current;
-      if (container && container.getBoundingClientRect().top < 0) {
-        container.scrollIntoView({ block: "nearest", behavior: "auto" });
+  const setInPlaceExpanded = useCallback(
+    (next: boolean) => {
+      if (!next) {
+        const container = containerRef.current;
+        if (container) {
+          const scroller = container.closest<HTMLElement>(".chat-viewport");
+          if (scroller) {
+            const scrollerRect = scroller.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            const header = container.querySelector<HTMLElement>(".chat-inline-html-file-footer");
+            const visibleTop = header
+              ? Math.max(scrollerRect.top, header.getBoundingClientRect().top)
+              : scrollerRect.top;
+            if (containerRect.top < visibleTop) {
+              scroller.scrollTop = Math.max(
+                0,
+                scroller.scrollTop + (containerRect.top - visibleTop),
+              );
+            }
+          } else if (container.getBoundingClientRect().top < 0) {
+            container.scrollIntoView({ block: "nearest", behavior: "auto" });
+          }
+        }
       }
-    }
-  };
+      setFullHeightExpanded(next);
+      rememberInlineHtmlExpanded(artifactId, next);
+    },
+    [artifactId, containerRef],
+  );
+  const canCollapse = Boolean(showSurface && showChrome && collapsible && fullHeightExpanded);
+  useEffect(() => {
+    if (!collapseRef) return undefined;
+    collapseRef.current = canCollapse ? () => setInPlaceExpanded(false) : null;
+    return () => {
+      collapseRef.current = null;
+    };
+  }, [canCollapse, collapseRef, setInPlaceExpanded]);
+  useEffect(() => {
+    onCanCollapseChange?.(canCollapse);
+    return () => {
+      onCanCollapseChange?.(false);
+    };
+  }, [canCollapse, onCanCollapseChange]);
+
+  if (!shouldMountSession && !showSurface) {
+    return null;
+  }
+
   const onOpenLink = (url: string) => {
     window.open(url, "_blank", "noopener,noreferrer");
   };
@@ -664,7 +707,7 @@ export default function InlineHtmlEmbed({
           ) : null}
         </span>
       ) : null}
-      {showSurface && showChrome && collapsible && fullHeightExpanded ? (
+      {!collapseInHeader && canCollapse ? (
         <span className="inline-html-collapse-row col-start-1 row-start-2">
           <button
             type="button"
@@ -776,16 +819,14 @@ function InlineHtmlLightbox({
           {t("common.chat.markdown.inlineHtmlExpandedTitle", { title })}
         </DialogTitle>
         <div className="flex w-full justify-end">
-          <QuickTooltip label={t("common.chat.markdown.inlineHtmlClose")}>
-            <BareIconButton
-              aria-label={t("common.chat.markdown.inlineHtmlClose")}
-              className={GLASS_BUTTON}
-              sound="off"
-              onClick={onClose}
-            >
-              <CloseIcon />
-            </BareIconButton>
-          </QuickTooltip>
+          <BareIconButton
+            aria-label={t("common.chat.markdown.inlineHtmlClose")}
+            className={GLASS_BUTTON}
+            sound="off"
+            onClick={onClose}
+          >
+            <CloseIcon />
+          </BareIconButton>
         </div>
         <div
           data-inline-html-lightbox-surface=""
@@ -836,18 +877,16 @@ function InlineHtmlLightbox({
           <span className="max-w-[240px] truncate px-2 type-small text-[var(--text-primary)]">
             {title}
           </span>
-          <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomOut")}>
-            <span className="inline-flex">
-              <BareIconButton
-                aria-label={t("common.chat.markdown.inlineHtmlZoomOut")}
-                className={LIGHTBOX_TOOLBAR_BUTTON}
-                disabled={zoom <= MIN_ZOOM}
-                onClick={() => setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))}
-              >
-                <ZoomOutIcon />
-              </BareIconButton>
-            </span>
-          </QuickTooltip>
+          <span className="inline-flex">
+            <BareIconButton
+              aria-label={t("common.chat.markdown.inlineHtmlZoomOut")}
+              className={LIGHTBOX_TOOLBAR_BUTTON}
+              disabled={zoom <= MIN_ZOOM}
+              onClick={() => setZoom((value) => Math.max(MIN_ZOOM, value - ZOOM_STEP))}
+            >
+              <ZoomOutIcon />
+            </BareIconButton>
+          </span>
           <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomReset")}>
             <button
               type="button"
@@ -858,18 +897,16 @@ function InlineHtmlLightbox({
               <RollingNumber value={Math.round(zoom * 100)} />%
             </button>
           </QuickTooltip>
-          <QuickTooltip label={t("common.chat.markdown.inlineHtmlZoomIn")}>
-            <span className="inline-flex">
-              <BareIconButton
-                aria-label={t("common.chat.markdown.inlineHtmlZoomIn")}
-                className={LIGHTBOX_TOOLBAR_BUTTON}
-                disabled={zoom >= MAX_ZOOM}
-                onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))}
-              >
-                <ZoomInIcon />
-              </BareIconButton>
-            </span>
-          </QuickTooltip>
+          <span className="inline-flex">
+            <BareIconButton
+              aria-label={t("common.chat.markdown.inlineHtmlZoomIn")}
+              className={LIGHTBOX_TOOLBAR_BUTTON}
+              disabled={zoom >= MAX_ZOOM}
+              onClick={() => setZoom((value) => Math.min(MAX_ZOOM, value + ZOOM_STEP))}
+            >
+              <ZoomInIcon />
+            </BareIconButton>
+          </span>
           {themeMenu}
         </div>
       </DialogContent>

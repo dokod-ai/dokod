@@ -360,8 +360,8 @@ export const ptBRAgent = {
     jumpToUnread_one: "{{count}} nova resposta",
     jumpToUnread_other: "{{count}} novas respostas",
     jumpToUnreadOverflow: "{{count}}+ novas respostas",
-    jumpToChoices: "Próximos passos sugeridos",
-    jumpToChoicesMultiple: "Próximos passos sugeridos ({{count}})",
+    jumpToChoices: "Sugestões não vistas",
+    jumpToChoicesMultiple: "Sugestões não vistas ({{count}})",
     needsYou_one: "Você decide: {{count}}",
     needsYou_other: "Você decide: {{count}}",
     pendingChoice: {

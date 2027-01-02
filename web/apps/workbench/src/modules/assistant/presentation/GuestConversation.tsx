@@ -9,6 +9,7 @@ import { Spinner } from "@dokod/ui-system/components/spinner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@dokod/ui-system/components/dialog";
 import { DiscordColorBrandIcon, LarkBrandIcon, MessageSquareTextIcon, SlackBrandIcon, TelegramBrandIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAgentWorkbench, type ConversationMessage, type ThreadService } from "../../agent/contract";
 import { ThreadArtifactPresentationProvider, ThreadUserInput } from "../../agent/presentation";
 import type { GuestConversation, GuestParticipant, IAssistantService } from "../contract";
@@ -81,7 +82,14 @@ export function GuestConversationDialog({ service }: { service: IAssistantServic
         <DialogDescription className="sr-only">{t("assistant.guest.readonlyDescriptionSr")}</DialogDescription>
       </DialogHeader>
       <div className="dokod-workbench dokod-assistant flex min-h-0 flex-1 flex-col">
-        {guestHistory.error ? <p className="dokod-alert m-4" role="alert">{guestHistory.error} <button onClick={() => void service.openGuestHistory(guestHistory.entry)}>{t("assistant.guest.retry")}</button></p>
+        {guestHistory.error ? <WorkbenchError
+          layout="block"
+          scene="chat"
+          className="min-h-0 flex-1 overflow-y-auto"
+          title={t("assistant.conversation.loadFailure.conversation")}
+          message={guestHistory.error}
+          onRetry={() => void service.openGuestHistory(guestHistory.entry)}
+        />
           : guestHistory.loading ? <p className="dokod-muted m-4 flex items-center justify-center gap-2 text-center" role="status"><Spinner size={14} /><span>{t("assistant.guest.loadingConversation")}</span></p>
           : thread ? <GuestConversationMessages service={thread} participants={guestHistory.participants} /> : null}
       </div>
@@ -166,8 +174,8 @@ function GuestConversationMessages({ service, participants: known }: { service: 
         {state.hasMore ? <button type="button" className="dokod-load-older" disabled={state.loadingOlder} onClick={() => void service.older()}>
           {state.loadingOlder ? t("assistant.guest.loadingOlder") : state.olderError ? t("assistant.guest.retryLoadOlder") : t("assistant.guest.loadOlder")}
         </button> : null}
-        {state.olderError ? <p className="dokod-alert" role="alert">{state.olderError}</p> : null}
-        {state.error ? <p className="dokod-alert" role="alert">{state.error}</p> : null}
+        {state.olderError ? <WorkbenchError layout="compact" scene="chat" className="px-4 py-2" message={state.olderError} /> : null}
+        {state.error ? <WorkbenchError scene="chat" className="px-4 py-2" message={state.error} /> : null}
         <AgentConversationFlow
           conversation={conversation}
           historyFocused={Boolean(state.historyFocus)}

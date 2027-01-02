@@ -21,6 +21,7 @@ import {
 import { AutoHeightMorph } from "../../../shared/AutoHeightMorph";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { preloadNewComputerDialog } from "../../computers/presentation";
 import type { RegistrationController } from "../contract";
 import {
@@ -264,12 +265,7 @@ export function RegistrationDialog({
           ) : null}
 
           {state.error ? (
-            <p
-              role="alert"
-              className="m-0 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_35%,var(--border-1))] bg-[color-mix(in_srgb,var(--state-danger)_8%,transparent)] px-3 py-2 type-meta text-[var(--state-danger)]"
-            >
-              {state.error}
-            </p>
+            <WorkbenchError scene="chat" message={state.error} />
           ) : null}
         </AutoHeightMorph>
 

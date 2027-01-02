@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const koCommon = {
   driveSave: {
     choose: "다운로드한 파일을 선택해 드라이브에 업로드",
+    wrongFile: {
+      name: "다운로드한 파일은 {{downloaded}}인데 {{picked}} 파일을 선택했습니다.",
+      size: "선택한 {{picked}} 파일의 크기가 다운로드한 파일과 다릅니다.",
+    },
+    chooseAgain: "다시 선택",
+    uploadSeparately: "이 파일을 따로 업로드",
     imageUnavailable: "원본 이미지를 읽을 수 없습니다. 직접 링크와 교차 출처 접근 권한을 확인하세요.",
   },
   desktopUpdate: {
@@ -673,6 +679,8 @@ export const koCommon = {
       modelChanged: "모델이 전환되었습니다",
       agentChanged: "Agent가 전환되었습니다",
       environmentChanged: "실행 환경이 업데이트되었습니다",
+      switchedTo: "전환 대상",
+      taskContinues: "작업을 계속합니다",
       switchReasonUsageLimitBackup: "(사용량 한도 도달로 백업으로 자동 전환)",
       switchReasonUsageLimitRestored: "(사용량 한도 복구로 기본 설정으로 복귀)",
       switchReasonSignInBackup: "(로그인 또는 키가 유효하지 않아 백업으로 자동 전환)",
@@ -1233,6 +1241,8 @@ export const koCommon = {
         delegatingTaskNamed: "{{name}}에 위임 중",
         runningCommand: "명령 실행 중",
         runningCommandNamed: "{{command}} 실행 중",
+        waitingSeconds_one: "{{count}}초 대기 중",
+        waitingSeconds_other: "{{count}}초 대기 중",
         readingFiles: "파일 읽는 중",
         readingFileNamed: "{{file}} 읽는 중",
         buildingPage: "페이지 제작 중",
@@ -1406,6 +1416,8 @@ export const koCommon = {
       usageLimitNoBackup: "현재 모델의 사용 한도에 도달했습니다.",
       usageLimit: "현재 모델의 사용 한도에 도달했습니다. 다른 모델로 전환하거나 잠시 후 다시 시도해 주세요.",
       usageLimitSwitch: "현재 모델의 사용 한도에 도달했습니다. 다른 모델로 바꾸거나 한도가 초기화될 때까지 기다려 주세요.",
+      usageLimitSwitching: "모델 사용 한도에 도달했습니다. {{target}}(으)로 전환 중…",
+      usageLimitSwitchingBackup: "모델 사용 한도에 도달했습니다. 백업 Agent로 전환 중…",
       modelCapacity: "모델 서비스가 일시적으로 혼잡합니다. 잠시 후 다시 전송해 주세요.",
       modelProviderError: "모델 서비스에서 오류가 발생했습니다. 잠시 후 다시 전송해 주세요.",
       network: "네트워크 연결에 실패했습니다. 잠시 후 다시 전송해 주세요.",
@@ -1465,6 +1477,7 @@ export const koCommon = {
     ariaLabel: "브라우저 상태",
     attentionSection: "처리 필요",
     runningSection: "실행 중",
+    tabCount_other: "탭 {{count}}개",
     needsActionFallback: "확인이 필요합니다",
     takenOverSubtitle: "직접 조작 중, 반환 대기",
     untitledTab: "브라우저 탭",

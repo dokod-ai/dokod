@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useService } from "@dokod/infra/di";
 import { useSnapshot } from "valtio";
+import {
+  COMPANION_MAIN_MINIMUM_WIDTH,
+  RIGHT_PANEL_TIERS,
+  resolveTargetLeftRailWidth,
+} from "../../../shared/companionLayoutGeometry";
 import { CompanionSplitLayout } from "../../../shared/CompanionSplitLayout";
 import { PaneVisibilityProvider } from "../../../shared/useVisibleSnapshot";
 import { useWorkbenchDetailTrack, useWorkbenchShell } from "../../workbench-shell/presentation";
@@ -11,6 +16,7 @@ import {
   type CompanionSidebarScopeKey,
   type CompanionSidebarTabStripProps,
 } from "../contract";
+import { PanelPinContext } from "./PanelPinButton";
 import {
   INACTIVE_IDLE_UNMOUNT_MS,
   createInitialKeptPreviewPanelsState,
@@ -46,7 +52,12 @@ export function CompanionSidebarHost({
     setCompanionSplitOpen,
     setCompanionOverlayOpen,
     syncCompanionSplitTrack,
+    setCompanionFloatingWidth,
     setAutoCollapseRailForWidePanel,
+    companionSidebarPinned,
+    workbenchWidth,
+    workbenchColumnWidth,
+    toggleCompanionSidebarPinned,
   } = useWorkbenchShell();
   const { rightRailDocked, activeDetailDrawerWidth } = useWorkbenchDetailTrack();
   const panelId = useId();
@@ -206,7 +217,17 @@ export function CompanionSidebarHost({
     ? (activeConfig.widthTier ?? "code-preview")
     : (home.widthTier ?? "code-preview");
   const minPanelWidth = activeConfig ? activeConfig.minWidth : home.minWidth;
-  const shouldAutoCollapseRail = visible && widthTier === "web-preview";
+  // Pages and files alike, so that going from one to the other leaves the conversation as wide as it was.
+  const shouldAutoCollapseRail = visible && companionSidebarPinned && widthTier !== "conversation";
+  // Pinning a wide panel can free space by temporarily collapsing the navigation rail.
+  const availableWidth = !companionSidebarPinned && widthTier !== "conversation"
+    ? workbenchWidth - resolveTargetLeftRailWidth(workbenchWidth, true)
+    : workbenchColumnWidth;
+  const canPin = availableWidth >= COMPANION_MAIN_MINIMUM_WIDTH + (minPanelWidth ?? RIGHT_PANEL_TIERS[widthTier].minWidth);
+  const panelPin = useMemo(
+    () => ({ pinned: companionSidebarPinned, toggle: toggleCompanionSidebarPinned }),
+    [companionSidebarPinned, toggleCompanionSidebarPinned],
+  );
 
   useLayoutEffect(() => {
     setAutoCollapseRailForWidePanel(shouldAutoCollapseRail, !visible);
@@ -231,10 +252,12 @@ export function CompanionSidebarHost({
       handleLabel={handleLabel}
       widthTier={widthTier}
       minPanelWidth={minPanelWidth}
-      skipOpenAnimation={rightRailDocked || activeDetailDrawerWidth > 0}
+      pinned={companionSidebarPinned}
+      skipOpenAnimation={companionSidebarPinned && (rightRailDocked || activeDetailDrawerWidth > 0)}
       onSplitDockedChange={setCompanionSplitOpen}
       onOverlayChange={setCompanionOverlayOpen}
       onSplitTrackWidthChange={syncCompanionSplitTrack}
+      onFloatingWidthChange={setCompanionFloatingWidth}
       onClose={handleClose}
       onAfterClose={handleAfterClose}
       renderPanel={({ compact, overlay, maximized, toggleMaximized, closing }) => {
@@ -247,6 +270,7 @@ export function CompanionSidebarHost({
           return null;
         }
         return (
+          <PanelPinContext value={compact || maximized || !canPin ? null : panelPin}>
           <div className="flex h-full min-h-0 min-w-0 flex-col">
             {onScreen && hasTabStrip && TabStrip ? (
               <TabStrip
@@ -323,6 +347,7 @@ export function CompanionSidebarHost({
               ) : null}
             </div>
           </div>
+          </PanelPinContext>
         );
       }}
     >

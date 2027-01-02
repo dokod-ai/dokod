@@ -20,6 +20,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { SlackAppUpdateService } from "../application/slack-service";
 import type {
   Binding,
@@ -274,12 +275,7 @@ export function SlackPermissionsUpdateDialog({
           ) : null}
 
           {state.error ? (
-            <p
-              role="alert"
-              className="m-0 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_35%,var(--border-1))] bg-[color-mix(in_srgb,var(--state-danger)_8%,transparent)] px-3 py-2 type-meta text-[var(--state-danger)]"
-            >
-              {state.error}
-            </p>
+            <WorkbenchError scene="chat" message={state.error} />
           ) : null}
         </div>
 

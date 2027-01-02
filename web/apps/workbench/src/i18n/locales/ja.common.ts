@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const jaCommon = {
   driveSave: {
     choose: "ダウンロードしたファイルを選んでドライブにアップロード",
+    wrongFile: {
+      name: "ダウンロードしたのは {{downloaded}} ですが、選択したのは {{picked}} です。",
+      size: "選択した {{picked}} は、ダウンロードしたファイルとサイズが異なります。",
+    },
+    chooseAgain: "選び直す",
+    uploadSeparately: "このファイルを別途アップロード",
     imageUnavailable: "元の画像を読み取れません。直接リンクとクロスオリジンのアクセス許可を確認してください。",
   },
   desktopUpdate: {
@@ -673,6 +679,8 @@ export const jaCommon = {
       modelChanged: "モデルを切り替えました",
       agentChanged: "Agent を切り替えました",
       environmentChanged: "実行環境を更新しました",
+      switchedTo: "切り替え先",
+      taskContinues: "タスクを続行します",
       switchReasonUsageLimitBackup: "（利用上限のためバックアップへ自動切替）",
       switchReasonUsageLimitRestored: "（利用上限が回復しメイン設定へ復帰）",
       switchReasonSignInBackup: "（ログインまたはキーが無効のためバックアップへ自動切替）",
@@ -1233,6 +1241,8 @@ export const jaCommon = {
         delegatingTaskNamed: "{{name}} へ委任中",
         runningCommand: "コマンドを実行中",
         runningCommandNamed: "{{command}} を実行中",
+        waitingSeconds_one: "{{count}} 秒待機中",
+        waitingSeconds_other: "{{count}} 秒待機中",
         readingFiles: "ファイルを読み取り中",
         readingFileNamed: "{{file}} を読み取り中",
         buildingPage: "ページを作成中",
@@ -1406,6 +1416,8 @@ export const jaCommon = {
       usageLimitNoBackup: "現在のモデルの利用上限に達しました。",
       usageLimit: "現在のモデルの上限に達しました。別のモデルに切り替えるか、しばらくしてから再試行してください。",
       usageLimitSwitch: "現在のモデルの上限に達しました。別のモデルに切り替えるか、上限がリセットされるまでお待ちください。",
+      usageLimitSwitching: "モデルの利用上限に達しました。{{target}} に切り替えています…",
+      usageLimitSwitchingBackup: "モデルの利用上限に達しました。バックアップ Agent に切り替えています…",
       modelCapacity: "モデルサービスが一時的に混雑しています。しばらくしてから再送信してください。",
       modelProviderError: "モデルサービスでエラーが発生しました。しばらくしてから再送信してください。",
       network: "ネットワーク接続に失敗しました。しばらくしてから再送信してください。",
@@ -1465,6 +1477,7 @@ export const jaCommon = {
     ariaLabel: "ブラウザの状態",
     attentionSection: "対応が必要",
     runningSection: "実行中",
+    tabCount_other: "{{count}} 個のタブ",
     needsActionFallback: "操作が必要です",
     takenOverSubtitle: "操作中、返却待ち",
     untitledTab: "ブラウザタブ",

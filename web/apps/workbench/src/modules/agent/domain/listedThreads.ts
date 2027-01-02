@@ -40,3 +40,8 @@ export function subscribeListedThreads(source: ListedThreadsSource, listener: ()
   const releases = [subscribe(source.store, listener), subscribe(source.taskProgress.store, listener)];
   return () => releases.forEach((release) => release());
 }
+
+/** Whether the Agent of a Thread has something to do now. */
+export function isAtWork({ currentRunState }: Pick<Thread, "currentRunState">): boolean {
+  return ["pending", "running", "cancel_requested"].includes(currentRunState ?? "");
+}

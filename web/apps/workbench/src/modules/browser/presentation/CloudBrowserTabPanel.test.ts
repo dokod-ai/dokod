@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire, registerHooks } from "node:module";
@@ -36,7 +37,7 @@ export const Tooltip = ({ children }) => children;
 export const TooltipTrigger = ({ children }) => children;
 export const TooltipContent = () => null;
 const Icon = () => null;
-export { Icon as ActivitySpinnerIcon, Icon as AddIcon, Icon as ArrowLeftIcon, Icon as ArrowRightIcon, Icon as ChevronDownIcon, Icon as ChevronUpIcon, Icon as CloseIcon, Icon as CloudLinedIcon, Icon as CollapseLinedIcon, Icon as CopyIcon, Icon as DownloadIcon, Icon as FailedLinedIcon, Icon as IncognitoLinedIcon, Icon as InfoLinedIcon, Icon as LockFilledIcon, Icon as MaximizeIcon, Icon as MoreHorizontalIcon, Icon as OpenLinkLinedIcon, Icon as RefreshIcon, Icon as RestoreIcon, Icon as SignInIcon, Icon as SuccessLinedIcon, Icon as WarningLinedIcon };
+export { Icon as ActivitySpinnerIcon, Icon as AddIcon, Icon as ArrowLeftIcon, Icon as ArrowRightIcon, Icon as ChevronDownIcon, Icon as ChevronUpIcon, Icon as CloseIcon, Icon as CloudLinedIcon, Icon as CollapseLinedIcon, Icon as CopyIcon, Icon as DownloadIcon, Icon as FailedLinedIcon, Icon as IncognitoLinedIcon, Icon as InfoLinedIcon, Icon as LockFilledIcon, Icon as MaximizeIcon, Icon as MoreHorizontalIcon, Icon as NavAgentsIcon, Icon as OpenLinkLinedIcon, Icon as RefreshIcon, Icon as RestoreIcon, Icon as SignInIcon, Icon as SplitDockLinedIcon, Icon as SuccessLinedIcon, Icon as WarningLinedIcon, Icon as WebIcon };
 export const prefersReducedMotion = () => true;
 export const isImeKeyboardEvent = () => false;
 export const preventImeSubmit = () => {};
@@ -50,6 +51,7 @@ export const useService = (id) => globalThis.__cloudPanelTest.services[id];`,
   "../../../shared/QuickTooltip": UI_STUB,
   "../../../shared/useCopyFeedback": UI_STUB,
   "../../../shared/useDocumentDarkTheme": `export const useDocumentDarkTheme = () => false;`,
+  "../../agent/presentation/useWorkingThreads": `export const useWorkingThreads = () => () => true;`,
   "../../web-preview/presentation/useOpenedTabs": `export const useOpenedTabs = () => ({ tabs: [], row: null });`,
   "../../../shared/chat/agentArtwork": `export const normalizeAgentKey = (k) => k.trim().toLowerCase().replace(/[_\\s]+/g, "-");
 export const resolveAgentArtwork = (k) => ({ url: "/artwork/" + normalizeAgentKey(k) + ".svg", displayName: k });`,
@@ -77,6 +79,7 @@ registerHooks({
     return { format: "module", source: code, shortCircuit: true };
   },
 });
+registerWorkbenchError();
 
 const { act, createElement } = await import("react");
 const { createRoot } = await import("react-dom/client");
@@ -186,6 +189,7 @@ Object.assign(globalThis, {
         },
         wantControl: (tabId: string) => (cloudStore.wantedTab = tabId),
       },
+      "browser-sign-ins": { store: proxy({ requests: {} }) },
       "companion-sidebar": {
         store: sidebarStore,
         open: (_: string, content: { kind: string; key: string }) => sidebarCalls.push([content.kind, content.key]),

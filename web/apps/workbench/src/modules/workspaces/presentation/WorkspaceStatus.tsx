@@ -13,6 +13,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import type { IconProps } from "@dokod/ui-system/icons/types";
 import { formatLocaleDateTime, useDokodI18n, type DokodLocale } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { createComputerMentionMarkdown } from "../../../shared/chat/mentions";
 import { AssistantMonochromeIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { isLocalComputer, type LocalConnectionPath } from "../../computer-directory/contract";
@@ -228,9 +229,10 @@ export function WorkspaceStatus({
       </div>
 
       {state.error && !expandingDisk ? (
-        <p role="alert" className="m-0 rounded-[var(--radius-control)] border border-[var(--border-1)] px-3 py-2 type-small text-[var(--state-danger)]">
-          {sample ? t("workspaces.metrics.errorWithSnapshot", { error: state.error }) : state.error}
-        </p>
+        <WorkbenchError
+          message={state.error}
+          note={sample ? `${t("workspaces.metrics.errorWithSnapshot", { error: "" }).trim()} ${t("workspaces.metrics.sampledAt")} ${formatTime(sample.sampledAt, locale, notAvailable)}` : undefined}
+        />
       ) : null}
 
       <section

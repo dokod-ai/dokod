@@ -166,8 +166,6 @@ export const zhTWDrive = {
     previousItem: "上一個",
     nextItem: "下一個",
     htmlModePreview: "預覽",
-    htmlModeCode: "原始碼",
-    htmlModeLabel: "檢視模式",
     htmlLoading: "正在準備檔案…",
     htmlError: "無法預覽此檔案",
     archiveEmpty: "壓縮檔為空",

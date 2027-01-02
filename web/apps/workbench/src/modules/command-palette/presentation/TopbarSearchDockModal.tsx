@@ -69,10 +69,11 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { formatLocaleDateTime, useDokodI18n, type DokodLocale } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { MarkdownPullRequestContext } from "../../../shared/chat/MarkdownPullRequestContext";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { createPointerAim, POINTER_AIM_REST_MS } from "../../../shared/pointerAim";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
+import { useDetachedCallback } from "../../../shared/useDetachedCallback";
 import { useShortcuts } from "../../../shared/useShortcuts";
 import { ArchiveHistoryIcon, DokoSettingsIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { IAgentWorkbench, type WorkbenchSurface } from "../../agent/contract";
@@ -656,6 +657,39 @@ const SearchResultRow = memo(function SearchResultRow({
   );
 });
 
+/** A failure in the palette. Its retry leaves the focus in the search field. */
+function PaletteError({
+  layout,
+  className,
+  message,
+  disabled,
+  retryTestId,
+  onRetry,
+}: {
+  layout: "compact" | "block";
+  className?: string;
+  message: string;
+  disabled?: boolean;
+  retryTestId?: string;
+  onRetry(): void;
+}) {
+  const { t } = useDokodI18n();
+  return (
+    <WorkbenchError layout={layout} className={className} message={message}>
+      <ErrorStateAction
+        disabled={disabled}
+        data-testid={retryTestId}
+        data-palette-action-btn=""
+        onMouseDown={event => event.preventDefault()}
+        onClick={onRetry}
+      >
+        <RefreshIcon size={14} aria-hidden />
+        {t("common.actions.retry")}
+      </ErrorStateAction>
+    </WorkbenchError>
+  );
+}
+
 function Centered({ children, role }: { children: ReactNode; role?: "status" | "alert" }) {
   return (
     <div
@@ -979,7 +1013,7 @@ function TopbarSearchDockExpanded({
     }
   }, [selectedItem, service, state.activeTab, state.open, state.selected]);
 
-  const handleTabChange = useCallback(
+  const handleTabChange = useDetachedCallback(
     (nextTab: PaletteTab) => {
       if (nextTab === state.activeTab) return;
       // Flush dirty domains synchronously before switching tabs so the first render
@@ -1155,7 +1189,7 @@ function TopbarSearchDockExpanded({
     [contextController],
   );
 
-  const handleOpenArchived = useCallback(
+  const handleOpenArchived = useDetachedCallback(
     (item: PaletteArchivedItem) => {
       contextController.openArchivedItem(item, filterTerms);
     },
@@ -1169,7 +1203,7 @@ function TopbarSearchDockExpanded({
     [contextController],
   );
 
-  const activateItem = useCallback(
+  const activateItem = useDetachedCallback(
     (item: PaletteDisplayItem) => {
       if (item.kind === "output") {
         handleOpenOutput(item.output);
@@ -1708,58 +1742,54 @@ function TopbarSearchDockExpanded({
                   ) : null}
 
                   {inputValue ? (
-                    <QuickTooltip label={t("common.commandPalette.clearAriaLabel")}>
-                      <BareIconButton
-                        type="button"
-                        size="md"
-                        aria-label={t("common.commandPalette.clearAriaLabel")}
-                        sound="off"
-                        onMouseDown={event => event.preventDefault()}
-                        onClick={() => {
-                          const wasComposing = composingRef.current;
-                          composingRef.current = false;
-                          setInputValue("");
-                          commitQuery("");
-                          if (wasComposing && inputRef.current) {
-                            clearingCompositionRef.current = true;
-                            if (clearingTimerRef.current !== null) {
-                              clearTimeout(clearingTimerRef.current);
-                            }
-                            inputRef.current.value = "";
-                            inputRef.current.blur();
-                            clearingTimerRef.current = setTimeout(() => {
-                              clearingTimerRef.current = null;
-                              clearingCompositionRef.current = false;
-                            }, 0);
-                            inputRef.current.focus();
-                            return;
-                          }
-                          inputRef.current?.focus();
-                        }}
-                      >
-                        <CloseIcon size={13} aria-hidden />
-                      </BareIconButton>
-                    </QuickTooltip>
-                  ) : null}
-
-                  <QuickTooltip label={t("common.commandPalette.closeLabel")}>
                     <BareIconButton
                       type="button"
                       size="md"
-                      className="dokod-search-chevron-btn is-open"
-                      aria-label={t("common.commandPalette.closeLabel")}
+                      aria-label={t("common.commandPalette.clearAriaLabel")}
                       sound="off"
-                      onMouseDown={event => {
-                        event.preventDefault();
-                      }}
-                      onClick={event => {
-                        event.stopPropagation();
-                        service.close({ restoreFocus: true });
+                      onMouseDown={event => event.preventDefault()}
+                      onClick={() => {
+                        const wasComposing = composingRef.current;
+                        composingRef.current = false;
+                        setInputValue("");
+                        commitQuery("");
+                        if (wasComposing && inputRef.current) {
+                          clearingCompositionRef.current = true;
+                          if (clearingTimerRef.current !== null) {
+                            clearTimeout(clearingTimerRef.current);
+                          }
+                          inputRef.current.value = "";
+                          inputRef.current.blur();
+                          clearingTimerRef.current = setTimeout(() => {
+                            clearingTimerRef.current = null;
+                            clearingCompositionRef.current = false;
+                          }, 0);
+                          inputRef.current.focus();
+                          return;
+                        }
+                        inputRef.current?.focus();
                       }}
                     >
-                      <ChevronDownIcon size={14} aria-hidden />
+                      <CloseIcon size={13} aria-hidden />
                     </BareIconButton>
-                  </QuickTooltip>
+                  ) : null}
+
+                  <BareIconButton
+                    type="button"
+                    size="md"
+                    className="dokod-search-chevron-btn is-open"
+                    aria-label={t("common.commandPalette.closeLabel")}
+                    sound="off"
+                    onMouseDown={event => {
+                      event.preventDefault();
+                    }}
+                    onClick={event => {
+                      event.stopPropagation();
+                      service.close({ restoreFocus: true });
+                    }}
+                  >
+                    <ChevronDownIcon size={14} aria-hidden />
+                  </BareIconButton>
                 </div>
               </div>
 
@@ -1782,45 +1812,23 @@ function TopbarSearchDockExpanded({
                   <div className="dokod-search-body">
                     <div className={`dokod-search-results-col${showPreview ? " is-split" : ""}`}>
                       {state.activeTab === "sources" && sourcesError && items.length > 0 ? (
-                        <div
-                          role="alert"
-                          className="dokod-search-inline-alert"
-                        >
-                          <span className="truncate">{t("common.commandPalette.sources.loadError")}</span>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="ghost"
-                            disabled={sourcesLoading}
-                            data-palette-action-btn=""
-                            onMouseDown={event => event.preventDefault()}
-                            onClick={retrySources}
-                          >
-                            <RefreshIcon size={12} aria-hidden />
-                            {t("common.actions.retry")}
-                          </Button>
-                        </div>
+                        <PaletteError
+                          layout="compact"
+                          className="px-3 pb-1.5"
+                          message={t("common.commandPalette.sources.loadError")}
+                          onRetry={retrySources}
+                          disabled={sourcesLoading}
+                        />
                       ) : null}
 
                       {state.activeTab === "archived" && state.error && items.length > 0 ? (
-                        <div
-                          role="alert"
-                          className="dokod-search-inline-alert"
-                        >
-                          <span className="truncate">{state.error}</span>
-                          <Button
-                            type="button"
-                            size="xs"
-                            variant="ghost"
-                            disabled={state.loading}
-                            data-palette-action-btn=""
-                            onMouseDown={event => event.preventDefault()}
-                            onClick={retrySearch}
-                          >
-                            <RefreshIcon size={12} aria-hidden />
-                            {t("common.actions.retry")}
-                          </Button>
-                        </div>
+                        <PaletteError
+                          layout="compact"
+                          className="px-3 pb-1.5"
+                          message={state.error}
+                          onRetry={retrySearch}
+                          disabled={state.loading}
+                        />
                       ) : null}
 
                       <div
@@ -1937,25 +1945,13 @@ function TopbarSearchDockExpanded({
 
                         {empty ? (
                           state.activeTab === "sources" && sourcesError ? (
-                            <Centered role="alert">
-                              <div className="flex flex-col items-center gap-2.5">
-                                <span className="text-[var(--state-danger)]">
-                                  {t("common.commandPalette.sources.loadError")}
-                                </span>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={sourcesLoading}
-                                  data-palette-action-btn=""
-                                  onMouseDown={event => event.preventDefault()}
-                                  onClick={retrySources}
-                                >
-                                  <RefreshIcon size={13} aria-hidden />
-                                  {t("common.actions.retry")}
-                                </Button>
-                              </div>
-                            </Centered>
+                            <PaletteError
+                              layout="block"
+                              className="flex-1"
+                              message={t("common.commandPalette.sources.loadError")}
+                              onRetry={retrySources}
+                              disabled={sourcesLoading}
+                            />
                           ) : state.activeTab === "tasks" && !searching && !state.error && !state.notice ? (
                             <div className="p-3">
                               <Empty variant="boxed" className="dokod-search-empty-box">
@@ -1965,25 +1961,13 @@ function TopbarSearchDockExpanded({
                               </Empty>
                             </div>
                           ) : state.activeTab === "outputs" && state.outputsError ? (
-                            <Centered role="alert">
-                              <div className="flex flex-col items-center gap-2.5">
-                                <span className="text-[var(--state-danger)]">
-                                  {state.outputsError}
-                                </span>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={state.outputsLoading}
-                                  data-palette-action-btn=""
-                                  onMouseDown={event => event.preventDefault()}
-                                  onClick={retrySearch}
-                                >
-                                  <RefreshIcon size={13} aria-hidden />
-                                  {t("common.actions.retry")}
-                                </Button>
-                              </div>
-                            </Centered>
+                            <PaletteError
+                              layout="block"
+                              className="flex-1"
+                              message={state.outputsError}
+                              onRetry={retrySearch}
+                              disabled={state.outputsLoading}
+                            />
                           ) : state.activeTab === "outputs" && !searching ? (
                             <div className="p-3">
                               <Empty variant="boxed" className="dokod-search-empty-box">
@@ -1993,25 +1977,13 @@ function TopbarSearchDockExpanded({
                               </Empty>
                             </div>
                           ) : state.activeTab === "archived" && state.error ? (
-                            <Centered role="alert">
-                              <div className="flex flex-col items-center gap-2.5">
-                                <span className="text-[var(--state-danger)]">
-                                  {state.error}
-                                </span>
-                                <Button
-                                  type="button"
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={state.loading}
-                                  data-palette-action-btn=""
-                                  onMouseDown={event => event.preventDefault()}
-                                  onClick={retrySearch}
-                                >
-                                  <RefreshIcon size={13} aria-hidden />
-                                  {t("common.actions.retry")}
-                                </Button>
-                              </div>
-                            </Centered>
+                            <PaletteError
+                              layout="block"
+                              className="flex-1"
+                              message={state.error}
+                              onRetry={retrySearch}
+                              disabled={state.loading}
+                            />
                           ) : state.activeTab === "archived" && !searching ? (
                             <div className="p-3">
                               <Empty variant="boxed" className="dokod-search-empty-box">
@@ -2028,61 +2000,29 @@ function TopbarSearchDockExpanded({
                                 </EmptyDescription>
                               </Empty>
                             </div>
+                          ) : isTasksTab && state.error ? (
+                            <PaletteError layout="block" className="flex-1" message={state.error} onRetry={retrySearch} />
                           ) : (
-                            <Centered role={isTasksTab && state.error ? "alert" : "status"}>
-                              <div className="flex flex-col items-center gap-2">
-                                <span
-                                  className={
-                                    isTasksTab && state.error
-                                      ? "text-[var(--state-danger)]"
-                                      : undefined
-                                  }
-                                >
-                                  {isTasksTab && state.error
-                                    ? state.error
-                                    : (isTasksTab || state.activeTab === "archived") && state.notice
-                                      ? state.notice
-                                      : t("common.commandPalette.noResults")}
-                                </span>
-                                {isTasksTab && state.error ? (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    data-palette-action-btn=""
-                                    onMouseDown={event => event.preventDefault()}
-                                    onClick={retrySearch}
-                                  >
-                                    {t("common.actions.retry")}
-                                  </Button>
-                                ) : null}
-                              </div>
+                            <Centered role="status">
+                              {(isTasksTab || state.activeTab === "archived") && state.notice
+                                ? t(state.notice)
+                                : t("common.commandPalette.noResults")}
                             </Centered>
                           )
                         ) : null}
 
                         {isTasksTab && items.length > 0 && state.error ? (
-                          <div
-                            role="alert"
-                            className="flex items-center justify-between gap-2 px-3 py-2 type-meta text-[var(--state-danger)]"
-                          >
-                            <span>{state.error}</span>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="ghost"
-                              data-palette-action-btn=""
-                              onMouseDown={event => event.preventDefault()}
-                              onClick={retrySearch}
-                            >
-                              {t("common.actions.retry")}
-                            </Button>
-                          </div>
+                          <PaletteError
+                            layout="compact"
+                            className="px-3 py-2"
+                            message={state.error}
+                            onRetry={retrySearch}
+                          />
                         ) : null}
 
                         {(isTasksTab || state.activeTab === "archived") && items.length > 0 && state.notice ? (
                           <p className="m-0 px-3 py-2 type-meta text-[var(--text-secondary)]">
-                            {state.notice}
+                            {t(state.notice)}
                           </p>
                         ) : null}
 
@@ -2094,22 +2034,13 @@ function TopbarSearchDockExpanded({
                             className="dokod-search-load-more"
                           >
                             {activeLoadMoreError ? (
-                              <div role="alert" className="dokod-search-load-more__error">
-                                <span className="truncate">{activeLoadMoreError}</span>
-                                <Button
-                                  type="button"
-                                  size="xs"
-                                  variant="ghost"
-                                  disabled={activeLoadingMore}
-                                  data-testid="palette-load-more-retry-btn"
-                                  data-palette-action-btn=""
-                                  onMouseDown={event => event.preventDefault()}
-                                  onClick={retryLoadMore}
-                                >
-                                  <RefreshIcon size={12} aria-hidden />
-                                  {t("common.actions.retry")}
-                                </Button>
-                              </div>
+                              <PaletteError
+                                layout="compact"
+                                message={activeLoadMoreError}
+                                onRetry={retryLoadMore}
+                                disabled={activeLoadingMore}
+                                retryTestId="palette-load-more-retry-btn"
+                              />
                             ) : showLoadMoreSpinner ? (
                               <div role="status" className="dokod-search-load-more__status">
                                 <Spinner size={12} title={t("common.status.loading")} />

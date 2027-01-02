@@ -308,8 +308,7 @@
   let localError = null;
   let dismissedServerError = "";
   let errorTimer = null;
-  let lastWidth = 0;
-  let lastHeight = 0;
+  let lastMetricsKey = "";
 
   function clearErrorTimer() {
     if (errorTimer) {
@@ -343,16 +342,38 @@
     reportCurrentSize();
   }
 
+  function measureVisibleShapes() {
+    const shapes = [];
+    const collect = (el, fallbackRadius) => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || fallbackRadius;
+      shapes.push({
+        x: Math.round(r.left * 2) / 2,
+        y: Math.round(r.top * 2) / 2,
+        width: Math.round(r.width * 2) / 2,
+        height: Math.round(r.height * 2) / 2,
+        radius: Math.round(radius * 2) / 2,
+      });
+    };
+    if (errorBannerEl.classList.contains("is-visible")) {
+      collect(errorBannerEl, 10);
+    }
+    collect(pillEl, 12);
+    return shapes;
+  }
+
   function reportCurrentSize() {
     if (!bridge) return;
     const rect = rootEl.getBoundingClientRect();
     const width = Math.ceil(rect.width);
     const height = Math.ceil(rect.height);
     if (width < 1 || height < 1) return;
-    if (width === lastWidth && height === lastHeight) return;
-    lastWidth = width;
-    lastHeight = height;
-    bridge.reportSize({ width, height });
+    const shapes = measureVisibleShapes();
+    const key = `${width}x${height}|${shapes.map((s) => `${s.x},${s.y},${s.width},${s.height},${s.radius}`).join(";")}`;
+    if (key === lastMetricsKey) return;
+    lastMetricsKey = key;
+    bridge.reportSize({ width, height, shapes });
   }
 
   function apply(state) {
@@ -497,6 +518,8 @@
   if (typeof ResizeObserver === "function") {
     const observer = new ResizeObserver(reportCurrentSize);
     observer.observe(rootEl);
+    observer.observe(pillEl);
+    observer.observe(errorBannerEl);
   }
 
   if (bridge) {

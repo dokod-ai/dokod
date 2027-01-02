@@ -10,7 +10,7 @@ export const enAccountCenter = {
   dismiss: "Dismiss notice",
   topup: "Add credits",
   working: "Processing…",
-  stale: "Showing previous data.",
+  stale: "Couldn’t refresh. Showing previous data",
   noRows: "No records",
   perPage: "Rows per page",
   pageSize: "{{n}} / page",

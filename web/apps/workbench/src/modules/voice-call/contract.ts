@@ -11,7 +11,7 @@ export interface VoiceCallCaption {
 export interface VoiceCallView {
   /** The user points at the button that starts a call, so doko gets ready for one. */
   entryPointed: boolean;
-  previewHeadset: boolean;
+  audible: boolean;
   /** A call is on, from dialing until it is hung up. */
   active: boolean;
   /** Whether the call can carry sound now. `reconnecting` follows a broken connection. */
@@ -45,7 +45,7 @@ export interface IVoiceCall {
   readonly store: Readonly<VoiceCallView>;
   /** Lets a call reach the main conversation. `read` answers null while that is still loading. */
   bindMainConversation(read: () => VoiceCallMainConversation | null): () => void;
-  pointAtEntry(pointed: boolean, previewHeadset?: boolean): void;
+  pointAtEntry(pointed: boolean): void;
   start(): void;
   toggleMuted(): void;
   answer(optionId: string): void;

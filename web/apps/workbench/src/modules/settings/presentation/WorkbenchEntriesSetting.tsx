@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type FocusEvent,
@@ -30,6 +29,7 @@ import {
   UserLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { keyParam } from "../../../i18n/keyParam";
 import {
   ASSISTANT_HOME_LAYOUT_STORAGE_KEY_BOOT,
   readHomeRightRailTabOrder,
@@ -90,33 +90,6 @@ interface UndoSnapshot {
   readonly restoreFocus: FocusTarget;
 }
 
-const DOKO_CAT_HEAD_PATH =
-  "M 0 -71 C 20 -71 35 -68 43 -66 C 52 -64 64 -87 83 -87 C 95 -87 92 -59 91 -45 C 90 -33 111 -22 111 10 C 111 62 62 87 0 87 C -62 87 -111 62 -111 10 C -111 -22 -90 -33 -91 -45 C -92 -59 -95 -87 -83 -87 C -64 -87 -52 -64 -43 -66 C -35 -68 -20 -71 0 -71 Z";
-const DOKO_CAT_EYE_PATH =
-  "M-9.3 -11.3A9.3 9.3 0 0 1 0 -20.6L0 -20.6A9.3 9.3 0 0 1 9.3 -11.3L9.3 11.3A9.3 9.3 0 0 1 0 20.6L0 20.6A9.3 9.3 0 0 1 -9.3 11.3Z";
-
-function DokoPreviewCat({ size }: { readonly size: number }) {
-  const maskId = useId();
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="-124 -124 248 248"
-      fill="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <mask id={maskId}>
-          <rect x="-124" y="-124" width="248" height="248" fill="white" />
-          <path d={DOKO_CAT_EYE_PATH} transform="matrix(0.98 -0.08 0.07 1 -16.37 -3.19)" fill="black" />
-          <path d={DOKO_CAT_EYE_PATH} transform="matrix(0.93 -0.05 0.07 1 36.5 -6.9)" fill="black" />
-        </mask>
-      </defs>
-      <path d={DOKO_CAT_HEAD_PATH} fill="currentColor" mask={`url(#${maskId})`} />
-    </svg>
-  );
-}
-
 function cloneNavigation(navigation: NavigationPreferences): NavigationPreferences {
   return {
     sidebar: [...navigation.sidebar],
@@ -131,9 +104,11 @@ function cloneNavigation(navigation: NavigationPreferences): NavigationPreferenc
 export function WorkbenchEntriesSetting({
   service,
   signedOut,
+  renderAssistantAvatar,
 }: {
   readonly service: SettingsService;
   readonly signedOut: boolean;
+  readonly renderAssistantAvatar: (size: number) => ReactNode;
 }) {
   const { t } = useDokodI18n();
   const { open, ready, preferences } = useSnapshot(service.store);
@@ -272,7 +247,7 @@ export function WorkbenchEntriesSetting({
       "navigation",
       placeNavigationSurface(currentNav, surface, nextShown ? "sidebar" : "accountMenu"),
     );
-    const name = t(`common.nav.${surface}`);
+    const name = keyParam(`common.nav.${surface}`);
     announce(
       nextShown
         ? t("settings.workbenchEntries.feedback.sidebarShown", { name })
@@ -301,7 +276,7 @@ export function WorkbenchEntriesSetting({
       "hiddenComposerTriggers",
       composerTriggers.filter(item => (item === trigger ? !nextShown : currentHidden.includes(item))),
     );
-    const name = t(`settings.featureBar.${trigger}`);
+    const name = keyParam(`settings.featureBar.${trigger}`);
     announce(
       nextShown
         ? t("settings.workbenchEntries.feedback.composerShown", { name })
@@ -373,7 +348,7 @@ export function WorkbenchEntriesSetting({
     let label: string;
     switch (surface) {
       case "home":
-        icon = <DokoPreviewCat size={13} />;
+        icon = renderAssistantAvatar(13);
         label = t("common.nav.home");
         break;
       case "computers":
@@ -565,7 +540,7 @@ export function WorkbenchEntriesSetting({
 
           <div className="dokod-entries-chat">
             <div className="dokod-entries-cat" aria-hidden="true">
-              <DokoPreviewCat size={42} />
+              {renderAssistantAvatar(42)}
               <span className="dokod-entries-cat-name">{t("common.nav.home")}</span>
             </div>
             <div className="dokod-entries-zone dokod-entries-composer" aria-hidden="true">
@@ -682,7 +657,7 @@ export function WorkbenchEntriesSetting({
           <div className="dokod-entries-feedback">
             <div className="dokod-entries-feedback-msg">
               <CheckIcon aria-hidden="true" size={14} />
-              <span>{feedback}</span>
+              <span>{t(feedback)}</span>
             </div>
             {undoSnapshot ? (
               <Button
@@ -702,7 +677,7 @@ export function WorkbenchEntriesSetting({
       </div>
 
       <div className="sr-only" role="status" aria-live="polite">
-        {announcement}
+        {t(announcement)}
       </div>
     </div>
   );

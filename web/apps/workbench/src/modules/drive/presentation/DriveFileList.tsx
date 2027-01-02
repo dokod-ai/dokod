@@ -36,10 +36,10 @@ import {
   WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { usePaneSnapshot, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { formatFileSize } from "../../../shared/formatFileSize";
-import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { AssistantMonochromeIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import type {
@@ -213,22 +213,18 @@ export function DriveFileList({
     <div className="drive-file-list">
       {page.error &&
         (page.loaded ? (
-          <div role="alert" className="drive-notice">
-            <WarningLinedIcon size={16} />
-            <span>{page.error}</span>
-            <Button variant="ghost" size="sm" onClick={() => service.refresh()}>
-              {t("common.actions.retry")}
-            </Button>
+          <WorkbenchError
+            className="mb-3"
+            title={t("assistant.outputsRail.refreshFailed")}
+            message={page.error}
+            onRetry={() => service.refresh()}
+          >
             {isSearching ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onClearSearch}
-              >
+              <ErrorStateAction onClick={onClearSearch}>
                 {t("common.commandPalette.clearAriaLabel")}
-              </Button>
+              </ErrorStateAction>
             ) : null}
-          </div>
+          </WorkbenchError>
         ) : (
           <DriveState
             kind="error"
@@ -1060,18 +1056,16 @@ function ItemMenu({
       onOpen();
       setHasOpened(true);
     }}>
-      <QuickTooltip label={t("drive.list.menu.itemActionsAria", { name: item.name })}>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="chrome"
-            size="icon-sm"
-            className="drive-row-menu"
-            aria-label={t("drive.list.menu.itemActionsAria", { name: item.name })}
-          >
-            <MoreHorizontalIcon size={16} />
-          </Button>
-        </DropdownMenuTrigger>
-      </QuickTooltip>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="chrome"
+          size="icon-sm"
+          className="drive-row-menu"
+          aria-label={t("drive.list.menu.itemActionsAria", { name: item.name })}
+        >
+          <MoreHorizontalIcon size={16} />
+        </Button>
+      </DropdownMenuTrigger>
       {hasOpened && (
         <DropdownMenuContent
           align="end"
