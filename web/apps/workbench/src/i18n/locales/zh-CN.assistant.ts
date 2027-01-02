@@ -609,6 +609,7 @@ export const zhCNAssistant = {
     },
     channels: {
       connect: "连接",
+      comingSoon: "即将上线",
       manageChannel: "管理渠道",
       guestPermissions: "群聊与访客权限",
       guestPermissionsTitle: "{{brand}} 群聊与访客权限",
@@ -618,6 +619,7 @@ export const zhCNAssistant = {
         discord: "私聊或在服务器里 @ doko 下达任务",
         feishu: "企业群聊协作与文档联动",
         lark: "国际版群聊协作与文档联动",
+        line: "在 LINE 聊天中下达任务",
       },
       moreActionsAria: "{{brand}} 更多操作",
       disconnect: "断开连接",

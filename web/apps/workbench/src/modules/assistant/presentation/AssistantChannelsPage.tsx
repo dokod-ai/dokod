@@ -22,6 +22,7 @@ import {
   AddIcon,
   DiscordColorBrandIcon,
   LarkBrandIcon,
+  LineBrandIcon,
   MoreHorizontalIcon,
   SlackBrandIcon,
   TelegramBrandIcon,
@@ -168,6 +169,37 @@ function PlatformMark({ brand }: { brand: string }) {
     );
   }
   return <Avatar label={brandLabel(brand, t)} size="sm" />;
+}
+
+/** Display-only card: LINE has no connection flow yet, so it stays out of the channel brands. */
+function LineComingSoonCard() {
+  const { t } = useDokodI18n();
+  const description = t("assistant.settings.channels.descriptions.line");
+  return (
+    <div className="dokod-redbox-card flex min-h-[84px] min-w-0 flex-col justify-center px-5 py-4">
+      <div className="flex min-w-0 items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-1 items-center gap-3.5">
+          <span
+            aria-hidden
+            className="dokod-assistant-platform-mark grid shrink-0 place-items-center"
+          >
+            <LineBrandIcon size={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[14px] font-semibold leading-5 text-[var(--surface-ink)]">
+              {t("assistant.channels.brands.line")}
+            </div>
+            <OverflowTooltip label={description}>
+              <p className="m-0 mt-1.5 truncate text-[12.5px] leading-[18px] text-[var(--surface-ink-2)]">
+                {description}
+              </p>
+            </OverflowTooltip>
+          </div>
+        </div>
+        <StatusBadge tone="disabled" label={t("assistant.settings.channels.comingSoon")} />
+      </div>
+    </div>
+  );
 }
 
 function brandLabel(brand: string, t: DokodTranslateFn): string {
@@ -759,6 +791,7 @@ export function AssistantChannelsPage() {
                     />
                   );
                 })}
+                <LineComingSoonCard />
               </div>
             </section>
           )}

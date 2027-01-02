@@ -606,6 +606,7 @@ export const enAssistant = {
     },
     channels: {
       connect: "Connect",
+      comingSoon: "Coming soon",
       manageChannel: "Manage channel",
       guestPermissions: "Group & guest permissions",
       guestPermissionsTitle: "{{brand}} group & guest permissions",
@@ -615,6 +616,7 @@ export const enAssistant = {
         discord: "Chat with doko in DMs and your servers",
         feishu: "Team chat and document workflows",
         lark: "Global team chat and document workflows",
+        line: "Assign tasks from your LINE chats",
       },
       moreActionsAria: "More actions for {{brand}}",
       disconnect: "Disconnect",
