@@ -7,6 +7,7 @@ import {
   CheckAllLinedIcon,
   LocateCrosshairLinedIcon,
   PinIcon,
+  RecentLinedIcon,
   SendToChatLinedIcon,
   StopIcon,
   WarningLinedIcon,
@@ -45,9 +46,11 @@ export type MatterRowHover = Pick<
 
 function MatterLeadingIcon({
   status,
+  waitingLater = false,
   workspaceEnv,
 }: {
   readonly status: MatterRowStatus;
+  readonly waitingLater?: boolean;
   readonly workspaceEnv?: MatterTaskWorkspaceEnv;
 }) {
   const { t } = useDokodI18n();
@@ -59,6 +62,17 @@ function MatterLeadingIcon({
         aria-label={t("assistant.tasksRail.status.failed")}
       >
         <WarningLinedIcon aria-hidden size={15} />
+      </span>
+    );
+  }
+  if (waitingLater) {
+    return (
+      <span
+        className="dokod-home-task-card__leading-icon is-later"
+        role="img"
+        aria-label={t("assistant.tasksRail.status.later")}
+      >
+        <RecentLinedIcon aria-hidden size={15} />
       </span>
     );
   }
@@ -100,6 +114,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   suppressAssistantReply = false,
   runningLive = false,
   holdRunningVisual = false,
+  waitingLater = false,
   unreadFailure,
   hoverRead = false,
   agentKey,
@@ -127,6 +142,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   readonly suppressAssistantReply?: boolean;
   readonly runningLive?: boolean;
   readonly holdRunningVisual?: boolean;
+  readonly waitingLater?: boolean;
   readonly unreadFailure: boolean;
   readonly hoverRead?: boolean;
   readonly agentKey?: string;
@@ -273,7 +289,13 @@ export const HomeMatterRow = memo(function HomeMatterRow({
       data-home-task-id={id}
       data-matter-id={id}
       data-matter-task-ids={matterTaskIds}
-      data-leading-status={status === "running" || status === "waiting" ? undefined : (status ?? undefined)}
+      data-leading-status={
+        waitingLater && status !== "failed"
+          ? "later"
+          : status === "running" || status === "waiting"
+            ? undefined
+            : (status ?? undefined)
+      }
       data-can-locate="true"
       data-locating={locating ? "true" : undefined}
       data-locate-highlight={highlighted ? "true" : undefined}
@@ -361,7 +383,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={locate}
         >
-          <MatterLeadingIcon status={status} workspaceEnv={workspaceEnv} />
+          <MatterLeadingIcon status={status} waitingLater={waitingLater} workspaceEnv={workspaceEnv} />
           <BareIconButton
             size="sm"
             sound={false}
