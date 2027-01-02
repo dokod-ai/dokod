@@ -942,11 +942,13 @@
 .dokod-home-task-peek__answer > textarea {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   max-height: 114px;
   padding: 0;
   border: 0;
   outline: none;
   background: transparent;
+  box-shadow: none;
   color: var(--text-primary);
   font: inherit;
   font-size: 12.5px;

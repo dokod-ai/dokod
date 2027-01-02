@@ -24,6 +24,7 @@ import { Avatar } from "@dokod/ui-system/components/avatar";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Button } from "@dokod/ui-system/components/button";
 import { Spinner } from "@dokod/ui-system/components/spinner";
+import { Textarea } from "@dokod/ui-system/components/textarea";
 import { FloatingHoverPopover } from "../../../shared/FloatingHoverPopover";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
@@ -1534,7 +1535,7 @@ function PeekCustomAnswer({
       }}
     >
       <PencilLinedIcon aria-hidden size={15} />
-      <textarea
+      <Textarea
         ref={inputRef}
         rows={1}
         value={draft}

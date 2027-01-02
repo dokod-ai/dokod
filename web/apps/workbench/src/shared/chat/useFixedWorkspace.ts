@@ -401,7 +401,7 @@ export function useFixedWorkspace({
     if (!sameFolder(pinned, folder)) source.pin(folder);
     onPinned();
   };
-  const confirm = () => {
+  const confirmTarget = () => {
     if (target && !targetPinned) pin(target);
   };
 
@@ -457,7 +457,7 @@ export function useFixedWorkspace({
     targetName: target ? placeName(target, computerOf(target)) : "",
     targetPinned,
     pin,
-    confirm,
+    confirm: confirmTarget,
     pinned,
     rows,
     recentExpanded,
@@ -499,7 +499,7 @@ export function useFixedWorkspace({
     },
     activate,
     activateHighlighted() {
-      if (target) confirm();
+      if (target) confirmTarget();
       else activate(highlighted);
     },
   };
