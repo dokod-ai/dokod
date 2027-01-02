@@ -186,6 +186,7 @@ export const deWorkspaces = {
     sizeMinutes: "{{minutes}} Maschinenminuten pro Stunde",
     sizeDefault: "Standard",
     sizeMore: "Mit Upgrade bis zu {{spec}}",
+    sizeMoreWithoutDisk: "Mit Upgrade bis zu {{spec}}",
     cancel: "Abbrechen",
     close: "Schließen",
     createComputer: "Cloud-Computer erstellen",

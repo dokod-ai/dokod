@@ -186,6 +186,7 @@ export const esWorkspaces = {
     sizeMinutes: "{{minutes}} minutos de máquina por hora",
     sizeDefault: "Predeterminado",
     sizeMore: "Hasta {{spec}} con un plan superior",
+    sizeMoreWithoutDisk: "Hasta {{spec}} con un plan superior",
     cancel: "Cancelar",
     close: "Cerrar",
     createComputer: "Crear equipo en la nube",

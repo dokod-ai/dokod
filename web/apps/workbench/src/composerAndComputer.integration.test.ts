@@ -40,6 +40,8 @@ const { createRoot } = await import("react-dom/client");
 // tools. Only replace page services and surrounding presentation dependencies.
 const esbuild = createRequire(new URL("../../../package.json", import.meta.url))("esbuild");
 const setupTranslations = {
+  "workspaces.create.sizeMore": zhCNWorkspaces.create.sizeMore,
+  "workspaces.create.sizeMoreWithoutDisk": zhCNWorkspaces.create.sizeMoreWithoutDisk,
   ...Object.fromEntries(Object.entries(zhCNWorkspaces.local)
     .map(([key, value]) => [`workspaces.local.${key}`, value])),
   "common.actions.copied": "已复制",
@@ -131,6 +133,7 @@ const result = await esbuild.build({
       export { useAssistantComputerCatalog } from "./modules/assistant/presentation/AssistantComputerCatalog";
       export { AssistantRoutingPreferenceDialogProvider } from "./shared/AssistantRoutingInlineLink";
       export { AgentPromptComposer } from "./shared/chat/PromptEditor";
+      export { CloudComputerSizePicker } from "./modules/workspaces/presentation/CloudComputerSizePicker";
       export { CreateWorkspaceDialog } from "./modules/workspaces/presentation/CreateWorkspaceDialog";
       export { AgentNavigationIcon } from "./shared/WorkbenchSurfaceIcons";
       export { AssistantSetupHint } from "./modules/assistant/presentation/AssistantSetupHint";
@@ -171,7 +174,7 @@ const hooks = registerHooks({
 const {
   AgentNavigationIcon, AgentPromptComposer, useAssistantComputerCatalog, AssistantRoutingPreferenceDialogProvider, NewComputerDialog, InstallAgentDialogGate,
   resetUxGuidanceAccount, setUxGuidanceAccount,
-  AssistantSetupHint, CreateWorkspaceDialog,
+  AssistantSetupHint, CloudComputerSizePicker, CreateWorkspaceDialog,
   AssistantAgentInstallHint, useAssistantAgentInstall, AssistantEmptyConfigChip, RouterConversationsService,
   AgentModelCard,
 } = await import(entry);
@@ -1276,6 +1279,20 @@ it("retries an unavailable status and explicitly reconnects this Mac", async () 
   }
 });
 
+it("omits the disk claim when the plan has no disk total", async () => {
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(h(CloudComputerSizePicker, {
+      options: [{ cpuCount: 8, memoryGib: 64, memoryMib: 65536, locked: true, diskTotalGib: 0 }],
+      onSelect() {}, onUpgrade() {},
+    })));
+    assert.equal(container.querySelector('[data-testid="create-cloud-size-more"]')?.textContent,
+      "升级后最高可选 8 核、64 GB 电脑");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("offers the plan's Cloud Computer sizes, shows the upgrade ceiling, and creates the chosen size", async () => {
   const root = createRoot(container);
   const created: unknown[] = [];
@@ -1304,7 +1321,7 @@ it("offers the plan's Cloud Computer sizes, shows the upgrade ceiling, and creat
     assert.ok(sizes()[0]!.textContent!.includes("workspaces.create.sizeMinutes"));
     const more = document.querySelector<HTMLElement>('[data-testid="create-cloud-size-more"]')!;
     assert.equal(more.tagName, "P");
-    assert.ok(more.textContent!.includes("workspaces.create.sizeMore"));
+    assert.equal(more.textContent, "升级后最高可选 8 核、64 GB 电脑，硬盘总量可达 800 GB");
     assert.equal(document.querySelectorAll('[data-testid="create-cloud-size-locked"]').length, 0);
     await act(async () => sizes()[0]!.click());
     await act(async () => document.querySelector<HTMLButtonElement>('[data-testid="create-cloud-workspace-submit"]')!.click());

@@ -186,6 +186,7 @@ export const koWorkspaces = {
     sizeMinutes: "시간당 {{minutes}} 머신 분",
     sizeDefault: "기본",
     sizeMore: "업그레이드하면 최대 {{spec}}",
+    sizeMoreWithoutDisk: "업그레이드하면 최대 {{spec}}",
     cancel: "취소",
     close: "닫기",
     createComputer: "클라우드 컴퓨터 만들기",

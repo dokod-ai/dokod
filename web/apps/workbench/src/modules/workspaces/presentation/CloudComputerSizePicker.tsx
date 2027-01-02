@@ -106,7 +106,7 @@ export function CloudComputerSizePicker({
             data-testid="create-cloud-size-more"
             className="m-0 min-w-0 type-meta leading-[18px] text-[var(--text-secondary)]"
           >
-            {t("workspaces.create.sizeMore", {
+            {t(largest.diskTotalGib ? "workspaces.create.sizeMore" : "workspaces.create.sizeMoreWithoutDisk", {
               spec: spec(largest),
               cpu: largest.cpuCount,
               memory: largest.memoryGib,

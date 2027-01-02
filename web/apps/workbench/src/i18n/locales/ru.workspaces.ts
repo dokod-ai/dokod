@@ -199,6 +199,7 @@ export const ruWorkspaces = {
     sizeMinutes: "{{minutes}} машинных минут в час",
     sizeDefault: "По умолчанию",
     sizeMore: "До {{spec}} на старших тарифах",
+    sizeMoreWithoutDisk: "До {{spec}} на старших тарифах",
     cancel: "Отмена",
     close: "Закрыть",
     createComputer: "Создать облачный компьютер",

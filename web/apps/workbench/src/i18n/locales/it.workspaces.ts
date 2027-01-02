@@ -186,6 +186,7 @@ export const itWorkspaces = {
     sizeMinutes: "{{minutes}} minuti macchina all’ora",
     sizeDefault: "Predefinita",
     sizeMore: "Fino a {{spec}} con un piano superiore",
+    sizeMoreWithoutDisk: "Fino a {{spec}} con un piano superiore",
     cancel: "Annulla",
     close: "Chiudi",
     createComputer: "Crea computer cloud",

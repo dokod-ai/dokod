@@ -186,6 +186,7 @@ export const jaWorkspaces = {
     sizeMinutes: "1 時間あたり {{minutes}} マシン分",
     sizeDefault: "標準",
     sizeMore: "アップグレードで最大 {{spec}}",
+    sizeMoreWithoutDisk: "アップグレードで最大 {{spec}}",
     cancel: "キャンセル",
     close: "閉じる",
     createComputer: "クラウド PC を作成",

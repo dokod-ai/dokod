@@ -186,6 +186,7 @@ export const ptBRWorkspaces = {
     sizeMinutes: "{{minutes}} minutos de máquina por hora",
     sizeDefault: "Padrão",
     sizeMore: "Até {{spec}} com um plano superior",
+    sizeMoreWithoutDisk: "Até {{spec}} com um plano superior",
     cancel: "Cancelar",
     close: "Fechar",
     createComputer: "Criar computador na nuvem",

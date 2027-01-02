@@ -186,6 +186,7 @@ export const zhTWWorkspaces = {
     sizeMinutes: "每小時 {{minutes}} 機器分鐘",
     sizeDefault: "預設",
     sizeMore: "升級可選更大規格，最高 {{spec}}",
+    sizeMoreWithoutDisk: "升級可選更大規格，最高 {{spec}}",
     cancel: "取消",
     close: "關閉",
     createComputer: "建立雲電腦",

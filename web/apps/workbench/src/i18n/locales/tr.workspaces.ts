@@ -186,6 +186,7 @@ export const trWorkspaces = {
     sizeMinutes: "Saatte {{minutes}} makine dakikası",
     sizeDefault: "Varsayılan",
     sizeMore: "Üst planlarda en fazla {{spec}}",
+    sizeMoreWithoutDisk: "Üst planlarda en fazla {{spec}}",
     cancel: "İptal",
     close: "Kapat",
     createComputer: "Bulut bilgisayarı oluştur",

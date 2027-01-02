@@ -187,6 +187,7 @@ export const frWorkspaces = {
     sizeMinutes: "{{minutes}} minutes machine par heure",
     sizeDefault: "Par défaut",
     sizeMore: "Jusqu’à {{spec}} avec un forfait supérieur",
+    sizeMoreWithoutDisk: "Jusqu’à {{spec}} avec un forfait supérieur",
     cancel: "Annuler",
     close: "Fermer",
     createComputer: "Créer l'ordinateur cloud",
