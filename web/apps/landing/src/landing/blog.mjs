@@ -17,7 +17,7 @@ if (topics.length) {
     const id = idOf(link);
     for (const a of topics) a === link ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
     lead.hidden = !!id;
-    for (const row of $$('.b-list li')) row.hidden = id ? row.dataset.topic !== id : 'lead' in row.dataset;
+    for (const row of $$('[data-topic]')) row.hidden = id ? row.dataset.topic !== id : 'lead' in row.dataset;
     note.textContent = link.dataset.note;
   };
   for (const a of topics)
@@ -27,8 +27,12 @@ if (topics.length) {
       history.replaceState(null, '', a.href);
       show(a);
     });
-  const asked = new URLSearchParams(location.search).get('topic');
-  show(topics.find(a => idOf(a) === asked) ?? topics[0]);
+  const syncTopic = () => {
+    const asked = new URLSearchParams(location.search).get('topic');
+    show(topics.find(a => idOf(a) === asked) ?? topics[0]);
+  };
+  addEventListener('popstate', syncTopic);
+  syncTopic();
 }
 
 /* 目录：读到哪一节，哪一行就亮 */

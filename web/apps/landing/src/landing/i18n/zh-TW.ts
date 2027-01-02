@@ -49,7 +49,7 @@ export const zhTW: Dictionary = {
     'relay.b1': '出門前說一句<br class="dk"><q>「換到別台電腦繼續跑」</q><i>，</i>',
     'relay.b2': '做到一半的專案，無縫往下做<i class=e>。</i>',
     'relay.c1': '出門也能派任務<i>，</i>',
-    'relay.c2': '在 Slack、Lark 說一句，或直接打通電話<i class=e>。</i>',
+    'relay.c2': '在 Slack 或 Telegram 說一句，或直接打通電話<i class=e>。</i>',
     'relay.pic':
       'Claude Code 在雲端電腦登入後，直接修改你電腦上的程式碼，你的電腦不必再登入。說一句「換到別台電腦繼續跑」，專案轉到雲端電腦接著做，你自己的電腦闔上也照常運作。走在路上打電話說「把這張圖放進週報」，dokod 回覆「好，馬上放」。',
     'delivery.title': '<span class="ph">你只管交代，</span><span class="ph">dokod 處理一切。</span>',
