@@ -42,7 +42,6 @@ import {
 import { agentRefKey } from "../../agent-management/contract";
 import {
   computerShortNames,
-  computerTitle,
   computerUnavailable,
   isLocalComputer,
   type ComputerRecord,
@@ -923,7 +922,7 @@ function MatterPeekCardContent({
                   {computer ? (
                     <MatterPeekComputer
                       computer={computer}
-                      name={computerTitle(computer, homeComputers.computers)}
+                      name={shortNames.get(computerId) ?? computer.name}
                       tasks={threads}
                     />
                   ) : taskGroups.length > 1 ? (
