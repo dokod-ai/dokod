@@ -130,6 +130,11 @@ export const itAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Preferenze Agent aggiornate",
+    usageLimitRelay: {
+      title: "Passaggio automatico delle attività al limite di quota",
+      description: "Quando un'attività raggiunge un limite di quota, passa automaticamente all'abbonamento ufficiale dello stesso Agent su un altro computer. Mantiene Workspace e file originali, non usa mai API a consumo, azzera la cache nativa e può riattivare un computer cloud in sospensione. Se nessuno è disponibile, chiede prima conferma.",
+      updatedToast: "Impostazione di passaggio automatico aggiornata",
+    },
     loading: "Caricamento preferenze Agent…",
     retry: "Riprova",
     routingRulesPlaceholder: "Abbinato automaticamente per complessità. Aggiungi preferenze, es. modelli leggeri per domande rapide, Claude Code per codice complesso",

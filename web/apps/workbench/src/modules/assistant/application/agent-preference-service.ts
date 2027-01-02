@@ -3,20 +3,19 @@ import { proxy } from "valtio/vanilla";
 import { t } from "../../../i18n";
 import type {
   AssistantAgentPreference,
-  AssistantAgentPreferenceInput,
   AssistantAgentPreferencePort,
 } from "../ports/agent-preference";
 
+type SavedAgentPreference = Pick<AssistantAgentPreference, "note" | "usageLimitRelayPolicy">;
+
 const EMPTY_PREFERENCE: AssistantAgentPreference = {
   note: "",
+  usageLimitRelayPolicy: "ask",
   resolved: null,
 };
 
-function samePreference(
-  a: AssistantAgentPreferenceInput,
-  b: AssistantAgentPreferenceInput,
-): boolean {
-  return a.note === b.note;
+function samePreference(a: SavedAgentPreference, b: SavedAgentPreference): boolean {
+  return a.note === b.note && a.usageLimitRelayPolicy === b.usageLimitRelayPolicy;
 }
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -79,13 +78,15 @@ export class AssistantAgentPreferenceService {
     return this.loadPending;
   }
 
-  save(input: AssistantAgentPreferenceInput): Promise<boolean> {
+  save(input: Partial<SavedAgentPreference>): Promise<boolean> {
     const signal = this.lifetime.signal;
     if (signal.aborted) return Promise.resolve(false);
     if (this.savePending) return this.savePending;
     this.saveGeneration += 1;
-    const normalized: AssistantAgentPreferenceInput = {
-      note: input.note.replace(/\r\n/g, "\n"),
+    const normalized: SavedAgentPreference = {
+      note: (input.note ?? this.state.preference.note).replace(/\r\n/g, "\n"),
+      usageLimitRelayPolicy:
+        input.usageLimitRelayPolicy ?? this.state.preference.usageLimitRelayPolicy,
     };
     this.state.saving = true;
     this.state.error = "";

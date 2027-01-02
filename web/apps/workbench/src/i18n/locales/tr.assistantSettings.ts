@@ -130,6 +130,11 @@ export const trAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Agent tercihleri güncellendi",
+    usageLimitRelay: {
+      title: "Kota sınırında görevleri otomatik devret",
+      description: "Bir görev kota sınırına ulaştığında, başka bir bilgisayardaki aynı Agent'ın resmi aboneliğine otomatik geçer. Orijinal Workspace ve dosyalar korunur, kullandıkça öde API'ler otomatik kullanılmaz; yerel önbellek sıfırlanır ve uyuyan bir bulut bilgisayar uyanabilir. Uygun abonelik yoksa önce size sorar.",
+      updatedToast: "Otomatik devretme ayarı güncellendi",
+    },
     loading: "Agent tercihleri yükleniyor…",
     retry: "Tekrar dene",
     routingRulesPlaceholder: "Görev karmaşıklığına göre otomatik eşleştirilir. Eğilim ekleyebilirsiniz, örn. hızlı sorular için hafif modeller, karmaşık kod için Claude Code",

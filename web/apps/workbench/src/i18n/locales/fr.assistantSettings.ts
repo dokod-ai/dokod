@@ -130,6 +130,11 @@ export const frAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Préférences d'Agent mises à jour",
+    usageLimitRelay: {
+      title: "Relais automatique des tâches en cas de limite de quota",
+      description: "Lorsqu'une tâche atteint une limite de quota, bascule automatiquement vers l'abonnement officiel du même Agent sur un autre ordinateur. Conserve le Workspace et les fichiers d'origine, n'utilise jamais d'API facturée à l'usage, réinitialise le cache natif et peut réveiller un ordinateur cloud en veille. Vous demande confirmation si aucun n'est disponible.",
+      updatedToast: "Paramètre de relais automatique mis à jour",
+    },
     loading: "Chargement des préférences d'Agent…",
     retry: "Réessayer",
     routingRulesPlaceholder: "Associé automatiquement selon la complexité. Ajoutez vos préférences, ex. modèle léger pour les questions simples, Claude Code pour le code complexe",

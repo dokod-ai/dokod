@@ -70,6 +70,7 @@ function sampleSettings(overrides: Partial<AssistantSettings> = {}): AssistantSe
     computerPreference: { note: "use cloud" },
     agentPreference: {
       note: "deep reasoning",
+      usageLimitRelayPolicy: "ask",
       resolved: null,
     },
     timeZone: {
@@ -100,7 +101,7 @@ function createHarness(options: {
     manifestFiles: Array<{ path: string; sha256: string; size: number }>;
   }>;
   now?: () => number;
-  saveAgentPreference?: (input: Parameters<AssistantAgentPreferenceService["save"]>[0]) => Promise<AssistantSettings["agentPreference"]>;
+  saveAgentPreference?: (input: import("@dokod/sdk").AssistantAgentPreferenceInput) => Promise<AssistantSettings["agentPreference"]>;
 }) {
   let now = 1_000;
   const clock = options.now ?? (() => now);
@@ -374,7 +375,11 @@ describe("AssistantSettingsService", () => {
         ],
         manifestFiles: [],
       }),
-      saveAgentPreference: async (input) => ({ ...input, resolved: null }),
+      saveAgentPreference: async (input) => ({
+        note: input.note,
+        usageLimitRelayPolicy: input.usageLimitRelayPolicy ?? "ask",
+        resolved: null,
+      }),
     });
 
     h.settings.preload();
@@ -386,11 +391,6 @@ describe("AssistantSettingsService", () => {
 
     // User saves a newer note before the stale snapshot arrives.
     const saved = await h.agentPreference.save({
-      agentKey: "",
-      modelSourceId: "",
-      model: "",
-      reasoningEffort: "",
-      speed: "",
       note: "freshly saved note",
     });
     assert.equal(saved, true);
@@ -400,6 +400,13 @@ describe("AssistantSettingsService", () => {
     await new Promise((r) => setTimeout(r, 0));
 
     assert.equal(h.agentPreference.store.preference.note, "freshly saved note");
+    assert.equal(h.agentPreference.store.preference.usageLimitRelayPolicy, "ask");
+
+    // Partial policy toggle preserves the saved note without requiring callers to pass it.
+    const toggled = await h.agentPreference.save({ usageLimitRelayPolicy: "auto_same_agent" });
+    assert.equal(toggled, true);
+    assert.equal(h.agentPreference.store.preference.note, "freshly saved note");
+    assert.equal(h.agentPreference.store.preference.usageLimitRelayPolicy, "auto_same_agent");
 
     h.dispose();
   });

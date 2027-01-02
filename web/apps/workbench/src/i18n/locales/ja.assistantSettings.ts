@@ -130,6 +130,11 @@ export const jaAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Agent 優先設定を更新しました",
+    usageLimitRelay: {
+      title: "クォータ上限時の自動リレー",
+      description: "タスクがクォータ上限に達したとき、別のコンピュータにある同じ Agent の公式サブスクリプションへ自動で切り替えて続行します。元の Workspace とファイルはそのまま保持され、従量課金 API は自動使用しません。ネイティブキャッシュはリセットされ、休止中のクラウドコンピュータが起動する場合があります。利用可能なサブスクリプションがない場合はこれまでどおり確認します。",
+      updatedToast: "自動リレー設定を更新しました",
+    },
     loading: "Agent 優先設定を読み込み中…",
     retry: "再試行",
     routingRulesPlaceholder: "タスクの複雑さに応じて自動選択されます。傾向を追記可能（例：簡単な質問は軽量モデル、複雑なコードは Claude Code を優先）",

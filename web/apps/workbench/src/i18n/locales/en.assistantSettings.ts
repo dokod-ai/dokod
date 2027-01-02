@@ -127,6 +127,11 @@ export const enAssistantSettings = {
   },
   taskPreference: {
     updatedToast: "Agent preferences updated",
+    usageLimitRelay: {
+      title: "Auto-relay tasks on quota limit",
+      description: "When a task hits a quota limit, automatically switch to another computer's official subscription of the same Agent. Keeps the original Workspace and files, never uses pay-as-you-go APIs, resets native cache, and may wake a sleeping Cloud Computer. Asks you first if none is available.",
+      updatedToast: "Auto-relay setting updated",
+    },
     loading: "Loading Agent preferences…",
     retry: "Retry",
     routingRulesPlaceholder: "Matched automatically by task complexity. Add preferences, e.g. lightweight models for quick Q&A, Claude Code for complex code",
