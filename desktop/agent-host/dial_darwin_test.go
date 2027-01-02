@@ -39,6 +39,8 @@ def write_ctrl(f, obj):
 init = read_ctrl(sys.stdin.buffer)
 assert init["relay_url"] == "https://relay.test/"
 assert init["endpoint"]["mode"] == "dial"
+# A Mac dialing another Mac can use its LAN. Only cloud Dials opt out.
+assert not init["endpoint"].get("public_candidates_only", False)
 sock_path = init["endpoint"]["socket"]
 
 srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
