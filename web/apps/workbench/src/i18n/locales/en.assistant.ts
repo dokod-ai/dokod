@@ -882,6 +882,7 @@ export const enAssistant = {
     actions: {
       archive: "Archive",
       unarchive: "Unarchive",
+      markDone: "Mark as done",
       locateInChat: "Go to original message",
       locating: "Finding linked message",
       locateFailed: "Couldn’t load the linked message. Try again.",

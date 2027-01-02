@@ -885,6 +885,7 @@ export const zhCNAssistant = {
     actions: {
       archive: "归档",
       unarchive: "恢复归档",
+      markDone: "标为完成",
       locateInChat: "定位到原消息",
       locating: "正在定位关联消息",
       locateFailed: "加载关联消息失败，请重试。",

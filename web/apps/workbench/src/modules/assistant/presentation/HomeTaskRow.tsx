@@ -2,7 +2,7 @@ import { memo, type ComponentProps } from "react";
 import { useDokodI18n } from "../../../i18n";
 import type { TaskWorkspaceEnvironment } from "../../../shared/taskWorkspaceLocation";
 import type { HomeTaskPeekData } from "../domain/homeTaskPeek";
-import { canQuickArchiveHomeTask, isTakenByArchiveAll } from "../domain/homeTasksOrder";
+import { canArchiveAsTask, canQuickArchiveHomeTask, isTakenByArchiveAll } from "../domain/homeTasksOrder";
 import { HomeTaskCard } from "./HomeTaskCard";
 import { waitingLaterLabel, type HomeTaskCardDerived, type HomeTaskEntry } from "./homeTaskRailShared";
 import { TaskHeightRowSlot, type HeightPresencePhase } from "./HomeTasksHeightMotion";
@@ -28,6 +28,7 @@ export type HomeTaskRowActions = Pick<
   | "onHandoffTask"
   | "handoffMention"
   | "onToggleArchive"
+  | "onMarkDone"
   | "onStopTask"
 >;
 
@@ -76,9 +77,10 @@ export const HomeTaskRow = memo(function HomeTaskRow({
     thread.currentRunState === "running" ||
     thread.currentRunState === "cancel_requested";
   const { t } = useDokodI18n();
-  const canArchive = canQuickArchiveHomeTask(thread, status, archived, {
-    waitingLater: waitingSection,
-  });
+  // Archiving a Task that waits stays in its menu; what its row offers is to set the wait aside.
+  const canArchive = canQuickArchiveHomeTask(thread, status, archived);
+  const canMarkDone =
+    waitingSection && status === "waiting" && Boolean(thread.progress?.canMarkWaitDone) && canArchiveAsTask(thread);
   return (
     <TaskHeightRowSlot
       itemId={thread.id}
@@ -107,6 +109,7 @@ export const HomeTaskRow = memo(function HomeTaskRow({
               timeLabel={derived.timeLabel}
               runningStartedAtMs={derived.runningStartedAtMs}
               canArchive={canArchive}
+              canMarkDone={canMarkDone}
               peek={peek}
               justCompleted={!exitingGhost && justCompleted}
               unreadDone={unreadDone}

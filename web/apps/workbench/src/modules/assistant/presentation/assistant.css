@@ -3917,6 +3917,7 @@
   height: 13px;
 }
 
+.dokod-home-task-card__done-btn > svg,
 .dokod-home-task-card__archive-btn > svg {
   width: 15px;
   height: 15px;
@@ -3930,6 +3931,8 @@
 .dokod-home-task-card__handoff-btn:focus-visible:not(:disabled),
 .dokod-home-task-card__stop-btn:hover:not(:disabled),
 .dokod-home-task-card__stop-btn:focus-visible:not(:disabled),
+.dokod-home-task-card__done-btn:hover:not(:disabled),
+.dokod-home-task-card__done-btn:focus-visible:not(:disabled),
 .dokod-home-task-card__archive-btn:hover:not(:disabled),
 .dokod-home-task-card__archive-btn:focus-visible:not(:disabled) {
   color: var(--text-primary);
