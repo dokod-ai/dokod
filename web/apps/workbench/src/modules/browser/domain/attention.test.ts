@@ -6,7 +6,6 @@ import {
   desktopBrowserOrbActionKey,
   desktopBrowserOrbState,
   formatDesktopBrowserHost,
-  agentBrowserWork,
   keepWorkingOrb,
   projectDesktopBrowserOrb,
 } from "./attention.ts";
@@ -83,33 +82,32 @@ describe("projectDesktopBrowserOrb", () => {
     assert.equal(handedOver.attentionItems[0]?.handoffReason, "Complete 2FA");
   });
 
-  it("leads to a working Agent, then to a tab that waits for the user, and never to a taken-over tab", () => {
+  it("leads to a tab that waits for the user, then to a taken-over tab, then to a working Agent", () => {
     const target = (...tabs: DesktopBrowserTabSummary[]) =>
-      agentBrowserWork(projectDesktopBrowserOrb(makeSnapshot(tabs), null)).target?.tabId;
+      projectDesktopBrowserOrb(makeSnapshot(tabs), null).primaryTabId;
     const taken = makeTab({ tabId: "taken", ownerKind: "human" });
     const run = makeTab({ tabId: "run" });
-    assert.equal(target(taken), undefined);
-    assert.equal(target(taken, run), "run");
+    assert.equal(target(taken), "taken");
+    assert.equal(target(taken, run), "taken");
     const waits = makeTab({ tabId: "waits", ownerKind: "human", handoffReason: "Sign in" });
-    assert.equal(target(run, waits), "run");
+    assert.equal(target(run, waits), "waits");
     assert.equal(target(taken, waits), "waits");
-    assert.equal(target(makeTab({ tabId: "private", isEphemeral: true })), undefined);
+    assert.equal(target(makeTab({ tabId: "private", isEphemeral: true })), null);
   });
 
   it("keeps only the tabs of a Thread at work, and what waits for the user", () => {
     const work = (working: readonly string[], ...tabs: DesktopBrowserTabSummary[]) => {
       const orb = keepWorkingOrb(projectDesktopBrowserOrb(makeSnapshot(tabs), null), working);
-      const { state, tabs: counted } = agentBrowserWork(orb);
-      return [state, orb.totalCount, ...counted.map((tab) => tab.tabId)];
+      return [orb.attentionItems, orb.runningItems].map((items) => items.map((tab) => tab.tabId));
     };
     const one = makeTab({ tabId: "one", threadId: "thread-1" });
     const two = makeTab({ tabId: "two", threadId: "thread-2", cloudContextId: "context-1" });
     const unknown = makeTab({ tabId: "unknown" });
     const waits = makeTab({ tabId: "waits", threadId: "thread-1", ownerKind: "human", handoffReason: "Sign in" });
-    assert.deepEqual(work(["thread-1", "thread-2"], one, two), ["running", 2, "one", "two"]);
-    assert.deepEqual(work(["thread-2"], one, two), ["running", 1, "two"]);
-    assert.deepEqual(work([], one, two, unknown), ["none", 0]);
-    assert.deepEqual(work([], one, waits), ["waiting", 1, "waits"]);
+    assert.deepEqual(work(["thread-1", "thread-2"], one, two), [[], ["one", "two"]]);
+    assert.deepEqual(work(["thread-2"], one, two), [[], ["two"]]);
+    assert.deepEqual(work([], one, two, unknown), [[], []]);
+    assert.deepEqual(work([], one, waits), [["waits"], []]);
   });
 
   it("asks for the user in a crashed tab, whether or not the client also sends a sentence", () => {
