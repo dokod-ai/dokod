@@ -363,8 +363,8 @@ export const zhCNAgent = {
     jumpToUnread_one: "{{count}} 条新回复",
     jumpToUnread_other: "{{count}} 条新回复",
     jumpToUnreadOverflow: "{{count}}+ 条新回复",
-    jumpToChoices: "下一步建议",
-    jumpToChoicesMultiple: "下一步建议（{{count}}）",
+    jumpToChoices: "漏看的建议",
+    jumpToChoicesMultiple: "漏看的建议（{{count}}）",
     needsYou_one: "{{count}} 条待你拍板",
     needsYou_other: "{{count}} 条待你拍板",
     pendingChoice: {
