@@ -92,7 +92,7 @@ import { AssistantNeedsYouSection } from "./AssistantNeedsYouSection";
 import { HomeTaskCard } from "./HomeTaskCard";
 import { LiveOverviewAction } from "./HomeTasksHeaderActions";
 import type { HomeTaskRailLocator } from "./HomeTasksPanel";
-import { recordTaskListPointerY } from "./homeTaskRailShared";
+import { recordTaskListPointerY, waitingLaterLabel } from "./homeTaskRailShared";
 import { HomeMatterDetail, type MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
 import { HomeMatterContextMenu, HomeMatterPeekHost } from "./HomeMatterPeekHost";
 import { HomeMatterRow, type MatterRowHover } from "./HomeMatterRow";
@@ -189,7 +189,7 @@ function MatterSection({
   readonly label: string;
   readonly count?: number | string;
   readonly running?: boolean;
-  readonly variant?: "active" | "past";
+  readonly variant?: "waiting" | "active" | "past";
   readonly open: boolean;
   readonly onToggle: () => void;
   readonly onLoadMore?: () => void;
@@ -426,6 +426,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         readonly canStop: boolean;
         readonly stopping: boolean;
         readonly waitsLater: boolean;
+        readonly isWaitingLater: boolean;
+        readonly waitingReason: string | undefined;
       }
     >();
     const stoppingSet = new Set(stoppingThreadIds);
@@ -459,12 +461,33 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           taskStatus === "running" &&
           !isCurrentStopping,
       );
+      const hasRunningOrStopping =
+        matter.hasRunningTask ||
+        isRunningActive ||
+        stopping ||
+        shownTasks.some((task) => {
+          const status = resolveHomeTaskStatus(task);
+          return status === "running" || status === "stopping";
+        });
+      const isWaitingLater = matter.section === "active" && !hasRunningOrStopping && waitsLater;
+      const waitingTask = isWaitingLater
+        ? ((currentTask && resolveHomeTaskStatus(currentTask) === "waiting" ? currentTask : undefined) ??
+            shownTasks.find(
+              (task) =>
+                resolveHomeTaskStatus(task) === "waiting" &&
+                Boolean(task.progress?.waitingSummary?.trim()),
+            ) ??
+            shownTasks.find((task) => resolveHomeTaskStatus(task) === "waiting"))
+        : undefined;
+      const waitingReason = isWaitingLater ? waitingLaterLabel(waitingTask?.progress, t) : undefined;
 
       map.set(matter.id, {
         isRunningActive,
         canStop,
         stopping,
         waitsLater,
+        isWaitingLater,
+        waitingReason,
       });
     }
     return map;
@@ -475,8 +498,11 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     listState.recent,
     needsYouTaskIds,
     stoppingThreadIds,
+    t,
     threadsById,
   ]);
+  const rowMetaByMatterIdRef = useRef(rowMetaByMatterId);
+  rowMetaByMatterIdRef.current = rowMetaByMatterId;
   const lastRunningAgentsRef = useRef(new Map<string, readonly string[]>());
   const finishingHoldDeadlineRef = useRef(new Map<string, number>());
   const [finishingHoldTick, setFinishingHoldTick] = useState(0);
@@ -571,7 +597,10 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }, Math.max(0, earliest - Date.now()) + 20);
     return () => clearTimeout(timer);
   }, [finishingHoldByMatterId]);
-  const { rows: archivedRows, show: showArchivedRow, hold: holdArchivedRow } = useArchivedRows<MatterSummary>();
+  const { rows: archivedRows, show: showArchivedRow, hold: holdArchivedRow } = useArchivedRows<{
+    readonly item: MatterSummary;
+    readonly group: "waiting" | "active" | "recent";
+  }>();
   const displayedRowIdsRef = useRef<readonly string[]>([]);
   const lastMatterUndoKeyRef = useRef("");
 
@@ -588,6 +617,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     return observeDocumentVisibility(sync);
   }, [matters, pageVisible]);
 
+  const [waitingCollapsed, setWaitingCollapsed] = useState(false);
   const [activeCollapsed, setActiveCollapsed] = useState(false);
   const [recentCollapsed, setRecentCollapsed] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
@@ -681,7 +711,11 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         return true;
       }
       if (inActive) {
-        setActiveCollapsed(false);
+        if (rowMetaByMatterIdRef.current.get(inActive.id)?.isWaitingLater) {
+          setWaitingCollapsed(false);
+        } else {
+          setActiveCollapsed(false);
+        }
         flashLocate("matter", inActive.id, delay);
         return true;
       }
@@ -731,8 +765,14 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
 
       inbox.archiveUndo.offer(undoKey, undo);
       const orderedIds = displayedRowIdsRef.current;
+      const archivedGroup: "waiting" | "active" | "recent" =
+        item.section !== "active"
+          ? "recent"
+          : rowMetaByMatterIdRef.current.get(item.id)?.isWaitingLater
+            ? "waiting"
+            : "active";
       const showUndoRow = (from: ArchivePress) =>
-        showArchivedRow(from, { id: item.id, item, orderedIds }, () => {
+        showArchivedRow(from, { id: item.id, item: { item, group: archivedGroup }, orderedIds }, () => {
           inbox.archiveUndo.withdraw(undoKey);
           if (undo()) playUiSound("tick");
         });
@@ -812,14 +852,25 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         });
       }
       const matter = matters.findSummary(item.id) ?? item;
-      const running =
-        matter.hasRunningTask ||
+      const tasks = loadedMatterTasks(matter, {
+        threadsById: workbench.store.threadsById,
+        detailById: matters.store.detailById,
+      });
+      const hasStoppableTask =
+        matter.hasRunningTask || tasks.some(isStoppableMatterTask);
+      const hasActiveTask =
+        hasStoppableTask ||
+        matter.hasWaitingInput ||
         matter.previewTasks.some(isActiveTaskThread) ||
-        matter.taskThreadIds.some((id) => {
-          const task = workbench.store.threadsById[id];
-          return Boolean(task && isActiveTaskThread(task));
-        });
-      if (!running) return archiveMatter(item, press);
+        tasks.some(isActiveTaskThread);
+      const isWaitingLater =
+        Boolean(rowMetaByMatterIdRef.current.get(matter.id)?.isWaitingLater) &&
+        !needsYouByMatterIdRef.current.has(matter.id) &&
+        !hasStoppableTask;
+      if (isWaitingLater) {
+        return archiveMatter(item, press, hasActiveTask);
+      }
+      if (!hasActiveTask) return archiveMatter(item, press);
       setPendingStop({
         commit: () => void archiveMatter(matters.findSummary(item.id) ?? item, press, true),
       });
@@ -1095,6 +1146,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const readTaskDrawerOpenSeq = useCallback(() => workbench.store.taskDrawerOpenSeq, [workbench]);
   const hoverPeek = useHomeTaskHoverPeek({
     homeVisible,
+    waitingCollapsed,
     activeCollapsed,
     doneCollapsed: recentCollapsed,
     confirmDialogOpen: pendingStop !== null || pendingTaskStop !== null,
@@ -1153,38 +1205,74 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     () => new Map(archivedRows.map((row) => [row.id, row])),
     [archivedRows],
   );
+  const visibleActiveMatters = useMemo(
+    () =>
+      listState.active.filter(
+        (item) => !stoppingIds.has(item.id) && !needsYouByMatterId.has(item.id),
+      ),
+    [listState.active, needsYouByMatterId, stoppingIds],
+  );
+  const waitingMatters = useMemo(
+    () =>
+      visibleActiveMatters.filter((item) => Boolean(rowMetaByMatterId.get(item.id)?.isWaitingLater)),
+    [rowMetaByMatterId, visibleActiveMatters],
+  );
+  const activeMatters = useMemo(
+    () =>
+      visibleActiveMatters.filter((item) => !rowMetaByMatterId.get(item.id)?.isWaitingLater),
+    [rowMetaByMatterId, visibleActiveMatters],
+  );
+  const waitingRows = useMemo(
+    () =>
+      withArchivedRows(
+        waitingMatters,
+        archivedRows
+          .filter((row) => row.phase !== "leaving" && row.item.group === "waiting")
+          .map((row) => ({ ...row, item: row.item.item })),
+        (item) => item.id,
+      ),
+    [archivedRows, waitingMatters],
+  );
   const activeRows = useMemo(
     () =>
       withArchivedRows(
-        listState.active.filter((item) => !stoppingIds.has(item.id) && !needsYouByMatterId.has(item.id)),
-        archivedRows.filter((row) => row.phase !== "leaving" && row.item.section === "active"),
+        activeMatters,
+        archivedRows
+          .filter((row) => row.phase !== "leaving" && row.item.group === "active")
+          .map((row) => ({ ...row, item: row.item.item })),
         (item) => item.id,
       ),
-    [archivedRows, listState.active, needsYouByMatterId, stoppingIds],
+    [activeMatters, archivedRows],
   );
   const recentRows = useMemo(
     () =>
       withArchivedRows(
         listState.recent.filter((item) => !stoppingIds.has(item.id)),
-        archivedRows.filter((row) => row.phase !== "leaving" && row.item.section !== "active"),
+        archivedRows
+          .filter((row) => row.phase !== "leaving" && row.item.group === "recent")
+          .map((row) => ({ ...row, item: row.item.item })),
         (item) => item.id,
       ),
     [archivedRows, listState.recent, stoppingIds],
   );
-  displayedRowIdsRef.current = [...activeRows, ...recentRows].map((item) => item.id);
+  displayedRowIdsRef.current = [...waitingRows, ...activeRows, ...recentRows].map((item) => item.id);
 
   const activeLocatingMatterId = fallbackLocatingMatterId || locatingMatterId;
   const renderMatterRow = (item: MatterSummary) => {
     const meta = rowMetaByMatterId.get(item.id);
     const held = item.section === "active" ? finishingHoldByMatterId.get(item.id) : undefined;
     const holdRunningVisual = Boolean(held);
+    const isWaitingLater = Boolean(meta?.isWaitingLater);
     return (
       <HomeMatterRow
         key={item.id}
         item={item}
-        summaryMode="hover"
+        summaryMode={isWaitingLater ? "always" : "hover"}
+        taskProgressSummary={meta?.waitingReason}
+        suppressAssistantReply={isWaitingLater}
         runningLive={Boolean(meta?.isRunningActive)}
         holdRunningVisual={holdRunningVisual}
+        waitingLater={isWaitingLater}
         unreadFailure={unreadFailureIds.has(item.id)}
         hoverRead={
           item.section === "recent" &&
@@ -1254,8 +1342,11 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   );
 
   const hasAnyRunning = useMemo(
-    () => mattersState.active.some((m) => m.hasRunningTask),
-    [mattersState.active],
+    () =>
+      activeMatters.some(
+        (m) => m.hasRunningTask || Boolean(rowMetaByMatterId.get(m.id)?.isRunningActive),
+      ),
+    [activeMatters, rowMetaByMatterId],
   );
 
   const hostHeaderActions = useMemo(() => {
@@ -1346,6 +1437,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const isEmpty =
     mattersState.loaded &&
     !mattersState.error &&
+    waitingRows.length === 0 &&
     activeRows.length === 0 &&
     recentRows.length === 0 &&
     needsYouItems.length === 0;
@@ -1481,14 +1573,26 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
             />
           ) : (
             <div className="dokod-home-tasks__sections">
+              {waitingRows.length > 0 ? (
+                <MatterSection
+                  label={t("assistant.tasksRail.status.later")}
+                  count={waitingMatters.length}
+                  variant="waiting"
+                  open={!waitingCollapsed}
+                  onToggle={() => setWaitingCollapsed((prev) => !prev)}
+                >
+                  {waitingRows.map(renderRow)}
+                </MatterSection>
+              ) : null}
+
               {activeRows.length > 0 ? (
                 <MatterSection
                   label={t("assistant.matters.sections.active")}
                   count={computeActiveMattersCount({
                     active: mattersState.active,
                     activeTotalCount: mattersState.activeTotalCount,
-                    visibleActiveCount: activeRows.length,
-                    excludedNeedsYouCount: needsYouByMatterId.size,
+                    visibleActiveCount: activeMatters.length,
+                    excludedNeedsYouCount: needsYouByMatterId.size + waitingMatters.length,
                   })}
                   running={hasAnyRunning}
                   variant="active"
