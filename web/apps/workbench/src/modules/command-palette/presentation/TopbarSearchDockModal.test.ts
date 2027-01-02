@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import "../../../../scripts/transformTestTypes.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -290,6 +291,7 @@ registerHooks({
     return nextLoad(url, context);
   },
 });
+registerWorkbenchError();
 
 const React = await import("react");
 const { act } = React;
