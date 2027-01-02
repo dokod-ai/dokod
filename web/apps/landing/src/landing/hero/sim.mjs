@@ -41,7 +41,7 @@ const ORDER = [1, 2, 0, 3], STAG = 0.028;
 /* 再往上两档：×16、×32 各在这一刻一口气压上 8 件、16 件，之后交一件补一件，手上一直是 16、32 件 */
 export const BOOM = [5.85, 7.65, 9.45];
 /* 做好到起飞多久；空中飞多久，越往上飞得越快，同时在空中的不会越来越多 */
-const HOLD = 0.14, flight = te => lerp(0.46, 0.32, clamp((te - BOOM[0]) / (BOOM[2] - BOOM[0])));
+const HOLD = 0.14, AIR = 0.32, flight = te => lerp(0.46, AIR, clamp((te - BOOM[0]) / (BOOM[2] - BOOM[0])));
 /* 传送带：整条只有一个速度，换档时一起平滑提速。一个箱子占 PITCH 宽，SPEED 是起步、×8、×16、×32 每秒走多远。 */
 export const PITCH = 80;
 const SPEED = [160, 171, 312, 484], SHIFT = 0.45;
@@ -59,6 +59,10 @@ const lands = n => {
   return b;
 };
 const ready = te => te - HOLD - flight(te), made = n => ready(lands(n));
+/* At full speed each computer cycles through the deck in about two seconds. Stop between
+   landings at the same belt position each time, at least ROUNDS cycles after input. */
+const ROUND = (DECK.length * PITCH) / SPEED[3], ROUNDS = 5, REST = lands(318.5);
+export const restAfter = t => REST + ROUND * Math.max(0, Math.ceil((t - REST) / ROUND + ROUNDS - 1e-6));
 const from = t => { let n = 3; while (made(n) < t) n++; return n; };
 /* 头三件交给离收箱机最近的两台，第一箱走一小段就进去，机器上早早有数。
    第一件约 2.5 秒做完，正好在开场那句话让开（show.mjs 的 ASKED）之后 */
@@ -71,7 +75,9 @@ const WAVES = [
 /* 进 d.、派到电脑各多久（第一件慢一点，看清是谁在派） */
 const IN = g => (g ? 0.19 : 0.32), OUT = g => (g ? 0.26 : 0.36);
 /* 补的那件提前上路，前一件刚起飞它就落到，屏幕里不留空格 */
-const LEAD = IN(1) + OUT(1) - HOLD - 0.02;
+const GAP = 0.02, LEAD = IN(1) + OUT(1) - HOLD - GAP;
+/* Allow one extra frame before the earliest dispatch that needs to wait. */
+export const SETTLE = AIR - GAP + IN(1) + OUT(1) + 0.05;
 /* 两次大批的头一件：升档前该补的都已经派出去，接着才是这一批 */
 const N16 = from(BOOM[1] + LEAD) + 8, N32 = from(BOOM[2] + LEAD) + 16;
 /* 第四波以后，n 是这一波头一件的序号：N16 和 N32 是两次大批，其余一件一件补；大批刚发完时，补的几件依次跟在后面 */
@@ -119,6 +125,20 @@ export class Sim {
       for (const j of this.jobs) if (j.prev?.i < this.delivered) j.prev = null;
       const removed = this.groups.splice(4, this.jobs[0].g - this.skipped - 4);
       this.skipped += removed.length;
+    }
+  }
+  /* Keep the screens full and the air clear at T. Delay takeoffs and stagger replacement
+     dispatches on restart without changing when each item reaches its box. */
+  settle(T) {
+    const late = T - AIR + GAP, end = T + 0.75;
+    for (const j of this.jobs) {
+      if (j.te > T && j.tg < T) j.tg = T + 0.001;
+      if (j.tl <= late || j.tl >= end) continue;
+      const long = j.tl - j.t0, k = (j.tl - late) / (end - late);
+      j.tl = lerp(T + 0.15, end, k);
+      j.t0 = lerp(T + 0.001, end - long, k);
+      j.tin *= (j.tl - j.t0) / long;
+      j.tout = j.tl - j.t0 - j.tin;
     }
   }
   /* 这件落进第几个箱子：落下那一刻正从这台电脑底下经过的那个。箱里的位置按电脑分，一台一个，谁也不顶谁 */

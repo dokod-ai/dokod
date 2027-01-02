@@ -368,6 +368,7 @@ const sync = () => {
   mount(spots, cards, tail, H);
   if (top < H * 0.6 && goods()) CAT();
   const visible = stage.bottom > 60 && stage.top < H;
+  if (visible && !live) show.wake();
   live = visible;
   raf || run();
   /* 画面没到时点过的那一句，现在补上 */
@@ -401,8 +402,10 @@ addEventListener('resize', () => {
 let raf = 0,
   last = 0,
   nextFrame = 0;
+/* Let the hero rest independently of the other scenes. */
+const acting = () => live && !show.resting;
 const step = dt => {
-  if (live) show.frame(dt);
+  if (acting()) show.frame(dt);
   for (const a of ART) {
     const s = a.S[0];
     if (!s?.on) continue;
@@ -412,7 +415,7 @@ const step = dt => {
   if (sign?.on) sign.frame(dt);
 };
 /* 没有画面在演就停下，滚动、交互再叫醒 */
-const playing = () => live || ART.some(a => a.S[0]?.on) || sign?.on;
+const playing = () => acting() || ART.some(a => a.S[0]?.on) || sign?.on;
 const tick = n => {
   raf = playing() ? requestAnimationFrame(tick) : 0;
   if (!raf) return;
@@ -432,8 +435,15 @@ const run = () => {
     raf = requestAnimationFrame(tick);
   }
 };
+const wake = () => {
+  if (!live || held) return;
+  show.wake();
+  raf || run();
+};
+for (const type of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll']) addEventListener(type, wake, { passive: true });
 const setHeld = v => {
   held = v;
+  if (!held) show.wake();
   $$('.pz').forEach(b => b.setAttribute('aria-label', I.t(held ? 'play' : 'pause')));
   document.body.classList.toggle('held', held);
   const calm = held && still.matches;
@@ -446,7 +456,10 @@ const setHeld = v => {
   run();
 };
 $$('.pz').forEach(b => (b.onclick = () => setHeld(!held)));
-document.addEventListener('visibilitychange', run);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && live && !held) show.wake();
+  run();
+});
 still.addEventListener('change', () => {
   setHeld(still.matches);
   if (still.matches) seek(POSTER);
