@@ -10,7 +10,7 @@ export interface PublishedComputerSize {
 export interface SizeTier {
   readonly plan: string;
   readonly maxWeight: number;
-  readonly diskCapGib?: number;
+  readonly diskTotalGib?: number;
 }
 
 /** One size the create dialog offers. */
@@ -24,8 +24,8 @@ export interface ComputerSizeOption {
   readonly default: boolean;
   /** The cheapest tier allowing the size when the account's plan does not; "" when the size can be chosen. */
   readonly requiredPlan: string;
-  /** Largest per-computer disk cap (GiB) among tiers that allow this size; 0 when unknown. */
-  readonly diskCapGib?: number;
+  /** Largest account-wide total disk (GiB) among tiers that allow this size; 0 when unknown. */
+  readonly diskTotalGib?: number;
   readonly locked: boolean;
 }
 
@@ -44,7 +44,7 @@ export function computerSizeOptions(
   return sizes.map(size => {
     const locked = !!current && !allows(current, size.weight);
     const allowing = tiers.filter(tier => allows(tier, size.weight));
-    const diskCapGib = allowing.reduce((max, tier) => Math.max(max, tier.diskCapGib ?? 0), 0);
+    const diskTotalGib = allowing.reduce((max, tier) => Math.max(max, tier.diskTotalGib ?? 0), 0);
     return {
       cpuCount: size.cpuCount,
       memoryMib: size.memoryMib,
@@ -54,7 +54,7 @@ export function computerSizeOptions(
       default: size.default,
       locked,
       requiredPlan: locked ? (allowing[0]?.plan ?? "") : "",
-      diskCapGib,
+      diskTotalGib,
     };
   });
 }

@@ -1280,16 +1280,16 @@ it("offers the plan's Cloud Computer sizes, shows the upgrade ceiling, and creat
   const root = createRoot(container);
   const created: unknown[] = [];
   const events: string[] = [];
-  const option = (cpuCount: number, memoryGib: number, weight: number, requiredPlan = "", isDefault = false, diskCapGib = 100) => ({
+  const option = (cpuCount: number, memoryGib: number, weight: number, requiredPlan = "", isDefault = false, diskTotalGib = 800) => ({
     cpuCount, memoryMib: memoryGib * 1024, memoryGib, weight, minutesPerHour: weight * 60,
-    default: isDefault, requiredPlan, diskCapGib, locked: requiredPlan !== "",
+    default: isDefault, requiredPlan, diskTotalGib, locked: requiredPlan !== "",
   });
   globalThis.pageServices = { "dokod-settings": {}, "dokod-work-region": offeredRegions() };
   try {
     await act(async () => root.render(h(CreateWorkspaceDialog, {
       open: true, initialMode: "cloud", onPrepareCreate() {}, localChecking: false, localError: "",
       localWorkspaces: [], cloudComputers: [], existingCloudNames: [],
-      sizeOptions: [option(2, 4, 1, "", false, 20), option(4, 8, 2, "", true, 20), option(4, 16, 4, "plus", false, 100), option(8, 64, 16, "ultra", false, 100)],
+      sizeOptions: [option(2, 4, 1, "", false, 20), option(4, 8, 2, "", true, 20), option(4, 16, 4, "plus", false, 400), option(8, 64, 16, "ultra", false, 800)],
       async onCreateCloud(name: string, agentKeys?: readonly string[], size?: unknown) {
         created.push({ name, agentKeys, size });
         return { created: true };

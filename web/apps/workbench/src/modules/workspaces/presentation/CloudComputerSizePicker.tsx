@@ -110,7 +110,7 @@ export function CloudComputerSizePicker({
               spec: spec(largest),
               cpu: largest.cpuCount,
               memory: largest.memoryGib,
-              disk: largest.diskCapGib ? formatBytes(largest.diskCapGib * 1024 ** 3) : "",
+              disk: largest.diskTotalGib ? formatBytes(largest.diskTotalGib * 1024 ** 3) : "",
             })}
           </p>
           <Button
