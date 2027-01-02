@@ -6,7 +6,7 @@ export const ptBRCommon = {
     choose: "Escolher arquivo baixado para enviar ao Drive",
     wrongFile: {
       name: "Você baixou {{downloaded}}, mas escolheu {{picked}}.",
-      size: "O arquivo {{picked}} escolhido não tem o mesmo tamanho do arquivo baixado.",
+      size: "O tamanho de {{picked}} não corresponde ao do arquivo baixado. Talvez você tenha escolhido outro arquivo.",
     },
     chooseAgain: "Escolher de novo",
     uploadSeparately: "Enviar este arquivo separadamente",

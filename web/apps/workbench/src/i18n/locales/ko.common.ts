@@ -6,7 +6,7 @@ export const koCommon = {
     choose: "다운로드한 파일을 선택해 드라이브에 업로드",
     wrongFile: {
       name: "다운로드한 파일은 {{downloaded}}인데 {{picked}} 파일을 선택했습니다.",
-      size: "선택한 {{picked}} 파일의 크기가 다운로드한 파일과 다릅니다.",
+      size: "선택한 {{picked}} 파일의 크기가 다운로드한 파일과 다릅니다. 다른 파일일 수 있습니다.",
     },
     chooseAgain: "다시 선택",
     uploadSeparately: "이 파일을 따로 업로드",

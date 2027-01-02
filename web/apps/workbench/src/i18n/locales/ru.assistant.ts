@@ -904,7 +904,7 @@ export const ruAssistant = {
     actions: {
       archive: "В архив",
       unarchive: "Из архива",
-      markDone: "Отметить как готовое",
+      markDone: "Отметить как выполненную",
       locateInChat: "Перейти к исходному сообщению",
       locating: "Поиск связанного сообщения",
       locateFailed: "Не удалось загрузить связанное сообщение. Попробуйте ещё раз.",

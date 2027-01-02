@@ -18,7 +18,7 @@ export const frAccountCenter = {
   dismiss: "Fermer le message",
   topup: "Recharger",
   working: "En cours…",
-  stale: "Données précédentes affichées.",
+  stale: "Échec de l’actualisation. Les données précédentes restent affichées.",
   noRows: "Aucune donnée",
   perPage: "Lignes par page",
   pageSize: "{{n}} / page",

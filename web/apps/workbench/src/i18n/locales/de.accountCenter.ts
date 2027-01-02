@@ -18,7 +18,7 @@ export const deAccountCenter = {
   dismiss: "Hinweis schließen",
   topup: "Aufladen",
   working: "Bearbeitung…",
-  stale: "Vorherige Daten werden angezeigt.",
+  stale: "Aktualisierung fehlgeschlagen. Die bisherigen Daten werden angezeigt.",
   noRows: "Keine Einträge",
   perPage: "Zeilen pro Seite",
   pageSize: "{{n}} / Seite",

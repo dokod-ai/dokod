@@ -18,7 +18,7 @@ export const itAccountCenter = {
   dismiss: "Chiudi avviso",
   topup: "Ricarica",
   working: "In corso…",
-  stale: "Sono mostrati i dati precedenti.",
+  stale: "Aggiornamento non riuscito. Sono visualizzati i dati precedenti.",
   noRows: "Nessun dato",
   perPage: "Righe per pagina",
   pageSize: "{{n}} / pag.",

@@ -18,7 +18,7 @@ export const ptBRAccountCenter = {
   dismiss: "Fechar aviso",
   topup: "Recarregar",
   working: "Processando…",
-  stale: "Exibindo dados anteriores.",
+  stale: "Não foi possível atualizar os dados. Os dados anteriores continuam visíveis.",
   noRows: "Sem registros",
   perPage: "Linhas por página",
   pageSize: "{{n}} / pág.",

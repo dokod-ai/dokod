@@ -6,7 +6,7 @@ export const itCommon = {
     choose: "Scegli il file scaricato da caricare su Drive",
     wrongFile: {
       name: "Hai scaricato {{downloaded}}, ma hai scelto {{picked}}.",
-      size: "Il file {{picked}} che hai scelto non ha le stesse dimensioni di quello scaricato.",
+      size: "Le dimensioni di {{picked}} non corrispondono a quelle del file scaricato. Potresti aver scelto un altro file.",
     },
     chooseAgain: "Scegli di nuovo",
     uploadSeparately: "Carica questo file separatamente",

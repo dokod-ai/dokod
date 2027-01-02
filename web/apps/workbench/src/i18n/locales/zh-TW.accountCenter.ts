@@ -18,7 +18,7 @@ export const zhTWAccountCenter = {
   dismiss: "關閉提示",
   topup: "點數儲值",
   working: "處理中…",
-  stale: "目前顯示上次結果。",
+  stale: "更新失敗，目前顯示上次的資料。",
   noRows: "暫無紀錄",
   perPage: "每頁筆數",
   pageSize: "{{n}} 筆/頁",

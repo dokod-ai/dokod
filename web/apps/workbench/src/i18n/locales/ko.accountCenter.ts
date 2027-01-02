@@ -18,7 +18,7 @@ export const koAccountCenter = {
   dismiss: "알림 닫기",
   topup: "크레딧 충전",
   working: "처리 중…",
-  stale: "이전 결과를 표시합니다.",
+  stale: "새로고침에 실패해 이전 데이터를 표시합니다.",
   noRows: "기록 없음",
   perPage: "페이지당 행 수",
   pageSize: "{{n}}개씩",

@@ -6,7 +6,7 @@ export const esCommon = {
     choose: "Elegir el archivo descargado para subirlo a Drive",
     wrongFile: {
       name: "Descargaste {{downloaded}}, pero elegiste {{picked}}.",
-      size: "El archivo {{picked}} que elegiste no tiene el mismo tamaño que el descargado.",
+      size: "El tamaño de {{picked}} no coincide con el de la descarga. Puede que hayas elegido otro archivo.",
     },
     chooseAgain: "Elegir de nuevo",
     uploadSeparately: "Subir este archivo por separado",

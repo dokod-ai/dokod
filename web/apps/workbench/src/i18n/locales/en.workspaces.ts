@@ -492,11 +492,11 @@ export const enWorkspaces = {
     desktopBrowserCloseTabsToRight: "Close local tabs to the right",
     desktopBrowserReopenClosedTab: "Reopen closed tab",
     desktopBrowserTabAgentOperating: "{{agent}} is operating",
-    desktopBrowserTabWorking: "An Agent is working here, leave it for now",
+    desktopBrowserTabWorking: "An Agent is using this tab. Please wait.",
     desktopBrowserTabWaiting: "Your turn",
     desktopBrowserTabWaitingFor: "Needs you: {{reason}}",
-    desktopBrowserTabWaitingSignIn: "Waiting for you to sign in, then hand it back to the Agent",
-    desktopBrowserTabTakenOver: "You took over. Hand it back to the Agent when you are done",
+    desktopBrowserTabWaitingSignIn: "Sign in, then hand control back to the Agent.",
+    desktopBrowserTabTakenOver: "You’re in control. Hand it back to the Agent when you’re done.",
     desktopBrowserTabPrivate: "Private",
     desktopBrowserOnMac: "Your Mac",
     desktopBrowserOnComputer: "This computer",
@@ -738,7 +738,7 @@ export const enWorkspaces = {
             "Selected region info is too large. Choose a smaller element or region.",
           CAPTURE_FAILED:
             "Couldn't read page element info. Please select the region again.",
-          SCREENSHOT_FAILED: "Can't take a screenshot of this page right now. Try Pick element instead.",
+          SCREENSHOT_FAILED: "Can’t take a screenshot of this page right now. Try “Pick element” instead.",
           RESOURCE_FAILED:
             "Couldn't load page images or fonts. Please select the region again.",
           TIMEOUT: "Timed out reading page element info. Please select the region again.",

@@ -18,7 +18,7 @@ export const jaAccountCenter = {
   dismiss: "通知を閉じる",
   topup: "チャージ",
   working: "処理中…",
-  stale: "前回の結果を表示中です。",
+  stale: "更新できなかったため、前回のデータを表示しています。",
   noRows: "記録なし",
   perPage: "表示件数",
   pageSize: "{{n}} 件/ページ",

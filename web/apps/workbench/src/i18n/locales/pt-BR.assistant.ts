@@ -890,7 +890,7 @@ export const ptBRAssistant = {
     actions: {
       archive: "Arquivar",
       unarchive: "Desarquivar",
-      markDone: "Marcar como concluída",
+      markDone: "Marcar como “Concluído”",
       locateInChat: "Ir para a mensagem original",
       locating: "Buscando a mensagem vinculada",
       locateFailed: "Não foi possível carregar a mensagem vinculada. Tente novamente.",

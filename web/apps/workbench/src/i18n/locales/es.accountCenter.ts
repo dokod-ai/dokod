@@ -18,7 +18,7 @@ export const esAccountCenter = {
   dismiss: "Cerrar aviso",
   topup: "Recargar",
   working: "Procesando…",
-  stale: "Se muestran los datos anteriores.",
+  stale: "No se pudieron actualizar los datos. Se muestran los anteriores.",
   noRows: "Sin registros",
   perPage: "Filas por página",
   pageSize: "{{n}} / pág.",

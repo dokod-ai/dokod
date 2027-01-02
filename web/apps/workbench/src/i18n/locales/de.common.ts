@@ -6,7 +6,7 @@ export const deCommon = {
     choose: "Heruntergeladene Datei für Drive auswählen",
     wrongFile: {
       name: "Heruntergeladen wurde {{downloaded}}, ausgewählt ist {{picked}}.",
-      size: "Die ausgewählte Datei {{picked}} hat eine andere Größe als die heruntergeladene.",
+      size: "Die Größe von {{picked}} stimmt nicht mit der des Downloads überein. Vielleicht hast du eine andere Datei ausgewählt.",
     },
     chooseAgain: "Neu wählen",
     uploadSeparately: "Diese Datei separat hochladen",

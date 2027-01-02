@@ -6,7 +6,7 @@ export const trCommon = {
     choose: "Drive’a yüklemek için indirilen dosyayı seç",
     wrongFile: {
       name: "{{downloaded}} dosyasını indirdiniz ama {{picked}} dosyasını seçtiniz.",
-      size: "Seçtiğiniz {{picked}} dosyasının boyutu indirilen dosyayla aynı değil.",
+      size: "Seçtiğiniz {{picked}} dosyasının boyutu indirdiğiniz dosyanın boyutundan farklı. Başka bir dosya seçmiş olabilirsiniz.",
     },
     chooseAgain: "Yeniden seç",
     uploadSeparately: "Bu dosyayı ayrı yükle",

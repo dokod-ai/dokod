@@ -6,7 +6,7 @@ export const frCommon = {
     choose: "Choisir le fichier téléchargé à importer dans Drive",
     wrongFile: {
       name: "Vous avez téléchargé {{downloaded}}, mais choisi {{picked}}.",
-      size: "Le fichier {{picked}} choisi n’a pas la même taille que le fichier téléchargé.",
+      size: "La taille de {{picked}} diffère de celle du fichier téléchargé. Vous avez peut-être choisi un autre fichier.",
     },
     chooseAgain: "Choisir à nouveau",
     uploadSeparately: "Importer ce fichier séparément",

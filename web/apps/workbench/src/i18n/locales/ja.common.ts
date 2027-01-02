@@ -6,7 +6,7 @@ export const jaCommon = {
     choose: "ダウンロードしたファイルを選んでドライブにアップロード",
     wrongFile: {
       name: "ダウンロードしたのは {{downloaded}} ですが、選択したのは {{picked}} です。",
-      size: "選択した {{picked}} は、ダウンロードしたファイルとサイズが異なります。",
+      size: "選択した {{picked}} はダウンロードしたファイルとサイズが異なります。別のファイルかもしれません。",
     },
     chooseAgain: "選び直す",
     uploadSeparately: "このファイルを別途アップロード",

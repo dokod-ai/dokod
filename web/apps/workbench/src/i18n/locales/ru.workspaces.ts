@@ -464,7 +464,7 @@ export const ruWorkspaces = {
     desktopBrowserTabWaitingFor: "Нужна ваша помощь: {{reason}}",
     desktopBrowserTabWaitingSignIn: "Войдите в аккаунт и верните управление агенту.",
     desktopBrowserTabTakenOver: "Вы взяли управление. Когда закончите, верните его агенту.",
-    desktopBrowserTabPrivate: "Приватный режим",
+    desktopBrowserTabPrivate: "Инкогнито",
     desktopBrowserOnMac: "Ваш Mac",
     desktopBrowserOnComputer: "Этот компьютер",
     desktopBrowserAgentTitle: "Агент использует эту страницу",
@@ -647,26 +647,25 @@ export const ruWorkspaces = {
     maximizePanelAria: "Развернуть боковую панель",
     maximizeTitle: "Развернуть",
     emptyHeading: "Ожидание контента для предпросмотра",
-    emptyDescription:
-      "Нажмите на ссылку, документ или сгенерированную страницу в диалоге, чтобы открыть их здесь.",
+    emptyDescription: "Введите адрес сайта и нажмите Enter.",
     embedBlocked: {
       heading: "Невозможно встроить эту страницу",
       description:
         "{{host}} запрещает встроенный предпросмотр в боковой панели. Откройте страницу в новой вкладке.",
       openInNewTab: "Открыть в новой вкладке",
-      backHome: "На главную",
+      backHome: "Новая вкладка",
       copyLinkAria: "Копировать ссылку",
       copyLinkTitle: "Копировать ссылку",
       copiedTitle: "Ссылка скопирована",
       tryAnyway: "Всё равно попробовать встроить",
     },
-    catalogHeading: "Недавние просмотры",
+    catalogHeading: "Недавно открытые",
     catalogKindFile: "Файл",
     catalogKindImage: "Изображение",
     catalogFilterAll: "Все",
     catalogFilterImages: "Изображения",
     catalogFilterFiles: "Файлы",
-    catalogFilterLinks: "Ссылки",
+    catalogFilterLinks: "Веб-страницы",
     catalogLocateInChat: "Перейти к сообщению",
     service: {
       threadSwitched: "Активная сессия изменилась.",
@@ -773,7 +772,7 @@ export const ruWorkspaces = {
             "Данные выбранной области слишком велики. Выберите меньший элемент или область.",
           CAPTURE_FAILED:
             "Не удалось получить данные элемента страницы. Выберите область снова.",
-          SCREENSHOT_FAILED: "Сейчас нельзя сделать снимок этой страницы. Попробуйте выбрать элемент.",
+          SCREENSHOT_FAILED: "Сейчас нельзя сделать снимок этой страницы. Попробуйте «Выбрать элемент».",
           RESOURCE_FAILED:
             "Не удалось загрузить изображения или шрифты страницы. Выберите область снова.",
           TIMEOUT: "Истекло время получения данных элемента страницы. Выберите область снова.",

@@ -924,7 +924,7 @@ export const enAssistant = {
       expandEarlierRunsAria: "Show {{count}} earlier turns",
       collapseEarlierRunsAria: "Hide earlier turns",
       workspaceLabel: "Computer:",
-      filesOffline: "Offline, so its files can't be changed",
+      filesOffline: "This computer is offline. You can’t edit its files.",
       computerUnknown: "Unknown computer",
     },
     archiveMenu: {

@@ -3,7 +3,7 @@ export const enCommon = {
     choose: "Choose downloaded file to upload to Drive",
     wrongFile: {
       name: "You downloaded {{downloaded}}, but chose {{picked}}.",
-      size: "The {{picked}} you chose is not the same size as the downloaded file.",
+      size: "The size of {{picked}} doesn’t match the download. You may have selected a different file.",
     },
     chooseAgain: "Choose again",
     uploadSeparately: "Upload this file separately",

@@ -18,7 +18,7 @@ export const trAccountCenter = {
   dismiss: "Uyarıyı kapat",
   topup: "Kredi yükle",
   working: "İşleniyor…",
-  stale: "Önceki veriler gösteriliyor.",
+  stale: "Veriler güncellenemedi. Önceki veriler gösteriliyor.",
   noRows: "Kayıt yok",
   perPage: "Sayfa başına satır",
   pageSize: "{{n}} / sayfa",

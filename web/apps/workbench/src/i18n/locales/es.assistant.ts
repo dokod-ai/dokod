@@ -890,7 +890,7 @@ export const esAssistant = {
     actions: {
       archive: "Archivar",
       unarchive: "Desarchivar",
-      markDone: "Marcar como completada",
+      markDone: "Marcar como «Hecho»",
       locateInChat: "Ir al mensaje original",
       locating: "Buscando el mensaje vinculado",
       locateFailed: "No se pudo cargar el mensaje vinculado. Inténtalo de nuevo.",

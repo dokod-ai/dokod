@@ -888,7 +888,7 @@ export const frAssistant = {
     actions: {
       archive: "Archiver",
       unarchive: "Désarchiver",
-      markDone: "Marquer comme terminée",
+      markDone: "Passer au statut « Terminé »",
       locateInChat: "Aller au message d'origine",
       locating: "Recherche du message associé",
       locateFailed: "Impossible de charger le message associé. Réessayez.",
