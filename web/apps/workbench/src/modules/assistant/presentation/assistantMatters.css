@@ -1930,7 +1930,6 @@
   container: assistant-rail / inline-size;
   min-width: 0;
   min-height: 0;
-  border-inline-start: 1px solid var(--border-1);
   background: var(--popover);
 }
 
