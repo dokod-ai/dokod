@@ -589,7 +589,8 @@
 }
 
 .dokod-matter-detail__title-icon {
-  justify-self: center;
+  justify-self: start;
+  margin-inline-start: -3.5px;
   color: var(--text-tertiary);
 }
 
