@@ -17,6 +17,8 @@ export interface ThreadProgress {
   workStartedAt?: string;
   runSettledAt?: string;
   waitingSummary?: string;
+  canMarkWaitDone?: boolean;
+  threadVersion?: string;
 }
 
 export interface LatestRunModel {
@@ -283,6 +285,8 @@ type DecodedThreadProgress = {
   workStartedAt?: string;
   runSettledAt?: string;
   waitingSummary?: string;
+  canMarkWaitDone?: boolean;
+  threadVersion?: string;
 };
 
 function decodeThreadProgress(raw: unknown): { ok: true; value?: DecodedThreadProgress } | { ok: false } {
@@ -308,6 +312,8 @@ function decodeThreadProgress(raw: unknown): { ok: true; value?: DecodedThreadPr
   if (isNonEmptyString(progress.workStartedAt)) out.workStartedAt = progress.workStartedAt;
   if (isNonEmptyString(progress.runSettledAt)) out.runSettledAt = progress.runSettledAt;
   if (isNonEmptyString(progress.waitingSummary)) out.waitingSummary = progress.waitingSummary;
+  if (progress.canMarkWaitDone === true) out.canMarkWaitDone = true;
+  if (isNonEmptyString(progress.threadVersion)) out.threadVersion = progress.threadVersion;
   return { ok: true, value: out };
 }
 

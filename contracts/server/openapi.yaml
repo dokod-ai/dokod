@@ -17221,6 +17221,19 @@ components:
                         Objective summary of what the Thread is waiting for when state == "waiting"
                          and the wait comes from an unexpired Run input wait (setup request or
                          thread_await_input); empty otherwise.
+                canMarkWaitDone:
+                    type: boolean
+                    description: |-
+                        The user can end this wait with MarkThreadDone: the last Run of the Thread
+                         ended waiting for an ordinary reply, not for an open question, an approval or
+                         a setup request. can_mark_done stays false here, because clients send that
+                         mark as soon as the result is read.
+                threadVersion:
+                    type: string
+                    description: |-
+                        Thread.version after the write, which this progress is at least as new as. Only
+                         the reply of MarkThreadDone has it; elsewhere the Thread or the event that
+                         carries the progress has its version.
         dokod.v1.ThreadProgressCounts:
             type: object
             properties:
