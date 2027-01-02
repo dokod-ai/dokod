@@ -1249,6 +1249,12 @@ export const jaAssistant = {
     allMessages: "案件を閉じる",
     composerPlaceholder: "この案件で続ける…",
     locateLatest: "最新のメッセージへ移動",
+    takenOver: {
+      usageLimit: "モデルの利用上限に達したため、「{{title}}」に引き継ぎました",
+      balance: "残高不足のため、「{{title}}」に引き継ぎました",
+      computerQuota: "クラウドコンピューターの利用時間を使い切ったため、「{{title}}」に引き継ぎました",
+      other: "「{{title}}」に引き継ぎました",
+    },
     copyLink: "案件のリンクをコピー",
     linkCopied: "案件のリンクをコピーしました",
     copyLinkFailed: "案件のリンクをコピーできませんでした",

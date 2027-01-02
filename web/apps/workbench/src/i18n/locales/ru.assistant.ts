@@ -1268,6 +1268,12 @@ export const ruAssistant = {
     allMessages: "Выйти из темы",
     composerPlaceholder: "Продолжить в этой теме…",
     locateLatest: "К последнему сообщению",
+    takenOver: {
+      usageLimit: "Достигнут лимит использования модели. Передано в «{{title}}»",
+      balance: "Недостаточно средств. Передано в «{{title}}»",
+      computerQuota: "Время облачного компьютера исчерпано. Передано в «{{title}}»",
+      other: "Передано в «{{title}}»",
+    },
     copyLink: "Скопировать ссылку на тему",
     linkCopied: "Ссылка на тему скопирована",
     copyLinkFailed: "Не удалось скопировать ссылку на тему",

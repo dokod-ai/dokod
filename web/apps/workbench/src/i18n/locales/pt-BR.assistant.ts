@@ -1252,6 +1252,12 @@ export const ptBRAssistant = {
     allMessages: "Sair do assunto",
     composerPlaceholder: "Continuar neste assunto…",
     locateLatest: "Ir para a última mensagem",
+    takenOver: {
+      usageLimit: "Limite de uso do modelo atingido. Repassada para “{{title}}”",
+      balance: "Saldo insuficiente. Repassada para “{{title}}”",
+      computerQuota: "Tempo de computador na nuvem esgotado. Repassada para “{{title}}”",
+      other: "Repassada para “{{title}}”",
+    },
     copyLink: "Copiar link do assunto",
     linkCopied: "Link do assunto copiado",
     copyLinkFailed: "Não foi possível copiar o link do assunto",

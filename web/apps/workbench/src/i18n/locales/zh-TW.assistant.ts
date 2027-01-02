@@ -1246,6 +1246,12 @@ export const zhTWAssistant = {
     allMessages: "退出事項",
     composerPlaceholder: "在目前事項中繼續對話…",
     locateLatest: "定位到最新訊息",
+    takenOver: {
+      usageLimit: "模型額度已用完，已轉交給「{{title}}」",
+      balance: "帳號餘額不足，已轉交給「{{title}}」",
+      computerQuota: "雲端電腦使用時間已用完，已轉交給「{{title}}」",
+      other: "已轉交給「{{title}}」",
+    },
     copyLink: "複製事項連結",
     linkCopied: "已複製事項連結",
     copyLinkFailed: "無法複製事項連結",

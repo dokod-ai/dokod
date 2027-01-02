@@ -51,6 +51,7 @@ const fixtures: Record<string, string> = {
     export const CheckIcon = () => null;
     export const ChevronDownIcon = () => null;
     export const ChevronRightIcon = () => null;
+    export const TaskIcon = () => null;
   `,
   "@dokod/ui-system/icons/system-icons": `
     export const CloseIcon = () => null;

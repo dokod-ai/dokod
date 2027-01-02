@@ -1249,6 +1249,12 @@ export const frAssistant = {
     allMessages: "Quitter le sujet",
     composerPlaceholder: "Poursuivre dans ce sujet…",
     locateLatest: "Aller au dernier message",
+    takenOver: {
+      usageLimit: "Limite d’utilisation du modèle atteinte. Transmise à « {{title}} »",
+      balance: "Solde insuffisant. Transmise à « {{title}} »",
+      computerQuota: "Temps d’ordinateur cloud épuisé. Transmise à « {{title}} »",
+      other: "Transmise à « {{title}} »",
+    },
     copyLink: "Copier le lien du sujet",
     linkCopied: "Lien du sujet copié",
     copyLinkFailed: "Impossible de copier le lien du sujet",

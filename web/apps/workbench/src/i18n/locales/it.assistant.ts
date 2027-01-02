@@ -1249,6 +1249,12 @@ export const itAssistant = {
     allMessages: "Esci dall’argomento",
     composerPlaceholder: "Continua in questo argomento…",
     locateLatest: "Vai all'ultimo messaggio",
+    takenOver: {
+      usageLimit: "Limite di utilizzo del modello raggiunto. Passata a “{{title}}”",
+      balance: "Credito insufficiente. Passata a “{{title}}”",
+      computerQuota: "Tempo del computer cloud esaurito. Passata a “{{title}}”",
+      other: "Passata a “{{title}}”",
+    },
     copyLink: "Copia link dell’argomento",
     linkCopied: "Link dell’argomento copiato",
     copyLinkFailed: "Impossibile copiare il link dell’argomento",

@@ -1,3 +1,4 @@
+import type { Snapshot } from "valtio";
 import type {
   ConversationMessage,
   FailureClass,
@@ -158,7 +159,7 @@ export function matterLocationToLocateTarget(
 
 /** Reads the newest message from the newest page of a Matter's conversation. */
 export function resolveMatterLatestMessage(
-  page: Pick<MatterConversationReply, "segments">,
+  page: Pick<MatterConversationReply | Snapshot<MatterConversationReply>, "segments">,
 ): MatterLatestMessage | null {
   const segment = page.segments.findLast(
     (seg) => seg.messages.length > 0 || seg.context.replies.length > 0,

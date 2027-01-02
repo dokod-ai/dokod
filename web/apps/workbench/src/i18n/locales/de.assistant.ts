@@ -1249,6 +1249,12 @@ export const deAssistant = {
     allMessages: "Thema verlassen",
     composerPlaceholder: "In diesem Thema weiterschreiben…",
     locateLatest: "Zur neuesten Nachricht",
+    takenOver: {
+      usageLimit: "Nutzungslimit des Modells erreicht. Übergeben an „{{title}}“",
+      balance: "Guthaben reicht nicht aus. Übergeben an „{{title}}“",
+      computerQuota: "Cloud-Computer-Zeit aufgebraucht. Übergeben an „{{title}}“",
+      other: "Übergeben an „{{title}}“",
+    },
     copyLink: "Link zum Thema kopieren",
     linkCopied: "Link zum Thema kopiert",
     copyLinkFailed: "Link zum Thema konnte nicht kopiert werden",

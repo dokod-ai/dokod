@@ -1252,6 +1252,12 @@ export const trAssistant = {
     allMessages: "Konudan çık",
     composerPlaceholder: "Bu konuda devam et…",
     locateLatest: "Son mesaja git",
+    takenOver: {
+      usageLimit: "Model kullanım sınırına ulaşıldı. “{{title}}” görevine devredildi",
+      balance: "Bakiye yetersiz. “{{title}}” görevine devredildi",
+      computerQuota: "Bulut bilgisayar süresi doldu. “{{title}}” görevine devredildi",
+      other: "“{{title}}” görevine devredildi",
+    },
     copyLink: "Konu bağlantısını kopyala",
     linkCopied: "Konu bağlantısı kopyalandı",
     copyLinkFailed: "Konu bağlantısı kopyalanamadı",

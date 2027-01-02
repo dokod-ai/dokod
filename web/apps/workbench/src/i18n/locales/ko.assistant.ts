@@ -1249,6 +1249,12 @@ export const koAssistant = {
     allMessages: "사안 나가기",
     composerPlaceholder: "이 사안에서 대화 이어가기…",
     locateLatest: "최신 메시지로 이동",
+    takenOver: {
+      usageLimit: "모델 사용 한도에 도달해 “{{title}}”(으)로 넘겼습니다",
+      balance: "잔액이 부족해 “{{title}}”(으)로 넘겼습니다",
+      computerQuota: "클라우드 컴퓨터 사용 시간을 모두 사용해 “{{title}}”(으)로 넘겼습니다",
+      other: "“{{title}}”(으)로 넘겼습니다",
+    },
     copyLink: "사안 링크 복사",
     linkCopied: "사안 링크를 복사했습니다",
     copyLinkFailed: "사안 링크를 복사하지 못했습니다",

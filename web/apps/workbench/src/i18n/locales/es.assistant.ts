@@ -1252,6 +1252,12 @@ export const esAssistant = {
     allMessages: "Salir del asunto",
     composerPlaceholder: "Seguir en este asunto…",
     locateLatest: "Ir al último mensaje",
+    takenOver: {
+      usageLimit: "Se alcanzó el límite de uso del modelo. Traspasada a «{{title}}»",
+      balance: "Saldo insuficiente. Traspasada a «{{title}}»",
+      computerQuota: "Tiempo de equipo en la nube agotado. Traspasada a «{{title}}»",
+      other: "Traspasada a «{{title}}»",
+    },
     copyLink: "Copiar enlace del asunto",
     linkCopied: "Enlace del asunto copiado",
     copyLinkFailed: "No se pudo copiar el enlace del asunto",
