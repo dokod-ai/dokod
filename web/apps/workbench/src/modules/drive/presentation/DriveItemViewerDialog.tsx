@@ -1,6 +1,6 @@
 import { DriveSaveAction, useDriveSave } from "./DriveSaveAction";
 import { driveSaveKey, type DriveSaveSource } from "../contract";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import "./driveViewer.css";
 import {
   ImageFilePreview,
@@ -19,9 +19,9 @@ import {
   resourceContentCacheKey,
 } from "../../../shared/fileContentPreloadCache";
 import {
-  decodedImageMetricsCache,
   isImageDecoded,
   markImageDecoded,
+  peekImageMetrics,
 } from "../../../shared/chat/imagePreloadCache";
 import { driveDocumentViewer } from "./driveDocumentViewerPreload";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
@@ -199,11 +199,11 @@ export function DriveItemViewerDialog({
   );
 
   const longImage = Boolean((imageUrl ?? attachment)?.longImage);
-  const decodedImageMetrics = activeUrl
-    ? decodedImageMetricsCache.get(activeUrl) ?? null
-    : null;
+  const artifactMetricsKey = attachment
+    ? `dokod:${attachment.attachmentId}`
+    : undefined;
   const displayImageMetrics =
-    decodedImageMetrics ??
+    peekImageMetrics(activeUrl, artifactMetricsKey) ??
     (preview?.source?.width && preview?.source?.height
       ? { width: preview.source.width, height: preview.source.height }
       : null);
@@ -224,6 +224,7 @@ export function DriveItemViewerDialog({
   const showBackdropPreview = Boolean(
     isDirectImage &&
       !holdsImage &&
+      !heldImage &&
       !isImageLoaded &&
       activeThumbnailUrl &&
       activeThumbnailUrl !== activeUrl &&
@@ -422,6 +423,17 @@ export function DriveItemViewerDialog({
               alt=""
               referrerPolicy="no-referrer"
               className="drive-lightbox-image-placeholder"
+              data-known-size={!longImage && displayImageMetrics ? "true" : undefined}
+              style={
+                !longImage && displayImageMetrics
+                  ? ({
+                      "--placeholder-natural-w": `${displayImageMetrics.width}px`,
+                      "--placeholder-aspect": String(
+                        displayImageMetrics.width / displayImageMetrics.height,
+                      ),
+                    } as CSSProperties)
+                  : undefined
+              }
               onLoad={() => setLoadedThumbnailUrl(activeThumbnailUrl ?? "")}
               onError={() => setFailedThumbnailUrl(activeThumbnailUrl ?? "")}
             />
