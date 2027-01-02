@@ -13,6 +13,7 @@ import {
 } from "./PromptComputerPalette";
 import { resolveComposerButtonTrigger, type ComposerButtonTrigger } from "./composerPaletteTrigger";
 import { createComputerMentionMarkdown, mentionedComputerIds } from "./mentions";
+import { recallPaletteChoice, rememberPaletteChoice } from "./paletteLastChoice";
 import {
   LazyQuickPromptLibraryModal,
   preloadQuickPromptLibraryModal,
@@ -28,6 +29,7 @@ import {
   buildUnifiedMentionSections,
   flattenMentionNavEntries,
   isPromptMentionSlashItem,
+  promptMentionItemKey,
   promptMentionMarkdown,
   type PromptMentionItem,
   type PromptMentionSectionId,
@@ -47,6 +49,7 @@ import {
   movePromptHighlight,
   promptForSlashCommand,
   promptMentionTrigger,
+  promptSlashItemKey,
   promptSlashTrigger,
   resolveSlashPaletteEnter,
   shouldInterceptSlashPaletteEnter,
@@ -460,6 +463,24 @@ export function usePromptPalettes({
     computerOpen && pickedComputer.query === computerQuery
       ? matchedComputers.findIndex((item) => item.computerId === pickedComputer.computerId)
       : -1;
+  const rememberedPalette = mentionOpen ? "@" : slashOpen && isDollarTrigger ? "$" : null;
+  const rememberedChoice = useMemo(
+    () => (rememberedPalette ? recallPaletteChoice(rememberedPalette) : ""),
+    [rememberedPalette],
+  );
+  // Only the unfiltered list starts on the last choice; a filtered one starts on its best match.
+  const rememberedIndex =
+    !rememberedChoice || (mentionOpen ? mentionQuery : slashTrigger?.query)
+      ? -1
+      : mentionOpen
+        ? mentionNavEntries.findIndex(
+            (entry) =>
+              entry.kind === "item" && promptMentionItemKey(entry.item) === rememberedChoice,
+          )
+        : slashNavEntries.findIndex(
+            (entry) =>
+              entry.kind === "item" && promptSlashItemKey(entry.item) === rememberedChoice,
+          );
   const index = computerOpen
     ? pickedComputerIndex >= 0
       ? pickedComputerIndex
@@ -472,7 +493,7 @@ export function usePromptPalettes({
           )
     : highlight.key === key
       ? Math.max(0, Math.min(highlight.index, count - 1))
-      : 0;
+      : Math.max(0, rememberedIndex);
   const slashOnlyAction =
     slashOpen &&
     slashNavEntries.length === 1 &&
@@ -602,6 +623,7 @@ export function usePromptPalettes({
         openPromptLibrary();
         return;
       }
+      rememberPaletteChoice("@", promptMentionItemKey(item));
       if (item.kind === "prompt") {
         playUiSound("tick");
       }
@@ -632,6 +654,9 @@ export function usePromptPalettes({
       close();
       openPromptLibrary();
       return;
+    }
+    if (slashTrigger.prefix === "$") {
+      rememberPaletteChoice("$", promptSlashItemKey(command));
     }
     if (command.kind === "prompt") {
       playUiSound("tick");
