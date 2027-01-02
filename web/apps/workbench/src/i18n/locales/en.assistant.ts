@@ -616,6 +616,7 @@ export const enAssistant = {
         discord: "Chat with doko in DMs and your servers",
         feishu: "Team chat and document workflows",
         lark: "Global team chat and document workflows",
+        teams: "Assign tasks from your Teams chats",
         line: "Assign tasks from your LINE chats",
       },
       moreActionsAria: "More actions for {{brand}}",

@@ -23,6 +23,7 @@ import {
   DiscordColorBrandIcon,
   LarkBrandIcon,
   LineBrandIcon,
+  MicrosoftTeamsBrandIcon,
   MoreHorizontalIcon,
   SlackBrandIcon,
   TelegramBrandIcon,
@@ -171,10 +172,16 @@ function PlatformMark({ brand }: { brand: string }) {
   return <Avatar label={brandLabel(brand, t)} size="sm" />;
 }
 
-/** Display-only card: LINE has no connection flow yet, so it stays out of the channel brands. */
-function LineComingSoonCard() {
+const comingSoonIcons = {
+  teams: MicrosoftTeamsBrandIcon,
+  line: LineBrandIcon,
+} as const;
+
+/** Display-only card: these have no connection flow yet, so they stay out of the channel brands. */
+function ComingSoonChannelCard({ brand }: { brand: keyof typeof comingSoonIcons }) {
   const { t } = useDokodI18n();
-  const description = t("assistant.settings.channels.descriptions.line");
+  const BrandIcon = comingSoonIcons[brand];
+  const description = t(`assistant.settings.channels.descriptions.${brand}`);
   return (
     <div className="dokod-redbox-card flex min-h-[84px] min-w-0 flex-col justify-center px-5 py-4">
       <div className="flex min-w-0 items-center justify-between gap-4">
@@ -183,11 +190,11 @@ function LineComingSoonCard() {
             aria-hidden
             className="dokod-assistant-platform-mark grid shrink-0 place-items-center"
           >
-            <LineBrandIcon size={24} />
+            <BrandIcon size={24} />
           </span>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[14px] font-semibold leading-5 text-[var(--surface-ink)]">
-              {t("assistant.channels.brands.line")}
+              {t(`assistant.channels.brands.${brand}`)}
             </div>
             <OverflowTooltip label={description}>
               <p className="m-0 mt-1.5 truncate text-[12.5px] leading-[18px] text-[var(--surface-ink-2)]">
@@ -791,7 +798,8 @@ export function AssistantChannelsPage() {
                     />
                   );
                 })}
-                <LineComingSoonCard />
+                <ComingSoonChannelCard brand="teams" />
+                <ComingSoonChannelCard brand="line" />
               </div>
             </section>
           )}

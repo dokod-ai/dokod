@@ -619,6 +619,7 @@ export const zhCNAssistant = {
         discord: "私聊或在服务器里 @ doko 下达任务",
         feishu: "企业群聊协作与文档联动",
         lark: "国际版群聊协作与文档联动",
+        teams: "在 Teams 聊天中下达任务",
         line: "在 LINE 聊天中下达任务",
       },
       moreActionsAria: "{{brand}} 更多操作",
