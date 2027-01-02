@@ -628,6 +628,7 @@ export const zhTWAssistant = {
         discord: "私訊或在伺服器中 @ doko 交辦任務",
         feishu: "企業群組協作與文件連動",
         lark: "國際版群組協作與文件連動",
+        teams: "在 Teams 聊天中交辦任務",
         line: "在 LINE 聊天中交辦任務",
       },
       moreActionsAria: "{{brand}} 更多操作",

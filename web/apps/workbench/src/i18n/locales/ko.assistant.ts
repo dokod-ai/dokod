@@ -628,6 +628,7 @@ export const koAssistant = {
         discord: "DM이나 서버에서 doko와 대화",
         feishu: "팀 채팅 및 문서 워크플로우",
         lark: "글로벌 팀 채팅 및 문서 워크플로우",
+        teams: "Teams 채팅에서 작업 요청",
         line: "LINE 대화에서 작업 요청",
       },
       moreActionsAria: "{{brand}} 추가 작업",

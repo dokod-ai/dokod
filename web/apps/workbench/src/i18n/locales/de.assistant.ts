@@ -628,6 +628,7 @@ export const deAssistant = {
         discord: "Per DM und auf deinen Servern mit doko chatten",
         feishu: "Team-Chat- und Dokument-Workflows",
         lark: "Globale Team-Chat- und Dokument-Workflows",
+        teams: "Tasks aus deinen Teams-Chats vergeben",
         line: "Tasks aus deinen LINE-Chats vergeben",
       },
       moreActionsAria: "Weitere Aktionen für {{brand}}",

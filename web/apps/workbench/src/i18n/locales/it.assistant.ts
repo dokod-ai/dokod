@@ -628,6 +628,7 @@ export const itAssistant = {
         discord: "Chatta con doko in DM e nei tuoi server",
         feishu: "Chat di team e workflow su documenti",
         lark: "Chat di team globale e workflow su documenti",
+        teams: "Assegna task dalle tue chat Teams",
         line: "Assegna task dalle tue chat LINE",
       },
       moreActionsAria: "Altre azioni per {{brand}}",

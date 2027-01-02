@@ -209,6 +209,7 @@ export const trAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      teams: "Microsoft Teams",
       line: "LINE",
       assistantFallback: "doko",
     },

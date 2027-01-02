@@ -628,6 +628,7 @@ export const jaAssistant = {
         discord: "DM やサーバーで doko とやり取り",
         feishu: "チームチャットとドキュメント連携",
         lark: "グローバルチームチャットとドキュメント連携",
+        teams: "Teams のチャットからタスクを依頼",
         line: "LINE のトークからタスクを依頼",
       },
       moreActionsAria: "{{brand}} のその他の操作",

@@ -630,6 +630,7 @@ export const trAssistant = {
         discord: "doko ile doğrudan mesajlarda ve sunucularınızda sohbet edin",
         feishu: "Ekip sohbeti ve belge iş akışları",
         lark: "Küresel ekip sohbeti ve belge iş akışları",
+        teams: "Teams sohbetlerinizden görev verin",
         line: "LINE sohbetlerinizden görev verin",
       },
       moreActionsAria: "{{brand}} için diğer işlemler",

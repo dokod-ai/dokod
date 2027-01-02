@@ -630,6 +630,7 @@ export const esAssistant = {
         discord: "Chatea con doko por mensaje directo y en tus servidores",
         feishu: "Chat en equipo y flujos con documentos",
         lark: "Chat global en equipo y flujos con documentos",
+        teams: "Asigna tareas desde tus chats de Teams",
         line: "Asigna tareas desde tus chats de LINE",
       },
       moreActionsAria: "Más acciones para {{brand}}",

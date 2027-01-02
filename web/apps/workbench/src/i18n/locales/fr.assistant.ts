@@ -628,6 +628,7 @@ export const frAssistant = {
         discord: "Discutez avec doko en message privé et sur vos serveurs",
         feishu: "Chat d'équipe et workflows documentaires",
         lark: "Chat d'équipe international et workflows documentaires",
+        teams: "Confiez des tâches depuis vos discussions Teams",
         line: "Confiez des tâches depuis vos discussions LINE",
       },
       moreActionsAria: "Plus d'actions pour {{brand}}",
