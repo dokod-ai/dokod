@@ -78,7 +78,7 @@ const messages: Messages = {
     detail: "Prüfe deine Netzwerkverbindung und versuche es erneut.",
     retry: "Erneut versuchen",
     failedDetail: "Versuche es gleich noch einmal.",
-    timedOut: { title: "Das Öffnen der Workbench hat zu lange gedauert", detail: "", retry: "Erneut versuchen" },
+    timedOut: { title: "Das Öffnen der Workbench hat zu lange gedauert", retry: "Erneut versuchen" },
     crashed: { title: "Die Workbench wurde unerwartet geschlossen", detail: "Öffne sie erneut. Falls das nicht klappt, starte dokod neu.", retry: "Erneut öffnen" },
   },
   diskAccess: {

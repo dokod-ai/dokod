@@ -290,7 +290,7 @@ function attachPolicy(window: BrowserWindow): void {
 
   // A workbench document that never draws its first screen gets the error page,
   // whose retry returns to the address it was loading.
-  const watchdog = createBootWatchdog(url => showErrorPage(window, url, text.recovery.timedOut));
+  const watchdog = createBootWatchdog(url => showErrorPage(window, url, { detail: "", ...text.recovery.timedOut }));
   contents.on("did-start-navigation", ({ url, isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
     if (isAppDocument(url)) watchdog.begin(url);

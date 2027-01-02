@@ -78,7 +78,7 @@ const messages: Messages = {
     detail: "Vérifiez votre connexion réseau et réessayez.",
     retry: "Réessayer",
     failedDetail: "Réessayez dans un instant.",
-    timedOut: { title: "Le Workbench a mis trop de temps à s’ouvrir", detail: "", retry: "Réessayer" },
+    timedOut: { title: "Le Workbench a mis trop de temps à s’ouvrir", retry: "Réessayer" },
     crashed: { title: "Le Workbench s’est fermé de façon inattendue", detail: "Rouvrez-le. S’il ne s’ouvre toujours pas, redémarrez dokod.", retry: "Rouvrir" },
   },
   diskAccess: {

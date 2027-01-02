@@ -78,7 +78,7 @@ const messages: Messages = {
     detail: "네트워크 연결을 확인한 후 다시 시도하세요.",
     retry: "다시 시도",
     failedDetail: "잠시 후 다시 시도하세요.",
-    timedOut: { title: "워크벤치를 여는 데 시간이 너무 오래 걸렸습니다", detail: "", retry: "다시 시도" },
+    timedOut: { title: "워크벤치를 여는 데 시간이 너무 오래 걸렸습니다", retry: "다시 시도" },
     crashed: { title: "워크벤치가 예기치 않게 종료되었습니다", detail: "다시 여세요. 그래도 열리지 않으면 dokod를 재시작하세요.", retry: "다시 열기" },
   },
   diskAccess: {

@@ -78,7 +78,7 @@ const messages: Messages = {
     detail: "Ağ bağlantınızı denetleyip yeniden deneyin.",
     retry: "Yeniden Dene",
     failedDetail: "Birazdan yeniden deneyin.",
-    timedOut: { title: "Workbench’in açılması çok uzun sürdü", detail: "", retry: "Yeniden Dene" },
+    timedOut: { title: "Workbench’in açılması çok uzun sürdü", retry: "Yeniden Dene" },
     crashed: { title: "Workbench beklenmedik şekilde kapandı", detail: "Yeniden açın. Yine açılmazsa dokod’u yeniden başlatın.", retry: "Yeniden Aç" },
   },
   diskAccess: {

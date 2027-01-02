@@ -78,7 +78,7 @@ const messages: Messages = {
     detail: "检查网络连接后重试。",
     retry: "重试",
     failedDetail: "请稍后重试。",
-    timedOut: { title: "工作台打开超时", detail: "", retry: "重试" },
+    timedOut: { title: "工作台打开超时", retry: "重试" },
     crashed: { title: "工作台意外关闭了", detail: "请重新打开，若仍打不开，请重启 dokod。", retry: "重新打开" },
   },
   diskAccess: {

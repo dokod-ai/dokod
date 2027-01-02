@@ -78,7 +78,7 @@ const messages: Messages = {
     detail: "ネットワーク接続を確認して、もう一度お試しください。",
     retry: "再試行",
     failedDetail: "しばらくしてから、もう一度お試しください。",
-    timedOut: { title: "ワークベンチを開くのに時間がかかりすぎました", detail: "", retry: "再試行" },
+    timedOut: { title: "ワークベンチを開くのに時間がかかりすぎました", retry: "再試行" },
     crashed: { title: "ワークベンチが予期せず終了しました", detail: "開き直してください。それでも開けない場合は、dokodを再起動してください。", retry: "開き直す" },
   },
   diskAccess: {
