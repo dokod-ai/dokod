@@ -102,11 +102,12 @@ function useDownloadSave(download: DesktopBrowserDownload) {
       if (result !== "cancelled") setWrong(result === "uploading" ? null : result);
     });
   };
-  const uploadSeparately = (file: File) => {
+  const uploadSeparately = (picked: WrongDownload) => {
     setUploading(true);
-    void savePickedFile(saves, file).finally(() => {
+    void savePickedFile(saves, picked.file).finally(() => {
       setUploading(false);
-      setWrong(null);
+      // The file may have been downloaded again meanwhile, and another wrong one picked for it.
+      setWrong((current) => (current === picked ? null : current));
     });
   };
   if (download.state !== "saved") return { busy: false, button: null, notice: null };
@@ -128,7 +129,7 @@ function useDownloadSave(download: DesktopBrowserDownload) {
           <Button type="button" size="xs" disabled={uploading} onClick={choose}>
             {t("common.driveSave.chooseAgain")}
           </Button>
-          <Button type="button" size="xs" variant="outline" disabled={uploading} onClick={() => uploadSeparately(wrong.file)}>
+          <Button type="button" size="xs" variant="outline" disabled={uploading} onClick={() => uploadSeparately(wrong)}>
             {uploading ? t("drive.preview.savingToDrive") : t("common.driveSave.uploadSeparately")}
           </Button>
         </span>
