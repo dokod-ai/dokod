@@ -17,7 +17,9 @@ import { playUiSound } from "@dokod/ui-system/sound";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../QuickTooltip";
 import { HoverCopyBar } from "../HoverCopyBar";
+import { openExternalWebUrl } from "../openExternalWebUrl";
 import { SlashWrapText } from "../SlashWrapText";
+import { isDesktopShell } from "../../desktopShell";
 import { preloadableLazy } from "../../preloadableLazy";
 import { bootstrapArtifactIconUrls } from "@dokod/ui-system/icons/icon-assets";
 import {
@@ -1262,7 +1264,11 @@ export function DeliveredPageCard({
       ) : (
         <HoverCopyBar
           value={page.url}
-          onOpen={openDeliveredPage}
+          onOpen={() => {
+            // Only the cloud tab behind `href` can show the page; its own address needs the Workspace proxy.
+            if (isDesktopShell()) openDeliveredPage();
+            else openExternalWebUrl(new URL(href, window.location.origin).href);
+          }}
           content={
             <>
               <SlashWrapText text={page.url} className="text-[var(--text-primary)]" />
@@ -1427,7 +1433,7 @@ export function WebPreviewLinkCard({
       {staticPreview ? (
         <QuickTooltip label={url}>{card}</QuickTooltip>
       ) : (
-        <HoverCopyBar value={url} content={url} onOpen={openInSidebar}>
+        <HoverCopyBar value={url} content={url}>
           {card}
         </HoverCopyBar>
       )}

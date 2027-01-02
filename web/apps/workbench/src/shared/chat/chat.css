@@ -274,7 +274,8 @@
   [data-agent-skill-mention] [data-slot="mention-pill"],
   .chat-thread-mention,
   .chat-file-mention,
-  .chat-artifact-chip
+  .chat-artifact-chip,
+  .chat-gh-pr-card
 ) {
   align-items: baseline;
   margin-inline: 2px;
@@ -308,7 +309,10 @@
 }
 /* 12.5px chips sit ~1px below the 15px body optical center on baseline;
    nudge up 1px so their pill frame and icons center symmetrically in the bubble. */
-.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-markdown .chat-thread-mention {
+.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-markdown :is(
+  .chat-thread-mention,
+  .chat-gh-pr-card
+) {
   vertical-align: 1px;
 }
 /* Flush edge chips inside nested blocks (lists / blockquotes) to their text column. */
@@ -382,14 +386,16 @@
   max-width: min(calc(100% + (var(--agent-user-bubble-padding-inline, 14px) - var(--chat-user-chip-edge-inset, 10px)) * 2), var(--agent-mention-max-width, 20rem));
 }
 .chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card {
-  margin-inline: 2px;
-  background: var(--chat-user-chip-bg);
-  box-shadow: var(--chat-user-chip-shadow);
-  color: var(--chat-user-chip-text);
+  --pr-padding-inline: 6px;
+  padding-inline: var(--pr-padding-inline);
+}
+.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card > .chat-gh-pr-card__body {
+  align-items: baseline;
 }
 .chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) :is(
   .chat-thread-mention-icon,
-  .chat-file-mention > :is(img, svg)
+  .chat-file-mention > :is(img, svg),
+  .chat-gh-pr-card__glyph
 ) {
   align-self: center;
 }
@@ -409,9 +415,8 @@
   [data-agent-custom-mention] [data-slot="mention-pill"] svg,
   [data-agent-skill-mention] [data-slot="mention-pill"] svg,
   .chat-thread-mention .chat-thread-mention-icon,
-  .chat-gh-pr-card .chat-gh-pr-card__status,
-  .chat-gh-pr-card .chat-gh-pr-card__repo,
-  .chat-gh-pr-card .chat-gh-pr-card__ext
+  .chat-gh-pr-card .chat-gh-pr-card__glyph,
+  .chat-gh-pr-card .chat-gh-pr-card__repo
 ) {
   color: var(--chat-user-chip-icon);
 }
@@ -421,16 +426,16 @@
 ) {
   color: var(--chat-user-chip-text);
 }
-.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="open"] .chat-gh-pr-card__status {
+.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="open"] .chat-gh-pr-card__glyph {
   color: var(--chat-user-pr-open);
 }
-.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="merged"] .chat-gh-pr-card__status {
+.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="merged"] .chat-gh-pr-card__glyph {
   color: var(--chat-user-pr-merged);
 }
-.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="closed"] .chat-gh-pr-card__status {
+.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="closed"] .chat-gh-pr-card__glyph {
   color: var(--chat-user-pr-closed);
 }
-.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="draft"] .chat-gh-pr-card__status {
+.chat-user :is([data-agent-quote-role="user"], .chat-input-bubble) .chat-gh-pr-card[data-pr-state="draft"] .chat-gh-pr-card__glyph {
   color: var(--chat-user-pr-draft);
 }
 .dokod-message-quote-tooltip {
@@ -4074,19 +4079,28 @@
   cursor: progress;
 }
 .chat-gh-pr-card {
+  --pr-padding-inline: 7px;
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   max-width: 100%;
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--chat-card-bg, var(--card));
-  box-shadow: inset 0 0 0 1px var(--border-1), 0 1px 2px color-mix(in srgb, var(--black-stationary) 4%, transparent);
+  padding: 1.5px var(--pr-padding-inline);
+  border: 1px solid var(--border-1);
+  border-radius: 7px;
+  background: var(--background-soft, var(--transparency-block));
   color: var(--text-primary);
   font-size: 12.5px;
-  font-weight: 450;
-  line-height: 20px;
-  vertical-align: middle;
+  font-weight: 500;
+  line-height: 19px;
+  text-decoration: none;
+  vertical-align: -2px;
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+.chat-gh-pr-card:hover {
+  background: var(--transparency-hover);
+  border-color: var(--border-2);
+  color: var(--text-primary);
+  text-decoration: none;
 }
 .chat-markdown .chat-gh-pr-card > a {
   position: relative;
@@ -4097,54 +4111,29 @@
   text-decoration: none;
 }
 .chat-gh-pr-card__body {
-  gap: 7px;
-  padding-inline-end: 1px;
+  gap: 5.5px;
   min-width: 0;
-}
-.chat-gh-pr-card__external {
-  flex-shrink: 0;
-  justify-content: center;
-  width: 19px;
-  height: 20px;
-  border-radius: var(--radius-pill);
 }
 .chat-gh-pr-card > a::before {
   position: absolute;
   content: "";
-  inset: -3px 0;
+  inset: -2px calc(-1 * var(--pr-padding-inline));
 }
-.chat-gh-pr-card > .chat-gh-pr-card__body::before {
-  inset-inline-start: -3px;
-}
-.chat-gh-pr-card > .chat-gh-pr-card__external::before {
-  inset-inline-end: -3px;
-}
-.chat-gh-pr-card__status {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 3px;
-  padding-inline-start: 5px;
+.chat-gh-pr-card__glyph {
   color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 550;
-  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 120ms ease;
 }
-.chat-gh-pr-card[data-pr-state] .chat-gh-pr-card__status {
-  padding-inline-end: 7px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-.chat-gh-pr-card[data-pr-state="open"] .chat-gh-pr-card__status {
+.chat-gh-pr-card[data-pr-state="open"] .chat-gh-pr-card__glyph {
   color: var(--status-success-strong);
 }
-.chat-gh-pr-card[data-pr-state="merged"] .chat-gh-pr-card__status {
+.chat-gh-pr-card[data-pr-state="merged"] .chat-gh-pr-card__glyph {
   color: var(--chroma-orchid-fg);
 }
-.chat-gh-pr-card[data-pr-state="closed"] .chat-gh-pr-card__status {
+.chat-gh-pr-card[data-pr-state="closed"] .chat-gh-pr-card__glyph {
   color: var(--status-danger-strong);
 }
-.chat-gh-pr-card[data-pr-state="draft"] .chat-gh-pr-card__status {
+.chat-gh-pr-card[data-pr-state="draft"] .chat-gh-pr-card__glyph {
   color: var(--text-tertiary);
 }
 .chat-gh-pr-card__repo {
@@ -4158,8 +4147,7 @@
 }
 .chat-gh-pr-card__num {
   flex-shrink: 0;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono-system, monospace);
   color: var(--text-primary);
   white-space: nowrap;
 }
@@ -4169,20 +4157,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-primary);
-}
-.chat-gh-pr-card__ext {
-  color: var(--text-tertiary);
-}
-@media (hover: hover) and (pointer: fine) {
-  .chat-gh-pr-card[data-pr-state] .chat-gh-pr-card__body:hover .chat-gh-pr-card__status {
-    background: color-mix(in srgb, currentColor 21%, transparent);
-  }
-  .chat-gh-pr-card__external:hover {
-    background: var(--transparency-hover);
-  }
-  .chat-gh-pr-card__external:hover .chat-gh-pr-card__ext {
-    color: var(--text-primary);
-  }
 }
 .chat-image-card {
   position: relative;
