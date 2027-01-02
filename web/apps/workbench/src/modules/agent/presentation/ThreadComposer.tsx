@@ -630,7 +630,7 @@ function ThreadComposerContent({ draftMatterId, paused, service, settings, compu
             <div className="flex max-h-40 min-w-0 flex-col gap-1.5 overflow-y-auto px-2 py-1.5" aria-label={t("agent.composer.websiteComments.listAria")}>
               {staleWebsiteComments.map((comment) => <div key={comment.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--border-1)] px-2.5 py-1.5 type-meta">
                 <AgentMessageMarkdown content={comment.anchor} inline />
-                <span className="min-w-0 flex-1 text-[var(--state-danger)]">{comment.error || t("agent.composer.websiteComments.staleFallback")}</span>
+                <span className="min-w-0 flex-1 text-[var(--state-danger)]">{t(comment.error ?? "") || t("agent.composer.websiteComments.staleFallback")}</span>
                 <div className="flex shrink-0 items-center gap-2">
                   <button type="button" disabled={commentDisabled} onClick={() => {
                     const isHome = state.thread.origin === "router";

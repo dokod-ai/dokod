@@ -216,6 +216,7 @@ function TaskDetailModelControls({
   const execution = state.thread ?? thread;
   const groups = state.modelGroups.map(item => ({
     ...item,
+    label: t(item.label),
     models: item.models ?? [],
     error: item.error ? settingsFailureMessage(item.error) : undefined,
   }));
@@ -240,7 +241,7 @@ function TaskDetailModelControls({
         modelId={model}
         compactTrigger
         triggerClassName="chat-control dokod-home-task-detail__model-trigger dokod-home-task-detail__model-trigger--model"
-        sourceLabel={group?.label}
+        sourceLabel={group && t(group.label)}
         modelLabel={catalogModel?.label || model || t("assistant.settings.modelConfig.selectModelAria")}
         modelLabelLoading={modelLabelLoading}
         tooltipNote={

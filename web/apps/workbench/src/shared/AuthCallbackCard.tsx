@@ -200,7 +200,7 @@ export function AuthCallbackCard({
               role="status"
               className="mt-4 type-small leading-relaxed text-[var(--text-secondary)]"
             >
-              {message}
+              {t(message)}
             </p>
           )
         ) : null}

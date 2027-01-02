@@ -311,7 +311,7 @@ function MatterPeekCardContent({
   const shortNames = useMemo(
     () =>
       computerShortNames(homeComputers.computerById.size > 1 ? [...homeComputers.computerById.values()] : []),
-    [homeComputers],
+    [homeComputers, locale],
   );
   const placeTaskIds = useMemo(
     () => new Set(selectMatterPlaceTasks(resolvedTasks).map((task) => task.id)),

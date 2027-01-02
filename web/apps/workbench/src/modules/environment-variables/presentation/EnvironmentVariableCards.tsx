@@ -169,7 +169,7 @@ export function EnvironmentVariableRequestCard({
         label={title}
         summary={<strong>{title}</strong>}
         statusLabel={statusText}
-        note={isProvided ? form.note : undefined}
+        note={isProvided ? t(form.note) : undefined}
         alert={alert}
         quote={quoteWith(statusText)}
         onReply={onReply}
@@ -297,7 +297,7 @@ export function EnvironmentVariableRequestCard({
           })}
         </form>
 
-        {form.note ? <p className="dokod-inline-card__note">{form.note}</p> : null}
+        {form.note ? <p className="dokod-inline-card__note">{t(form.note)}</p> : null}
       </InteractiveCard>
       <ConfirmationDialog
         open={paneVisible && emptySaveConfirm !== null}

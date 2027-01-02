@@ -182,8 +182,8 @@ function CreditsRow({ service }: { service: AccountCreditsService }) {
         ) : null}
         {error ? (
           <>
-            <span role="status" className="sr-only">{error}</span>
-            <QuickTooltip label={error}>
+            <span role="status" className="sr-only">{t(error)}</span>
+            <QuickTooltip label={t(error)}>
               <DropdownMenuItem
                 className="dokod-credits-card__retry"
                 aria-label={t("common.credits.retryAriaLabel")}

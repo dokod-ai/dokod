@@ -673,7 +673,7 @@ export const WorkspaceCard = memo(function WorkspaceCard({
       />
       {renameError ? (
         <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">
-          {renameError}
+          {t(renameError)}
         </p>
       ) : null}
     </form>

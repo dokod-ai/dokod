@@ -296,7 +296,7 @@ export function DrivePreview({
                   <WarningLinedIcon size={24} />
                 </span>
                 <h3>{t("drive.preview.unavailableTitle")}</h3>
-                <p>{preview.error}</p>
+                <p>{t(preview.error)}</p>
               </div>
               <Button
                 variant="outline"

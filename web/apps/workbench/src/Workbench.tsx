@@ -105,7 +105,8 @@ import {
   type OpenPrimaryRouterOptions, type PrimaryRouterTarget,
   type SwitchActiveModelToOfficialResult,
 } from "./shared/AssistantRoutingInlineLink";
-import { useDokodI18n } from "./i18n";
+import { ensureI18nNamespaces, useDokodI18n } from "./i18n";
+import { deferredI18nNamespaceSet, isDeferredI18nNamespace } from "./i18n/namespaceLoaders";
 import {
   MarkdownPullRequestContext,
   openPullRequestWithGitHubCheck,
@@ -886,7 +887,13 @@ export function Workbench({
         const prewarmer = new WorkbenchSurfacePrewarmer({
           accountId,
           initialSurface: initialSurfaceRef.current,
-          preloadOverlays: () => Promise.all([loadTaskDetailDrawers(), preloadCommandPaletteModal(), preloadInlineCards()]),
+          preloadOverlays: () => Promise.all([
+            loadTaskDetailDrawers(),
+            preloadCommandPaletteModal(),
+            preloadInlineCards(),
+            // A toast keeps the text it was shown with, so its dictionary has to load before it.
+            ensureI18nNamespaces([...deferredI18nNamespaceSet].filter(isDeferredI18nNamespace)),
+          ]),
           signal: accountScope.lifetime,
           getDeferDelayMs: () => typingActivity.getDeferDelayMs(),
           isSurfaceWarm: (surface) => {

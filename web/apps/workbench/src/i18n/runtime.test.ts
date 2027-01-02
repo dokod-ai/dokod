@@ -44,7 +44,7 @@ export const coreLocaleLoaders = Object.fromEntries(
         throw new Error("core chunk failed for " + locale);
       }
       return {
-        common: { boot: { init: "core-init-" + locale, syncing: "core-sync-" + locale } },
+        common: { boot: { init: "core-init-" + locale, syncing: "core-sync-" + locale, ...(locale === "ko" ? {} : { late: "late-" + locale + "-{{name}}" }) } },
         agent: {},
         assistant: {},
         settings: {},
@@ -192,6 +192,39 @@ describe("initDokodI18n core vs optional route namespace isolation", () => {
       restore("window", prevWindow);
       restore("document", prevDocument);
       restore("navigator", prevNavigator);
+    }
+  });
+
+  it("gives text that was stored earlier in the active language", async () => {
+    const prevDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { cookie: "", title: "", documentElement: { lang: "", setAttribute() {} } },
+    });
+    loaderBehavior.coreDelayMs = 5;
+    loaderBehavior.coreFailLocales.clear();
+    loaderBehavior.failNamespaces.clear();
+    loaderBehavior.failLocaleNamespaces.clear();
+    try {
+      await setDokodLocale("ko");
+      const storedKey = t("common.boot.late", { name: "A" });
+      assert.equal(storedKey, "common.boot.late", "the dictionary does not have it yet");
+      const storedText = t("common.boot.syncing");
+      assert.equal(storedText, "core-sync-ko");
+
+      await setDokodLocale("it");
+      assert.equal(t(storedText), "core-sync-it");
+      assert.equal(t(storedKey), "late-it-A", "a stored key keeps its params");
+      const storedWithParams = t(storedKey);
+
+      await setDokodLocale("tr");
+      assert.equal(t(storedText), "core-sync-tr");
+      assert.equal(t(storedWithParams), "late-tr-A");
+      assert.equal(t("A name the user typed"), "A name the user typed");
+      assert.equal(t(""), "");
+    } finally {
+      if (prevDocument) Object.defineProperty(globalThis, "document", prevDocument);
+      else Reflect.deleteProperty(globalThis, "document");
     }
   });
 

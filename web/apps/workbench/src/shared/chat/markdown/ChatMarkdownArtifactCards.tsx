@@ -1019,7 +1019,7 @@ export function InlineHtmlMention({
       </span>
       {error && (
         <small role="alert" className="mt-1">
-          {error}
+          {t(error)}
         </small>
       )}
     </span>

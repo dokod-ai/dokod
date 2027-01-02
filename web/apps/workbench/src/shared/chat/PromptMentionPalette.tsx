@@ -95,7 +95,7 @@ export function PromptMentionPalette({
   const anyLoading = hasSlash && slashLoading;
   const loadingLabel = t("common.chat.composer.slash.loading");
   const firstError =
-    sections.length === 0 && !anyLoading && hasSlash ? slashError : "";
+    sections.length === 0 && !anyLoading && hasSlash ? t(slashError) : "";
 
   const canManagePrompts = Boolean(onOpenPromptLibrary) && showManagePromptsFooter;
 

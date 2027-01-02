@@ -405,7 +405,7 @@ export function AgentOfficialAccount({
       {state.mutationError ? (
         state.mutationError.onTargetMac ? (
           <p role="alert" className="m-0 type-meta text-[var(--text-secondary)]">
-            {state.mutationError.message}
+            {t(state.mutationError.message)}
           </p>
         ) : (
           <WorkbenchError layout="compact" message={state.mutationError.message} />

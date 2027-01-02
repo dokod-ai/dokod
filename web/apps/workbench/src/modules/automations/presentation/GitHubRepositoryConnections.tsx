@@ -226,7 +226,7 @@ export function GitHubRepositoryInlineBanner({
           role="status"
           className="automation-github-inline-alert automation-github-inline-alert--ok"
         >
-          <span className="min-w-0 flex-1">{github.notice}</span>
+          <span className="min-w-0 flex-1">{t(github.notice)}</span>
         </div>
       ) : null}
     </div>
@@ -291,7 +291,7 @@ export function GitHubRepositoryConnectionsDialog({
                 role="status"
                 className="automation-github-inline-alert automation-github-inline-alert--ok"
               >
-                <span className="min-w-0 flex-1">{github.notice}</span>
+                <span className="min-w-0 flex-1">{t(github.notice)}</span>
               </div>
             ) : null}
             {github.loading ? (

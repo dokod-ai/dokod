@@ -215,7 +215,7 @@ export const MatterFocusOverlay = memo(function MatterFocusOverlay({
     if (mattersState.sliceError) {
       return (
         <div className="dokod-home-tasks__empty">
-          <p className="m-0">{mattersState.sliceError}</p>
+          <p className="m-0">{t(mattersState.sliceError)}</p>
           <Button
             type="button"
             size="sm"

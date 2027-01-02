@@ -525,7 +525,7 @@ function PlanRefused({
   return (
     <Centered>
       <p className="m-0 max-w-md type-small text-[var(--text-primary)]" role="alert">
-        {message}
+        {t(message)}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
         {refusal === "time" ? (

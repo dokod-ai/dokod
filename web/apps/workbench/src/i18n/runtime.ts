@@ -359,6 +359,43 @@ if (import.meta.hot) {
   });
 }
 
+interface TextOrigin {
+  readonly key: string;
+  readonly params?: DokodTranslateParams;
+}
+
+const MAX_PARAM_TEXT_ORIGINS = 2000;
+// Text without params is bounded by the dictionaries; text with params is not, so it is capped.
+const plainTextOrigins = new Map<string, TextOrigin>();
+const paramTextOrigins = new Map<string, TextOrigin>();
+
+/**
+ * Services store the text they got, which may be a key whose dictionary had not
+ * loaded yet, or text in the language active at that time. Passing such text back
+ * as `key` gives it in the active language; text that came from nowhere here is
+ * returned as it is.
+ */
+function translateText(locale: DokodLocale, key: string, params?: DokodTranslateParams): string {
+  maybeAutoLoadDeferredNamespace(locale, key);
+  const origin = params ? undefined : plainTextOrigins.get(key) ?? paramTextOrigins.get(key);
+  const source = origin ?? { key, params };
+  const text = runtimeForLocale(locale).t(source.key, source.params);
+  // The dictionary this text came from is not loaded in this language: keep the text.
+  if (origin && text === origin.key) return key;
+  if (source.params) {
+    // An unresolved key stands for its latest params.
+    if (text === source.key || !paramTextOrigins.has(text)) {
+      if (paramTextOrigins.size >= MAX_PARAM_TEXT_ORIGINS) {
+        paramTextOrigins.delete(paramTextOrigins.keys().next().value!);
+      }
+      paramTextOrigins.set(text, source);
+    }
+  } else if (text !== source.key && !plainTextOrigins.has(text)) {
+    plainTextOrigins.set(text, source);
+  }
+  return text;
+}
+
 const localeListeners = new Set<(locale: DokodLocale) => void>();
 
 export function subscribeDokodLocale(listener: (locale: DokodLocale) => void): () => void {
@@ -376,11 +413,12 @@ export function getDokodRuntime(locale: DokodLocale = dokodI18nStore.locale): I1
   return runtimeForLocale(locale);
 }
 
-/** Translate a key using the active locale (for non-React modules, models, and utilities). */
+/**
+ * Translate a key using the active locale (for non-React modules, models, and utilities).
+ * The result may be stored; pass it through `t` again where it is shown.
+ */
 export function t(key: string, params?: DokodTranslateParams): string {
-  const locale = dokodI18nStore.locale;
-  maybeAutoLoadDeferredNamespace(locale, key);
-  return runtimeForLocale(locale).t(key, params);
+  return translateText(dokodI18nStore.locale, key, params);
 }
 
 /**
@@ -464,10 +502,7 @@ export function useDokodI18n(): {
   const locale = snap.locale;
   const runtime = runtimeForLocale(locale);
   const translate = useCallback<DokodTranslateFn>(
-    (key, params) => {
-      maybeAutoLoadDeferredNamespace(locale, key);
-      return runtime.t(key, params);
-    },
+    (key, params) => translateText(locale, key, params),
     [locale, runtime],
   );
   return {

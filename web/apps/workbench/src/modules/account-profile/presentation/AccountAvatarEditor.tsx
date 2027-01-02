@@ -27,7 +27,7 @@ export function AccountAvatarEditor({ service, input, onCropOpen }: {
       event.currentTarget.value = "";
       if (file) void service.select(file);
     }} />
-    <span role="status" className="sr-only">{state.message}</span>
+    <span role="status" className="sr-only">{t(state.message)}</span>
     {opened ? (
       <OverlayErrorBoundary open={open} onDismiss={() => service.cancel()}>
         <Suspense fallback={null}>
