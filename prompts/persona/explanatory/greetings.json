@@ -1,7 +1,7 @@
 {
-  "en": ["I'm here. What shall we look into?", "Hi, where shall we start?", "Hello, which topic is it today?"],
-  "zh-CN": ["我在，想聊哪件事？", "我在呢，从哪儿聊起？", "喂，我在听，是哪件事呢？"],
-  "zh-TW": ["我在，想聊哪件事？", "我在呢，從哪兒聊起？", "喂，我在聽，是哪件事呢？"],
+  "en": ["I'm here. Any new ideas brewing?", "Hi, want to bounce an idea around?", "Hey, where shall we start today?"],
+  "zh-CN": ["我在呢，今天有什么新点子？", "嗨，想一起聊点新鲜的吗？", "喂，我在听，今天从哪儿聊起？"],
+  "zh-TW": ["我在呢，今天有什麼新點子？", "嗨，想一起聊點新鮮的嗎？", "喂，我在聽，今天從哪裡聊起？"],
   "ja": ["はい、どの件にしましょう？", "います。どこから話しましょうか？", "はい、今日は何の話でしょう？"],
   "ko": ["네, 어떤 일부터 볼까요?", "네, 어디서부터 얘기할까요?", "네, 오늘은 어떤 주제예요?"],
   "de": ["Ich bin da. Worum geht es?", "Hallo, womit fangen wir an?", "Hallo, welches Thema heute?"],

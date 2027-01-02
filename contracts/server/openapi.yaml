@@ -6509,6 +6509,44 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/dokod.v1.Envelope.AccountSkill'
+    /v1/skills/market:
+        get:
+            tags:
+                - SkillService
+            description: The Skills the market lists now.
+            operationId: SkillService_ListMarketSkills
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dokod.v1.Envelope.MarketSkills'
+    /v1/skills/market/{id}/install:
+        post:
+            tags:
+                - SkillService
+            description: Copies a listed Skill into the account, enabled. SKILL_ALREADY_EXISTS when the account already has its directory name; NOT_FOUND when it is no longer listed.
+            operationId: SkillService_InstallMarketSkill
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/dokod.v1.MarketSkillRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dokod.v1.Envelope.AccountSkill'
     /v1/skills/{id}:
         get:
             tags:
@@ -9072,6 +9110,9 @@ components:
                     format: date-time
                 enabled:
                     type: boolean
+                marketSkillId:
+                    type: string
+                    description: The market Skill this one was installed from; empty for a Skill the user imported or an Agent wrote.
         dokod.v1.AccountSkillDetail:
             type: object
             properties:
@@ -9675,6 +9716,8 @@ components:
                     type: string
                 resolved:
                     $ref: '#/components/schemas/dokod.v1.ResolvedAgentRouting'
+                usageLimitRelayPolicy:
+                    type: string
         dokod.v1.AssistantBinding:
             type: object
             properties:
@@ -13886,7 +13929,8 @@ components:
                     type: string
                     description: |-
                         Only in the enrollment reply: the default Thread working directory
-                         relative to /Users (<home>/dokod), which the node creates if missing.
+                         relative to the Workspace root (<home>/dokod), which the node creates if
+                         missing.
                 relayKeys:
                     type: object
                     description: |-
@@ -13972,6 +14016,29 @@ components:
                     type: string
                 done:
                     type: boolean
+        dokod.v1.MarketSkill:
+            type: object
+            properties:
+                id:
+                    type: string
+                dir:
+                    type: string
+                name:
+                    type: string
+                description:
+                    type: string
+        dokod.v1.MarketSkillRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+        dokod.v1.MarketSkills:
+            type: object
+            properties:
+                skills:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/dokod.v1.MarketSkill'
         dokod.v1.MatterAcknowledged:
             type: object
             properties:
@@ -15033,8 +15100,25 @@ components:
                 home:
                     type: string
                     description: |-
-                        The signed-in macOS account's home directory relative to /Users (for
-                         example "alice"). Threads start in its dokod directory by default.
+                        Only a client that sends no platform: the signed-in macOS account's home
+                         directory relative to /Users (for example "alice").
+                platform:
+                    type: string
+                    description: |-
+                        The computer's operating system: "macos" or "windows". A client that
+                         sends none is a Mac on arm64 that hosts Agents, with its home in home.
+                cpuArch:
+                    type: string
+                    description: 'The computer''s CPU architecture: "arm64" or "amd64".'
+                homePath:
+                    type: string
+                    description: |-
+                        The signed-in account's home directory as the absolute path an Agent
+                         reads it by: "/Users/alice" on a Mac, "/mnt/c/Users/alice" for
+                         C:\Users\alice on Windows. Threads start in its dokod directory by default.
+                agentHost:
+                    type: boolean
+                    description: Whether this computer runs Agents itself, besides serving its Workspace.
         dokod.v1.RegisterPushDeviceReply:
             type: object
             properties: {}
@@ -15813,6 +15897,9 @@ components:
             properties:
                 note:
                     type: string
+                usageLimitRelayPolicy:
+                    type: string
+                    description: 'Task quota-limit relay policy: "ask" (default) or "auto_same_agent".'
         dokod.v1.SaveAssistantComputerPreferenceRequest:
             type: object
             properties:
@@ -22106,6 +22193,27 @@ components:
                 - data
                 - errmsg
             type: object
+        dokod.v1.Envelope.MarketSkills:
+            properties:
+                code:
+                    description: OK, or a code of the error catalog; clients branch on it.
+                    example: OK
+                    type: string
+                data:
+                    anyOf:
+                        - $ref: '#/components/schemas/dokod.v1.MarketSkills'
+                        - enum:
+                            - null
+                          nullable: true
+                          type: object
+                    description: The RPC response when code is OK. Null on errors.
+                errmsg:
+                    type: string
+            required:
+                - code
+                - data
+                - errmsg
+            type: object
         dokod.v1.Envelope.AccountSkillDetail:
             properties:
                 code:
@@ -22926,8 +23034,8 @@ tags:
       description: Inbox routes use {code,data,errmsg}. Reads and refreshes never activate or renew a sandbox.
     - name: LocalComputerService
       description: |-
-        Owner-only enrollment of the owner's Mac as a local computer. Uses the
-         public business envelope; only the dokod Mac app calls it. A local computer
+        Owner-only enrollment of the owner's own computer as a local computer. Uses
+         the public business envelope; only the dokod desktop app calls it. A local computer
          is removed with ComputerService.DeleteComputer. The enrolled node's channel,
          results and reports are hand-registered routes under
          /v1/local-computers/{computer_id}/ authenticated by its node credential
@@ -22949,7 +23057,7 @@ tags:
          Uses the {code,data,errmsg} envelope. Reads dokod-persisted metadata only;
          never wakes a sandbox, renews a lease, or probes external upstream APIs.
     - name: SkillService
-      description: Account-installed Skills and read-only platform built-in task Skills.
+      description: Account-installed Skills, the Skill market they can be installed from, and read-only platform built-in task Skills.
     - name: TaskActivityService
       description: Owner-only task status. A lock screen gets counts, never a question's text.
     - name: ThreadService

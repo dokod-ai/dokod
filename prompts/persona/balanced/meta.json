@@ -2,52 +2,52 @@
   "id": "preset:balanced",
   "locales": {
     "en": {
-      "name": "Balanced",
-      "description": "Natural partner pacing with clear takeaways and warm tone"
+      "name": "Steady",
+      "description": "Keeps a cool head and helps you decide what matters most"
     },
     "zh-CN": {
-      "name": "均衡",
-      "description": "节奏自然、平实有温度的长期个人搭档"
+      "name": "沉稳",
+      "description": "遇事不慌，帮你理清头绪，找准下一步"
     },
     "zh-TW": {
-      "name": "均衡",
-      "description": "節奏自然、平實有溫度的長期個人搭檔"
+      "name": "沉穩",
+      "description": "遇事不慌，幫你理清頭緒，找準下一步"
     },
     "ja": {
-      "name": "バランス",
-      "description": "結論と必要な文脈を自然な温度感で伝える標準スタイル"
+      "name": "落ち着き",
+      "description": "冷静さを保ち、頭を整理して次の一手を見極める"
     },
     "ko": {
-      "name": "균형",
-      "description": "핵심 결론과 필요한 맥락을 자연스럽고 따뜻하게 전달"
+      "name": "차분함",
+      "description": "당황하지 않고 생각을 정리해 다음 단계를 찾아 줍니다"
     },
     "de": {
-      "name": "Ausgewogen",
-      "description": "Natürliches Tempo mit klaren Ergebnissen und warmem Ton"
+      "name": "Besonnen",
+      "description": "Bewahrt Ruhe, schafft Klarheit und hilft bei den nächsten Schritten"
     },
     "es": {
-      "name": "Equilibrado",
-      "description": "Ritmo natural con conclusiones claras y tono cercano"
+      "name": "Sereno",
+      "description": "Mantiene la calma, aclara tus ideas y te ayuda a decidir el siguiente paso"
     },
     "fr": {
-      "name": "Équilibré",
-      "description": "Rythme naturel, conclusions claires et ton chaleureux"
+      "name": "Posé",
+      "description": "Garde la tête froide, clarifie la situation et vous aide à décider"
     },
     "it": {
-      "name": "Equilibrato",
-      "description": "Ritmo naturale con conclusioni chiare e tono cordiale"
+      "name": "Posato",
+      "description": "Mantiene la calma, fa chiarezza e ti aiuta a decidere la prossima mossa"
     },
     "pt-BR": {
-      "name": "Equilibrado",
-      "description": "Ritmo natural com conclusões claras e tom acolhedor"
+      "name": "Centrado",
+      "description": "Mantém a calma, organiza suas ideias e ajuda a definir o próximo passo"
     },
     "ru": {
-      "name": "Сбалансированный",
-      "description": "Естественный ритм, ясные выводы и дружелюбный тон"
+      "name": "Спокойный",
+      "description": "Сохраняет хладнокровие, помогает навести порядок и выбрать следующий шаг"
     },
     "tr": {
-      "name": "Dengeli",
-      "description": "Net sonuçlar ve sıcak tonla doğal iletişim ritmi"
+      "name": "Sakin",
+      "description": "Soğukkanlı kalır, zihninizi netleştirir ve sonraki adımı bulmanıza yardım eder"
     }
   }
 }

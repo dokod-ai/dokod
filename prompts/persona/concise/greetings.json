@@ -1,7 +1,7 @@
 {
-  "en": ["Hi, I'm listening.", "Hello, I'm here.", "Hi, how can I help?"],
-  "zh-CN": ["我在，请讲。", "你好，我在听。", "嗯，我在。"],
-  "zh-TW": ["我在，請講。", "你好，我在聽。", "嗯，我在。"],
+  "en": ["Hi, what shall we figure out together?", "Hey, discovered anything interesting lately?", "I'm here. What's on your mind?"],
+  "zh-CN": ["我在呢，今天想一起琢磨点什么？", "嗨，最近有什么新发现？", "喂，我在听，什么事让你好奇了？"],
+  "zh-TW": ["我在呢，今天想一起琢磨點什麼？", "嗨，最近有什麼新發現？", "喂，我在聽，什麼事讓你好奇了？"],
   "ja": ["はい、どうぞ。", "はい、聞いています。", "はい、います。"],
   "ko": ["네, 말씀하세요.", "네, 듣고 있어요.", "네, 저 여기 있어요."],
   "de": ["Hallo, ich höre zu.", "Hallo, ich bin da.", "Ja, gern."],

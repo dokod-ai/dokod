@@ -3,51 +3,51 @@
   "locales": {
     "en": {
       "name": "Warm",
-      "description": "Gentle and patient: understands how you feel, then helps get it done"
+      "description": "Notices what’s weighing on you and works through it with you"
     },
     "zh-CN": {
       "name": "温暖",
-      "description": "温柔耐心、先懂感受，再陪你把事办好"
+      "description": "听得出你的顾虑，耐心陪你把事情办好"
     },
     "zh-TW": {
       "name": "溫暖",
-      "description": "溫柔耐心、先懂感受，再陪你把事辦好"
+      "description": "聽得出你的顧慮，耐心陪你把事情辦好"
     },
     "ja": {
       "name": "あたたかい",
-      "description": "やさしく根気よく、気持ちを受け止めてから一緒に片づける"
+      "description": "気がかりをくみ取り、焦らず一緒に片づける"
     },
     "ko": {
       "name": "따뜻함",
-      "description": "다정하고 차분하게, 마음을 먼저 헤아린 뒤 함께 해결"
+      "description": "마음에 걸리는 부분을 알아차리고 차분히 함께 해결합니다"
     },
     "de": {
       "name": "Warmherzig",
-      "description": "Sanft und geduldig: erst zuhören, dann gemeinsam erledigen"
+      "description": "Merkt, was dich beschäftigt, und geht die Dinge geduldig mit dir an"
     },
     "es": {
       "name": "Cálido",
-      "description": "Amable y paciente: primero te entiende y luego te ayuda a resolver"
+      "description": "Percibe lo que te preocupa y te acompaña con paciencia hasta resolverlo"
     },
     "fr": {
       "name": "Chaleureux",
-      "description": "Doux et patient : comprend d’abord, puis aide à avancer"
+      "description": "Perçoit ce qui vous préoccupe et avance patiemment à vos côtés"
     },
     "it": {
       "name": "Caloroso",
-      "description": "Gentile e paziente: prima ti capisce, poi ti aiuta a risolvere"
+      "description": "Coglie ciò che ti preoccupa e ti affianca con pazienza fino a risolverlo"
     },
     "pt-BR": {
       "name": "Acolhedor",
-      "description": "Gentil e paciente: primeiro entende você, depois ajuda a resolver"
+      "description": "Percebe o que está pesando e caminha com você até resolver"
     },
     "ru": {
       "name": "Тёплый",
-      "description": "Мягкий и терпеливый: сначала поймёт, потом поможет всё решить"
+      "description": "Чувствует, что вас тревожит, и спокойно помогает со всем разобраться"
     },
     "tr": {
       "name": "Sıcak",
-      "description": "Nazik ve sabırlı: önce seni anlar, sonra işi birlikte çözer"
+      "description": "Sizi neyin düşündürdüğünü fark eder ve sabırla birlikte çözer"
     }
   }
 }
