@@ -2518,9 +2518,10 @@ export class AccountService implements AgentWorkbenchService {
     const keepPinned = this.savingPins.has(incoming.id);
     const keepStatus = versionCmp !== 1 && this.confirmedThreads.has(incoming.id);
     const keepMarking =
-      this.taskProgress.isMarking(incoming.id) &&
-      current.progress?.runId &&
-      current.progress.runId === incoming.progress?.runId;
+      this.taskProgress.keepsWaitMark(incoming, current) ||
+      (this.taskProgress.isMarking(incoming.id) &&
+        current.progress?.runId &&
+        current.progress.runId === incoming.progress?.runId);
     if (keepPinned || keepStatus || keepMarking) {
       base = {
         ...base,
@@ -2720,7 +2721,9 @@ export class AccountService implements AgentWorkbenchService {
       }
       return;
     }
-    const reconciledThread = this.reconcileOptimisticStop(thread);
+    const reconciledThread = this.reconcileOptimisticStop(
+      existing && this.taskProgress.keepsWaitMark(thread, existing) ? { ...thread, progress: existing.progress } : thread,
+    );
     const withModel = withLatestRunModel(reconciledThread, existing?.latestRunModel);
     const next = withMergedThreadFields(withModel, {
       version: newestThreadVersion(withModel.version, existing?.version),

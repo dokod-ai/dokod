@@ -284,7 +284,8 @@ export const HomeTasksBackgroundDriver = memo(function HomeTasksBackgroundDriver
         seenCompletedAtRef.current.set(id, entry.lastActivityAt);
         seenActiveIdsRef.current.delete(id);
         seenWaitingIdsRef.current.delete(id);
-        if (newlyCompleted) {
+        // One already marked done, such as a wait the user set aside, has nothing new to show.
+        if (newlyCompleted && !entry.thread.progress?.canUnmarkDone) {
           const isSelected = selectedThreadIdRef.current === id;
           if (
             isSelected &&

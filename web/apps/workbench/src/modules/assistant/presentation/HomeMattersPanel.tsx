@@ -103,6 +103,7 @@ import { EMPTY_PEEK_DATA, taskHandoffMention } from "./TaskPeekCard";
 import { useHomeTaskHoverPeek } from "./useHomeTaskHoverPeek";
 import { useHomeTaskNeedsYouActions } from "./useHomeTaskNeedsYouActions";
 import { useNeedsYouItems } from "./useNeedsYouItems";
+import { useMarkWaitDone } from "./useMarkWaitDone";
 import { useTaskArchive } from "./useTaskArchive";
 import "./assistant.css";
 import "./assistantMatters.css";
@@ -122,6 +123,29 @@ function matterHoverReadToken(matter: MatterSummary): string {
 const NO_MATTER_IDS: ReadonlySet<string> = new Set();
 /** Hold running look on an active Matter whose task just finished cleanly until the server moves it to recent. */
 const ACTIVE_FINISHING_HOLD_MS = 60_000;
+
+/** The lists with each Matter the owner just marked done already among the recent ones. */
+function withDoneMatters<
+  T extends {
+    readonly active: readonly MatterSummary[];
+    readonly recent: readonly MatterSummary[];
+    readonly activeTotalCount: number;
+    readonly recentTotalCount: number;
+  },
+>(lists: T, doneIds: ReadonlySet<string>): T {
+  const moved = lists.active.filter(({ id }) => doneIds.has(id) && !lists.recent.some((matter) => matter.id === id));
+  if (moved.length === 0) return lists;
+  return {
+    ...lists,
+    active: lists.active.filter((matter) => !moved.includes(matter)),
+    recent: [
+      ...lists.recent,
+      ...moved.map((matter): MatterSummary => ({ ...matter, section: "recent", hasWaitingInput: false })),
+    ].sort((a, b) => Date.parse(b.lastActivityAt) - Date.parse(a.lastActivityAt)),
+    activeTotalCount: Math.max(0, lists.activeTotalCount - moved.length),
+    recentTotalCount: lists.recentTotalCount + moved.length,
+  };
+}
 
 /** Whether a Task Thread currently has a running execution that can be stopped. */
 function isStoppableMatterTask(task: Thread): boolean {
@@ -284,7 +308,10 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const mattersState = useVisibleSnapshot(matters.store, panelActive);
   /** The list stands still while an open Matter covers it. */
   const listVisible = panelActive && !mattersState.selectedMatterId;
-  const listState = useVisibleSnapshot(matters.store, listVisible);
+  const loadedLists = useVisibleSnapshot(matters.store, listVisible);
+  /** Matters just marked done that the lists from Server do not show as recent yet. */
+  const [doneMatterIds, setDoneMatterIds] = useState(NO_MATTER_IDS);
+  const listState = useMemo(() => withDoneMatters(loadedLists, doneMatterIds), [doneMatterIds, loadedLists]);
   const { answeringQuestionOptionIds } = useVisibleSnapshot(assistant.store, listVisible);
   const handoffsState = useVisibleSnapshot(assistant.handoffs.store, listVisible);
   const { threadsById, stoppingThreadIds } = useVisibleSnapshot(workbench.store, listVisible);
@@ -427,6 +454,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         readonly stopping: boolean;
         readonly waitsLater: boolean;
         readonly isWaitingLater: boolean;
+        readonly canMarkDone: boolean;
         readonly waitingReason: string | undefined;
       }
     >();
@@ -470,6 +498,9 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           return status === "running" || status === "stopping";
         });
       const isWaitingLater = matter.section === "active" && !hasRunningOrStopping && waitsLater;
+      const waitingTasks = shownTasks.filter((task) => resolveHomeTaskStatus(task) === "waiting");
+      const canMarkDone =
+        isWaitingLater && waitingTasks.length > 0 && waitingTasks.every((task) => task.progress?.canMarkWaitDone);
       const waitingTask = isWaitingLater
         ? ((currentTask && resolveHomeTaskStatus(currentTask) === "waiting" ? currentTask : undefined) ??
             shownTasks.find(
@@ -487,6 +518,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         stopping,
         waitsLater,
         isWaitingLater,
+        canMarkDone,
         waitingReason,
       });
     }
@@ -879,6 +911,43 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     [archiveMatter, inbox, matters, t, workbench],
   );
 
+  const markWaitDone = useMarkWaitDone(workbench);
+  const handleMarkMatterDone = useDetachedCallback(
+    async (item: MatterSummary) => {
+      const matter = matters.findSummary(item.id) ?? item;
+      let tasks = loadedMatterTasks(matter, {
+        threadsById: workbench.store.threadsById,
+        detailById: matters.store.detailById,
+      });
+      if (tasks.length < matter.taskCount) {
+        try {
+          const all = await matters.readAllTasks(matter.id);
+          if (!all) return;
+          tasks = all;
+        } catch (err) {
+          toast.error(errorMessage(err, t("assistant.matters.actionFailed")));
+          return;
+        }
+      }
+      const waiting = tasks.filter(
+        (task) =>
+          resolveHomeTaskStatus(task) === "waiting" &&
+          task.progress?.canMarkWaitDone &&
+          !needsYouTaskIds.has(task.id),
+      );
+      // With other work left the Matter stays where that work puts it.
+      const nothingLeft = !tasks.some((task) => !waiting.includes(task) && isActiveTaskThread(task));
+      if (nothingLeft) setDoneMatterIds((prev) => new Set(prev).add(matter.id));
+      try {
+        await markWaitDone(waiting);
+        await matters.refreshAfterChange();
+      } finally {
+        if (nothingLeft) setDoneMatterIds((prev) => new Set([...prev].filter((id) => id !== matter.id)));
+      }
+    },
+    [markWaitDone, matters, needsYouTaskIds, t, workbench],
+  );
+
   const requestStopMatter = useCallback(
     (item: MatterSummary, control: Element) => {
       setStopsSeveralTasks(item.taskCount > 1);
@@ -892,7 +961,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       playUiSound("tick");
       let tasks: readonly Thread[] | null;
       try {
-        tasks = await matters.readTasksToStop(matterId);
+        tasks = await matters.readAllTasks(matterId);
       } catch (err) {
         toast.error(errorMessage(err, t("agent.conversation.taskTrace.stopFailed")));
         return;
@@ -1295,6 +1364,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         handoffMention={matterHandoffMention}
         onHandoff={handleHandoffMatter}
         onStop={requestStopMatter}
+        onMarkDone={meta?.canMarkDone ? handleMarkMatterDone : undefined}
         onToggleArchive={handleCardToggleArchive}
       />
     );
@@ -1589,8 +1659,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
                 <MatterSection
                   label={t("assistant.matters.sections.active")}
                   count={computeActiveMattersCount({
-                    active: mattersState.active,
-                    activeTotalCount: mattersState.activeTotalCount,
+                    active: listState.active,
+                    activeTotalCount: listState.activeTotalCount,
                     visibleActiveCount: activeMatters.length,
                     excludedNeedsYouCount: needsYouByMatterId.size + waitingMatters.length,
                   })}
@@ -1606,7 +1676,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
               {recentRows.length > 0 ? (
                 <MatterSection
                   label={t("assistant.tasksRail.sections.completed")}
-                  count={mattersState.recentTotalCount || mattersState.recent.length}
+                  count={listState.recentTotalCount || listState.recent.length}
                   variant="past"
                   open={!recentCollapsed}
                   onToggle={() => setRecentCollapsed((prev) => !prev)}

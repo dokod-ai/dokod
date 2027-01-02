@@ -10,7 +10,7 @@ import type {
 } from "../contract";
 import type { DokodPort } from "../ports/dokodPort";
 import { errorMessage, type Thread } from "../domain/models";
-import { compareThreadVersion, withMergedVersion } from "../domain/threadVersion";
+import { compareThreadVersion, newestThreadVersion, withMergedVersion } from "../domain/threadVersion";
 import { isWorkThreadVisible } from "../domain/threadNavigation";
 import {
   ActiveTaskOrderTracker,
@@ -55,6 +55,7 @@ const listSections = ["active", "completed", "pinned"] as const;
 const countKeys = [...progressSections, "active", "completed", "pinned"] as const;
 const pinCountKeys = ["pinned"] as const;
 const markCountKeys = ["needs_me", "done"] as const;
+const waitMarkCountKeys = [...markCountKeys, "active", "completed"] as const;
 const perCountKey = <T,>(make: () => T): Record<TaskProgressCountKey, T> => ({
   working: make(),
   needs_me: make(),
@@ -117,6 +118,8 @@ export class TaskProgressService implements TaskProgressViewService {
   private countsDirty = false;
   private readonly pinning = new Set<string>();
   private readonly marking = new Set<string>();
+  /** Wait marks being sent, and whether Server has told the progress since. */
+  private readonly waitMarks = new Map<string, { told: boolean }>();
   private readonly lifecycleLocks = new Map<symbol, readonly TaskProgressCountKey[]>();
   private readonly metadataCache = new Map<string, { thread: Thread; fetchedAt: number }>();
   private readonly metadataInflight = new Map<string, Promise<Thread | null>>();
@@ -158,7 +161,7 @@ export class TaskProgressService implements TaskProgressViewService {
   }
 
   isMarking(id: string): boolean {
-    return this.marking.has(id);
+    return this.marking.has(id) && !this.waitMarks.has(id);
   }
 
   /** Whether only a later page lists this Thread. */
@@ -917,7 +920,7 @@ export class TaskProgressService implements TaskProgressViewService {
     };
     let shouldReconcile = false;
     try {
-      const progress = await this.port.markThreadDone(thread.id, original.runId, done, this.signal);
+      const { threadVersion: _, ...progress } = await this.port.markThreadDone(thread.id, original.runId, done, this.signal);
       if (this.disposed) return;
       const current = this.peekThreadMetadata(thread.id);
       if (current?.progress?.runId === original.runId) {
@@ -958,6 +961,105 @@ export class TaskProgressService implements TaskProgressViewService {
       }
       if (!this.marking.size) void this.refreshCounts();
     }
+  }
+
+  async markWaitDone(thread: Thread): Promise<boolean> {
+    const { id } = thread;
+    if (this.disposed) return false;
+    // The press being sent tells how it went.
+    if (this.marking.has(id)) return true;
+    // A row may hand in a copy older than the one the directory holds.
+    const held = this.bridge.getThread(id);
+    const newest = held && this.bridge.atNewestVersion(held);
+    const current = newest && compareThreadVersion(thread.version, newest.version) !== 1 ? newest : thread;
+    const original = current.progress;
+    const runId = original?.runId;
+    if (!runId || runId !== thread.progress?.runId) return false;
+    if (original.state === "finished" && original.canUnmarkDone) return true;
+    if (!original.canMarkWaitDone) return false;
+
+    this.marking.add(id);
+    this.lockCountKeys(waitMarkCountKeys);
+    this.bridge.acceptThread(
+      {
+        ...current,
+        progress: {
+          ...original,
+          section: "done",
+          state: "finished",
+          canMarkWaitDone: false,
+          canUnmarkDone: true,
+          waitingSummary: undefined,
+        },
+      },
+      { suppressCounts: true },
+    );
+    const mark = { told: false };
+    this.waitMarks.set(id, mark);
+    const counted = ([["needs_me", -1], ["done", 1], ["active", -1], ["completed", 1]] as const).filter(([key, by]) => {
+      const count = this.store.counts[key];
+      if (count === undefined || count + by < 0) return false;
+      this.store.counts[key] = count + by;
+      return true;
+    });
+    const settle = (progress: ThreadProgress, version?: string) => {
+      const shown = this.bridge.getThread(id);
+      if (shown?.progress?.runId === runId) {
+        // The directory leaves out a version older than what Server has told since.
+        const settled = mark.told ? version : newestThreadVersion(version, this.bridge.atNewestVersion(shown).version);
+        mark.told = true;
+        this.bridge.acceptThread({ ...shown, version: settled, progress }, { suppressCounts: true });
+      }
+    };
+    let shouldReconcile = false;
+    try {
+      const { threadVersion, ...progress } = await this.port.markThreadDone(id, runId, true, this.signal);
+      if (!this.disposed) settle(progress, threadVersion);
+      return true;
+    } catch {
+      if (this.disposed) return false;
+      shouldReconcile = true;
+      if (!mark.told && this.bridge.getThread(id)) {
+        for (const [key, by] of counted) this.store.counts[key] = Math.max(0, (this.store.counts[key] ?? 0) - by);
+        settle(original);
+      }
+      // It usually went on in a new Run, or only the reply was lost.
+      await this.readAfterRefusal(id);
+      const now = this.bridge.getThread(id)?.progress;
+      return now?.runId === runId && now.state !== "waiting";
+    } finally {
+      this.waitMarks.delete(id);
+      this.marking.delete(id);
+      this.unlockCountKeys(waitMarkCountKeys);
+      if (shouldReconcile && this.hasInitializedCounts()) {
+        this.needsCountsReconcile = true;
+      }
+      if (!this.marking.size) void this.refreshCounts();
+    }
+  }
+
+  private async readAfterRefusal(id: string): Promise<void> {
+    const forgottenAtStart = this.timesForgotten.get(id);
+    try {
+      const latest = await this.port.thread(id, this.signal, { includeActivity: true });
+      const held = this.bridge.getThread(id);
+      if (this.disposed || !held || this.timesForgotten.get(id) !== forgottenAtStart) return;
+      this.bridge.acceptThread({ ...held, ...latest });
+    } catch {
+      // The next push or refresh shows what became of it.
+    }
+  }
+
+  /** Whether the progress of `held` stays: a wait mark being sent gives way only to newer facts from Server. */
+  keepsWaitMark(incoming: Thread, held: Thread): boolean {
+    const mark = this.waitMarks.get(held.id);
+    if (!mark || mark.told) return false;
+    if (compareThreadVersion(incoming.version, held.version) !== 1 && incoming.progress?.runId === held.progress?.runId) {
+      return true;
+    }
+    // A push that leaves the progress out comes with the one held.
+    mark.told = incoming.progress !== held.progress;
+    return false;
   }
 
   dispose(): void {

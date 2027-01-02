@@ -39,6 +39,7 @@ import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibl
 import { taskHandoffMention } from "./TaskPeekCard";
 import { HomeTaskLoadMore } from "./HomeTaskListPaging";
 import { ArchiveAllCompletedAction, LiveOverviewAction } from "./HomeTasksHeaderActions";
+import { useMarkWaitDone } from "./useMarkWaitDone";
 import { useTaskArchive } from "./useTaskArchive";
 import { agentRefKey } from "../../agent-management/contract";
 import { requestAgentSpotlight } from "../../../shared/agentSpotlight";
@@ -1111,6 +1112,14 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
     );
   };
 
+  const markWaitDone = useMarkWaitDone(workbench);
+  const handleMarkDone = useCallback(
+    (threadId: string) => {
+      const thread = workbench.store.threadsById[threadId];
+      if (thread?.progress?.canMarkWaitDone) void markWaitDone([thread]);
+    },
+    [markWaitDone, workbench],
+  );
   const rowActions = useMemo<HomeTaskRowActions>(
     () => ({
       canPrefetchRef: canPrefetchTaskPromptRef,
@@ -1131,6 +1140,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       onHandoffTask: handleHandoffTask,
       handoffMention: taskHandoffMention,
       onToggleArchive: handleToggleArchive,
+      onMarkDone: handleMarkDone,
       onStopTask: requestStopTask,
     }),
     [
@@ -1140,6 +1150,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
       handleCloseContextMenu,
       handleHandoffTask,
       handleLeftControlFocus,
+      handleMarkDone,
       handleOpenContextMenu,
       handlePeekClose,
       handlePeekRequestClose,

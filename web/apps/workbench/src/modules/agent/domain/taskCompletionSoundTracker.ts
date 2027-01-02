@@ -199,7 +199,8 @@ export class TaskCompletionSoundTracker {
     const waitingRun = this.waitingRuns.get(id);
     this.waitingRuns.delete(id);
     const hadPendingRunning = this.pendingRealtimeRunning.delete(id) ||
-      (!!waitingRun && waitingRun.runKey === resolveCompletionRunKey(thread));
+      // A wait the user set aside as done did not finish on its own.
+      (!!waitingRun && waitingRun.runKey === resolveCompletionRunKey(thread) && !thread.progress?.canUnmarkDone);
 
     if (!isWorkThreadVisible(thread, false)) {
       this.deliveries.delete(id);

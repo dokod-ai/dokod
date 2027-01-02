@@ -17,6 +17,7 @@ import {
   SendToChatLinedIcon,
   ShieldLinedIcon,
   StopIcon,
+  SuccessLinedIcon,
   WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { playUiSound } from "@dokod/ui-system/sound";
@@ -73,6 +74,7 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   timeLabel,
   runningStartedAtMs,
   canArchive = false,
+  canMarkDone = false,
   peek,
   justCompleted,
   unreadDone,
@@ -104,6 +106,7 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   onHandoffTask,
   handoffMention,
   onToggleArchive,
+  onMarkDone,
   onStopTask,
   needsYouKind,
   detail,
@@ -121,6 +124,8 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   timeLabel: string;
   runningStartedAtMs?: number;
   canArchive?: boolean;
+  /** The Task waits for an ordinary reply, which the owner can set aside as done. */
+  canMarkDone?: boolean;
   peek: HomeTaskPeekData;
   justCompleted?: boolean;
   unreadDone?: boolean;
@@ -165,6 +170,7 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   /** What handing it over adds to the assistant's draft; empty when it adds nothing. */
   handoffMention(threadId: string, title: string): string;
   onToggleArchive(threadId: string, currentlyArchived: boolean, press?: ArchivePress): void;
+  onMarkDone?(threadId: string): void;
   onStopTask(threadId: string, control: Element): void;
   needsYouKind?: NeedsYouItem["kind"];
   /** Grey second line: the Task a question comes from, or what a stopped Task waits for. */
@@ -270,13 +276,14 @@ export const HomeTaskCard = memo(function HomeTaskCard({
   const showsStopping = status === "stopping" || (status === "running" && isStopping);
   const trailActionCount = showsStopping
     ? 0
-    : (canHandoff ? 1 : 0) + (canStop || canArchive || onDismiss ? 1 : 0);
-  const hasTrailAction = !showsStopping && (canHandoff || canStop || canArchive);
+    : (canHandoff ? 1 : 0) + (canStop || canMarkDone || canArchive || onDismiss ? 1 : 0);
+  const hasTrailAction = !showsStopping && (canHandoff || canStop || canMarkDone || canArchive);
   const showPinnedIndicator = pinned && !archived;
   const handoffLabel = t("assistant.inbox.handoffAction");
   const stopLabel = isStopping
     ? t("assistant.tasksRail.status.stopping")
     : t("agent.conversation.taskTrace.stopTask");
+  const markDoneLabel = t("assistant.tasksRail.actions.markDone");
   const archiveLabel = archived
     ? t("assistant.tasksRail.actions.unarchive")
     : t("assistant.tasksRail.actions.archive");
@@ -485,6 +492,25 @@ export const HomeTaskCard = memo(function HomeTaskCard({
                 {isStopping ? <Spinner size={13} /> : <StopIcon size={14} />}
               </BareIconButton>
             </span>
+          ) : canMarkDone ? (
+            <BareIconButton
+              size="sm"
+              aria-label={markDoneLabel}
+              className="dokod-home-task-card__action-btn dokod-home-task-card__done-btn"
+              data-task-row-tooltip={exitingGhost ? undefined : markDoneLabel}
+              data-task-row-tooltip-align="center"
+              title=""
+              onClick={(event) => {
+                event.stopPropagation();
+                onPeekDismiss();
+                onMarkDone?.(threadId);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+              }}
+            >
+              <SuccessLinedIcon aria-hidden size={15} />
+            </BareIconButton>
           ) : canArchive ? (
             <BareIconButton
               size="sm"
