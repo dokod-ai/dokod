@@ -22,6 +22,8 @@ const { openCallAudio } = (await import(pathToFileURL(outfile).href)) as typeof 
 type Step = "capture" | "worklet" | "speaker" | "node" | "source";
 
 describe("openCallAudio", () => {
+  let clock = 0;
+  let capture: (value: number) => void;
   let failing: Step | undefined;
   let microphoneOn: boolean;
   let openContexts: number;
@@ -58,6 +60,13 @@ describe("openCallAudio", () => {
       },
     });
     replace("AudioContext", class {
+      readonly state = "running";
+      get currentTime() { return clock; }
+      createBufferSource() { return { connect() {}, start() {}, stop() {} }; }
+      createBuffer(_: number, length: number, rate: number) {
+        const data = new Float32Array(length);
+        return { duration: length / rate, copyToChannel: (pcm: Float32Array) => data.set(pcm), getChannelData: () => data };
+      }
       readonly sampleRate = 48_000;
       readonly audioWorklet = { addModule: async () => { reach("worklet"); await loading; } };
       constructor(options?: { sampleRate?: number }) {
@@ -73,12 +82,13 @@ describe("openCallAudio", () => {
     });
     replace("AudioWorkletNode", class {
       readonly port = {
-        onmessage: null,
+        onmessage: null as null | ((event: { data: { samples: Float32Array } }) => void),
         postMessage: (data: unknown) => { if (data === "flush") capturing = false; },
         close() {},
       };
       constructor() {
         reach("node");
+        capture = (value) => this.port.onmessage?.({ data: { samples: new Float32Array(1920).fill(value) } });
         capturing = true;
       }
       connect() {}
@@ -91,6 +101,27 @@ describe("openCallAudio", () => {
   });
 
   const open = (signal = new AbortController().signal) => openCallAudio({ onHeard() {}, onLost() {} }, signal);
+
+  it("meters actual input and scheduled output, ignoring silence, muted input and closed calls", async () => {
+    const events: boolean[] = [];
+    const audio = await openCallAudio({
+      onHeard() {}, onLost() {}, onActivity: (on) => events.push(on),
+    }, new AbortController().signal);
+    clock = 0;
+    capture(0);
+    capture(0.25);
+    audio.play(new Int16Array(2400).fill(5000).buffer);
+    capture(0);
+    clock = 0.22;
+    capture(0);
+    audio.silence();
+    capture(0);
+    audio.setMuted(true);
+    capture(1);
+    audio.close();
+    capture(1);
+    assert.deepEqual(events, [false, true, false, true, false]);
+  });
 
   it("keeps the microphone until the call closes it", async () => {
     const audio = await open();

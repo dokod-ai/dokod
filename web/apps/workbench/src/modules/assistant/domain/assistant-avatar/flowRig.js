@@ -207,9 +207,18 @@ const Flow=(()=>{
  // footprint and density when the next shot uses a different drawing rig.
  function floorLight(g,work,x=0,rise=0,strength=1){
    const goal={x,y:42.6+work*5,r:31+rise*.72+work*4,k:(.137-rise*.014+work*.018)*strength}
+   // Blend the shadow in the rail's coordinates, including the sideways
+   // travel between a doorway and the keyboard.
+   const atDoor=active(g)&&(frame.id==='play/stand'||frame.id==='played-return')
+   if(atDoor){
+     const M=g.getTransform(),origin=frame.initial
+     goal.x+=(M.e-origin.e)/origin.a;goal.y+=(M.f-origin.f)/origin.d
+     g.save();g.setTransform(origin)
+   }
    const startShade=from?.floor || (from?.ground?.contact?{...goal,k:0}:null)
    const m=active(g)?(frame.floor=values(startShade,goal,phase(.26))):goal
    paintFloor(g,m)
+   if(atDoor)g.restore()
  }
  function paintFloor(g,m){
    if(m.k<=0)return
@@ -364,8 +373,15 @@ const Flow=(()=>{
    frame.station=v
    return (a&&age<.31||startOn&&age<.34)?v:null
  }
+ // Reuse the open laptop's paths for both fills and rims. A discarded
+ // offscreen canvas could leave the rims behind without the silver panels.
+ let openDesk
  function computerPaths(w){
-   return Rig.plane({o:{yaw:w.yaw},dy:0,pr:a=>[a[0],a[2]*Math.sin(.42)-a[1]*Math.cos(.42)]},Rig.THEME,{...w,f:w.depth})
+   const steady=w.open===1&&w.k===1&&w.deck===1
+   if(steady&&openDesk&&openDesk.yaw===w.yaw&&openDesk.depth===w.depth)return openDesk.paths
+   const paths=Rig.plane({o:{yaw:w.yaw},dy:0,pr:a=>[a[0],a[2]*Math.sin(.42)-a[1]*Math.cos(.42)]},Rig.THEME,{...w,f:w.depth})
+   if(steady)openDesk={yaw:w.yaw,depth:w.depth,paths}
+   return paths
  }
  function leaves(g,w){
    const p=computerPaths(w)
@@ -383,6 +399,10 @@ const Flow=(()=>{
    }
    return {base:()=>part(false),lid:()=>part(true)}
  }
+ function foldStation(a,time){
+   const h=ramp((time-.037)/.208),r=ramp((time-.228)/.216)
+   return {...a,open:a.open*(1-h),k:a.k*(1-r),depth:a.depth+13*r,up:a.up-14*Math.sin(h*Math.PI)-18*r}
+ }
  function outDesk(g,split=false){
    const a=from?.station
    if(!active(g)||!a||frame.station)return
@@ -394,8 +414,7 @@ const Flow=(()=>{
      return
    }
    if(age>.451||a.up< -44&&a.open<.08||frame.id?.startsWith('B059/'))return
-   const h=phase(.208,.037),r=phase(.216,.228)
-   const v=frame.station={...a,open:a.open*(1-h),k:a.k*(1-r),depth:a.depth+13*r,up:a.up-14*Math.sin(h*Math.PI)-18*r}
+   const v=frame.station=foldStation(a,age)
    const q=leaves(g,v)
    if(split)return q
    q.base();q.lid()
@@ -413,7 +432,8 @@ const Flow=(()=>{
  function plane(g,L,M,mid){
    const v=table(g,L,M)
    const rot=L.open??0, h=swing(rot)
-   if(!v&&!(h>.0124))return false
+   const openDeck=L.deck===1&&rot===1
+   if(!v&&h<=.0124&&!openDeck)return false
    const layout=v||{...read(M),depth:L.f??42,open:rot,yaw:L.yaw,k:L.k??1,up:(L.up||0)-h,deck:L.deck||0}
    const q=leaves(g,layout);q.base();mid?.();q.lid()
    return true
@@ -517,12 +537,9 @@ const Flow=(()=>{
  // handoff, but keep the current expression as its starting point.
  function typingPose(){
    const pose=frame
-   return (g,eyes)=>{
-     const [,view]=face(g,{},{face:eyes,lid:1},true,false)
-     // The cached projection paints the live eye shapes at its own gaze.
-     // Start the next turn from that exact position, including the eyelids.
-     const {px,py,lid}=pose.face
-     frame={...pose,face:{...frame.face,px,py,lid},native:frame.native}
+   return (g,eyes,x,y)=>{
+     const [,view]=face(g,{},{face:eyes,lid:1,px:-.54*x,py:-.8*y},true,false)
+     frame={...pose,face:frame.face,native:frame.native}
      return view.face
    }
  }
@@ -541,7 +558,7 @@ const Flow=(()=>{
    get transferAge(){return age},get landing(){return !!frame?.landing},
    get moving(){return !!from&&age<.56},get working(){return !!prior?.station&&prior.station.k>.5},
    get station(){return prior?.station&&prior.station.k>.5?{...prior.station,open:1,k:1}:null},
-   drawStation(g,v){if(!v)return;const q=leaves(g,v);q.base();q.lid()},
+   foldStation,drawStation(g,v){if(!v)return;const q=leaves(g,v);q.base();q.lid()},
    keepStation(v){if(frame&&v)frame.station={...v}},
    reset(){seek=true},cut(){forced=true},get live(){return !!frame}}
 })()
@@ -2179,7 +2196,9 @@ function createPlay(){
     if(kind==='home'&&a.out){
       g.restore()
       if(p.dark)lightPlay(g,frameCoat,p.homeX,p.homeY)
-      if(t>=(Seat.active()?1.172:1.11)){action=cat=null;return true}
+      // A job can end in the last few frames. Finish folding the laptop
+      // beside the cat before handing the drawing back to the rail.
+      if(!p.folding&&t>=(Seat.active()?1.172:1.11)){action=cat=null;return true}
       return false
     }
     if(kind==='home'){
@@ -4256,7 +4275,7 @@ const Alt = (() => {
       this.blink=.19
       this.nextBlink=time+3+1.6*Math.abs(Math.sin(time*1.7))
     }
-    tick(dt){
+    tick(dt, project=true){
       const id=this.id,t=this.frame*step
       this.time+=dt
       const elapsed=at=>t-Math.max(0,Math.ceil(at*60-1e-4)-1)*step
@@ -4314,6 +4333,9 @@ const Alt = (() => {
           landing:j(r,.34,.48,.52,.75),settle:y(r,.44,.76)
         })
       }
+      // Keep the 60 Hz clock and the eyelid filter through a blink. Desk
+      // poses have no body spring, so intermediate still holds need no rig.
+      if(!project&&!this.blink)return
       this.sampled=this.sample()
       if(id==='play-home')this.sampled.bob=f(this.sampled.bob,-3.04,this.travel.settle)
       this.pose=poseFrame(this.memory,this.sampled,this.travel)
@@ -4790,9 +4812,9 @@ const Alt = (() => {
     if(pelt&&!One.project)paintMarks(e,pelt,{pos:(i,d)=>{const p=l(i,d);return [p.x,p.y,p.seen]},clip:n,ears:Rig.earRoots(t.ears.map(ear=>ear.map(t.flat)))});
     if(s.deferEyes)s.deferEyes(drawEyes,s.face)
     else drawEyes(s.face)
-    function drawEyes(eyes){
+    function drawEyes(eyes, px=s.px, py=s.py){
       e.save();e.clip(n);e.strokeStyle = eyeInk;eyes.forEach((i, d) => {
-        let u = (d ? 1 : -1) * i.gap + s.px * 5.5, h = s.py * 5 - 4 + i.drop, p = l(u, h);
+        let u = (d ? 1 : -1) * i.gap + px * 5.5, h = py * 5 - 4 + i.drop, p = l(u, h);
         if (p.seen < -0.12) return;
         let m = l(u - 5, h), b = l(u + 5, h), k = l(u, h - 5), v = l(u, h + 5), w = Math.max(Math.min(i.h, 7.5), i.h * s.lid), g = i.curve * f(0.1, 1, s.lid), P = Math.abs(i.w - w) / 2;
         if (e.save(), e.transform((b.x - m.x) / 10, (b.y - m.y) / 10, (v.x - k.x) / 10, (v.y - k.y) / 10, p.x, p.y), e.rotate(i.tilt), e.lineWidth = Math.min(i.w, w), e.beginPath(), i.w < w) e.moveTo(0, -P), e.lineTo(0, P + 0.01);
@@ -5443,14 +5465,7 @@ function frArt(e, t, o) {
   var Bo = 118, Oe = { x: -17, y: Bo * st - 30, yaw: deskModel.headYaw, f: 22 }, xr = (e, t, o, s, n) => {
     let r = j(e, 0.32, 0.6, 1.4, 1.66);
     return { x: t, y: o, w: s * r, h: n * r };
-  }, ht = { x: -40, y: -80, w: 182, h: 142 };
-  function Mr(e) {
-    let t = document.createElement("canvas");
-    t.width = ht.w * 2, t.height = ht.h * 2;
-    let o = t.getContext("2d");
-    return o.scale(2, 2), o.translate(-ht.x, -ht.y), e(o), t;
-  }
-  var ii, li;
+  };
   function ci(e, t, o, s) {
     let n = { yaw: Oe.yaw, f: Oe.f, open: t.lid, up: f(-70, 0, t.rise) + 8 * t.lift, deck: 1 }, r = (a) => {
       e.save(), t.rise < 0.97 && vn(e, o), e.translate(Oe.x, Oe.y), a(), e.restore();
@@ -5461,10 +5476,6 @@ function frArt(e, t, o) {
       const m={...n,k:1}
       r(()=>{const p=Rig.plane({o:{yaw:n.yaw},dy:0,pr:a=>[a[0],a[2]*De-(a[1]+n.up)*st]},Rig.THEME,m)
         e.lineJoin='round';e.lineWidth=4.55;e.strokeStyle='#f8faff';e.stroke(p.base);e.stroke(p.lid)})
-    }
-    if (t.lid === 1) {
-      r(() => e.drawImage(ii ??= Mr((a) => bo(a, n)), ht.x, ht.y, ht.w, ht.h)), s(), r(() => e.drawImage(li ??= Mr((a) => wo(a, n)), ht.x, ht.y, ht.w, ht.h));
-      return;
     }
     r(() => bo(e, n)), t.lid > 0.2 && s(), r(() => wo(e, n)), t.lid <= 0.2 && s();
   }
@@ -5933,7 +5944,7 @@ function frArt(e, t, o) {
 
   }
 
-  let active
+  let active,typingAnchor
   function draw(g,id,seconds,{full=frameFull,dark=frameDark,attention=0,foldOnly=false,advance,curious=0,typingFrames}={}){
     if(!seatedIDs.has(id)&&id!=='play-home')throw RangeError('Unknown doko clip '+id)
     // The longest clip is 5.05s. Bound any stray wall-clock value before seeking.
@@ -5944,12 +5955,21 @@ function frArt(e, t, o) {
       ?active.frame+advance
       :Math.round(seconds*60)+Math.round((lead[id]||0)*60)
     if(!active||active.id!==id||active.frame>target)active=new Motor(id)
+    const deskOnly=!full&&(id==='type'||id==='focus'||id==='check')
     while(active.frame<target){
       active.frame++
-      active.tick(step)
+      active.tick(step,!deskOnly||active.frame===target||active.blink>0)
     }
     const {sampled,memory,travel,pose}=active
     let frame=foldOnly?{...pose,l:{...pose.l,paper:0}}:pose
+    // Keep the same camera when focus or check creates a new motor.
+    // A small nod follows the key travel. Never sample an unrelated head
+    // turn or ear angle when filling a previously unseen cache cell.
+    if(id==='type'&&!full&&pose.l.lid===1){
+      const anchor=typingAnchor??={m:pose.m,bob:pose.l.bob,turn:pose.l.turn}
+      const bob=anchor.bob+.12*Math.cos(24*active.time)
+      frame={...frame,m:anchor.m,l:{...pose.l,bob,turn:anchor.turn}}
+    }
     if(curious>0){
       // B085's asymmetric curious eyes follow the current blink, in the
       // same projected left/right order as the rest of the B clips.
@@ -5968,7 +5988,7 @@ function frArt(e, t, o) {
       headHit=undefined
       const options={size:96,darkTheme:dark,travel,memory,frame,attention,atHome:full}
       if(typingFrames){
-        return typingFrames.draw(g,active.time,pose.p.face,deferEyes=>{
+        return typingFrames.draw(g,active.time,pose.p.face,pose.l.x,pose.l.y,deferEyes=>{
           So(g,sampled,{...options,deferEyes})
           return {hits:headHit,replay:Flow.typingPose()}
         })

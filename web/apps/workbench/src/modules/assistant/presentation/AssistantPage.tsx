@@ -780,7 +780,7 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
     taskDrawerThreadId || liveOverviewOpen || selectedId || prDrawerOpen || preview,
   );
   const live = visible && !coveredByOverlayDrawer;
-  const { entryPointed, call, calling, previewHeadset } = useVoiceCallAvatar(visible);
+  const { entryPointed, call, calling } = useVoiceCallAvatar(visible);
   const { together } = useSnapshot(dokoAppearance);
   useEffect(() => {
     if (calling && dokoAppearance.together) {
@@ -788,10 +788,10 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
     }
   }, [calling]);
   const pointedControl = !live || call ? undefined : settingsPointed ? "settings" : entryPointed ? "call" : undefined;
-  const hoverHeadset = pointedControl === "call" && !together ? previewHeadset : undefined;
+  const resting = live && !call && isCatAtRest(activity, flowSignal);
   const nameCard = useSettingsNameCard({
     pointed: pointedControl === "settings",
-    resting: live && !call && isCatAtRest(activity, flowSignal),
+    resting,
     ending: flowSignal.stopping || flowSignal.failed || flowSignal.canceled,
     playing: together,
   });
@@ -799,7 +799,7 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
     <AssistantProfileAvatar
       size={96}
       flowSignal={flowSignal}
-      activity={hoverHeadset ? "idle" : activity}
+      activity={activity}
       animated={live}
       animateOnHover
       followPointer={live}
@@ -809,7 +809,6 @@ const AssistantRailProfileAvatar = memo(function AssistantRailProfileAvatar({
       ariaLabel={ariaLabel}
       nameCard={nameCard}
       pointedControl={pointedControl}
-      headset={hoverHeadset}
       {...call}
     />
   );
