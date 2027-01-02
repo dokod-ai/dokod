@@ -3391,7 +3391,7 @@ const AssistantConversation = memo(function AssistantConversation({
     }
   }, [paneGuestConversations.length]);
 
-  const handleOpenTask = useCallback(
+  const handleOpenTask = useDetachedCallback(
     (taskThreadId: string) => {
       if (!taskThreadId) return;
       if (isMatterOverlayOpen) {
@@ -3426,7 +3426,7 @@ const AssistantConversation = memo(function AssistantConversation({
       },
     };
   }, [focusedMatterId]);
-  const handleComposerJumpToQuote = useCallback(
+  const handleComposerJumpToQuote = useDetachedCallback(
     (payload: ConversationQuotePayload) => {
       if (!payload.messageId) return;
       if (matterQuoteJump) return matterQuoteJump.request(payload);
@@ -3617,6 +3617,7 @@ const AssistantConversation = memo(function AssistantConversation({
       state.answeringQuestionOptionIds,
       state.dismissingQuestionReplyIds,
       supersededQuestionReplyIds,
+      threadState.thread.status,
       unavailableTaskIds,
     ],
   );
@@ -3680,12 +3681,15 @@ const AssistantConversation = memo(function AssistantConversation({
       handleProactiveFollowUp,
       missingReferenceKeys,
       proactiveFollowUpDisabled,
+      questionActionDisabled,
       referenceHydrationErrors,
       renderQuestionCard,
       replyById,
       routerConversationId,
       service,
       t,
+      thread,
+      threadState.thread.status,
     ],
   );
   const publishedReplies = useMemo(
@@ -3970,7 +3974,7 @@ const AssistantConversation = memo(function AssistantConversation({
     runCount: threadState.runs.length,
     onClear: onClearPrimarySetupGuidance,
   });
-  const handleResendPrimaryGuidedMessage = useCallback(
+  const handleResendPrimaryGuidedMessage = useDetachedCallback(
     (text: string) => {
       onClearPrimarySetupGuidance(conversationScopeKey);
       thread.changeText(text);
@@ -4117,7 +4121,7 @@ const AssistantConversation = memo(function AssistantConversation({
     },
     [service],
   );
-  const handleConversationSend = useCallback((mode: "auto" | "queue" = "auto") => {
+  const handleConversationSend = useDetachedCallback((mode: "auto" | "queue" = "auto") => {
     if (thread.store.switchingExecution) return false;
     const rawText = thread.store.text;
     const sentText = rawText.trim();
@@ -4212,7 +4216,7 @@ const AssistantConversation = memo(function AssistantConversation({
       ),
     [routerConversationId, state.agent?.pendingReports],
   );
-  const handleOpenAssistantGeneralSettings = useCallback(
+  const handleOpenAssistantGeneralSettings = useDetachedCallback(
     () => onOpenSettings?.("general"),
     [onOpenSettings],
   );
@@ -4309,7 +4313,7 @@ const AssistantConversation = memo(function AssistantConversation({
     }
     return out;
   }, [paneNeedsYouItems]);
-  const handleLocateExternalConfirmation = useCallback(
+  const handleLocateExternalConfirmation = useDetachedCallback(
     (target: BlockingConfirmationItem) => {
       const match = paneNeedsYouByAttachmentId.get(target.id);
       if (match) {

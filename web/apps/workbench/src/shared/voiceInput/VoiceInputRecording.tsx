@@ -87,13 +87,13 @@ function Elapsed({ running }: { running: boolean }) {
 }
 
 /**
- * Takes the microphone button's place while an offline model records and then transcribes:
+ * Takes the microphone button's place while an offline model records:
  * discard, the time and loudness so far, and finish. The layout follows T3 Code's recording pill.
  */
 export function VoiceInputCapsule({
   phase, session, finishLabel, finishShortcut, onCancel, onFinish,
 }: {
-  phase: Exclude<VoiceInputPhase, "idle">;
+  phase: Exclude<VoiceInputPhase, "idle" | "transcribing">;
   session: VoiceInputSession | null;
   finishLabel: string;
   finishShortcut: string;
@@ -132,28 +132,19 @@ export function VoiceInputCapsule({
         </BareIconButton>
       </QuickTooltip>
       <span className="sr-only" role="status">{t(`common.chat.composer.voice.${phase}`)}</span>
-      {phase === "transcribing" ? (
-        <span className="chat-voice-capsule__transcribing" aria-hidden="true">
-          <Spinner size={14} />
-          <span className="truncate">{t("common.chat.composer.voice.transcribing")}</span>
-        </span>
-      ) : (
-        <>
-          <span className="chat-voice-capsule__dot" aria-hidden="true" />
-          <Elapsed running={listening} />
-          <LevelBars session={session} bars={CAPSULE_BARS} />
-          <QuickTooltip label={finishShortcut ? `${finishLabel} (${finishShortcut})` : finishLabel} side="top">
-            <BareIconButton
-              className="chat-voice-capsule__finish size-[var(--control-sm)] rounded-full"
-              aria-label={finishLabel}
-              aria-disabled={!listening}
-              onClick={() => { if (listening) onFinish(); }}
-            >
-              {listening ? <CheckIcon aria-hidden /> : <Spinner size={14} />}
-            </BareIconButton>
-          </QuickTooltip>
-        </>
-      )}
+      <span className="chat-voice-capsule__dot" aria-hidden="true" />
+      <Elapsed running={listening} />
+      <LevelBars session={session} bars={CAPSULE_BARS} />
+      <QuickTooltip label={finishShortcut ? `${finishLabel} (${finishShortcut})` : finishLabel} side="top">
+        <BareIconButton
+          className="chat-voice-capsule__finish size-[var(--control-sm)] rounded-full"
+          aria-label={finishLabel}
+          aria-disabled={!listening}
+          onClick={() => { if (listening) onFinish(); }}
+        >
+          {listening ? <CheckIcon aria-hidden /> : <Spinner size={14} />}
+        </BareIconButton>
+      </QuickTooltip>
     </span>
   );
 }
