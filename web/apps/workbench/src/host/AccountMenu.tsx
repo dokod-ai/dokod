@@ -47,6 +47,7 @@ import {
   type SettingsService,
 } from "../modules/settings/contract";
 import { warmGeneralSettingsData } from "./RailSettingsButton";
+import { CompactPersonaAvatar } from "../modules/assistant/presentation/CompactPersonaAvatar";
 import { SettingsDialog } from "../modules/settings/presentation";
 import { IAccountProfile } from "../modules/account-profile/contract";
 import { onDesktopSettingsOpenRequested } from "../shared/desktopShell";
@@ -648,6 +649,7 @@ export function AccountMenu({
           unreadRecaps={unreadRecaps}
           accountSettings={accountSettings}
           developerSettings={developerSettings}
+          renderAssistantAvatar={size => <CompactPersonaAvatar size={size} />}
           assistantSettingsIcon={
             onOpenAssistantSettings
               ? <DokoSettingsIcon size={15} />

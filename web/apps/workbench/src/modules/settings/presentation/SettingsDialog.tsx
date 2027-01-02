@@ -303,6 +303,7 @@ export function SettingsDialog({
   billingPreviewSetting,
   developerSettings,
   assistantSettingsIcon,
+  renderAssistantAvatar,
   onOpenAssistantSettings,
   onPreloadAssistantSettings,
 }: {
@@ -319,6 +320,7 @@ export function SettingsDialog({
   billingPreviewSetting?: ReactNode;
   developerSettings?: ReactNode;
   assistantSettingsIcon?: ReactNode;
+  renderAssistantAvatar: (size: number) => ReactNode;
   onOpenAssistantSettings?: () => void;
   onPreloadAssistantSettings?: () => void;
 }) {
@@ -588,7 +590,11 @@ export function SettingsDialog({
             <div className="flex flex-col gap-5">
               <SurfaceErrorBoundary>
                 <Suspense fallback={faqSkeleton}>
-                  <workbenchEntries.Component service={service} signedOut={signedOut} />
+                  <workbenchEntries.Component
+                    service={service}
+                    signedOut={signedOut}
+                    renderAssistantAvatar={renderAssistantAvatar}
+                  />
                 </Suspense>
               </SurfaceErrorBoundary>
             </div>
