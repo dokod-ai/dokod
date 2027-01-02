@@ -64,16 +64,23 @@ export function DrivePreview({
   const [imageMetrics, setImageMetrics] =
     useState<ImageFilePreviewMetrics | null>(null);
   const [loadedImageKey, setLoadedImageKey] = useState("");
-  const [backdropImageUrl, setBackdropImageUrl] = useState("");
   const [failedThumbnailUrl, setFailedThumbnailUrl] = useState("");
   const [originalRequestedKey, setOriginalRequestedKey] = useState("");
+  // The last gallery image shown, kept on screen until the next one can slide in.
+  const [heldImage, setHeldImage] = useState<{
+    readonly url: string;
+    readonly viewKey: string;
+    readonly galleryIndex: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!preview) {
       setLoadedImageKey("");
-      setBackdropImageUrl("");
       setFailedThumbnailUrl("");
       setOriginalRequestedKey("");
+      setHeldImage(null);
+      setImageMetrics(null);
+      setAnnotating(false);
     }
   }, [preview]);
 
@@ -119,25 +126,35 @@ export function DrivePreview({
   const isTargetImage = Boolean(
     preview && isPreviewImageResource(fileName, mimeType),
   );
-  const isCrossfadingLoadingImage = Boolean(
-    preview && preview.loading && !preview.error && isTargetImage && backdropImageUrl,
+  const holdsImage = Boolean(
+    preview &&
+      preview.loading &&
+      !preview.error &&
+      heldImage &&
+      galleryIndex >= 0 &&
+      isTargetImage,
   );
   const isDirectImage = Boolean(
-    isCrossfadingLoadingImage ||
-      (preview &&
-        !preview.loading &&
-        !preview.error &&
-        preview.url &&
-        isTargetImage),
+    preview &&
+      !preview.loading &&
+      !preview.error &&
+      preview.url &&
+      isTargetImage,
   );
 
   useEffect(() => {
     if (preview && !isTargetImage) {
       preloadDriveDocumentViewer();
       setLoadedImageKey("");
-      setBackdropImageUrl("");
     }
   }, [isTargetImage, preview]);
+
+  useEffect(() => {
+    if (!isDirectImage && !holdsImage) {
+      setHeldImage(null);
+      setImageMetrics(null);
+    }
+  }, [isDirectImage, holdsImage]);
 
   const activeImageUrl = preview?.url ?? "";
   const activeThumbnailUrl =
@@ -167,26 +184,34 @@ export function DrivePreview({
   const isImageLoaded = Boolean(
     activeImageKey && (loadedImageKey === activeImageKey || isImageDecoded(displayImageUrl)),
   );
+  const isAdjacentGalleryTransition = Boolean(
+    heldImage &&
+      galleryIndex >= 0 &&
+      Math.abs(galleryIndex - heldImage.galleryIndex) === 1,
+  );
+  const isUpgradingCurrentImage = Boolean(
+    heldImage && preview && heldImage.viewKey === preview.key,
+  );
   const showSourceLoader = useDelayedLoading(
-    Boolean(preview && preview.loading && !isCrossfadingLoadingImage),
+    Boolean(preview && preview.loading),
     120,
   );
   const showImageLoader = useDelayedLoading(
-    Boolean(isDirectImage && displayImageUrl && !isImageLoaded && !backdropImageUrl),
+    Boolean(
+      isDirectImage &&
+        !holdsImage &&
+        displayImageUrl &&
+        !isImageLoaded &&
+        !isAdjacentGalleryTransition &&
+        !isUpgradingCurrentImage,
+    ),
     150,
   );
 
   useEffect(() => {
-    setImageMetrics(null);
+    // Keep the zoom metrics across image switches: the preview reports them only when they change.
     setAnnotating(false);
   }, [key]);
-
-  useEffect(() => {
-    if (!preview) {
-      setLoadedImageKey("");
-      setAnnotating(false);
-    }
-  }, [preview]);
 
   const isDownloading = Boolean(
     preview && state.downloadingIds[preview.item.id],
@@ -216,7 +241,7 @@ export function DrivePreview({
   ) : null;
 
   const canAnnotate = Boolean(
-    isDirectImage && isImageLoaded && activeImageUrl && onAddAnnotatedImage,
+    isDirectImage && !holdsImage && isImageLoaded && activeImageUrl && onAddAnnotatedImage,
   );
 
   return (
@@ -224,7 +249,7 @@ export function DrivePreview({
       open={Boolean(preview)}
       title={preview?.item.name || t("drive.preview.filePreview")}
       description={preview?.item.path || t("drive.preview.filePreview")}
-      isDirectImage={isDirectImage}
+      isDirectImage={isDirectImage || holdsImage}
       copyImageUrl={isDirectImage && preview?.url ? preview.url : undefined}
       annotating={annotating && canAnnotate}
       canAnnotate={canAnnotate}
@@ -254,17 +279,7 @@ export function DrivePreview({
       warnings={preview?.warnings}
     >
       {preview ? (
-        isCrossfadingLoadingImage ? (
-          <div className="drive-lightbox-image-host relative">
-            <img
-              src={backdropImageUrl}
-              alt=""
-              aria-hidden="true"
-              referrerPolicy="no-referrer"
-              className="drive-lightbox-image-backdrop pointer-events-none absolute inset-0 m-auto max-h-full max-w-full object-contain opacity-65 transition-opacity duration-150"
-            />
-          </div>
-        ) : preview.loading ? (
+        preview.loading && !holdsImage ? (
           showSourceLoader ? (
             <div className="drive-lightbox-state-card" data-lightbox-card="true">
               <PortalDocumentLoader
@@ -292,37 +307,34 @@ export function DrivePreview({
               </Button>
             </div>
           </section>
-        ) : isDirectImage && displayImageUrl ? (
+        ) : (isDirectImage && displayImageUrl) || holdsImage ? (
           <div ref={imageHostRef} className="drive-lightbox-image-host relative">
-            {!isImageLoaded ? (
-              backdropImageUrl ? (
-                <img
-                  src={backdropImageUrl}
-                  alt=""
-                  aria-hidden="true"
-                  referrerPolicy="no-referrer"
-                  className="drive-lightbox-image-backdrop pointer-events-none absolute inset-0 m-auto max-h-full max-w-full object-contain opacity-65 transition-opacity duration-150"
-                />
-              ) : showImageLoader ? (
-                <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-                  <div className="drive-lightbox-state-card" data-lightbox-card="true">
-                    <PortalDocumentLoader
-                      kind="image"
-                      fileName={preview.item.name}
-                      mimeType={mimeType}
-                    />
-                  </div>
+            {showImageLoader || (holdsImage && showSourceLoader) ? (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+                <div className="drive-lightbox-state-card" data-lightbox-card="true">
+                  <PortalDocumentLoader
+                    kind="image"
+                    fileName={preview.item.name}
+                    mimeType={mimeType}
+                  />
                 </div>
-              ) : null
+              </div>
             ) : null}
             <ImageFilePreview
               ref={imageRef}
-              viewKey={preview.key}
+              viewKey={holdsImage ? heldImage?.viewKey : preview.key}
+              slideIndex={
+                holdsImage
+                  ? heldImage?.galleryIndex
+                  : galleryIndex >= 0
+                    ? galleryIndex
+                    : undefined
+              }
               isImageDecoded={isImageDecoded}
               model={{
-                objectUrl: displayImageUrl,
+                objectUrl: holdsImage && heldImage ? heldImage.url : displayImageUrl,
                 title: preview.item.name,
-                ...(displayImageMetrics
+                ...(!holdsImage && displayImageMetrics
                   ? {
                       width: displayImageMetrics.width,
                       height: displayImageMetrics.height,
@@ -334,6 +346,7 @@ export function DrivePreview({
               onMetricsChange={(nextMetrics) => {
                 setImageMetrics(nextMetrics);
                 if (
+                  !holdsImage &&
                   hasDistinctPreview &&
                   !showOriginalImage &&
                   nextMetrics.decoded &&
@@ -345,6 +358,7 @@ export function DrivePreview({
                 }
               }}
               onLoad={(size) => {
+                if (holdsImage) return;
                 if (displayImageUrl) {
                   markImageDecoded(
                     displayImageUrl,
@@ -352,10 +366,19 @@ export function DrivePreview({
                   );
                 }
                 setLoadedImageKey(activeImageKey);
-                setBackdropImageUrl(displayImageUrl);
+                setHeldImage(
+                  galleryIndex >= 0 && displayImageUrl
+                    ? {
+                        url: displayImageUrl,
+                        viewKey: preview.key,
+                        galleryIndex,
+                      }
+                    : null,
+                );
                 service.reportPreview(preview.key, { ready: true });
               }}
               onError={() => {
+                if (holdsImage) return;
                 if (!showOriginalImage && activeThumbnailUrl) {
                   setFailedThumbnailUrl(activeThumbnailUrl);
                   return;

@@ -1,6 +1,6 @@
 import { DriveSaveAction, useDriveSave } from "./DriveSaveAction";
 import { driveSaveKey, type DriveSaveSource } from "../contract";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./driveViewer.css";
 import {
   ImageFilePreview,
@@ -47,6 +47,7 @@ import {
   ImageAnnotationOverlay,
   type ImageAnnotationOverlayHandle,
 } from "../../../shared/image-annotation/ImageAnnotationOverlay";
+import { ImagePreviewPlaceholder } from "../../../shared/ImagePreviewPlaceholder";
 
 const LazyDriveDocumentViewer = driveDocumentViewer.Component;
 export { preloadDriveDocumentViewer } from "./driveDocumentViewerPreload";
@@ -416,24 +417,13 @@ export function DriveItemViewerDialog({
           />
         </section>
       ) : isDirectImage || holdsImage ? (
-        <div ref={imageHostRef} className="drive-lightbox-image-host relative">
+        <div ref={imageHostRef} className="drive-lightbox-image-host dokod-image-preview-stage">
           {showBackdropPreview ? (
-            <img
-              src={activeThumbnailUrl}
-              alt=""
-              referrerPolicy="no-referrer"
+            <ImagePreviewPlaceholder
+              src={activeThumbnailUrl!}
+              metrics={displayImageMetrics}
+              longImage={longImage}
               className="drive-lightbox-image-placeholder"
-              data-known-size={!longImage && displayImageMetrics ? "true" : undefined}
-              style={
-                !longImage && displayImageMetrics
-                  ? ({
-                      "--placeholder-natural-w": `${displayImageMetrics.width}px`,
-                      "--placeholder-aspect": String(
-                        displayImageMetrics.width / displayImageMetrics.height,
-                      ),
-                    } as CSSProperties)
-                  : undefined
-              }
               onLoad={() => setLoadedThumbnailUrl(activeThumbnailUrl ?? "")}
               onError={() => setFailedThumbnailUrl(activeThumbnailUrl ?? "")}
             />

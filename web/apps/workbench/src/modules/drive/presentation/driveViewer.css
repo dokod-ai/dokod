@@ -186,34 +186,9 @@
   position: relative;
   width: 100%;
   height: 100%;
-  container-type: size;
-  --lightbox-fit-margin: 24px;
 }
 .drive-lightbox-image-placeholder {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  margin: auto;
-  max-width: max(1px, calc(100% - var(--lightbox-fit-margin, 24px) * 2));
-  max-height: max(1px, calc(100% - var(--lightbox-fit-margin, 24px) * 2));
-  border-radius: 6px;
   box-shadow: 0 24px 64px rgb(0 0 0 / 48%);
-  object-fit: contain;
-  pointer-events: none;
-}
-.drive-lightbox-image-placeholder[data-known-size="true"] {
-  width: min(
-    var(--placeholder-natural-w),
-    max(1px, calc(100cqw - var(--lightbox-fit-margin, 24px) * 2)),
-    calc(max(1px, calc(100cqh - var(--lightbox-fit-margin, 24px) * 2)) * var(--placeholder-aspect))
-  );
-  height: auto;
-  aspect-ratio: var(--placeholder-aspect);
-}
-@container (max-width: 640px) {
-  .drive-lightbox-image-placeholder {
-    --lightbox-fit-margin: 12px;
-  }
 }
 .drive-lightbox-image-host .file-image-preview {
   background: transparent !important;
