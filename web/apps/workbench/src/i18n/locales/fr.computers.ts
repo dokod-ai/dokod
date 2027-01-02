@@ -771,6 +771,17 @@ export const frComputers = {
       loadingDetail: "Chargement du contenu du Skill…",
       moreActionsAria: "Plus d'actions pour {{name}}",
     },
+    market: {
+      heading: "Marché de Skills",
+      goTo: "Aller au marché de Skills",
+      loading: "Chargement du marché de Skills…",
+      empty: "Aucun Skill sur le marché pour le moment.",
+      badge: "Marché",
+      install: "Installer",
+      installing: "Installation…",
+      installed: "Installé",
+      alreadyExists: "Vous avez déjà un Skill avec ce nom de dossier. Supprimez-le dans Mes Skills avant l'installation.",
+    },
   },
   ux: {
     askAssistantToCreate: "Demander un Skill à doko",

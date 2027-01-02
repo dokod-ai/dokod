@@ -735,6 +735,17 @@ export const itComputers = {
       loadingDetail: "Caricamento contenuto Skill…",
       moreActionsAria: "Altre azioni per {{name}}",
     },
+    market: {
+      heading: "Mercato Skill",
+      goTo: "Vai al mercato Skill",
+      loading: "Caricamento mercato Skill…",
+      empty: "Ancora nessuna Skill nel mercato.",
+      badge: "Mercato",
+      install: "Installa",
+      installing: "Installazione…",
+      installed: "Installata",
+      alreadyExists: "Hai già una Skill con questo nome di directory. Eliminala in Le mie Skill prima di installare.",
+    },
   },
   ux: {
     askAssistantToCreate: "Chiedi a doko una Skill",

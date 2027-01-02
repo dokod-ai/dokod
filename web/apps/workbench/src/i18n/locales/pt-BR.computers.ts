@@ -739,6 +739,17 @@ export const ptBRComputers = {
       loadingDetail: "Carregando conteúdo do Skill…",
       moreActionsAria: "Mais ações para {{name}}",
     },
+    market: {
+      heading: "Mercado de Skills",
+      goTo: "Ir para o mercado de Skills",
+      loading: "Carregando mercado de Skills…",
+      empty: "Nenhum Skill no mercado ainda.",
+      badge: "Mercado",
+      install: "Instalar",
+      installing: "Instalando…",
+      installed: "Instalado",
+      alreadyExists: "Você já tem um Skill com este nome de diretório. Exclua-o em Meus Skills antes de instalar.",
+    },
   },
   ux: {
     askAssistantToCreate: "Pedir a doko para criar um Skill",

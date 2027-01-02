@@ -778,6 +778,17 @@ export const deComputers = {
       loadingDetail: "Skill-Inhalte werden geladen…",
       moreActionsAria: "Weitere Aktionen für {{name}}",
     },
+    market: {
+      heading: "Skill-Markt",
+      goTo: "Zum Skill-Markt",
+      loading: "Skill-Markt wird geladen…",
+      empty: "Noch keine Skills im Markt.",
+      badge: "Markt",
+      install: "Installieren",
+      installing: "Wird installiert…",
+      installed: "Installiert",
+      alreadyExists: "Du hast bereits einen Skill mit diesem Ordnernamen. Lösche ihn vor der Installation unter „Meine Skills“.",
+    },
   },
   ux: {
     askAssistantToCreate: "doko um einen Skill bitten",

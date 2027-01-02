@@ -731,6 +731,17 @@ export const enComputers = {
       loadingDetail: "Loading Skill contents…",
       moreActionsAria: "More actions for {{name}}",
     },
+    market: {
+      heading: "Skill Market",
+      goTo: "Go to Skill Market",
+      loading: "Loading Skill Market…",
+      empty: "No Skills in the market yet.",
+      badge: "Market",
+      install: "Install",
+      installing: "Installing…",
+      installed: "Installed",
+      alreadyExists: "You already have a Skill with this folder name. Delete it in My Skills before installing.",
+    },
   },
   ux: {
     askAssistantToCreate: "Ask doko to create a Skill",

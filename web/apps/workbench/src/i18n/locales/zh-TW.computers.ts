@@ -734,6 +734,17 @@ export const zhTWComputers = {
       loadingDetail: "正在載入技能內容…",
       moreActionsAria: "{{name}} 的更多操作",
     },
+    market: {
+      heading: "技能市集",
+      goTo: "前往技能市集",
+      loading: "正在載入技能市集…",
+      empty: "技能市集尚無技能。",
+      badge: "市集",
+      install: "安裝",
+      installing: "安裝中…",
+      installed: "已安裝",
+      alreadyExists: "已存在同名目錄的技能，請先在「我的技能」中刪除後再安裝",
+    },
   },
   ux: {
     askAssistantToCreate: "讓 doko 幫我建立技能",

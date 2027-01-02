@@ -95,6 +95,8 @@ function skillPort(listAll: AccountSkillsPort["listAll"]): AccountSkillsPort {
     detail: async (id) => makeDetail(id, "content"),
     setEnabled: async (id, enabled) => makeSkill(id, { enabled }),
     remove: async () => undefined,
+    listMarket: async () => [],
+    installFromMarket: async (id) => makeSkill(`from-${id}`, { marketSkillId: id }),
   };
 }
 
@@ -303,6 +305,8 @@ describe("AccountSkillsService SWR detail cache & preload", () => {
         detail: async () => makeDetail("x", "v1"),
         setEnabled: async (id, enabled) => makeSkill(id, { enabled }),
         remove: async () => undefined,
+        listMarket: async () => [],
+        installFromMarket: async () => makeSkill("x"),
       },
       lifetime.signal,
       observeAccountSkills().port,
@@ -342,6 +346,8 @@ describe("AccountSkillsService SWR detail cache & preload", () => {
         },
         setEnabled: async (id, enabled) => makeSkill(id, { enabled }),
         remove: async () => undefined,
+        listMarket: async () => [],
+        installFromMarket: async () => makeSkill("x"),
       },
       lifetime.signal,
       observeAccountSkills().port,
@@ -391,6 +397,8 @@ describe("AccountSkillsService SWR detail cache & preload", () => {
         },
         setEnabled: async (id, enabled) => makeSkill(id, { enabled }),
         remove: async () => undefined,
+        listMarket: async () => [],
+        installFromMarket: async () => makeSkill("x"),
       },
       lifetime.signal,
       observeAccountSkills().port,
@@ -448,5 +456,107 @@ describe("AccountSkillsService SWR detail cache & preload", () => {
     lifetime.abort();
     service.openDetail("s1");
     assert.equal(detailCalls, callsBeforeAbort);
+  });
+});
+
+describe("AccountSkillsService market", () => {
+  const row = { id: "m1", dir: "review", name: "Review", description: "" };
+
+  it("installs to the front of the account list and shows progress on that row only", async () => {
+    const lifetime = new AbortController();
+    const reply = deferred<AccountSkill>();
+    const service = new AccountSkillsService({
+      ...skillPort(async () => ({ skills: [makeSkill("old")], builtinSkills: [] })),
+      listMarket: async () => [row],
+      installFromMarket: () => reply.promise,
+    }, lifetime.signal, observeAccountSkills().port);
+    await service.open();
+    await service.openMarket();
+    assert.deepEqual(service.store.market.skills, [row]);
+
+    const installing = service.installFromMarket("m1");
+    assert.deepEqual(service.store.market.installing, ["m1"]);
+    reply.resolve(makeSkill("new", { marketSkillId: "m1" }));
+    await installing;
+    assert.deepEqual(service.store.market.installing, []);
+    assert.deepEqual(service.store.skills.map((item) => item.id), ["new", "old"]);
+    lifetime.abort();
+  });
+
+  it("keeps an installed Skill when an older account list arrives after it", async () => {
+    const lifetime = new AbortController();
+    const older = deferred<{ skills: AccountSkill[]; builtinSkills: [] }>();
+    const installed = makeSkill("new", { marketSkillId: "m1" });
+    let read = 0;
+    const service = new AccountSkillsService({
+      ...skillPort(async () => ++read === 1 ? older.promise : { skills: [installed], builtinSkills: [] }),
+      installFromMarket: async () => installed,
+    }, lifetime.signal, observeAccountSkills().port);
+    const opening = service.open();
+    await service.installFromMarket("m1");
+    older.resolve({ skills: [], builtinSkills: [] });
+    await opening;
+    assert.equal(read, 2);
+    assert.deepEqual(service.store.skills, [installed]);
+    lifetime.abort();
+  });
+
+  it("counts an install whose reply was lost as installed", async () => {
+    const lifetime = new AbortController();
+    const installed = makeSkill("new", { marketSkillId: "m1" });
+    let skills: AccountSkill[] = [];
+    const service = new AccountSkillsService({
+      ...skillPort(async () => ({ skills, builtinSkills: [] })),
+      installFromMarket: async () => {
+        skills = [installed];
+        throw new TypeError("Failed to fetch");
+      },
+    }, lifetime.signal, observeAccountSkills().port);
+    await service.open();
+    await service.installFromMarket("m1");
+    assert.deepEqual(service.store.skills, [installed]);
+    assert.deepEqual(service.store.market.installErrors, {});
+    lifetime.abort();
+  });
+
+  it("reports a directory the account already has on the row and allows another try", async () => {
+    const lifetime = new AbortController();
+    const imported = makeSkill("imported", { dir: "review", marketSkillId: "" });
+    let attempts = 0;
+    const service = new AccountSkillsService({
+      ...skillPort(async () => ({ skills: [imported], builtinSkills: [] })),
+      installFromMarket: async () => {
+        if (++attempts === 1) throw new DokodServerError("exists", 200, "SKILL_ALREADY_EXISTS");
+        return makeSkill("new", { marketSkillId: "m1" });
+      },
+    }, lifetime.signal, observeAccountSkills().port);
+    await service.open();
+    await service.installFromMarket("m1");
+    assert.equal(service.store.market.installErrors.m1, "computers.skills.market.alreadyExists");
+    assert.deepEqual(service.store.skills, [imported]);
+    await service.installFromMarket("m1");
+    assert.deepEqual(service.store.market.installErrors, {});
+    assert.equal(service.store.skills[0]?.id, "new");
+    lifetime.abort();
+  });
+
+  it("keeps the market list on screen when a later read fails", async () => {
+    const lifetime = new AbortController();
+    let reads = 0;
+    const service = new AccountSkillsService({
+      ...skillPort(async () => ({ skills: [], builtinSkills: [] })),
+      listMarket: async () => {
+        if (++reads === 2) throw new TypeError("Failed to fetch");
+        return [row];
+      },
+    }, lifetime.signal, observeAccountSkills().port);
+    await service.openMarket();
+    await service.openMarket();
+    assert.equal(service.store.market.phase, "ready");
+    assert.deepEqual(service.store.market.skills, [row]);
+    assert.notEqual(service.store.market.error, "");
+    await service.openMarket();
+    assert.equal(service.store.market.error, "");
+    lifetime.abort();
   });
 });

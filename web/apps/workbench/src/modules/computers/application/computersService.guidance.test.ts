@@ -403,6 +403,10 @@ function makePort(handlers: {
         throw new Error("unexpected");
       },
       remove: async () => undefined,
+      listMarket: async () => [],
+      installFromMarket: async () => {
+        throw new Error("unexpected");
+      },
     },
   };
 }

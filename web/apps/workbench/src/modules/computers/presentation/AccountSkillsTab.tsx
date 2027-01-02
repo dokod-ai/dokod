@@ -13,7 +13,6 @@ import { useSnapshot } from "valtio";
 import { Badge } from "@dokod/ui-system/components/badge";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
 import { Button } from "@dokod/ui-system/components/button";
-import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { Checkbox } from "@dokod/ui-system/components/checkbox";
 import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dialog";
 import {
@@ -35,8 +34,11 @@ import { Empty } from "@dokod/ui-system/components/empty";
 import { SearchInput } from "@dokod/ui-system/components/search-input";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { Switch } from "@dokod/ui-system/components/switch";
+import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
+import { UnderlineTabs } from "@dokod/ui-system/components/underline-tabs";
 import { SparklesLinedIcon } from "@dokod/ui-system/icons/linear-icons";
 import {
+  CheckIcon,
   ChevronDownIcon,
   CollapseLinedIcon,
   DeleteIcon,
@@ -54,6 +56,7 @@ import { isWorkflowSkill } from "../../../shared/chat/workflowSkill";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
+import { usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import { RIGHT_PANEL_TIERS } from "../../../shared/companionLayoutGeometry";
 import { ResizableDrawerHandle, useResizableDrawerWidth } from "../../../shared/ResizableDrawerHandle";
 import { ConnectorGlyph } from "./connectors/ConnectorRowShell";
@@ -192,6 +195,8 @@ export function AccountSkillsTab({
 }) {
   const { t } = useDokodI18n();
   const state = useSnapshot(service.store);
+  const visible = usePaneVisibility();
+  const [view, setView] = useState<"mine" | "market">("mine");
   const [query, setQuery] = useState("");
   const searchPlaceholder = t("computers.skills.tab.searchPlaceholder");
   const [draggingFiles, setDraggingFiles] = useState(false);
@@ -220,6 +225,15 @@ export function AccountSkillsTab({
   useEffect(() => {
     service.open();
   }, [service]);
+
+  // The page always opens on My Skills.
+  useEffect(() => {
+    if (!visible) setView("mine");
+  }, [visible]);
+
+  useEffect(() => {
+    if (view === "market") void service.openMarket();
+  }, [service, view]);
 
   useEffect(() => {
     if (state.busy) resetDrag();
@@ -268,6 +282,11 @@ export function AccountSkillsTab({
   ).length;
   const listLoading = state.phase === "idle" || state.phase === "loading";
   const showListLoading = useDelayedLoading(listLoading, 120);
+  // The market needs the account list to tell what is installed, so a failed
+  // read always shows there, even after another action cleared its message.
+  const marketListError =
+    state.phase === "error" ? state.error || t("common.requestErrors.defaultFallback") : "";
+  const listError = view === "mine" ? state.error : marketListError;
   const detailLoading =
     state.detail.skillId !== "" &&
     state.detail.phase === "loading" &&
@@ -298,6 +317,7 @@ export function AccountSkillsTab({
       onDrop={(event) => {
         resetDrag();
         if (!allowFileDrop(event) || state.busy) return;
+        setView("mine");
         const fallbackFiles = Array.from(event.dataTransfer.files ?? []);
         const rootEntries = snapshotDroppedEntries(event.dataTransfer);
         void resolveDroppedSkillFiles(rootEntries, fallbackFiles).then((files) => {
@@ -328,9 +348,9 @@ export function AccountSkillsTab({
           </div>
         </div>
       ) : null}
-      {state.error ? (
+      {listError ? (
         <div role="alert" className="flex items-center gap-2 type-small text-[var(--state-danger)]">
-          <span>{state.error}</span>
+          <span>{listError}</span>
           <Button variant="ghost" size="xs" onClick={() => service.open({ force: true })}>
             {t("common.actions.retry")}
           </Button>
@@ -338,15 +358,24 @@ export function AccountSkillsTab({
       ) : null}
 
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
-        <div className="flex shrink-0 items-center gap-2">
-          <h2 className="dokod-redbox-section-title">
-            <span>{t("computers.skills.tab.mySkillsHeading")}</span>
-            <span className="font-mono text-[11px] tabular-nums text-[var(--surface-ink-3)]">
-              <RollingNumber value={skills.length} />
-            </span>
-          </h2>
-        </div>
+        <UnderlineTabs
+          ariaLabel={t("computers.connectors.extensions.skillsTab")}
+          scrollLeftLabel={t("common.actions.scrollLeft")}
+          scrollRightLabel={t("common.actions.scrollRight")}
+          className="max-w-full border-b-0 px-0"
+          value={view}
+          tabs={[
+            {
+              value: "mine",
+              label: t("computers.skills.tab.mySkillsHeading"),
+              count: skills.length,
+            },
+            { value: "market", label: t("computers.skills.market.heading") },
+          ]}
+          onValueChange={setView}
+        />
 
+        {view === "mine" ? (
         <div className="flex min-w-0 flex-auto flex-wrap items-center justify-end gap-2">
           <div className="relative min-w-[180px] max-w-[var(--page-search-width,240px)] flex-1">
             <SearchInput
@@ -403,6 +432,7 @@ export function AccountSkillsTab({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        ) : null}
         <input
           ref={zipRef}
           type="file"
@@ -429,7 +459,7 @@ export function AccountSkillsTab({
         />
       </div>
 
-      {state.imports.length > 0 ? (
+      {view === "mine" && state.imports.length > 0 ? (
         <section
           aria-label={t("computers.skills.tab.pendingImportsHeading")}
           className="dokod-redbox-card flex flex-col gap-3 p-4"
@@ -503,6 +533,15 @@ export function AccountSkillsTab({
         </section>
       ) : null}
 
+      {view === "market" ? (
+        <SkillMarket
+          service={service}
+          market={state.market}
+          accountSkills={state.skills}
+          accountLoading={listLoading}
+          accountReady={state.phase === "ready"}
+        />
+      ) : (
       <section aria-label={t("computers.skills.tab.mySkillsHeading")} className="flex flex-col">
         {listLoading ? (
           showListLoading ? (
@@ -526,6 +565,14 @@ export function AccountSkillsTab({
                 >
                   <UploadIcon aria-hidden size={14} />
                   <span>{t("computers.skills.tab.importZip")}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setView("market")}
+                >
+                  {t("computers.skills.market.goTo")}
                 </Button>
               </div>
             ) : null}
@@ -551,16 +598,22 @@ export function AccountSkillsTab({
                   >
                     <ConnectorGlyph name={skill.name} iconUrl="" />
                     <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          id={labelId}
-                          className="truncate type-small-strong text-[var(--text-primary)] group-hover/skill-open:underline group-hover/skill-open:underline-offset-2"
-                        >
-                          {skill.name}
-                        </span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <OverflowTooltip label={skill.name}>
+                          <span
+                            id={labelId}
+                            className="min-w-0 truncate type-small-strong text-[var(--text-primary)] group-hover/skill-open:underline group-hover/skill-open:underline-offset-2"
+                          >
+                            {skill.name}
+                          </span>
+                        </OverflowTooltip>
+                        {skill.marketSkillId ? (
+                          <Badge>{t("computers.skills.market.badge")}</Badge>
+                        ) : null}
                         {skill.dir !== skill.name ? (
-                          <Badge variant="outline" className="h-auto min-h-5 max-w-full font-mono whitespace-normal [overflow-wrap:anywhere]">
-                            {skill.dir}
+                          // Gives way before the name does.
+                          <Badge variant="outline" className="min-w-12 shrink-[999] font-mono">
+                            <span className="min-w-0 truncate">{skill.dir}</span>
                           </Badge>
                         ) : null}
                       </span>
@@ -642,6 +695,7 @@ export function AccountSkillsTab({
           </ul>
         )}
       </section>
+      )}
 
       <ConfirmationDialog
         open={deleteTarget !== null}
@@ -767,5 +821,117 @@ export function AccountSkillsTab({
         </DrawerContent>
       </Drawer>
     </div>
+  );
+}
+
+function SkillMarket({
+  service,
+  market,
+  accountSkills,
+  accountLoading,
+  accountReady,
+}: {
+  service: AccountSkills;
+  market: AccountSkills["store"]["market"];
+  accountSkills: AccountSkills["store"]["skills"];
+  accountLoading: boolean;
+  accountReady: boolean;
+}) {
+  const { t } = useDokodI18n();
+  const idPrefix = useId();
+  const skills = useMemo(
+    () => market.skills.filter((item) => !isWorkflowSkill(item)),
+    [market.skills],
+  );
+  const installedIds = useMemo(
+    () => new Set(accountSkills.map((item) => item.marketSkillId)),
+    [accountSkills],
+  );
+  // Which rows are installed comes from the account list.
+  const loading = accountLoading || market.phase === "idle" || market.phase === "loading";
+  const showLoading = useDelayedLoading(loading, 120);
+
+  return (
+    <section aria-label={t("computers.skills.market.heading")} className="flex flex-col gap-4">
+      {market.error ? (
+        <div role="alert" className="flex items-center gap-2 type-small text-[var(--state-danger)]">
+          <span>{market.error}</span>
+          <Button variant="ghost" size="xs" onClick={() => void service.openMarket()}>
+            {t("common.actions.retry")}
+          </Button>
+        </div>
+      ) : null}
+      {loading ? (
+        showLoading ? (
+          <PanelLoadingSkeleton label={t("computers.skills.market.loading")} rows={3} />
+        ) : null
+      ) : skills.length === 0 ? (
+        market.phase === "ready" ? (
+          <Empty variant="boxed" className="dokod-page-empty">
+            <p className="m-0 type-small-strong text-[var(--text-primary)]">
+              {t("computers.skills.market.empty")}
+            </p>
+          </Empty>
+        ) : null
+      ) : (
+        <ul className="dokod-connector-grid m-0 grid list-none grid-cols-1 gap-[var(--grid-gutter,16px)] p-0 md:grid-cols-12">
+          {skills.map((skill) => {
+            const labelId = `${idPrefix}-name-${skill.id}`;
+            const actionId = `${idPrefix}-action-${skill.id}`;
+            const installed = installedIds.has(skill.id);
+            const installing = !installed && market.installing.includes(skill.id);
+            const error = installed ? undefined : market.installErrors[skill.id];
+            return (
+              <li
+                key={skill.id}
+                className="dokod-connector-row flex min-h-[76px] items-center justify-between gap-3.5 rounded-[var(--radius-card)] border border-[var(--border-1)] bg-[var(--card)] p-4 md:col-span-6"
+              >
+                <ConnectorGlyph name={skill.name} iconUrl="" />
+                <div className="min-w-0 flex-1">
+                  <OverflowTooltip label={skill.name}>
+                    <span
+                      id={labelId}
+                      className="block truncate type-small-strong text-[var(--text-primary)]"
+                    >
+                      {skill.name}
+                    </span>
+                  </OverflowTooltip>
+                  {error ? (
+                    <p role="alert" className="m-0 mt-1 type-meta text-[var(--state-danger)] [overflow-wrap:anywhere]">
+                      {error}
+                    </p>
+                  ) : (
+                    <p className="m-0 mt-1 truncate type-meta text-[var(--text-secondary)]">
+                      {skill.description}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  id={actionId}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  aria-labelledby={`${actionId} ${labelId}`}
+                  disabled={!accountReady || installed || installing}
+                  onClick={() => void service.installFromMarket(skill.id)}
+                >
+                  {installed ? (
+                    <CheckIcon aria-hidden size={14} />
+                  ) : installing ? (
+                    <Spinner size={14} />
+                  ) : null}
+                  {installed
+                    ? t("computers.skills.market.installed")
+                    : installing
+                      ? t("computers.skills.market.installing")
+                      : t("computers.skills.market.install")}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

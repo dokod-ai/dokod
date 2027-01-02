@@ -734,6 +734,17 @@ export const zhCNComputers = {
       loadingDetail: "正在加载技能内容…",
       moreActionsAria: "{{name}} 的更多操作",
     },
+    market: {
+      heading: "技能市场",
+      goTo: "去技能市场",
+      loading: "正在加载技能市场…",
+      empty: "技能市场暂无技能。",
+      badge: "市场",
+      install: "安装",
+      installing: "安装中…",
+      installed: "已安装",
+      alreadyExists: "已存在同名目录的技能，请先在「我的技能」中删除后再安装。",
+    },
   },
   ux: {
     askAssistantToCreate: "让 doko 帮我写一个技能",

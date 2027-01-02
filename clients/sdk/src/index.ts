@@ -133,7 +133,7 @@ export type { MediaMetadata } from "./resources/media-metadata.js";
 
 export type * from "./automation/github.js";
 
-export type { AccountSkill, AccountSkillDetail, AccountSkillsList, BuiltinSkill, SkillClient } from "./skills/client.js";
+export type { AccountSkill, AccountSkillDetail, AccountSkillsList, BuiltinSkill, MarketSkill, SkillClient } from "./skills/client.js";
 
 export type { SlackClient, SlackOAuthConfig, SlackOAuthStart, SlackRegistration } from "./channels/slack.js";
 export type { DiscordClient, DiscordRegistration } from "./channels/discord.js";

@@ -256,11 +256,35 @@ const stubServices = {
     accountSkills: {
       store: proxy({
         phase: "ready",
-        skills: [],
+        skills: [] as Record<string, unknown>[],
+        error: "",
         imports: [],
+        deleting: [] as string[],
         detail: { skillId: "" },
+        market: {
+          phase: "ready",
+          skills: [] as Record<string, unknown>[],
+          error: "",
+          installing: [] as string[],
+          installErrors: {} as Record<string, string>,
+        },
       }),
-      open() {},
+      forcedReads: 0,
+      open(options?: { force?: boolean }) {
+        if (options?.force) this.forcedReads++;
+      },
+      marketReads: 0,
+      openMarket() {
+        this.marketReads++;
+      },
+      installs: [] as string[],
+      installFromMarket(id: string) {
+        this.installs.push(id);
+      },
+      inspected: [] as string[],
+      inspect(files: File[]) {
+        this.inspected.push(...files.map((file) => file.name));
+      },
       listActive: false,
       setListActive(active: boolean) {
         this.listActive = active;
@@ -593,6 +617,135 @@ describe("ConnectorsPage navigation & underline preservation", () => {
       await page.unmount();
     }
     assert.equal(skills.listActive, false);
+  });
+
+  it("opens on My Skills, and shows and installs market Skills only on the market tab", async () => {
+    const skills = stubServices.computers.accountSkills;
+    const { market } = skills.store;
+    market.skills = [
+      { id: "m-new", dir: "new", name: "New", description: "" },
+      { id: "m-off", dir: "off", name: "Off", description: "" },
+      { id: "m-same", dir: "same", name: "Same", description: "" },
+      { id: "m-flow", dir: "workflow-release", name: "Flow", description: "" },
+    ];
+    const page = await mountConnectorsPage(["/workbench/extensions/skills"], { onAskAssistant() {} });
+    const button = (key: string) =>
+      Array.from(page.container.querySelectorAll<HTMLButtonElement>("button")).find((item) => item.textContent === key);
+    const click = (target: HTMLButtonElement | null | undefined) => {
+      assert.ok(target);
+      return act(async () => target.click());
+    };
+    const actions = () =>
+      Array.from(page.container.querySelectorAll<HTMLButtonElement>("li button")).map((item) => [
+        item.parentElement?.querySelector("[id*=-name-]")?.textContent,
+        item.textContent?.replace("computers.skills.market.", ""),
+        item.disabled,
+      ]);
+    try {
+      assert.equal(page.getTabButton("mine")?.getAttribute("aria-selected"), "true");
+      assert.equal(skills.marketReads, 0);
+      assert.ok(button("computers.skills.tab.importZip"));
+
+      await click(button("computers.skills.market.goTo"));
+      assert.equal(page.getTabButton("market")?.getAttribute("aria-selected"), "true");
+      assert.equal(skills.marketReads, 1);
+      assert.equal(page.container.querySelector("input:not([type=file])"), null);
+      assert.equal(button("computers.skills.tab.importButton"), undefined);
+      assert.equal(button("computers.ux.askAssistantToCreate"), undefined);
+
+      await act(async () => {
+        skills.store.skills = [
+          { id: "s-off", dir: "off", name: "Off", description: "", enabled: false, marketSkillId: "m-off" },
+          { id: "s-same", dir: "same", name: "Same", description: "", enabled: true, marketSkillId: "" },
+        ];
+      });
+      assert.deepEqual(actions(), [
+        ["New", "install", false],
+        ["Off", "installed", true],
+        ["Same", "install", false],
+      ]);
+      await click(page.container.querySelector<HTMLButtonElement>("li button"));
+      assert.deepEqual(skills.installs, ["m-new"]);
+      await act(async () => {
+        market.installing = ["m-new"];
+        market.installErrors = { "m-same": "already there" };
+      });
+      assert.deepEqual(actions()[0], ["New", "installing", true]);
+      assert.equal(page.container.querySelector('li [role="alert"]')?.textContent, "already there");
+
+      await click(page.getTabButton("mine"));
+      const marked = Array.from(page.container.querySelectorAll("li")).filter((item) =>
+        item.textContent?.includes("computers.skills.market.badge"),
+      );
+      assert.deepEqual(marked.map((item) => item.querySelector("[id^=account-skill-]")?.id), ["account-skill-s-off"]);
+
+      await click(page.getTabButton("market"));
+      await page.clickTopTab("connectors");
+      await page.clickTopTab("skills");
+      assert.equal(page.getTabButton("mine")?.getAttribute("aria-selected"), "true");
+    } finally {
+      await page.unmount();
+      skills.store.skills = [];
+      Object.assign(market, { skills: [], installing: [], installErrors: {} });
+    }
+  });
+
+  it("offers no market install until the account list has loaded, and retries that list", async () => {
+    const skills = stubServices.computers.accountSkills;
+    const { market } = skills.store;
+    market.skills = [{ id: "m-new", dir: "new", name: "New", description: "" }];
+    Object.assign(skills.store, { phase: "error", error: "list failed" });
+    const page = await mountConnectorsPage(["/workbench/extensions/skills"]);
+    const install = () => page.container.querySelector<HTMLButtonElement>("li button");
+    const alert = () => page.container.querySelector('[role="alert"]');
+    try {
+      const marketTab = page.getTabButton("market");
+      assert.ok(marketTab);
+      await act(async () => marketTab.click());
+      assert.equal(install()?.textContent, "computers.skills.market.install");
+      assert.equal(install()?.disabled, true);
+      assert.equal(alert()?.querySelector("span")?.textContent, "list failed");
+
+      // Another action can clear the message while the list is still missing.
+      await act(async () => {
+        skills.store.error = "";
+      });
+      assert.equal(install()?.disabled, true);
+      assert.equal(alert()?.querySelector("span")?.textContent, "common.requestErrors.defaultFallback");
+      const retry = alert()?.querySelector<HTMLButtonElement>("button");
+      assert.ok(retry);
+      await act(async () => retry.click());
+      assert.equal(skills.forcedReads, 1);
+
+      await act(async () => {
+        skills.store.phase = "ready";
+      });
+      assert.equal(install()?.disabled, false);
+      assert.equal(alert(), null);
+    } finally {
+      await page.unmount();
+      Object.assign(skills.store, { phase: "ready", error: "" });
+      market.skills = [];
+    }
+  });
+
+  it("returns to My Skills to import a file dropped on the market tab", async () => {
+    const skills = stubServices.computers.accountSkills;
+    const page = await mountConnectorsPage(["/workbench/extensions/skills"]);
+    try {
+      const marketTab = page.getTabButton("market");
+      assert.ok(marketTab);
+      await act(async () => marketTab.click());
+      const drop = new window.Event("drop", { bubbles: true, cancelable: true });
+      Object.assign(drop, { dataTransfer: { types: ["Files"], files: [{ name: "review.zip" }], items: [] } });
+      await act(async () => {
+        marketTab.dispatchEvent(drop);
+      });
+      assert.equal(page.getTabButton("mine")?.getAttribute("aria-selected"), "true");
+      assert.deepEqual(skills.inspected, ["review.zip"]);
+    } finally {
+      await page.unmount();
+    }
   });
 
   it("supports deep-linking ?view=, direct Skills entry defaulting to discover, and browser Back/Forward", async () => {

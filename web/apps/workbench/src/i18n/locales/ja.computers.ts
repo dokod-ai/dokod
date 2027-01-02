@@ -734,6 +734,17 @@ export const jaComputers = {
       loadingDetail: "Skill 内容を読み込み中…",
       moreActionsAria: "{{name}} のその他の操作",
     },
+    market: {
+      heading: "Skill マーケット",
+      goTo: "Skill マーケットへ",
+      loading: "Skill マーケットを読み込み中…",
+      empty: "マーケットに Skill はまだありません。",
+      badge: "マーケット",
+      install: "インストール",
+      installing: "インストール中…",
+      installed: "インストール済み",
+      alreadyExists: "同じディレクトリ名の Skill がすでに存在します。「マイ Skill」で削除してからインストールしてください。",
+    },
   },
   ux: {
     askAssistantToCreate: "doko に Skill を作ってもらう",

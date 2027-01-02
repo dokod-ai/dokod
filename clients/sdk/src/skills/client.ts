@@ -9,8 +9,18 @@ export interface AccountSkill {
   sha256: string;
   sizeBytes: string;
   enabled: boolean;
+  /** The market Skill it was installed from; empty when it did not come from the market. */
+  marketSkillId: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A Skill the market lists now. */
+export interface MarketSkill {
+  id: string;
+  dir: string;
+  name: string;
+  description: string;
 }
 
 export interface AccountSkillDetail {
@@ -89,6 +99,13 @@ export function createSkillClient(
     },
     async remove(id: string, signal: AbortSignal): Promise<void> {
       await api.deleteAccountSkill<{ id?: string }>(signal, { path: { id } });
+    },
+    async listMarket(signal: AbortSignal): Promise<MarketSkill[]> {
+      return (await api.listMarketSkills<{ skills?: MarketSkill[] }>(signal)).skills ?? [];
+    },
+    /** Copies a listed market Skill into the account, enabled. */
+    installFromMarket(id: string, signal: AbortSignal): Promise<AccountSkill> {
+      return api.installMarketSkill<AccountSkill>(signal, { path: { id }, body: {} });
     },
   };
 }
