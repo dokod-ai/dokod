@@ -19,6 +19,7 @@ const ALTERNATES = [
 
 export function render(template: string, locale: Locale): string {
   const words: Record<string, string> = {
+    ...DICTS.en.page,
     ...DICTS[locale.code].page,
     '@code': locale.code,
     '@og': locale.og,

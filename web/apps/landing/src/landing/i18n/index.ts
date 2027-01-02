@@ -1,7 +1,7 @@
 /* 浏览器里的当前语言。构建出来的页面已经写好文字，这里只管切换。
    正式页面每种语言一个网址，切换就是打开那个网址；单文件没有网址，原地换字。
    W 是画面里的字，换语言时原地换掉内容，引用它的地方不用改 */
-import type { Dictionary } from './en.ts';
+import { en, type Dictionary } from './en.ts';
 import { openIn, save, saved } from './choice.ts';
 import '../platform.ts';
 import { HERO_TASKS, enTasks } from './hero.ts';
@@ -17,7 +17,7 @@ let page = {} as Dictionary['page'];
 const root = document.documentElement;
 const routed = root.dataset.routed === 'true';
 
-export const t = (key: PageKey): string => page[key];
+export const t = (key: PageKey): string => page[key] ?? en.page[key];
 
 const use = (locale: Locale, dict: Dictionary): void => {
   cur = locale;

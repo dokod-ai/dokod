@@ -103,6 +103,7 @@ export const zh: Dictionary = {
     'foot.top': '返回顶部',
     'foot.rights': '© 2026 dokod. 保留所有权利。',
     'dl.title': '下载客户端',
+    'dl.sub': '全部 0 配置，下载登录即可控制你所有电脑和 Agent',
     'dl.local': '没有云电脑，也能在自己的 Mac 上用',
     'dl.note': '支持 Apple 芯片的 Mac，macOS 14 及以上',
     'dl.mac': '下载 Mac 客户端',

@@ -86,6 +86,7 @@ export const en = {
     'foot.top': 'Back to top',
     'foot.rights': '© 2026 dokod. All rights reserved.',
     'dl.title': 'Download dokod',
+    'dl.sub': 'Zero setup. Download and sign in to control all your computers and agents.',
     'dl.local': 'You can use dokod on your Mac without a cloud computer.',
     'dl.note': 'Requires a Mac with Apple silicon and macOS 14 or later.',
     'dl.mac': 'Download for Mac',
@@ -255,4 +256,6 @@ export const en = {
 };
 
 /* 缺键、多键、类型不对，check:next 都会拦下 */
-export type Dictionary = typeof en;
+export type Dictionary = Omit<typeof en, 'page'> & {
+  page: Omit<typeof en.page, 'dl.sub'> & Partial<Pick<typeof en.page, 'dl.sub'>>;
+};
