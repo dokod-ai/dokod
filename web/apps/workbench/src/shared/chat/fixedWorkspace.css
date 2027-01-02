@@ -60,7 +60,14 @@
 }
 /* The expand arrows stay in sight, not only while the row is highlighted. */
 .chat-palette--workspace .rich-text-at-mention-palette__row-actions {
+  align-items: stretch;
+  padding: 0;
   opacity: 1;
+}
+/* The whole end of the row expands it; the padding keeps the arrow where it was. */
+.chat-palette--workspace .chat-workspace-enter {
+  padding: 0 12px 0 10px;
+  border-radius: 0 var(--radius-row) var(--radius-row) 0;
 }
 .chat-palette--workspace .rich-text-at-mention-palette__row-with-actions {
   border-radius: var(--radius-row);
