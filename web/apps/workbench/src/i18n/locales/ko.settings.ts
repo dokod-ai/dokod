@@ -129,7 +129,7 @@ export const koSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "doko 미리보기 캐시 비우기",
-    clearDescription: "로컬에 저장된 doko 미리보기 스냅샷을 즉시 삭제하고 다른 탭의 오래된 쓰기를 차단합니다.",
+    clearDescription: "이 기기에 저장된 doko 홈 미리보기를 지웁니다.",
     clearAction: "캐시 비우기",
     clearedToast: "doko 미리보기 캐시를 비웠습니다.",
     clearFailedToast: "doko 미리보기 캐시를 비우지 못했습니다. 다시 시도해 주세요.",

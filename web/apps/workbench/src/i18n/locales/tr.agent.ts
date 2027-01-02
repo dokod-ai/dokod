@@ -32,10 +32,10 @@ export const trAgent = {
     addComputerAction: "Bilgisayar ekle",
     computersSectionTitle: "Bilgisayarlarım",
     hostedAgentsLabel: "Barındırılan Agent'lar",
-    sharedAgentsAll_one: "{{count}} Agent türü tüm bilgisayarlarda kullanılabilir",
-    sharedAgentsAll_other: "{{count}} Agent türü tüm bilgisayarlarda kullanılabilir",
-    sharedAgentsOnline_one: "{{count}} Agent türü çevrimiçi tüm bilgisayarlarda kullanılabilir",
-    sharedAgentsOnline_other: "{{count}} Agent türü çevrimiçi tüm bilgisayarlarda kullanılabilir",
+    sharedAgentsAll_one: "{{count}} Agent tüm bilgisayarlarda kullanılabilir",
+    sharedAgentsAll_other: "{{count}} Agent tüm bilgisayarlarda kullanılabilir",
+    sharedAgentsOnline_one: "{{count}} Agent çevrimiçi tüm bilgisayarlarda kullanılabilir",
+    sharedAgentsOnline_other: "{{count}} Agent çevrimiçi tüm bilgisayarlarda kullanılabilir",
     sharedAgentsInstalledOn: "{{computer}} üzerinde kurulu",
     sharedAgentsNote: "Bir bilgisayarında kurulu Agent'lar, hesap ve kimlik bilgilerini kaynak cihazlarda tutarak yürütme ortamı sanallaştırmasıyla diğer bilgisayarlarına yerel olarak uzanır; genellikle yeniden kurman veya giriş yapman gerekmez —\nhesabı başka bir bilgisayarda barındırmak veya başka bir hesapla giriş yapmak istersen Agent'ı o bilgisayara kurman yeterlidir.",
     connectMacTitleWithAgents: "Mac'ini bağla, mevcut Agent'larını hemen kullan",
@@ -80,8 +80,8 @@ export const trAgent = {
     untitledTask: "Adsız görev",
     liveOverview: "Canlı görev genel bakışı",
     trailing: {
-      waiting: "İşlem gerekiyor",
-      later: "Yanıtınızı bekliyor",
+      waiting: "Kararınız gerekiyor",
+      later: "Beklemede",
       failed: "Başarısız",
       pinned: "Pin",
     },
@@ -100,7 +100,7 @@ export const trAgent = {
   },
   composer: {
     input: "Agent'a mesaj yaz",
-    placeholder: "Görev veya dosyalar için @, istem ve beceriler için /, Workflow için $ yazın",
+    placeholder: "Görev, dosya, istem ve beceriler için @, Workflow için $ yazın",
     placeholders: {
       task1: "Detay ekleyin veya Agent'tan test yazıp doğrulama yapmasını isteyin",
       task2: "@ ile hızlı istem ve beceriler, $ ile Workflow",
@@ -137,20 +137,20 @@ export const trAgent = {
     },
     commandsError: {
       unavailable:
-        "Ortam çalışmıyor veya komut listelemeyi desteklemiyor. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
+        "Komut listesi şu anda gösterilemiyor. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
       precondition:
-        "Mevcut ortam durumunda komutlar listelenemiyor. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
+        "Komut listesi şu anda gösterilemiyor. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
       notInstalled: "Komutlarını görmek için önce bu Agent'ı yükleyin.",
       credentialsRejected:
         "Model kimlik doğrulama ayarları geçersiz. Yapılandırmanızı kontrol edip tekrar deneyin.",
       agentBusy: "Bu Agent başka değişiklikler uyguluyor. Biraz sonra komutları yenileyin.",
       aborted: "Yapılandırma veya durum az önce değişti. Yenileyip tekrar deneyin.",
       unimplemented:
-        "Bu ortam komut listelemeyi desteklemiyor. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
+        "Komut listesi şu anda gösterilemiyor. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
       timeout:
         "Komut listesi yüklenirken zaman aşımı oluştu. Yenileyip tekrar deneyin veya doğrudan yazıp gönderin.",
       fallback:
-        "Komutlar şu anda yüklenemedi. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
+        "Komut listesi şu anda gösterilemiyor. Komutları yine de doğrudan yazıp gönderebilirsiniz.",
       selectModelFirst: "Komutları görüntülemek için bir model kaynağı ve model seçin.",
     },
     controls: {
@@ -193,7 +193,7 @@ export const trAgent = {
       routerTargetMissing:
         "doko'nun çalışma ortamı veya Agent'ı ({{agent}}) kullanılamıyor. doko sayfasından yeniden yapılandırın.",
       threadTargetMissing:
-        "Bu Oturumun bulut bilgisayarı veya Agent'ı ({{agent}}) kullanılamıyor.",
+        "Bu konuşmada kullanılan bilgisayar veya Agent ({{agent}}) geçici olarak kullanılamıyor.",
       routerAgentNotInstalled:
         "doko'nun Agent'ı ({{agent}}) henüz yüklü değil. doko sayfasından yükleyin veya değiştirin.",
       agentNotInstalled:
@@ -292,7 +292,7 @@ export const trAgent = {
       openTaskAria: "Görev ayrıntılarını aç: {{title}}",
       openInboxAria: "Gelen kutusu ayrıntılarını aç: {{title}}",
       statusRunning: "Çalışıyor",
-      statusWaiting: "Onay bekliyor",
+      statusWaiting: "Karar bekliyor",
       statusDone: "Tamamlandı",
       statusFailed: "Başarısız",
       statusUnread: "Okunmadı",
@@ -321,9 +321,9 @@ export const trAgent = {
       stopFailed: "Bu görev durdurulamadı. Lütfen tekrar deneyin.",
       todoProgress: "Görevler: {{completed}}/{{total}}",
       wrappedUp: "Arşivlendi",
-      moreTasksWaiting: "+{{count}}, {{waiting}} onay bekliyor",
+      moreTasksWaiting: "+{{count}}, {{waiting}} kararınızı bekliyor",
       moreTasksFailed: "+{{count}}, {{failed}} başarısız",
-      moreTasksWaitingAndFailed: "+{{count}}, {{waiting}} bekliyor, {{failed}} başarısız",
+      moreTasksWaitingAndFailed: "+{{count}}, {{waiting}} karar bekliyor, {{failed}} başarısız",
     },
     subtask: {
       panelLabel: "Alt görev",
@@ -375,7 +375,7 @@ export const trAgent = {
     needsYou_one: "{{count}} öğe için kararınız gerekiyor",
     needsYou_other: "{{count}} öğe için kararınız gerekiyor",
     pendingChoice: {
-      badge: "Onay bekliyor",
+      badge: "Kararınız gerekiyor",
     },
     unreadDivider: "Yeni yanıtlar",
     collapsedClues: {
@@ -444,10 +444,10 @@ export const trAgent = {
   },
   interaction: {
     approvalTitle: "Onay gerekiyor",
-    approvalNoOptions: "Bu onay isteği herhangi bir seçenek içermiyor.",
-    questionNoQuestions: "Bu istem herhangi bir soru içermiyor.",
+    approvalNoOptions: "Bu onay isteği eksik göründüğü için şu anda işlem yapılamıyor.",
+    questionNoQuestions: "Bu onay isteği eksik göründüğü için şu anda işlem yapılamıyor.",
     questionTitle: "Agent yanıtınızı bekliyor",
-    questionInvalid: "Bazı soruların kimliği veya metni eksik.",
+    questionInvalid: "Bu onay isteği eksik göründüğü için şu anda işlem yapılamıyor.",
     unsupportedFormat:
       "Bu etkileşim içeriği henüz görüntülenemiyor. Sohbeti açık tutun veya daha sonra tekrar deneyin.",
     otherAnswerPlaceholder: "Diğer yanıt…",
@@ -488,7 +488,7 @@ export const trAgent = {
     toolDetailsMismatch: "Araç çağrısı ayrıntıları yüklenemedi. Lütfen tekrar deneyin.",
     messageBodyMismatch: "Mesaj içeriği yüklenemedi. Lütfen tekrar deneyin.",
     threadNotAcceptingInput: "Bu görev şu anda yeni girdi kabul etmiyor.",
-    noActiveRunToSteer: "Yönlendirilecek etkin bir Tur yok.",
+    noActiveRunToSteer: "Şu anda çalışan bir görev yok. Doğrudan yeni bir mesaj gönderebilirsiniz.",
     replyNoSlashCommand:
       "Yanıt alıntısıyla birlikte slash komutları kullanılamaz. Alıntıyı temizleyin veya normal bir mesaj gönderin.",
     commentScreenshotReleased: "Yorum ekran görüntüsü artık kullanılamıyor. Alanı tekrar seçin.",

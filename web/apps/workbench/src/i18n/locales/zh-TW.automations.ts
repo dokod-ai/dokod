@@ -67,7 +67,7 @@ export const zhTWAutomations = {
     pauseAria: "暫停 {{title}}",
     resumeAria: "啟用 {{title}}",
     attachmentsAria: "附件",
-    syncFailedNotice: "規則已儲存，排程同步失敗",
+    syncFailedNotice: "自動化已儲存，但還沒同步成功。你可以在詳細頁面點擊「重新同步」。",
     pauseReason: "暫停原因：{{reason}}",
     triggerLabel: "觸發條件",
     nextRunLabel: "下次執行",

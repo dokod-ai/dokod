@@ -122,7 +122,7 @@ export const zhTW: Dictionary = {
       writes: '次寫入',
       requests: '個資料請求',
       ends: ['你的電腦', '雲端電腦'],
-      measured: 'Linux 跨機實測，連續寫入 4 MiB，允許緩衝',
+      measured: 'Linux 跨機實測，連續寫入 4 MiB，可緩衝',
     },
     delivery: {
       requests: ['比較 5 家競品，寫一份 app 設計方案', '依方案做 dokod app，加上登入和對話', '再加上任務和檔案', '幫我自動化測試一遍'],

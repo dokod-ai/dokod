@@ -612,7 +612,7 @@ export const faqCopy: SettingsFaqLocale = {
           "segments": [
             {
               "kind": "text",
-              "value": "En parte. La aplicación web, la aplicación de Mac, el SDK cliente y los prompts del asistente son open source bajo licencia MIT. El backend aún no es open source y está alojado por dokod, por lo que no se puede autoalojar solo con el repositorio. Aun así, puedes conectar tu Claude Code / Codex local para usar la verificación y las vistas previas en la nube."
+              "value": "En parte. La aplicación web, la aplicación para Mac, el SDK de cliente y los prompts del asistente se publican bajo la licencia MIT. El código del backend aún no es público y dokod se encarga de alojarlo. Por eso, el repositorio público por sí solo no basta para alojar dokod en tu propia infraestructura. Puedes conectar directamente tu instalación local de Claude Code o Codex para realizar pruebas y consultar vistas previas en la nube."
             }
           ]
         }

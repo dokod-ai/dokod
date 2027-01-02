@@ -612,7 +612,7 @@ export const faqCopy: SettingsFaqLocale = {
           "segments": [
             {
               "kind": "text",
-              "value": "部分開源。Web 應用、Mac 應用、用戶端 SDK 與助手提示詞已以 MIT 授權開源；後端目前尚未開源，由 dokod 託管，因此僅靠公開倉庫暫無法私有化部署。不過，你仍可直接連接本機 Claude Code / Codex 使用雲端驗收與預覽。"
+              "value": "部分開源。Web 應用程式、Mac 應用程式、用戶端 SDK 和助理提示詞都已依 MIT 授權條款開源。後端目前由 dokod 託管，尚未開源，因此只靠公開儲存庫的內容還無法自行部署 dokod。你仍可直接連接本機的 Claude Code 或 Codex，在雲端驗收和預覽。"
             }
           ]
         }

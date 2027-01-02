@@ -32,14 +32,14 @@ export const ruAgent = {
     addComputerAction: "Добавить компьютер",
     computersSectionTitle: "Мои компьютеры",
     hostedAgentsLabel: "Размещённые Agent",
-    sharedAgentsAll_one: "{{count}} вид Agent доступен на всех компьютерах",
-    sharedAgentsAll_few: "{{count}} вида Agent доступны на всех компьютерах",
-    sharedAgentsAll_many: "{{count}} видов Agent доступны на всех компьютерах",
-    sharedAgentsAll_other: "{{count}} вида Agent доступны на всех компьютерах",
-    sharedAgentsOnline_one: "{{count}} вид Agent доступен на всех компьютерах в сети",
-    sharedAgentsOnline_few: "{{count}} вида Agent доступны на всех компьютерах в сети",
-    sharedAgentsOnline_many: "{{count}} видов Agent доступны на всех компьютерах в сети",
-    sharedAgentsOnline_other: "{{count}} вида Agent доступны на всех компьютерах в сети",
+    sharedAgentsAll_one: "{{count}} Agent доступен на всех компьютерах",
+    sharedAgentsAll_few: "{{count}} Agent доступны на всех компьютерах",
+    sharedAgentsAll_many: "{{count}} Agent доступны на всех компьютерах",
+    sharedAgentsAll_other: "{{count}} Agent доступны на всех компьютерах",
+    sharedAgentsOnline_one: "{{count}} Agent доступен на всех компьютерах в сети",
+    sharedAgentsOnline_few: "{{count}} Agent доступны на всех компьютерах в сети",
+    sharedAgentsOnline_many: "{{count}} Agent доступны на всех компьютерах в сети",
+    sharedAgentsOnline_other: "{{count}} Agent доступны на всех компьютерах в сети",
     sharedAgentsInstalledOn: "Установлено на {{computer}}",
     sharedAgentsNote: "Agents, уже установленные на одном компьютере, нативно работают и на других ваших компьютерах благодаря виртуализации среды выполнения, оставляя аккаунты и учётные данные на исходных машинах — повторная установка и вход обычно не нужны;\nесли хотите разместить аккаунт на другом компьютере или войти в другой аккаунт, просто установите Agent на том компьютере.",
     connectMacTitleWithAgents: "Подключите Mac и сразу используйте свои Agents",
@@ -84,8 +84,8 @@ export const ruAgent = {
     untitledTask: "Задача без названия",
     liveOverview: "Обзор задач в реальном времени",
     trailing: {
-      waiting: "Нужно действие",
-      later: "Ждёт вашего ответа",
+      waiting: "Нужно ваше решение",
+      later: "Требует внимания",
       failed: "Ошибка",
       pinned: "Pin",
     },
@@ -104,7 +104,7 @@ export const ruAgent = {
   },
   composer: {
     input: "Сообщение агенту",
-    placeholder: "Введите @ для задач и файлов, / для промптов и навыков, $ для Workflow",
+    placeholder: "Введите @ для задач, файлов, промптов и навыков или $ для Workflow",
     placeholders: {
       task1: "Уточните задачу или попросите Agent добавить тесты и провести проверку",
       task2: "@ для быстрых промптов и навыков, $ для Workflow",
@@ -141,20 +141,20 @@ export const ruAgent = {
     },
     commandsError: {
       unavailable:
-        "Среда не запущена или не поддерживает список команд. Вы всё равно можете ввести и отправить команду вручную.",
+        "Сейчас не удаётся показать список команд. Вы по-прежнему можете ввести и отправить команду вручную.",
       precondition:
-        "В текущем состоянии среды список команд недоступен. Команду всё равно можно ввести и отправить вручную.",
+        "Сейчас не удаётся показать список команд. Вы по-прежнему можете ввести и отправить команду вручную.",
       notInstalled: "Сначала установите этого агента, чтобы увидеть его команды.",
       credentialsRejected:
         "Недействительные настройки аутентификации модели. Проверьте конфигурацию и повторите попытку.",
       agentBusy: "Агент применяет другие изменения. Обновите список команд через секунду.",
       aborted: "Конфигурация или состояние только что изменились. Обновите и попробуйте снова.",
       unimplemented:
-        "Эта среда не поддерживает список команд. Вы всё равно можете ввести и отправить команду вручную.",
+        "Сейчас не удаётся показать список команд. Вы по-прежнему можете ввести и отправить команду вручную.",
       timeout:
         "Истекло время загрузки списка команд. Обновите и повторите попытку или введите команду вручную.",
       fallback:
-        "Сейчас не удалось загрузить список команд. Вы всё равно можете ввести и отправить команду вручную.",
+        "Сейчас не удаётся показать список команд. Вы по-прежнему можете ввести и отправить команду вручную.",
       selectModelFirst: "Выберите источник моделей и модель, чтобы увидеть команды.",
     },
     controls: {
@@ -196,7 +196,7 @@ export const ruAgent = {
       computersLoadFailed: "Не удалось загрузить облачные компьютеры. Ввод временно отключён.",
       routerTargetMissing:
         "Среда выполнения или агент ({{agent}}) doko недоступны. Перенастройте их на странице doko.",
-      threadTargetMissing: "Облачный компьютер или агент ({{agent}}) этой сессии недоступен.",
+      threadTargetMissing: "Компьютер или Agent ({{agent}}), используемый в этом диалоге, временно недоступен.",
       routerAgentNotInstalled:
         "Агент doko ({{agent}}) ещё не установлен. Установите или переключите его на странице doko.",
       agentNotInstalled:
@@ -297,7 +297,7 @@ export const ruAgent = {
       openTaskAria: "Открыть детали задачи: {{title}}",
       openInboxAria: "Открыть детали входящего: {{title}}",
       statusRunning: "Выполняется",
-      statusWaiting: "Ждёт ответа",
+      statusWaiting: "Ждёт решения",
       statusDone: "Завершено",
       statusFailed: "Ошибка",
       statusUnread: "Непрочитано",
@@ -326,9 +326,9 @@ export const ruAgent = {
       stopFailed: "Не удалось остановить задачу. Попробуйте снова.",
       todoProgress: "Задачи: {{completed}}/{{total}}",
       wrappedUp: "В архиве",
-      moreTasksWaiting: "+{{count}}, ожидают ответа: {{waiting}}",
+      moreTasksWaiting: "+{{count}}, ждут решения: {{waiting}}",
       moreTasksFailed: "+{{count}}, с ошибкой: {{failed}}",
-      moreTasksWaitingAndFailed: "+{{count}}, ждут: {{waiting}}, с ошибкой: {{failed}}",
+      moreTasksWaitingAndFailed: "+{{count}}, ждут решения: {{waiting}}, с ошибкой: {{failed}}",
     },
     subtask: {
       panelLabel: "Подзадача",
@@ -382,7 +382,7 @@ export const ruAgent = {
     needsYou_few: "Нужно ваше решение: {{count}}",
     needsYou_other: "Нужно ваше решение: {{count}}",
     pendingChoice: {
-      badge: "Ждет подтверждения",
+      badge: "Нужно ваше решение",
     },
     unreadDivider: "Новые ответы ниже",
     collapsedClues: {
@@ -451,10 +451,10 @@ export const ruAgent = {
   },
   interaction: {
     approvalTitle: "Требуется подтверждение",
-    approvalNoOptions: "В этом запросе подтверждения нет доступных вариантов.",
-    questionNoQuestions: "В этом запросе нет вопросов.",
+    approvalNoOptions: "Этот запрос на подтверждение отобразился не полностью, сейчас с ним нельзя работать.",
+    questionNoQuestions: "Этот запрос на подтверждение отобразился не полностью, сейчас с ним нельзя работать.",
     questionTitle: "Агенту нужен ваш ответ",
-    questionInvalid: "В некоторых вопросах отсутствует ID или формулировка.",
+    questionInvalid: "Этот запрос на подтверждение отобразился не полностью, сейчас с ним нельзя работать.",
     unsupportedFormat:
       "Этот интерактивный блок пока не поддерживается. Оставьте диалог открытым или повторите попытку позже.",
     otherAnswerPlaceholder: "Другой ответ…",
@@ -495,7 +495,7 @@ export const ruAgent = {
     toolDetailsMismatch: "Не удалось загрузить детали вызова инструмента. Повторите попытку.",
     messageBodyMismatch: "Не удалось загрузить текст сообщения. Повторите попытку.",
     threadNotAcceptingInput: "Эта задача сейчас не принимает новые сообщения.",
-    noActiveRunToSteer: "Нет активного шага для передачи указания.",
+    noActiveRunToSteer: "Сейчас нет выполняющейся задачи — вы можете сразу отправить новое сообщение.",
     replyNoSlashCommand:
       "Slash-команды нельзя отправлять вместе с цитатой ответа. Уберите цитату или отправьте обычное сообщение.",
     commentScreenshotReleased: "Скриншот комментария больше недоступен. Выберите область заново.",

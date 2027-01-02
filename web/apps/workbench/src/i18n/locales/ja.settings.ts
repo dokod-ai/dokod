@@ -129,7 +129,7 @@ export const jaSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "doko プレビューキャッシュを消去",
-    clearDescription: "ローカルに保存された doko のプレビューを今すぐ削除し、他のタブからの古い書き込みを防ぎます。",
+    clearDescription: "このデバイスに保存された doko ホームのプレビューを削除します。",
     clearAction: "キャッシュを消去",
     clearedToast: "doko のプレビューキャッシュを消去しました。",
     clearFailedToast: "doko のプレビューキャッシュを消去できませんでした。もう一度お試しください。",

@@ -68,7 +68,7 @@ export const esAutomations = {
     pauseAria: "Pausar {{title}}",
     resumeAria: "Reanudar {{title}}",
     attachmentsAria: "Adjuntos",
-    syncFailedNotice: "Se guardó la regla, pero falló la sincronización del horario.",
+    syncFailedNotice: "La automatización se guardó, pero aún no se sincronizó. Puedes hacer clic en «Volver a sincronizar» en la página de detalles.",
     pauseReason: "Motivo de pausa: {{reason}}",
     triggerLabel: "Disparador",
     nextRunLabel: "Próxima ejecución",

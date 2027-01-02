@@ -68,7 +68,7 @@ export const frAutomations = {
     pauseAria: "Mettre en pause {{title}}",
     resumeAria: "Reprendre {{title}}",
     attachmentsAria: "Pièces jointes",
-    syncFailedNotice: "Règle enregistrée, mais la synchronisation du calendrier a échoué.",
+    syncFailedNotice: "L’automatisation est enregistrée, mais la synchronisation n’a pas encore abouti. Vous pouvez cliquer sur « Resynchroniser » sur la page de détails.",
     pauseReason: "Motif de pause : {{reason}}",
     triggerLabel: "Déclencheur",
     nextRunLabel: "Prochaine exécution",

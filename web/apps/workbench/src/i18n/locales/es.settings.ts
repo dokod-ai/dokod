@@ -129,7 +129,7 @@ export const esSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "Borrar caché de vista previa de doko",
-    clearDescription: "Elimina de inmediato la vista previa de doko guardada localmente e impide escrituras obsoletas desde otras pestañas.",
+    clearDescription: "Borra la vista previa de inicio de doko guardada en este dispositivo.",
     clearAction: "Borrar caché",
     clearedToast: "Caché de vista previa de doko borrada.",
     clearFailedToast: "No se pudo borrar la caché de vista previa de doko. Inténtalo de nuevo.",

@@ -32,10 +32,10 @@ export const deAgent = {
     addComputerAction: "Computer hinzufügen",
     computersSectionTitle: "Meine Computer",
     hostedAgentsLabel: "Gehostete Agents",
-    sharedAgentsAll_one: "{{count}} Agent-Typ ist auf allen Computern nutzbar",
-    sharedAgentsAll_other: "{{count}} Agent-Typen sind auf allen Computern nutzbar",
-    sharedAgentsOnline_one: "{{count}} Agent-Typ ist auf allen Computern nutzbar, die online sind",
-    sharedAgentsOnline_other: "{{count}} Agent-Typen sind auf allen Computern nutzbar, die online sind",
+    sharedAgentsAll_one: "{{count}} Agent ist auf allen Computern nutzbar",
+    sharedAgentsAll_other: "{{count}} Agents sind auf allen Computern nutzbar",
+    sharedAgentsOnline_one: "{{count}} Agent ist auf allen Computern nutzbar, die online sind",
+    sharedAgentsOnline_other: "{{count}} Agents sind auf allen Computern nutzbar, die online sind",
     sharedAgentsInstalledOn: "Installiert auf {{computer}}",
     sharedAgentsNote: "Agents, die bereits auf einem deiner Computer installiert sind, erweitern ihre nativen Fähigkeiten per Ausführungsumgebungs-Virtualisierung direkt auf deine anderen Computer, während Konten und Zugangsdaten auf den Ursprungsgeräten bleiben — erneutes Installieren oder Anmelden ist meist nicht nötig;\nwenn du das Konto auf einem anderen Computer verwalten oder dich mit einem weiteren Konto anmelden möchtest, installiere den Agent einfach dort.",
     connectMacTitleWithAgents: "Verbinde deinen Mac und nutze deine vorhandenen Agents sofort",
@@ -80,7 +80,7 @@ export const deAgent = {
     untitledTask: "Unbenannter Task",
     liveOverview: "Live-Aufgabenübersicht",
     trailing: {
-      waiting: "Eingabe nötig",
+      waiting: "Deine Entscheidung",
       later: "Wartet auf dich",
       failed: "Fehlgeschlagen",
       pinned: "Pin",
@@ -100,7 +100,7 @@ export const deAgent = {
   },
   composer: {
     input: "Nachricht an Agent",
-    placeholder: "Tippe @ für Tasks oder Dateien, / für Prompts und Skills, $ für Workflows",
+    placeholder: "Tippe @ für Tasks, Dateien, Prompts und Skills oder $ für Workflows",
     placeholders: {
       task1: "Nachfragen, Anforderungen präzisieren oder Tests und Prüfung ergänzen lassen",
       task2: "@ für Schnell-Prompts und Skills, $ für Workflows",
@@ -137,9 +137,9 @@ export const deAgent = {
     },
     commandsError: {
       unavailable:
-        "Die Umgebung läuft nicht oder unterstützt keine Befehlsliste. Du kannst Befehle dennoch direkt eingeben und senden.",
+        "Die Befehlsliste kann gerade nicht angezeigt werden. Du kannst Befehle weiterhin direkt eingeben und senden.",
       precondition:
-        "Befehlsliste ist im aktuellen Umgebungsstatus nicht verfügbar. Du kannst Befehle dennoch direkt eingeben und senden.",
+        "Die Befehlsliste kann gerade nicht angezeigt werden. Du kannst Befehle weiterhin direkt eingeben und senden.",
       notInstalled: "Installiere diesen Agent zuerst, um seine Befehle anzuzeigen.",
       credentialsRejected:
         "Die Modell-Authentifizierung ist ungültig. Prüfe deine Konfiguration und versuche es erneut.",
@@ -147,11 +147,11 @@ export const deAgent = {
         "Dieser Agent wendet gerade andere Änderungen an. Aktualisiere die Befehle gleich noch einmal.",
       aborted: "Konfiguration oder Status hat sich gerade geändert. Aktualisiere und versuche es erneut.",
       unimplemented:
-        "Diese Umgebung unterstützt keine Befehlsliste. Du kannst Befehle dennoch direkt eingeben und senden.",
+        "Die Befehlsliste kann gerade nicht angezeigt werden. Du kannst Befehle weiterhin direkt eingeben und senden.",
       timeout:
         "Zeitüberschreitung beim Laden der Befehlsliste. Aktualisiere erneut oder gib den Befehl direkt ein.",
       fallback:
-        "Befehle konnten gerade nicht geladen werden. Du kannst Befehle dennoch direkt eingeben und senden.",
+        "Die Befehlsliste kann gerade nicht angezeigt werden. Du kannst Befehle weiterhin direkt eingeben und senden.",
       selectModelFirst: "Wähle Modellquelle und Modell, um Befehle anzuzeigen.",
     },
     controls: {
@@ -194,7 +194,7 @@ export const deAgent = {
       routerTargetMissing:
         "Die Laufzeitumgebung oder der Agent von doko ({{agent}}) ist nicht verfügbar. Konfiguriere dies auf der doko-Seite neu.",
       threadTargetMissing:
-        "Der Cloud-Computer oder Agent dieser Session ({{agent}}) ist nicht verfügbar.",
+        "Der Computer oder Agent ({{agent}}) dieser Unterhaltung ist vorübergehend nicht verfügbar.",
       routerAgentNotInstalled:
         "Der Agent von doko ({{agent}}) ist noch nicht installiert. Installiere oder wechsle ihn auf der doko-Seite.",
       agentNotInstalled:
@@ -293,7 +293,7 @@ export const deAgent = {
       openTaskAria: "Aufgabendetails öffnen: {{title}}",
       openInboxAria: "Posteingangsdetails öffnen: {{title}}",
       statusRunning: "Läuft",
-      statusWaiting: "Eingabe nötig",
+      statusWaiting: "Deine Entscheidung",
       statusDone: "Abgeschlossen",
       statusFailed: "Fehlgeschlagen",
       statusUnread: "Ungelesen",
@@ -322,9 +322,9 @@ export const deAgent = {
       stopFailed: "Aufgabe konnte nicht gestoppt werden. Bitte erneut versuchen.",
       todoProgress: "Aufgaben: {{completed}}/{{total}}",
       wrappedUp: "Archiviert",
-      moreTasksWaiting: "+{{count}}, {{waiting}} warten auf Bestätigung",
+      moreTasksWaiting: "+{{count}}, {{waiting}} zu entscheiden",
       moreTasksFailed: "+{{count}}, {{failed}} fehlgeschlagen",
-      moreTasksWaitingAndFailed: "+{{count}}, {{waiting}} offen, {{failed}} fehlgeschlagen",
+      moreTasksWaitingAndFailed: "+{{count}}, {{waiting}} zu entscheiden, {{failed}} fehlgeschlagen",
     },
     subtask: {
       panelLabel: "Unteraufgabe",
@@ -376,7 +376,7 @@ export const deAgent = {
     needsYou_one: "{{count}} braucht deine Entscheidung",
     needsYou_other: "{{count}} brauchen deine Entscheidung",
     pendingChoice: {
-      badge: "Bestätigung nötig",
+      badge: "Deine Entscheidung",
     },
     unreadDivider: "Neue Antworten",
     collapsedClues: {
@@ -445,10 +445,10 @@ export const deAgent = {
   },
   interaction: {
     approvalTitle: "Bestätigung erforderlich",
-    approvalNoOptions: "Diese Freigabeanfrage enthält keine Auswahlmöglichkeiten.",
-    questionNoQuestions: "Diese Anfrage enthält keine Fragen.",
+    approvalNoOptions: "Diese Bestätigungsanfrage ist unvollständig und kann gerade nicht bearbeitet werden.",
+    questionNoQuestions: "Diese Bestätigungsanfrage ist unvollständig und kann gerade nicht bearbeitet werden.",
     questionTitle: "Agent benötigt deine Eingabe",
-    questionInvalid: "Einigen Fragen fehlt eine ID oder der Fragetext.",
+    questionInvalid: "Diese Bestätigungsanfrage ist unvollständig und kann gerade nicht bearbeitet werden.",
     unsupportedFormat:
       "Dieser Interaktionsinhalt wird noch nicht unterstützt. Lass diese Konversation offen oder versuche es später erneut.",
     otherAnswerPlaceholder: "Andere Antwort…",
@@ -490,7 +490,7 @@ export const deAgent = {
     toolDetailsMismatch: "Tool-Details konnten nicht geladen werden. Bitte versuche es erneut.",
     messageBodyMismatch: "Nachrichteninhalt konnte nicht geladen werden. Bitte versuche es erneut.",
     threadNotAcceptingInput: "Dieser Task nimmt derzeit keine neuen Eingaben an.",
-    noActiveRunToSteer: "Kein aktiver Turn zum Nachsteuern vorhanden.",
+    noActiveRunToSteer: "Gerade läuft keine Aufgabe. Du kannst direkt eine neue Nachricht senden.",
     replyNoSlashCommand:
       "Slash-Befehle funktionieren nicht zusammen mit einem Antwortzitat. Entferne die Antwort oder sende eine normale Nachricht.",
     commentScreenshotReleased: "Der Kommentar-Screenshot ist nicht mehr verfügbar. Wähle den Bereich erneut aus.",

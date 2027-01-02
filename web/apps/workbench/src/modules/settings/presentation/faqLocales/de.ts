@@ -612,7 +612,7 @@ export const faqCopy: SettingsFaqLocale = {
           "segments": [
             {
               "kind": "text",
-              "value": "Teilweise. Die Web-App, die Mac-App, das Client-SDK und die Prompts des Assistenten sind unter der MIT-Lizenz Open Source. Das Backend ist noch nicht Open Source und wird von dokod gehostet, sodass Self-Hosting allein über das Repository nicht möglich ist. Du kannst dein lokales Claude Code oder Codex dennoch direkt für Cloud-QA und Previews koppeln."
+              "value": "Teilweise. Die Web-App, die Mac-App, das Client-SDK und die Prompts des Assistenten stehen unter der MIT-Lizenz. Das Backend wird von dokod gehostet und ist bisher nicht quelloffen. Mit dem öffentlichen Repository allein kannst du dokod daher noch nicht selbst hosten. Du kannst aber deine lokale Installation von Claude Code oder Codex direkt mit dokod verbinden, um Tests und Vorschauen in der Cloud zu nutzen."
             }
           ]
         }

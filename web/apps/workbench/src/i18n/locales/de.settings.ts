@@ -129,7 +129,7 @@ export const deSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "doko-Vorschau-Cache leeren",
-    clearDescription: "Entfernt die lokal gespeicherte doko-Vorschau sofort und verhindert veraltete Schreibvorgänge aus anderen Tabs.",
+    clearDescription: "Löscht die auf diesem Gerät gespeicherte doko-Startseiten-Vorschau.",
     clearAction: "Cache leeren",
     clearedToast: "doko-Vorschau-Cache geleert.",
     clearFailedToast: "Der doko-Vorschau-Cache konnte nicht geleert werden. Bitte erneut versuchen.",

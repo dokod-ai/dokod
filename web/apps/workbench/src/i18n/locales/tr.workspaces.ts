@@ -137,9 +137,9 @@ export const trWorkspaces = {
       descriptionLocalWorkspace:
         "Bu Mac’in dokod bağlantısı kesilecek. Mac’teki dosyalar korunacak. Bu bilgisayara bağlı oturumlar artık çalıştırılamayacak.",
       descriptionComputerWithAgents:
-        "Bu işlem bu bulut bilgisayarını ve üzerine kurulu tüm Agent'ları kalıcı olarak siler. Geri alınamaz. Diğer bulut bilgisayarlarında bu bilgisayarda çalışan Oturumlar durur ve devam edemez.",
+        "Bu işlem bu bulut bilgisayarı, içindeki tüm dosyaları ve üzerine kurulu tüm Agent’ları kalıcı olarak siler; geri alınamaz. Diğer bulut bilgisayarlarda bu bilgisayarı kullanan konuşmalar da kesilir ve devam edemez.",
       descriptionComputer:
-        "Bu işlem bu bulut bilgisayarını kalıcı olarak siler. Geri alınamaz. Diğer bulut bilgisayarlarında bu bilgisayarda çalışan Oturumlar durur ve devam edemez.",
+        "Bu işlem bu bulut bilgisayarı ve içindeki tüm dosyaları kalıcı olarak siler; geri alınamaz. Diğer bulut bilgisayarlarda bu bilgisayarı kullanan konuşmalar da kesilir ve devam edemez.",
       installedAgentsHeading_one: "Aşağıdaki {{count}} yüklü Agent da kaldırılacak",
       installedAgentsHeading_other: "Aşağıdaki {{count}} yüklü Agent da kaldırılacak",
       loadingAgentDetails: "Yükleniyor…",
@@ -290,12 +290,12 @@ export const trWorkspaces = {
       diskCriticalMessage:
         "Kritik düzeyde düşük disk alanı dosya yazmayı engelleyebilir. Kullanılmayan dosyaları temizleyin.",
       diskLow: "Disk alanı azalıyor",
-      memoryHigh: "Bellek kullanımı yüksek (önbellek kullanımını kontrol edin)",
+      memoryHigh: "Bellek kullanımı şu anda yüksek; bir kısmı önbellek olabilir",
       cpuHigh: "CPU yükü şu anda yüksek",
       concernSeparator: "; ",
       resourcePressure: "Yüksek kullanım",
       resourcePressureMessage:
-        "{{concerns}} — yalnızca anlık durumu yansıtır.",
+        "{{concerns}}. Değişip değişmediğini görmek için biraz sonra tekrar kontrol edebilirsiniz.",
       healthy: "Sağlıklı",
       healthyMessage: "Kaynak kullanımı normal.",
       fetchFailed: "Yüklenemedi",
@@ -439,11 +439,11 @@ export const trWorkspaces = {
     },
   },
   preview: {
-    desktopBrowserTabWorking: "Burada bir ajan çalışıyor. Lütfen bekleyin.",
+    desktopBrowserTabWorking: "Bu sekmeyi bir Agent kullanıyor. Lütfen bekleyin.",
     desktopBrowserTabWaiting: "Sıra sizde",
     desktopBrowserTabWaitingFor: "Yardımınız gerekiyor: {{reason}}",
-    desktopBrowserTabWaitingSignIn: "Oturum açıp kontrolü ajana geri verin.",
-    desktopBrowserTabTakenOver: "Kontrol sizde. İşiniz bitince kontrolü ajana geri verin.",
+    desktopBrowserTabWaitingSignIn: "Oturum açıp kontrolü Agent’a geri verin.",
+    desktopBrowserTabTakenOver: "Kontrol sizde. İşiniz bitince kontrolü Agent’a geri verin.",
     desktopBrowserTabPrivate: "Gizli",
     desktopBrowserOnMac: "Mac’iniz",
     desktopBrowserOnComputer: "Bu bilgisayar",
@@ -627,26 +627,25 @@ export const trWorkspaces = {
     maximizePanelAria: "Yan paneli büyüt",
     maximizeTitle: "Büyüt",
     emptyHeading: "Önizleme içeriği bekleniyor",
-    emptyDescription:
-      "Burada görüntülemek için konuşmadaki bir bağlantıya, belgeye veya oluşturulan sayfaya tıklayın.",
+    emptyDescription: "Bir web adresi yazıp Enter tuşuna basın.",
     embedBlocked: {
       heading: "Bu sayfa buraya gömülemiyor",
       description:
         "{{host}} bu yan panelde gömülü önizlemeleri engelliyor. Görüntülemek için yeni sekmede açın.",
       openInNewTab: "Yeni sekmede aç",
-      backHome: "Ana sayfaya dön",
+      backHome: "Yeni sekme",
       copyLinkAria: "Bağlantıyı kopyala",
       copyLinkTitle: "Bağlantıyı kopyala",
       copiedTitle: "Bağlantı kopyalandı",
       tryAnyway: "Yine de gömmeyi dene",
     },
-    catalogHeading: "Son önizlemeler",
+    catalogHeading: "Son açılanlar",
     catalogKindFile: "Dosya eki",
     catalogKindImage: "Görsel eki",
     catalogFilterAll: "Tümü",
     catalogFilterImages: "Görseller",
     catalogFilterFiles: "Dosyalar",
-    catalogFilterLinks: "Bağlantılar",
+    catalogFilterLinks: "Web sayfaları",
     catalogLocateInChat: "Sohbette bul",
     service: {
       threadSwitched: "Etkin oturum değişti.",
@@ -700,7 +699,7 @@ export const trWorkspaces = {
       zoomScaleAria: "Yakınlaştırma düzeyi",
       showActualSize: "Gerçek boyutu göster (%100)",
       fitToWindow: "Pencereye sığdır",
-      openGlobalPreview: "Tam önizlemeyi aç",
+      openGlobalPreview: "Genel önizleme",
       openInNewTab: "Yeni sekmede aç",
       imageLoadFailed:
         "Görsel yüklenemedi. Bağlantının süresi dolmuş veya erişilemiyor olabilir.",
@@ -754,7 +753,7 @@ export const trWorkspaces = {
             "Seçilen alan bilgisi çok büyük. Daha küçük bir öğe veya alan seçin.",
           CAPTURE_FAILED:
             "Sayfa öğesi bilgisi alınamadı. Lütfen alanı yeniden seçin.",
-          SCREENSHOT_FAILED: "Şu anda bu sayfanın ekran görüntüsü alınamıyor. Bir öğe seçmeyi deneyin.",
+          SCREENSHOT_FAILED: "Şu anda bu sayfanın ekran görüntüsü alınamıyor. “Öğe seç” seçeneğini deneyin.",
           RESOURCE_FAILED:
             "Sayfa görselleri veya yazı tipleri yüklenemedi. Lütfen alanı yeniden seçin.",
           TIMEOUT: "Sayfa öğesi bilgisi alınırken zaman aşımı oluştu. Lütfen alanı yeniden seçin.",

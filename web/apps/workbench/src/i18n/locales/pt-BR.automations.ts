@@ -68,7 +68,7 @@ export const ptBRAutomations = {
     pauseAria: "Pausar {{title}}",
     resumeAria: "Retomar {{title}}",
     attachmentsAria: "Anexos",
-    syncFailedNotice: "Regra salva, mas houve uma falha ao sincronizar o agendamento.",
+    syncFailedNotice: "A automação foi salva, mas ainda não sincronizou. Você pode clicar em “Sincronizar novamente” na página de detalhes.",
     pauseReason: "Motivo da pausa: {{reason}}",
     triggerLabel: "Gatilho",
     nextRunLabel: "Próxima execução",

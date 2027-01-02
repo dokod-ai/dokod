@@ -138,9 +138,9 @@ export const frWorkspaces = {
       descriptionLocalWorkspace:
         "Le Mac sera déconnecté de dokod. Les fichiers sur le Mac seront conservés. Les sessions liées à cet ordinateur ne pourront plus s’exécuter.",
       descriptionComputerWithAgents:
-        "Cela supprimera définitivement cet ordinateur cloud ainsi que tous les Agents qui y sont installés. Cette action est irréversible. Les sessions d'autres ordinateurs cloud qui travaillent dedans s'arrêteront et ne pourront pas continuer.",
+        "Cela supprimera définitivement cet ordinateur cloud, tous les fichiers qu’il contient et tous les Agents qui y sont installés. Cette action est irréversible. Les conversations sur d’autres ordinateurs cloud utilisant cet ordinateur seront interrompues et ne pourront pas reprendre.",
       descriptionComputer:
-        "Cela supprimera définitivement cet ordinateur cloud. Cette action est irréversible. Les sessions d'autres ordinateurs cloud qui travaillent dedans s'arrêteront et ne pourront pas continuer.",
+        "Cela supprimera définitivement cet ordinateur cloud ainsi que tous les fichiers qu’il contient. Cette action est irréversible. Les conversations sur d’autres ordinateurs cloud utilisant cet ordinateur seront interrompues et ne pourront pas reprendre.",
       installedAgentsHeading_one: "L'Agent installé suivant ({{count}}) sera également supprimé",
       installedAgentsHeading_other: "Les {{count}} Agents installés suivants seront également supprimés",
       loadingAgentDetails: "Chargement…",
@@ -292,12 +292,12 @@ export const frWorkspaces = {
       diskCriticalMessage:
         "Espace disque critique pouvant bloquer l'écriture. Nettoyez les fichiers inutiles.",
       diskLow: "Espace disque faible",
-      memoryHigh: "Utilisation mémoire élevée (vérifiez les caches)",
+      memoryHigh: "L’utilisation de la mémoire est élevée ; une partie peut venir du cache",
       cpuHigh: "Charge CPU actuellement élevée",
       concernSeparator: " ; ",
       resourcePressure: "Charge élevée",
       resourcePressureMessage:
-        "{{concerns}} — reflète uniquement un relevé instantané.",
+        "{{concerns}}. Vérifiez de nouveau dans un instant pour voir si cela évolue.",
       healthy: "Normal",
       healthyMessage: "L'utilisation des ressources est normale.",
       fetchFailed: "Échec du chargement",
@@ -441,11 +441,11 @@ export const frWorkspaces = {
     },
   },
   preview: {
-    desktopBrowserTabWorking: "Un agent travaille ici. Patientez un instant.",
+    desktopBrowserTabWorking: "Un Agent travaille ici. Patientez un instant.",
     desktopBrowserTabWaiting: "À vous",
     desktopBrowserTabWaitingFor: "À vous de jouer : {{reason}}",
-    desktopBrowserTabWaitingSignIn: "Connectez-vous, puis rendez la main à l’agent.",
-    desktopBrowserTabTakenOver: "Vous avez la main. Rendez-la à l’agent quand vous aurez terminé.",
+    desktopBrowserTabWaitingSignIn: "Connectez-vous, puis rendez la main à l’Agent.",
+    desktopBrowserTabTakenOver: "Vous avez la main. Rendez-la à l’Agent quand vous aurez terminé.",
     desktopBrowserTabPrivate: "Privé",
     desktopBrowserOnMac: "Votre Mac",
     desktopBrowserOnComputer: "Cet ordinateur",
@@ -629,26 +629,25 @@ export const frWorkspaces = {
     maximizePanelAria: "Agrandir le panneau",
     maximizeTitle: "Agrandir",
     emptyHeading: "En attente de contenu à prévisualiser",
-    emptyDescription:
-      "Cliquez sur un lien, un document ou une page générée dans la conversation pour l'afficher ici.",
+    emptyDescription: "Saisissez une adresse web et appuyez sur Entrée.",
     embedBlocked: {
       heading: "Impossible d'intégrer cette page ici",
       description:
         "{{host}} bloque l'intégration dans ce panneau latéral. Ouvrez-la dans un nouvel onglet.",
       openInNewTab: "Ouvrir dans un nouvel onglet",
-      backHome: "Retour à l'accueil",
+      backHome: "Nouvel onglet",
       copyLinkAria: "Copier le lien",
       copyLinkTitle: "Copier le lien",
       copiedTitle: "Lien copié",
       tryAnyway: "Essayer quand même",
     },
-    catalogHeading: "Aperçus récents",
+    catalogHeading: "Éléments ouverts récemment",
     catalogKindFile: "Fichier joint",
     catalogKindImage: "Image jointe",
     catalogFilterAll: "Tout",
     catalogFilterImages: "Images",
     catalogFilterFiles: "Fichiers",
-    catalogFilterLinks: "Liens",
+    catalogFilterLinks: "Pages web",
     catalogLocateInChat: "Localiser dans la conversation",
     service: {
       threadSwitched: "La session active a changé.",
@@ -701,7 +700,7 @@ export const frWorkspaces = {
       zoomScaleAria: "Niveau de zoom",
       showActualSize: "Taille réelle (100 %)",
       fitToWindow: "Ajuster à la fenêtre",
-      openGlobalPreview: "Ouvrir l'aperçu complet",
+      openGlobalPreview: "Aperçu global",
       openInNewTab: "Ouvrir dans un nouvel onglet",
       imageLoadFailed: "Impossible de charger l'image. Le lien a peut-être expiré ou est inaccessible.",
     },
@@ -754,7 +753,7 @@ export const frWorkspaces = {
             "Les informations de la zone sélectionnée sont trop volumineuses. Choisissez une zone plus petite.",
           CAPTURE_FAILED:
             "Impossible de lire les informations de l'élément. Sélectionnez à nouveau la zone.",
-          SCREENSHOT_FAILED: "Impossible de capturer cette page pour le moment. Essayez de sélectionner un élément.",
+          SCREENSHOT_FAILED: "Impossible de faire une capture d’écran de cette page pour le moment. Essayez « Choisir un élément ».",
           RESOURCE_FAILED:
             "Impossible de charger les images ou polices de la page. Sélectionnez à nouveau la zone.",
           TIMEOUT: "Délai dépassé lors de la lecture des informations de l'élément. Sélectionnez à nouveau la zone.",

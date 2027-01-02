@@ -137,9 +137,9 @@ export const deWorkspaces = {
       descriptionLocalWorkspace:
         "Dadurch wird der Mac von dokod getrennt. Die Dateien auf dem Mac bleiben erhalten. Sitzungen, die diesem Computer zugeordnet sind, können nicht fortgesetzt werden.",
       descriptionComputerWithAgents:
-        "Dadurch werden dieser Cloud-Computer und alle darauf installierten Agents dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Sessions auf anderen Cloud-Computern, die ihn als Workspace verwenden, werden beendet und können nicht fortgesetzt werden.",
+        "Dadurch werden dieser Cloud-Computer, alle darin gespeicherten Dateien und alle darauf installierten Agents dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Unterhaltungen auf anderen Cloud-Computern, die diesen Computer nutzen, werden unterbrochen und können nicht fortgesetzt werden.",
       descriptionComputer:
-        "Dadurch wird dieser Cloud-Computer dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Sessions auf anderen Cloud-Computern, die ihn als Workspace verwenden, werden beendet und können nicht fortgesetzt werden.",
+        "Dadurch werden dieser Cloud-Computer und alle darin gespeicherten Dateien dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Unterhaltungen auf anderen Cloud-Computern, die diesen Computer nutzen, werden unterbrochen und können nicht fortgesetzt werden.",
       installedAgentsHeading_one: "Folgender {{count}} installierter Agent wird ebenfalls entfernt",
       installedAgentsHeading_other: "Folgende {{count}} installierte Agents werden ebenfalls entfernt",
       loadingAgentDetails: "Laden…",
@@ -292,12 +292,12 @@ export const deWorkspaces = {
       diskCriticalMessage:
         "Kritisch wenig Speicherplatz kann Schreibvorgänge blockieren. Bereinige ungenutzte Dateien.",
       diskLow: "Speicherplatz wird knapp",
-      memoryHigh: "RAM-Auslastung ist hoch (Cache-Nutzung prüfen)",
+      memoryHigh: "Aktuell hohe RAM-Auslastung, teils möglicherweise durch Cache",
       cpuHigh: "CPU-Last ist derzeit hoch",
       concernSeparator: "; ",
       resourcePressure: "Hohe Auslastung",
       resourcePressureMessage:
-        "{{concerns}} — spiegelt nur eine Momentaufnahme wider.",
+        "{{concerns}}. Prüfe kurz darauf noch einmal, ob sich der Wert ändert.",
       healthy: "Normal",
       healthyMessage: "Die Ressourcennutzung ist normal.",
       fetchFailed: "Laden fehlgeschlagen",
@@ -445,9 +445,9 @@ export const deWorkspaces = {
     desktopBrowserTabWorking: "Ein Agent arbeitet hier. Bitte warte kurz.",
     desktopBrowserTabWaiting: "Du bist dran",
     desktopBrowserTabWaitingFor: "Deine Hilfe ist nötig: {{reason}}",
-    desktopBrowserTabWaitingSignIn: "Melde dich an und gib die Seite dann an den Agent zurück.",
+    desktopBrowserTabWaitingSignIn: "Melde dich an und gib die Steuerung dann an den Agent zurück.",
     desktopBrowserTabTakenOver: "Du hast die Kontrolle. Gib sie danach an den Agent zurück.",
-    desktopBrowserTabPrivate: "Privat",
+    desktopBrowserTabPrivate: "Inkognito",
     desktopBrowserOnMac: "Dein Mac",
     desktopBrowserOnComputer: "Dieser Computer",
     desktopBrowserAgentTitle: "Ein Agent verwendet diese Seite",
@@ -630,26 +630,25 @@ export const deWorkspaces = {
     maximizePanelAria: "Seitenleiste maximieren",
     maximizeTitle: "Maximieren",
     emptyHeading: "Wartet auf Vorschau-Inhalt",
-    emptyDescription:
-      "Klicke in der Unterhaltung auf einen Link, ein Dokument oder eine generierte Seite, um sie hier anzuzeigen.",
+    emptyDescription: "Gib eine Webadresse ein und drücke die Eingabetaste.",
     embedBlocked: {
       heading: "Diese Seite kann hier nicht eingebettet werden",
       description:
         "{{host}} blockiert eingebettete Vorschauen in dieser Seitenleiste. Öffne sie in einem neuen Tab.",
       openInNewTab: "In neuem Tab öffnen",
-      backHome: "Zur Startseite",
+      backHome: "Neuer Tab",
       copyLinkAria: "Link kopieren",
       copyLinkTitle: "Link kopieren",
       copiedTitle: "Link kopiert",
       tryAnyway: "Trotzdem einbetten",
     },
-    catalogHeading: "Letzte Vorschauen",
+    catalogHeading: "Zuletzt geöffnet",
     catalogKindFile: "Dateianhang",
     catalogKindImage: "Bildanhang",
     catalogFilterAll: "Alle",
     catalogFilterImages: "Bilder",
     catalogFilterFiles: "Dateien",
-    catalogFilterLinks: "Links",
+    catalogFilterLinks: "Webseiten",
     catalogLocateInChat: "Im Gespräch anzeigen",
     service: {
       threadSwitched: "Die aktive Session hat gewechselt.",
@@ -705,7 +704,7 @@ export const deWorkspaces = {
       zoomScaleAria: "Zoomstufe",
       showActualSize: "Originalgröße anzeigen (100 %)",
       fitToWindow: "An Fenster anpassen",
-      openGlobalPreview: "Vollbildvorschau öffnen",
+      openGlobalPreview: "Globale Vorschau",
       openInNewTab: "In neuem Tab öffnen",
       imageLoadFailed:
         "Bild konnte nicht geladen werden. Der Link ist möglicherweise abgelaufen oder nicht erreichbar.",
@@ -759,7 +758,7 @@ export const deWorkspaces = {
             "Die gewählten Bereichsdaten sind zu groß. Wähle ein kleineres Element oder einen kleineren Bereich.",
           CAPTURE_FAILED:
             "Seitenelement-Infos konnten nicht gelesen werden. Bitte wähle den Bereich erneut aus.",
-          SCREENSHOT_FAILED: "Derzeit ist kein Screenshot dieser Seite möglich. Wähle stattdessen ein Element aus.",
+          SCREENSHOT_FAILED: "Ein Screenshot dieser Seite ist gerade nicht möglich. Versuche es mit „Element wählen“.",
           RESOURCE_FAILED:
             "Seitenbilder oder Schriftarten konnten nicht geladen werden. Bitte wähle den Bereich erneut aus.",
           TIMEOUT:

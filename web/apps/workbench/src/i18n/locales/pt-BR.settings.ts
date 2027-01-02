@@ -129,7 +129,7 @@ export const ptBRSettings = {
   },
   assistantLastScreenCache: {
     clearLabel: "Limpar cache de prévia de doko",
-    clearDescription: "Remove imediatamente a prévia de doko salva localmente e impede gravações antigas de outras abas.",
+    clearDescription: "Limpa a prévia inicial do doko salva neste dispositivo.",
     clearAction: "Limpar cache",
     clearedToast: "Cache de prévia de doko limpo.",
     clearFailedToast: "Não foi possível limpar o cache de prévia de doko. Tente novamente.",
