@@ -7,6 +7,7 @@ import { IAccountProfile } from "../modules/account-profile/contract";
 import { IAssistantTimeZone } from "../modules/assistant/contract";
 import { ISettings } from "../modules/settings/contract";
 import { createSignedOutSettings } from "../modules/settings/composition";
+import { PersonaSettingsIcon } from "../modules/assistant/presentation/PersonaSettingsIcon";
 import { SettingsDialog, preloadSettingsDialog } from "../modules/settings/presentation";
 import { IBillingPreview } from "../modules/billing-preview/contract";
 import { IPromptSuggestions } from "../modules/prompt-suggestions/contract";
@@ -71,7 +72,13 @@ export function SignedOutRailSettingsButton() {
   return (
     <>
       <SettingsButton onOpen={open} />
-      {settings && <SettingsDialog service={settings} signedOut />}
+      {settings && (
+        <SettingsDialog
+          service={settings}
+          signedOut
+          renderAssistantAvatar={size => <PersonaSettingsIcon personaId="preset:balanced" size={size} />}
+        />
+      )}
     </>
   );
 }
