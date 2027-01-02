@@ -38,6 +38,14 @@ import { showNativePage } from "../application/nativePage";
 import { openBrowserTab, takeLinksBefore } from "../application/openPanel";
 import { moveBrowserStripTab, stripTabKey } from "../application/stripTabOrder";
 import {
+  focusPanelOf,
+  isEditableKeyboardTarget,
+  isMacKeyboard,
+  tabInStep,
+  tabStepOf,
+  takePanelFocus,
+} from "../application/tabKeyboard";
+import {
   activeVisibleDesktopBrowserTab,
   clearsSignInOnClose,
   isBlankUserTab,
@@ -51,6 +59,7 @@ import {
   type DesktopBrowserOverlayConfig,
   type DesktopBrowserPanelRect,
   type DesktopBrowserState,
+  type DesktopBrowserTabShortcut,
   type DesktopBrowserTabSummary,
 } from "../contract";
 import { BrowserImportButton } from "./BrowserImportButton";
@@ -88,13 +97,6 @@ let remoteTabModulePromise: Promise<typeof import("@dokod/remote-tab")> | null =
 function loadRemoteTabModule(): Promise<typeof import("@dokod/remote-tab")> {
   remoteTabModulePromise ??= import("@dokod/remote-tab");
   return remoteTabModulePromise;
-}
-
-function isEditableKeyboardTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable) return true;
-  const tag = target.tagName;
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
 }
 
 /**
@@ -425,13 +427,24 @@ export function DesktopBrowserPanel({
 
   const pageSnapshot = usePanelCover(bridge, stage, visible);
 
-  const closeLocalTab = (tabId: string): void => {
-    if (tabId === localBlank && activeVisibleTab && opened.selectNeighbor(stripTabKey(activeVisibleTab))) {
-      void bridge?.closeTab?.(tabId);
+  /** `from` is where the user pressed a key for it: in the page, or in the panel around it. */
+  const showStripTab = (next: DesktopBrowserTabSummary, from?: "page" | "panel"): void => {
+    if (next.cloudContextId) {
+      if (from) focusPanelOf(next);
+      openBrowserTab(sidebar, sidebar.store.scopeKey, next);
       return;
     }
-    void bridge?.closeTab?.(tabId);
-    if (visibleTabs.some((other) => other.tabId !== tabId)) return;
+    setOptimisticTabId(next.tabId);
+    void bridge?.selectTab?.(next.tabId, from === "page" ? { focus: true } : undefined);
+  };
+  const closeLocalTab = (tabId: string, from?: "page" | "panel"): void => {
+    // The page on screen gives way to its neighbor in the strip, as a cloud tab does. The client only
+    // knows its own tabs, so the neighbor is chosen here, before the tab closes.
+    const moved =
+      activeVisibleTab?.tabId === tabId &&
+      opened.selectNeighbor(stripTabKey(activeVisibleTab), (next) => showStripTab(next, from));
+    void bridge?.closeTab?.(tabId, from ? { unlessAgent: true } : undefined);
+    if (moved || visibleTabs.some((other) => other.tabId !== tabId)) return;
     // The last page is gone: on to the file beside it, or back to what the sidebar covers.
     const beside = opened.tabs.at(-1);
     const { scopeKey } = sidebar.store;
@@ -443,13 +456,36 @@ export function DesktopBrowserPanel({
     }
   };
 
+  // The client sends the tab keys of a page here, so that they follow the same strip as everything
+  // else. The panel has the keyboard until the next page takes it, which a page of an Agent does not.
+  const onTabShortcut = ({ shortcut, tabId }: DesktopBrowserTabShortcut): void => {
+    panelRef.current?.focus({ preventScroll: true });
+    if (shortcut === "close-tab") {
+      closeLocalTab(tabId, "page");
+      return;
+    }
+    const next = tabInStep(allStripTabs, tabId, shortcut === "next-tab" ? 1 : -1);
+    if (next) showStripTab(next, "page");
+  };
+  const newestTabActions = useRef({ onTabShortcut, closeLocalTab, showStripTab });
+  newestTabActions.current = { onTabShortcut, closeLocalTab, showStripTab };
+  useEffect(() => {
+    if (!visible) return undefined;
+    return bridge?.onTabShortcut?.((event) => newestTabActions.current.onTabShortcut(event));
+  }, [bridge, visible]);
+
+  // After the keys led here from a cloud tab. Runs after the effect that puts the cursor in the address of an empty tab.
+  useEffect(() => {
+    if (visible && activeVisibleTab) takePanelFocus(activeVisibleTab, panelRef.current);
+  }, [visible, activeVisibleTab?.tabId]);
+
   // Complement native WebContentsView shortcuts only while focus sits inside
   // this browser panel's React chrome, never hijacking the chat pane or modals.
   useEffect(() => {
     if (!visible || !bridge) return undefined;
     const panel = panelRef.current;
     if (!panel) return undefined;
-    const isMac = typeof navigator !== "undefined" && /mac/i.test(navigator.platform || navigator.userAgent);
+    const isMac = isMacKeyboard();
     const onKeyDown = (event: KeyboardEvent): void => {
       if (isImeKeyboardEvent(event) || event.defaultPrevented) return;
       const targetNode = event.target instanceof Node ? event.target : null;
@@ -463,19 +499,13 @@ export function DesktopBrowserPanel({
       const code = event.code;
       const editable = isEditableKeyboardTarget(event.target);
 
-      if (event.ctrlKey && !event.metaKey && !event.altKey && code === "Tab" && allStripTabs.length > 1) {
+      const step = tabStepOf(event);
+      if (step && allStripTabs.length > 1) {
         if (editable) return;
-        const currentIdx = allStripTabs.findIndex((tab) => tab.tabId === selectedTabId);
-        const delta = event.shiftKey ? -1 : 1;
-        const nextTab = allStripTabs[(Math.max(0, currentIdx) + delta + allStripTabs.length) % allStripTabs.length];
+        const nextTab = tabInStep(allStripTabs, selectedTabId, step);
         if (!nextTab) return;
         event.preventDefault();
-        if (nextTab.cloudContextId) {
-          openBrowserTab(sidebar, sidebar.store.scopeKey, nextTab);
-        } else {
-          setOptimisticTabId(nextTab.tabId);
-          void bridge.selectTab?.(nextTab.tabId);
-        }
+        newestTabActions.current.showStripTab(nextTab, "panel");
         return;
       }
 
@@ -506,7 +536,8 @@ export function DesktopBrowserPanel({
       }
       if (code === "KeyW" && !event.shiftKey && activeVisibleTab && activeVisibleTab.ownerKind !== "agent" && bridge.closeTab) {
         event.preventDefault();
-        closeLocalTab(activeVisibleTab.tabId);
+        // Keys that are still down since a page closed must not close the next one too.
+        if (!event.repeat) newestTabActions.current.closeLocalTab(activeVisibleTab.tabId, "panel");
         return;
       }
       if (code === "KeyR" && !isAgentControlled) {
@@ -617,8 +648,9 @@ export function DesktopBrowserPanel({
   return (
     <aside
       ref={panelRef}
+      tabIndex={-1}
       aria-label={t("workspaces.preview.sitePreviewAria")}
-      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)]"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)] outline-none"
     >
       {/* The panel reaches the window's top edge and the native page covers
           everything below the chrome, so tooltips open sideways and stay inside

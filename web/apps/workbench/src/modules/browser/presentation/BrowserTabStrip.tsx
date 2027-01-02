@@ -493,7 +493,8 @@ export function BrowserTabStrip({
   };
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (isImeKeyboardEvent(event)) return;
+    // The panel has answered the keys that change tabs from anywhere in it.
+    if (isImeKeyboardEvent(event) || event.defaultPrevented) return;
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="tab"]')];
     const index = buttons.findIndex((button) => button === event.target);
     if (index < 0 || buttons.length < 2) return;

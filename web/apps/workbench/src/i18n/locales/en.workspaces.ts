@@ -489,7 +489,7 @@ export const enWorkspaces = {
     desktopBrowserPageForward: "Page forward",
     desktopBrowserStopLoading: "Stop loading",
     desktopBrowserCloseOtherTabs: "Close other tabs",
-    desktopBrowserCloseTabsToRight: "Close tabs to the right",
+    desktopBrowserCloseTabsToRight: "Close local tabs to the right",
     desktopBrowserReopenClosedTab: "Reopen closed tab",
     desktopBrowserTabAgentOperating: "{{agent}} is operating",
     desktopBrowserTabWorking: "An Agent is working here, leave it for now",

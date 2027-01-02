@@ -91,6 +91,18 @@ const browserPanel = {
     ipcRenderer.on("browser-panel:focus-address", handle);
     return () => ipcRenderer.removeListener("browser-panel:focus-address", handle);
   },
+  /** The shell handles the tab keys of a page itself while nobody listens here. */
+  onTabShortcut(listener: (event: unknown) => void): () => void {
+    const handle = (_event: unknown, shortcut: unknown): void => listener(shortcut);
+    const report = (): void =>
+      ipcRenderer.send("browser-panel:takes-tab-shortcuts", ipcRenderer.listenerCount("browser-panel:tab-shortcut") > 0);
+    ipcRenderer.on("browser-panel:tab-shortcut", handle);
+    report();
+    return () => {
+      ipcRenderer.removeListener("browser-panel:tab-shortcut", handle);
+      report();
+    };
+  },
   onState(listener: (state: BrowserPanelState) => void): () => void {
     const handle = (_event: unknown, state: BrowserPanelState): void => listener(state);
     ipcRenderer.on("browser-panel:state", handle);
@@ -104,8 +116,10 @@ const browserPanel = {
   newTab: (url?: string): Promise<string | null> => ipcRenderer.invoke("browser-panel:new-tab", url),
   openDeliveredPage: (page: { readonly url: string; readonly proxyId: string; readonly domains: readonly string[] }): Promise<unknown> =>
     userAction("browser-panel:open-delivered-page", page),
-  selectTab: (tabId: string): Promise<boolean> => ipcRenderer.invoke("browser-panel:select-tab", tabId),
-  closeTab: (tabId: string): Promise<boolean> => ipcRenderer.invoke("browser-panel:close-tab", tabId),
+  selectTab: (tabId: string, options?: { readonly focus?: boolean }): Promise<boolean> =>
+    ipcRenderer.invoke("browser-panel:select-tab", tabId, options?.focus === true),
+  closeTab: (tabId: string, options?: { readonly unlessAgent?: boolean }): Promise<boolean> =>
+    ipcRenderer.invoke("browser-panel:close-tab", tabId, options?.unlessAgent === true),
   closeOtherTabs: (tabId: string): Promise<number> => ipcRenderer.invoke("browser-panel:close-other-tabs", tabId),
   closeTabsToRight: (tabId: string): Promise<number> => ipcRenderer.invoke("browser-panel:close-tabs-to-right", tabId),
   reopenClosedTab: (): Promise<string | null> => ipcRenderer.invoke("browser-panel:reopen-closed-tab"),
@@ -345,6 +359,9 @@ contextBridge.exposeInMainWorld("dokodDesktop", {
 window.addEventListener("DOMContentLoaded", () => {
   if (!document.querySelector('meta[name="dokod-desktop-ready-signal"]')) ipcRenderer.send("boot:no-ready-signal");
 });
+
+// The listeners of an earlier page went away with it, and this one may not have any.
+ipcRenderer.send("browser-panel:takes-tab-shortcuts", false);
 
 // The shell refuses to open the panel until the page says it can host one.
 ipcRenderer.send("browser-panel:hello");

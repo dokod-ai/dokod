@@ -488,7 +488,7 @@ export const zhCNWorkspaces = {
     desktopBrowserPageForward: "网页前进",
     desktopBrowserStopLoading: "停止加载",
     desktopBrowserCloseOtherTabs: "关闭其他标签页",
-    desktopBrowserCloseTabsToRight: "关闭右侧标签页",
+    desktopBrowserCloseTabsToRight: "关闭右侧本机网页",
     desktopBrowserReopenClosedTab: "重新打开已关闭的标签页",
     desktopBrowserTabAgentOperating: "{{agent}} 正在操作",
     desktopBrowserTabWorking: "有 Agent 正在操作，先别动",

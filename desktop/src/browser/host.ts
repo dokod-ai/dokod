@@ -407,6 +407,8 @@ export interface DesktopBrowserHostOptions {
   readonly onPointerEvent?: (event: AgentPointerEvent) => void;
   readonly onHandback?: (event: HandbackEvent) => void;
   readonly onFocusAddressRequested?: () => void;
+  /** Keys pressed in a page that the workbench answers, see `setWorkbenchTakesTabShortcuts`. */
+  readonly onTabShortcut?: (shortcut: "next-tab" | "prev-tab" | "close-tab", tabId: string) => void;
   readonly hibernationPolicy?: HibernationPolicy;
 }
 
@@ -462,6 +464,7 @@ export class DesktopBrowserHost {
   private panelVisible = false;
   /** A workbench dialog is open over the panel; see `setPanelCovered`. */
   private panelCovered = false;
+  private workbenchTakesTabShortcuts = false;
   private panelHiddenSince: number | null = Date.now();
   private suspendedAt: number | null = null;
   private readonly onSuspend = () => {
@@ -596,6 +599,21 @@ export class DesktopBrowserHost {
     if (tab?.mountedIn === "main" && tab.view && !tab.view.webContents.isDestroyed()) {
       tab.view.webContents.focus();
     }
+  }
+
+  /** Gives the keyboard to the page on screen, unless an Agent has it or there is none. */
+  focusShownPage(): void {
+    const tab = this.activeTabId ? this.tabs.get(this.activeTabId) : null;
+    if (!tab?.view || tab.view.webContents.isDestroyed() || !this.isShown(tab) || this.hidesPage(tab)) return;
+    if (this.locks.get(tab.tabId)?.owner.kind !== "agent") tab.view.webContents.focus();
+  }
+
+  /**
+   * The strip of the workbench also has cloud tabs and files, which this host does not know. While the
+   * workbench takes them, the keys for changing and closing tabs inside a page go by that strip.
+   */
+  setWorkbenchTakesTabShortcuts(takes: boolean): void {
+    this.workbenchTakesTabShortcuts = takes;
   }
 
   snapshot(): LocalBrowserHostSnapshot {
@@ -1394,9 +1412,20 @@ export class DesktopBrowserHost {
     return this.selectTab(nextId);
   }
 
-  private requestFocusAddress(): void {
+  private passTabShortcut(shortcut: "next-tab" | "prev-tab" | "close-tab", tabId: string): boolean {
+    if (!this.workbenchTakesTabShortcuts) return false;
+    this.focusWorkbench();
+    this.options.onTabShortcut?.(shortcut, tabId);
+    return true;
+  }
+
+  private focusWorkbench(): void {
     const mainWin = this.options.getMainWindow();
     if (mainWin && !mainWin.isDestroyed()) mainWin.webContents.focus();
+  }
+
+  private requestFocusAddress(): void {
+    this.focusWorkbench();
     this.options.onFocusAddressRequested?.();
   }
 
@@ -1732,7 +1761,7 @@ export class DesktopBrowserHost {
                 this.requestFocusAddress();
                 break;
               case "close-tab":
-                void this.closeTab(tab.tabId);
+                if (!this.passTabShortcut(shortcut, tab.tabId)) void this.closeTab(tab.tabId);
                 break;
               case "reopen-closed-tab":
                 this.reopenClosedTab();
@@ -1741,10 +1770,10 @@ export class DesktopBrowserHost {
                 this.requestFocusAddress();
                 break;
               case "next-tab":
-                this.cycleTab(1);
+                if (!this.passTabShortcut(shortcut, tab.tabId)) this.cycleTab(1);
                 break;
               case "prev-tab":
-                this.cycleTab(-1);
+                if (!this.passTabShortcut(shortcut, tab.tabId)) this.cycleTab(-1);
                 break;
             }
           }

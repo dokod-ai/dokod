@@ -199,6 +199,12 @@ export const emptyDesktopBrowserState: DesktopBrowserState = {
   secure: true,
 };
 
+export interface DesktopBrowserTabShortcut {
+  readonly shortcut: "next-tab" | "prev-tab" | "close-tab";
+  /** The tab whose page had the keyboard. */
+  readonly tabId: string;
+}
+
 /**
  * The shell's side of the contract. A native view cannot be styled or moved by
  * CSS, so the page reports where its panel is, asks what the page shows, and
@@ -263,6 +269,11 @@ export interface DesktopBrowserPanelBridge {
   openExternal(): Promise<void>;
   copyUrl(): Promise<void>;
   onFocusAddress?(listener: () => void): () => void;
+  /**
+   * The user pressed the keys for another tab, or for closing this one, inside a page. The client
+   * leaves it to the listener, and handles the keys itself while there is none.
+   */
+  onTabShortcut?(listener: (event: DesktopBrowserTabShortcut) => void): () => void;
   onState(listener: (state: DesktopBrowserState) => void): () => void;
   tabsState?(): Promise<DesktopBrowserTabsSnapshot | null>;
   tabThumbnails?(options?: {
@@ -276,8 +287,10 @@ export interface DesktopBrowserPanelBridge {
    * means that the Agent has to publish it again.
    */
   openDeliveredPage?(page: Pick<DeliveredPage, "url" | "proxyId" | "domains">): Promise<{ readonly ok?: boolean; readonly reason?: string }>;
-  selectTab?(tabId: string): Promise<boolean>;
-  closeTab?(tabId: string): Promise<boolean>;
+  /** With `focus` the page that is then on screen gets the keyboard. */
+  selectTab?(tabId: string, options?: { readonly focus?: boolean }): Promise<boolean>;
+  /** With `unlessAgent` a tab that an Agent has taken in the meantime stays open. */
+  closeTab?(tabId: string, options?: { readonly unlessAgent?: boolean }): Promise<boolean>;
   closeOtherTabs?(tabId: string): Promise<number>;
   closeTabsToRight?(tabId: string): Promise<number>;
   reopenClosedTab?(): Promise<string | null>;
