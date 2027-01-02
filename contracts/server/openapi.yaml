@@ -8144,6 +8144,12 @@ components:
                     description: When a usage limit is expected to reset.
                 retry:
                     $ref: '#/components/schemas/dokod.agent.v1.RetryState'
+                usageLimitGroupOnly:
+                    type: boolean
+                    description: |-
+                        For a used-up limit: only the models in the CatalogModel.usage_limit_group of
+                         the Turn's model ran out. False when the whole official account or model
+                         source did, or the Agent cannot tell.
             description: Producers redact credentials before construction.
         dokod.agent.v1.AssistantText:
             type: object

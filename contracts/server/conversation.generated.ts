@@ -276,6 +276,7 @@ export interface AgentFailure {
   retryable?: boolean;
   resetsAtUnixMs?: string;
   retry?: RetryState | null;
+  usageLimitGroupOnly?: boolean;
 }
 
 export type HandoffDeliveryKind = "HANDOFF_DELIVERY_KIND_UNSPECIFIED" | "HANDOFF_DELIVERY_KIND_REPORT" | "HANDOFF_DELIVERY_KIND_QUESTION";
