@@ -21,6 +21,7 @@ import {
 import { IAgentWorkbench } from "../../agent/contract";
 import { IAssistantMatters } from "../contract";
 import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
+import { matterShownTitle } from "../domain/matterPeek";
 
 const MAX_VISIBLE_ENVS = 2;
 
@@ -43,7 +44,9 @@ export function MatterDialogHeader({
   const matterSummary = matters.controller?.findSummary(selectedMatterId) ?? null;
   const matterDetail = mattersState.detailById[selectedMatterId] ?? null;
   const matter = matterDetail?.matter ?? matterSummary;
-  const matterTitle = matter?.title || t("assistant.matters.untitled");
+  const matterTitle =
+    (matter && matterShownTitle(matter, { threadsById, detailById: mattersState.detailById })) ||
+    t("assistant.matters.untitled");
 
   const matterTasks: Thread[] = [];
   if (matter) {

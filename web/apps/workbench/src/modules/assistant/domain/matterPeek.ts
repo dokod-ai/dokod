@@ -246,6 +246,28 @@ export function selectMatterCurrentTask(
   );
 }
 
+/** Where the Tasks of Matters that were already read are kept. */
+export interface LoadedMatterTasks {
+  readonly threadsById: Readonly<Record<string, unknown>>;
+  readonly detailById: Readonly<
+    Record<string, { readonly tasks: readonly { readonly id: string }[] } | null | undefined>
+  >;
+}
+
+/** The Tasks of a Matter that are already in memory. */
+export function loadedMatterTasks(
+  matter: MatterSummary,
+  loaded: LoadedMatterTasks,
+): readonly Thread[] {
+  const detailTasks = loaded.detailById[matter.id]?.tasks;
+  return matter.taskThreadIds.flatMap((taskId) => {
+    const thread = (loaded.threadsById[taskId] ??
+      detailTasks?.find((task) => task.id === taskId) ??
+      matter.previewTasks.find((task) => task.id === taskId)) as Thread | undefined;
+    return thread ? [thread] : [];
+  });
+}
+
 /** Server cuts a Task's title to this many characters when it names the Matter after it. */
 const MATTER_TITLE_LENGTH = 120;
 
@@ -271,6 +293,11 @@ export function selectMatterTitleTask(
   if (title && !tasks.some((task) => asMatterTitle(task.title ?? "") === title)) return undefined;
   const startMs = (task: Thread) => threadWorkStartMs(task) ?? (Date.parse(task.createdAt) || 0);
   return running.reduce((latest, task) => (startMs(task) > startMs(latest) ? task : latest));
+}
+
+/** The title a Matter is shown under everywhere: its running Task's, else its own. Empty when it has none. */
+export function matterShownTitle(matter: MatterSummary, loaded: LoadedMatterTasks): string {
+  return selectMatterTitleTask(matter, loadedMatterTasks(matter, loaded))?.title || matter.title;
 }
 
 function primaryTaskRank(task: Thread, needsYouTaskIds: ReadonlySet<string>): number {

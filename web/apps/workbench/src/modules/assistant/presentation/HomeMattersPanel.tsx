@@ -67,7 +67,9 @@ import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import {
   hasUnreadFailure,
   limitMatterPeekTasks,
+  loadedMatterTasks,
   matterLocationToLocateTarget,
+  matterShownTitle,
   resolveMatterLatestMessage,
   selectMatterCurrentTask,
   selectMatterPeekTasks,
@@ -166,23 +168,6 @@ function isStoppableMatterTask(task: Thread): boolean {
     );
   }
   return false;
-}
-
-/** The Tasks of a Matter that are already in memory. */
-function loadedMatterTasks(
-  matter: MatterSummary,
-  loaded: {
-    readonly threadsById: Readonly<Record<string, unknown>>;
-    readonly detailById: Readonly<Record<string, { readonly tasks: readonly { readonly id: string }[] } | null | undefined>>;
-  },
-): readonly Thread[] {
-  const detailTasks = loaded.detailById[matter.id]?.tasks;
-  return matter.taskThreadIds.flatMap((taskId) => {
-    const thread = (loaded.threadsById[taskId] ??
-      detailTasks?.find((task) => task.id === taskId) ??
-      matter.previewTasks.find((task) => task.id === taskId)) as Thread | undefined;
-    return thread ? [thread] : [];
-  });
 }
 
 /** The open questions and setup requests that are known to belong to a Matter. */
@@ -1590,8 +1575,12 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
                 }
                 const item = selectedDetail?.matter ?? selectedSummary ?? listed.get(id);
                 if (!item) return matters.setArchived(id, true);
+                const shownTitle = matterShownTitle(item, {
+                  threadsById: workbench.store.threadsById,
+                  detailById: matters.store.detailById,
+                });
                 return handleCardToggleArchive(item, {
-                  title: item.title || t("assistant.matters.untitled"),
+                  title: shownTitle || t("assistant.matters.untitled"),
                 });
               }}
               onMerge={(targetId, sourceId) => matters.merge(targetId, sourceId)}
