@@ -530,7 +530,11 @@ export function AssistantChannelsPage() {
     else if (reason === "already_bound") toast.error(t("assistant.settings.channels.slackOAuthAlreadyBound"));
     else if (reason === "workspace_mismatch") toast.error(t("assistant.settings.channels.slackOAuthWorkspaceMismatch"));
     else if (reason === "other_user") toast.error(t("assistant.settings.channels.slackOAuthOtherUser"));
-    else if (reason === "invalid_state" || reason === "account_mismatch") toast.error(t("assistant.settings.channels.slackOAuthExpired"));
+    else if (reason === "account_mismatch") toast.error(t("assistant.settings.channels.slackOAuthAccountMismatch"), {
+      duration: 15_000,
+      action: { label: t("assistant.settings.channels.slackOAuthReconnect"), onClick: () => setSlackTarget({ open: true }) },
+    });
+    else if (reason === "invalid_state") toast.error(t("assistant.settings.channels.slackOAuthExpired"));
     else toast.error(t("assistant.settings.channels.slackOAuthFailed"));
   }, [service, t]);
   useEffect(() => {

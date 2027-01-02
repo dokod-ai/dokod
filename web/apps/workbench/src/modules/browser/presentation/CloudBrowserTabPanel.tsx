@@ -91,7 +91,8 @@ const menuIcons = {
   info: InfoLinedIcon,
 } as const;
 
-const downloadTexts = { saving: "downloadSaving", saved: "downloadSaved", failed: "downloadFailed" } as const;
+const downloadTexts = { saving: "downloadSaving", saved: "downloadSaved" } as const;
+const downloadFailureTexts = { too_large: "downloadTooLarge", stopped: "downloadStopped", unfinished: "downloadFailed" } as const;
 
 function DownloadNotice({ download, onDismiss }: {
   download: RemoteTabDownload;
@@ -109,7 +110,7 @@ function DownloadNotice({ download, onDismiss }: {
   if (download.state === "failed") {
     return (
       <div data-slot="cloud-browser-download" className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5">
-        <WorkbenchError layout="compact" message={cloudText(t, downloadTexts.failed, { name: download.name })} />
+        <WorkbenchError layout="compact" message={cloudText(t, downloadFailureTexts[download.failure ?? "unfinished"], { name: download.name })} />
       </div>
     );
   }

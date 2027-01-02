@@ -22,6 +22,57 @@ function betaDestination(path, search, origin) {
   return null;
 }
 
+const MISSING_PAGE_COPY = {
+  en: {
+    article: "We can't find this article. The link may no longer work.", page: "We can't find this page.",
+    articles: "View all articles", home: "Back to home",
+  },
+  "zh-CN": {
+    article: "找不到这篇文章，链接可能已失效。", page: "找不到这个页面。",
+    articles: "查看全部文章", home: "返回首页",
+  },
+};
+
+/** A person following a link gets a way on; anything else that asks gets the plain 404. */
+async function missingPage(request, env, path) {
+  const extension = /\.([^/.]+)$/.exec(path)?.[1].toLowerCase();
+  if (!(request.headers.get("accept") ?? "").includes("text/html") || (extension && extension !== "html"))
+    return notFound(request, env);
+  const { byToken, defaultEntry } = localeIndex(await landingLocalePages(env, request));
+  const [first, second] = path.split("/").filter(Boolean);
+  const blog = first === "blog";
+  // Articles are in Chinese at /blog; the other languages have a folder each.
+  const named = byToken.get((blog ? second : first)?.toLowerCase());
+  const entry = named ?? (blog || /^zh\b/i.test(request.headers.get("accept-language") ?? "") ? byToken.get("zh-cn") : undefined) ?? defaultEntry;
+  const lang = entry.code.startsWith("zh") ? "zh-CN" : "en";
+  const copy = MISSING_PAGE_COPY[lang];
+  const message = blog ? copy.article : copy.page;
+  const list = blog && named && named.code !== "zh-CN" ? `/blog${named.path.replace(/\/$/, "") || "/en"}` : "/blog";
+  return text(404, `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>404 - dokod</title>
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 28px; padding: 24px; box-sizing: border-box; background: #fff; color: #101217; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+strong { font-size: 20px; }
+h1 { margin: 0; font-size: 28px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
+nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+a { padding: 10px 20px; border: 1.5px solid #101217; border-radius: 12px; color: inherit; font-weight: 500; text-decoration: none; }
+a:first-child { background: #101217; color: #fff; }
+</style>
+</head>
+<body>
+<strong>dokod</strong>
+<h1>${message}</h1>
+<nav>${blog ? `<a href="${list}">${copy.articles}</a>` : ""}<a href="${entry.path}">${copy.home}</a></nav>
+</body>
+</html>
+`, request, env, "text/html; charset=utf-8");
+}
+
 function redirect(status, location, policy) {
   return new Response(null, { status, headers: headers({ Location: location }, NO_STORE, policy) });
 }
@@ -71,7 +122,7 @@ export default workerFor(async (request, env, { pathname: path, search }) => {
 
   if (path === "/blog" || path.startsWith("/blog/")) {
     const file = await found(env, request, `${path.replace(/\/$/, "")}/index.html`, path);
-    return file ? decorate(file, REVALIDATE, policy) : notFound(request, env);
+    return file ? decorate(file, REVALIDATE, policy) : missingPage(request, env, path);
   }
   // Where the website reports visits to; empty when this deployment reports nothing.
   if (path === "/landing/telemetry.json") {
@@ -95,5 +146,5 @@ export default workerFor(async (request, env, { pathname: path, search }) => {
         : redirect(301, `${entry.path}${search}`, policy);
     }
   }
-  return notFound(request, env);
+  return missingPage(request, env, path);
 });

@@ -102,6 +102,8 @@ function sameAutomationContent(a: Automation, b: Automation): boolean {
   return JSON.stringify([a.title, a.prompt, a.executionMode, a.publishToInbox, a.triggers, a.attachments]) ===
     JSON.stringify([b.title, b.prompt, b.executionMode, b.publishToInbox, b.triggers, b.attachments]);
 }
+/** How far this device's clock may run ahead of the server's. */
+const CLOCK_SKEW_MS = 5 * 60_000;
 const knownErrorReasons = new Set([
   "AUTOMATION_REVISION_CONFLICT",
   "AUTOMATION_EVENT_INVALID",
@@ -176,6 +178,7 @@ export class AutomationService implements Contract {
     runsToken: "",
     historyLoading: false,
     historyError: "",
+    unconfirmedRuns: {},
     pending: null,
     deleting: null,
   });
@@ -1734,6 +1737,7 @@ export class AutomationService implements Contract {
     this.syncRunPending();
     this.store.error = "";
     this.store.notice = "";
+    delete this.store.unconfirmedRuns[id];
     const startedSelectedId = this.store.selectedId;
     const nowIso = new Date(this.now()).toISOString();
     const optimisticRun: AutomationRun = {
@@ -1755,7 +1759,6 @@ export class AutomationService implements Contract {
       this.store.selectedId === id
         ? this.store.runs.filter((r) => !isOptimisticRunId(r.id))
         : (existingCachedBefore?.runs.filter((r) => !isOptimisticRunId(r.id)) ?? []);
-    const previousRunIds = new Set(baseRunsForId.map((r) => r.id));
     const baseTokenForId =
       this.store.selectedId === id
         ? this.store.runsToken
@@ -1843,6 +1846,10 @@ export class AutomationService implements Contract {
         if (this.optimisticRuns.get(id)?.id === optimisticRun.id) {
           this.optimisticRuns.delete(id);
         }
+        this.store.unconfirmedRuns[id] = Math.max(
+          Date.parse(nowIso) - CLOCK_SKEW_MS,
+          ...baseRunsForId.map((r) => Date.parse(r.createdAt) || 0),
+        );
         if (this.store.selectedId === id) {
           await this.refreshHistory();
         } else if (
@@ -1852,18 +1859,12 @@ export class AutomationService implements Contract {
         ) {
           await this.select(id);
         }
-        if (
-          !this.lifetime.signal.aborted &&
-          this.store.selectedId === id &&
-          this.store.runs.some(
-            (r) => !isOptimisticRunId(r.id) && !previousRunIds.has(r.id),
-          )
-        ) {
-          removeOptimisticRun();
-          this.store.error = "";
-          this.followRuns();
-          return;
-        }
+        if (this.lifetime.signal.aborted) return;
+        removeOptimisticRun();
+        this.settleUnconfirmedRun(id);
+        if (this.store.unconfirmedRuns[id] === undefined) this.followRuns();
+        else toast.error(t("automations.service.runUnconfirmed"));
+        return;
       }
       removeOptimisticRun();
       this.store.error = message;
@@ -2138,6 +2139,15 @@ export class AutomationService implements Contract {
     return this.runsCache.get(id)?.runs.find(activeRun);
   }
 
+  /** The history shows the run that "run now" got no answer for, so nothing is left to confirm. */
+  private settleUnconfirmedRun(id: string) {
+    const after = this.store.unconfirmedRuns[id];
+    if (after === undefined || this.store.selectedId !== id) return;
+    if (this.store.runs.some((r) =>
+      !isOptimisticRunId(r.id) && r.origin.kind === "manual" && Date.parse(r.createdAt) > after))
+      delete this.store.unconfirmedRuns[id];
+  }
+
   private async readHistory(mode: "refresh" | "select" | "more" = "refresh") {
     const more = mode === "more";
     const id = this.store.selectedId;
@@ -2169,6 +2179,7 @@ export class AutomationService implements Contract {
       this.store.runsToken = page.nextPageToken;
       this.store.historyError = "";
       this.cacheRuns(id, this.store.runs, this.store.runsToken);
+      this.settleUnconfirmedRun(id);
       this.followRuns();
     } catch (e) {
       if (!c.signal.aborted) this.store.historyError = this.noteError(e);

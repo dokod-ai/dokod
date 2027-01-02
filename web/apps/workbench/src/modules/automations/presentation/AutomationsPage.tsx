@@ -291,6 +291,14 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
         message={state.error}
         retry={() => void service.refresh()}
       />
+      {state.unconfirmedRuns[state.selectedId] !== undefined && (
+        <WorkbenchError
+          className="py-2"
+          message={t("automations.service.runUnconfirmed")}
+          retryLabel={t("automations.page.refreshHistory")}
+          onRetry={() => void service.refreshHistory()}
+        />
+      )}
     </>
   );
 

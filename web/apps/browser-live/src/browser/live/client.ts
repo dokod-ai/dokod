@@ -7,7 +7,7 @@ import {
   type BrowserHandbackOutcome,
 } from "@dokod/sdk";
 import { BrowserViewError } from "@dokod/sdk/browser-live";
-import { RemoteTab, type RemoteTabDownload, type RemoteTabState } from "@dokod/remote-tab";
+import { RemoteTab, type DownloadFailure, type RemoteTabDownload, type RemoteTabState } from "@dokod/remote-tab";
 import { ControlBar, type ControlBarPlace } from "@dokod/remote-tab/control-bar";
 import { appAround } from "./app.js";
 import {
@@ -26,7 +26,7 @@ type NoticeSpec =
   | { kind: "none" }
   | { kind: "takeover-uncertain" }
   | { kind: "handed-back"; outcome: BrowserHandbackOutcome }
-  | { kind: "download"; name: string; state: Exclude<RemoteTabDownload["state"], "elsewhere"> }
+  | { kind: "download"; name: string; state: Exclude<RemoteTabDownload["state"], "elsewhere" | "failed"> | DownloadFailure }
   | { kind: "download-kept"; name: string }
   | { kind: "error"; error: unknown };
 
@@ -155,8 +155,9 @@ const cloudTab = new RemoteTab(tabView, {
   keepsDownloads: app !== undefined,
   onChange: render,
   onHandedBack: (outcome) => setNotice({ kind: "handed-back", outcome }),
-  onDownload({ name, state }) {
-    if (state !== "elsewhere") setNotice({ kind: "download", name, state });
+  onDownload({ name, state, failure = "unfinished" }) {
+    if (state === "failed") setNotice({ kind: "download", name, state: failure });
+    else if (state !== "elsewhere") setNotice({ kind: "download", name, state });
     else setNotice(app ? { kind: "download-kept", name } : { kind: "none" });
   },
   onResult(error) {

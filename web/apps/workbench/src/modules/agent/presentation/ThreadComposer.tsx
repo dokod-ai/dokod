@@ -303,6 +303,8 @@ function ThreadComposerContent({ draftMatterId, paused, service, settings, compu
     directoryPhase: management.directory.phase,
     allowInstallDraft: isRouter && allowInstallDraft,
   });
+  // The list was never read, which says nothing about how the Agent is set up.
+  const directoryUnread = !managedSnapshot && management.directory.phase === "error";
   // A Task Thread runs only on its own computers; once a synced directory lacks
   // either one, the Thread can never run again. Router conversations move
   // computers through Router migration instead.
@@ -347,7 +349,7 @@ function ThreadComposerContent({ draftMatterId, paused, service, settings, compu
           ? !managedSnapshot
             ? management.directory.phase === "loading"
               ? t("agent.composer.disabledReason.loadingComputers")
-              : management.directory.phase === "error"
+              : directoryUnread
                 ? t("agent.composer.disabledReason.computersLoadFailed")
                 : isRouter
                   ? t("agent.composer.disabledReason.routerTargetMissing", { agent: agentName })
@@ -569,7 +571,18 @@ function ThreadComposerContent({ draftMatterId, paused, service, settings, compu
               <NoticeBanner className="chat-recovery" required tone="warning" role="alert">
                 <span className="chat-recovery__text">{disabledReason}</span>
                 <div className="chat-recovery__actions">
-                  {isRouter && onOpenAssistantSettings ? (
+                  {directoryUnread ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      disabled={management.directory.refreshing}
+                      aria-busy={management.directory.refreshing}
+                      onClick={() => void account.management.refresh()}
+                    >
+                      {t("common.actions.reload")}
+                    </Button>
+                  ) : isRouter && onOpenAssistantSettings ? (
                     <Button type="button" variant="outline" size="xs" onClick={onOpenAssistantSettings}>
                       {t("agent.composerFix.configureAssistant")}
                     </Button>

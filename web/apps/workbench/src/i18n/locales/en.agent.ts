@@ -180,7 +180,7 @@ export const enAgent = {
       readOnly: "This thread is read-only and can't accept new input.",
       notOpen: "This task can't accept new input right now.",
       loadingComputers: "Loading Cloud Computer status…",
-      computersLoadFailed: "Couldn't load Cloud Computers. Input is temporarily disabled.",
+      computersLoadFailed: "Couldn't load your computers and Agents, so messages can't be sent right now.",
       routerTargetMissing: "doko's environment or Agent ({{agent}}) is unavailable. Reconfigure it on the doko page.",
       threadTargetMissing: "The computer or Agent ({{agent}}) used by this conversation is temporarily unavailable.",
       routerAgentNotInstalled: "doko's Agent ({{agent}}) isn't installed yet. Install or switch it on the doko page.",

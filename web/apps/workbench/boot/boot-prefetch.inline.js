@@ -20,13 +20,13 @@
 
   var DEFAULT_DOCUMENT_TITLE = "doko - dokod";
   var earlyLocaleMeta = {
-    en: { layout: "alphabetic", opening: "Opening dokod Workbench", reload: "Reload" },
+    en: { layout: "alphabetic", opening: "Opening dokod Workbench", reload: "Reload", slow: "The workbench is taking longer than usual to open. You can wait a little longer or reload." },
     ja: { layout: "cjk", opening: "dokod Workbench を開いています", reload: "再読み込み" },
     es: { layout: "alphabetic", opening: "Abriendo dokod Workbench", reload: "Recargar" },
     "pt-BR": { layout: "alphabetic", opening: "Abrindo dokod Workbench", reload: "Recarregar" },
     ko: { layout: "alphabetic", opening: "dokod 워크벤치 여는 중", reload: "다시 불러오기" },
     de: { layout: "alphabetic", opening: "dokod Workbench wird geöffnet", reload: "Neu laden" },
-    "zh-CN": { layout: "cjk", opening: "正在打开 dokod 工作台", reload: "重新加载" },
+    "zh-CN": { layout: "cjk", opening: "正在打开 dokod 工作台", reload: "重新加载", slow: "工作台打开得比平时慢。可以再等一会儿，或重新加载。" },
     "zh-TW": { layout: "cjk", opening: "正在開啟 dokod 工作台", reload: "重新載入" },
     fr: { layout: "alphabetic", opening: "Ouverture de dokod Workbench", reload: "Recharger" },
     it: { layout: "alphabetic", opening: "Apertura di dokod Workbench", reload: "Ricarica" },
@@ -236,6 +236,15 @@
             if (window.__dokodBootFinished) return;
             var btn = document.getElementById("dokod-boot-retry");
             if (btn) btn.classList.add("is-visible");
+            var box = document.getElementById("dokod-boot-slogans");
+            if (!box) return;
+            window.clearInterval(window.__dokodBootSloganTimer);
+            var notice = document.createElement("span");
+            notice.className = "is-active";
+            notice.textContent = activeLocaleMeta.slow || earlyLocaleMeta.en.slow;
+            box.textContent = "";
+            box.removeAttribute("aria-hidden");
+            box.appendChild(notice);
           }, 18000);
         }
 

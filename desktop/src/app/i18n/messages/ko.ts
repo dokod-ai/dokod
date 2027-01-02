@@ -77,6 +77,9 @@ const messages: Messages = {
     title: "dokod를 불러올 수 없습니다",
     detail: "네트워크 연결을 확인한 후 다시 시도하세요.",
     retry: "다시 시도",
+    failedDetail: "Try again in a moment.",
+    timedOut: { title: "The workbench took too long to open", detail: "", retry: "Try Again" },
+    crashed: { title: "The workbench closed unexpectedly", detail: "Reopen it. If it still won’t open, restart dokod.", retry: "Reopen" },
   },
   diskAccess: {
     title: "전체 디스크 접근 권한",

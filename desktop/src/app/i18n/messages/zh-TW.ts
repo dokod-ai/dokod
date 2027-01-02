@@ -77,6 +77,9 @@ const messages: Messages = {
     title: "無法載入 dokod",
     detail: "請檢查網路連線後再試一次。",
     retry: "再試一次",
+    failedDetail: "Try again in a moment.",
+    timedOut: { title: "The workbench took too long to open", detail: "", retry: "Try Again" },
+    crashed: { title: "The workbench closed unexpectedly", detail: "Reopen it. If it still won’t open, restart dokod.", retry: "Reopen" },
   },
   diskAccess: {
     title: "完全取用磁碟",

@@ -13,12 +13,20 @@ type Send = (command: BrowserViewCommand) => Promise<void>;
 type Download = Extract<BrowserViewEvent, { type: "download" }>;
 type FilePart = Extract<BrowserViewEvent, { type: "file_part" }>;
 
+/**
+ * Why a download failed. `stopped`: the Browser gave it up without a reason, which may be its
+ * size, the user or the connection. `unfinished`: it did not arrive whole or was not saved.
+ */
+export type DownloadFailure = "too_large" | "stopped" | "unfinished";
+
 /** How a download of the user goes. */
 export interface RemoteTabDownload {
   readonly completed?: { readonly key: string; readonly blob: Blob };
   readonly name: string;
   /** `elsewhere`: another window of the user saves it, or can. */
   readonly state: "saving" | "saved" | "failed" | "elsewhere";
+  /** Only with `failed`. */
+  readonly failure?: DownloadFailure;
 }
 
 /** Sends commands in order, without waiting for each answer before the next one. */
@@ -87,7 +95,8 @@ export class TabDownloads {
   }
 
   async follow({ file, name, size, state }: Download): Promise<void> {
-    if (state === "canceled") return this.#report({ name, state: "failed" });
+    if (state === "canceled")
+      return this.#report({ name, state: "failed", failure: size > maxFileBytes ? "too_large" : "stopped" });
     this.#report({ name, state: "saving" });
     if (state !== "completed") return;
     if (!this.#save) return this.#report({ name, state: "elsewhere" });
@@ -112,7 +121,8 @@ export class TabDownloads {
       if (code === "disconnected" || code === "denied") operation?.cancel();
       else operation?.fail(describeFailure(error));
       // The next connection starts it again.
-      if (code !== "disconnected") this.#report({ name, state: code === "denied" ? "elsewhere" : "failed" });
+      if (code === "denied") this.#report({ name, state: "elsewhere" });
+      else if (code !== "disconnected") this.#report({ name, state: "failed", failure: "unfinished" });
     } finally {
       if (this.#parts.get(file) === parts) this.#parts.delete(file);
     }

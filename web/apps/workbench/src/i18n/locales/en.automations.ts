@@ -1,5 +1,6 @@
 export const enAutomations = {
   page: {
+    refreshHistory: "Refresh run history",
     title: "Automations",
     workspaceLabel: "Automations content",
     newAction: "New",
@@ -436,6 +437,7 @@ export const enAutomations = {
   service: {
     summaryReadFailed: "Couldn't load automation details right now",
     genericError: "Action couldn't be completed. Please try again.",
+    runUnconfirmed: "We couldn't confirm whether the task started. Don't run it again yet.",
     filePreviewTooLarge: "Select a previewable file up to 1 MB.",
     webhookCleanupManual:
       "Repository disconnected, but the GitHub webhook couldn't be removed automatically. Please remove it manually in your repository settings.",

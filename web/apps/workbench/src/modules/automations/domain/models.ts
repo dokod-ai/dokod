@@ -99,6 +99,8 @@ export interface AutomationSnapshot {
   runsToken: string;
   historyLoading: boolean;
   historyError: string;
+  /** Automations whose "run now" got no answer, each with the time after which a manual run in its history is that run. */
+  unconfirmedRuns: Record<string, number>;
   pending: { id: string; action: string } | null;
   deleting: Automation | null;
 }

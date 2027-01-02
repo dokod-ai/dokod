@@ -186,7 +186,7 @@ export const zhCNAgent = {
       readOnly: "该会话为只读状态，无法继续输入。",
       notOpen: "当前任务状态暂不可输入。",
       loadingComputers: "正在加载云电脑状态…",
-      computersLoadFailed: "云电脑目录加载失败，暂无法输入。",
+      computersLoadFailed: "暂时没能加载电脑和 Agent 列表，无法发送消息。",
       routerTargetMissing: "当前 doko 绑定的运行环境或 Agent（{{agent}}）不可用，请前往 doko 页面重新配置。",
       threadTargetMissing: "这条对话使用的电脑或 Agent（{{agent}}）暂时不可用。",
       routerAgentNotInstalled: "doko 绑定的 Agent（{{agent}}）尚未安装，请前往 doko 页面安装或切换。",

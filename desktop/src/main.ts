@@ -28,7 +28,7 @@ import { attachFileDownloads } from "./app/file-download.ts";
 import { locale, onLocaleChange, setLocale, text } from "./app/i18n/current.ts";
 import { followLocale } from "./app/i18n/locale.ts";
 import { decideWindowOpen } from "./app/popup.ts";
-import { recoveryStep, retryTarget, showsErrorPage } from "./app/recovery.ts";
+import { offlineErrorCode, recoveryStep, retryTarget, showsErrorPage } from "./app/recovery.ts";
 import { createBootWatchdog } from "./app/boot-watchdog.ts";
 import { pageBackground } from "./app/window-state.ts";
 import { authMessage, connectDesktopAuth, writeSessionCookie } from "./app/auth/desktop-auth.ts";
@@ -116,9 +116,13 @@ function mainWindowRule(target: string): NavigationRule {
 }
 
 /** The error page's retry returns to `failedUrl` when it is a workbench address. */
-function showErrorPage(window: BrowserWindow, failedUrl: string): void {
+function showErrorPage(
+  window: BrowserWindow,
+  failedUrl: string,
+  words: { title: string; detail: string; retry: string },
+): void {
   void window.loadFile(errorPage, {
-    query: { app: retryTarget(failedUrl, appOrigin, appUrl), lang: locale, ...text.recovery },
+    query: { app: retryTarget(failedUrl, appOrigin, appUrl), lang: locale, ...words },
   });
 }
 
@@ -286,7 +290,7 @@ function attachPolicy(window: BrowserWindow): void {
 
   // A workbench document that never draws its first screen gets the error page,
   // whose retry returns to the address it was loading.
-  const watchdog = createBootWatchdog(url => showErrorPage(window, url));
+  const watchdog = createBootWatchdog(url => showErrorPage(window, url, text.recovery.timedOut));
   contents.on("did-start-navigation", ({ url, isMainFrame, isSameDocument }) => {
     if (!isMainFrame || isSameDocument) return;
     if (isAppDocument(url)) watchdog.begin(url);
@@ -315,7 +319,8 @@ function attachPolicy(window: BrowserWindow): void {
 
   contents.on("did-fail-load", (_event, errorCode, _description, url, isMainFrame) => {
     if (showsErrorPage({ url, isMainFrame, errorCode, errorPageUrl })) {
-      showErrorPage(window, url);
+      const { title, detail, failedDetail, retry } = text.recovery;
+      showErrorPage(window, url, { title, detail: errorCode === offlineErrorCode ? detail : failedDetail, retry });
       return;
     }
     if (!isMainFrame) return;
@@ -332,7 +337,7 @@ function attachPolicy(window: BrowserWindow): void {
     const step = recoveryStep(crashes);
     crashes += 1;
     if (step === "reload") window.reload();
-    else showErrorPage(window, contents.getURL());
+    else showErrorPage(window, contents.getURL(), text.recovery.crashed);
   });
 }
 
