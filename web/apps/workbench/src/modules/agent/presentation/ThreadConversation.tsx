@@ -2470,7 +2470,6 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
             },
             choices: firstChoices
               ? {
-                  side: firstChoices.side,
                   label:
                     choicesToPointAt.length > 1
                       ? t("agent.conversation.jumpToChoicesMultiple", { count: choicesToPointAt.length })

@@ -10,7 +10,6 @@ import {
 import { playUiSound } from "@dokod/ui-system/sound";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import type { DownControl } from "../domain/conversationNavigation";
-import type { OffScreenChoices } from "./useUnseenChoices";
 
 interface Action {
   readonly label: string;
@@ -18,7 +17,6 @@ interface Action {
 }
 
 interface ChoicesAction extends Action {
-  readonly side: OffScreenChoices["side"];
   readonly onDismiss?: () => void;
   readonly dismissLabel?: string;
 }
@@ -34,7 +32,7 @@ const ROUND_CLASS =
   "chat-jump-bottom rounded-full bg-[var(--background-fronted)] shadow-[var(--shadow-soft)] backdrop-blur-md";
 
 /**
- * Where the reader can go from here, on one row: down on the right, then unseen choices, what needs them, and back.
+ * Where the reader can go from here, on one row: down on the right, then missed choices above, what needs them, and back.
  * None hides another. Back shrinks to its icon beside a worded pill.
  * Return null when empty so the viewport can release its floating layout observer.
  */
@@ -51,7 +49,6 @@ export function threadFloatingNavigation({
 }) {
   if (!down && !choices && !needsYou && !back) return null;
   const downIsRound = down?.kind === "end";
-  const ChoicesArrow = choices?.side === "below" ? ArrowDownIcon : ArrowUpIcon;
   return (
     <div className="chat-floating-nav" data-stays-at-end={Boolean(choices || needsYou) || undefined}>
       {back ? (
@@ -87,7 +84,7 @@ export function threadFloatingNavigation({
             >
               <span aria-hidden className="chat-jump-bottom__live-dot" />
               <span role="status">{choices.label}</span>
-              <ChoicesArrow size={12} aria-hidden className="size-3 shrink-0 opacity-80" />
+              <ArrowUpIcon size={12} aria-hidden className="size-3 shrink-0 opacity-80" />
             </button>
             <button
               type="button"
@@ -105,7 +102,7 @@ export function threadFloatingNavigation({
           <NavButton action={choices} hasNew>
             <span aria-hidden className="chat-jump-bottom__live-dot" />
             <span role="status">{choices.label}</span>
-            <ChoicesArrow size={12} aria-hidden />
+            <ArrowUpIcon size={12} aria-hidden />
           </NavButton>
         )
       ) : null}

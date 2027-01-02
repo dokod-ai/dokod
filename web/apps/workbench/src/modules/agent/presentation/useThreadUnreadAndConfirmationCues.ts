@@ -329,7 +329,10 @@ export function useThreadUnreadAndConfirmationCues({
     unreadDigest,
     announcedReplies.threadId === state.thread.id ? announcedReplies.ids : EMPTY_STRING_SET,
   );
-  const choicesToPointAt = unseenChoices.offScreen.filter(({ id }) => !newRepliesBelow?.ids.includes(id));
+  // Choices further down are reached by reading on; only those already passed can be missed.
+  const choicesToPointAt = unseenChoices.offScreen.filter(
+    ({ id, side }) => side === "above" && !newRepliesBelow?.ids.includes(id),
+  );
   const firstChoices = choicesToPointAt[0];
   const down = resolveDownControl({
     awayFromEnd:
