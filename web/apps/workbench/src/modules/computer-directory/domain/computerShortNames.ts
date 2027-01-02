@@ -41,7 +41,7 @@ function words(name: string): string[] {
   return name.split(/\s+(?:[-–—:：|/]\s+)?/).filter(Boolean);
 }
 
-/** "Claude - pro" is "pro" next to "Claude - max 5x"; "Computer 1" stays, as "1" alone names nothing. */
+/** "Studio - east" is "east" next to "Studio - west"; "Computer 1" stays, as "1" alone names nothing. */
 function withoutSharedStart(name: string, others: readonly string[]): string {
   const own = words(name);
   let shared = 0;

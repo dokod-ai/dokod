@@ -1285,7 +1285,9 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
   );
   displayedRowIdsRef.current = [...waitingRows, ...activeRows, ...completedRows].map(homeTaskEntryId);
   const hasWaitingSection = waitingRows.length > 0;
-  const hasActiveSection = activeRows.length > 0 || (Boolean(activeCursor) && !hasWaitingSection);
+  // Waiting Tasks come first in the shared list, so running ones may all be on a later page.
+  const hasActiveSection =
+    activeRows.length > 0 || (Boolean(activeCursor) && (!hasWaitingSection || unlistedActive.running > 0));
   const hasCompletedSection = completedRows.length > 0 || Boolean(cursor);
   const hasAnySection = hasWaitingSection || hasActiveSection || hasCompletedSection;
 
@@ -1620,7 +1622,7 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
                                 waitingSection.phase === "exiting",
                               ),
                             )}
-                            {waitingSection.phase !== "exiting" && !hasActiveSection ? (
+                            {waitingSection.phase !== "exiting" && (!hasActiveSection || activeCollapsed) ? (
                               <HomeTaskLoadMore
                                 list={progressState.sections.active}
                                 remaining={unlistedActiveCount}

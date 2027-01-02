@@ -572,7 +572,7 @@ export const HomeTaskCard = memo(function HomeTaskCard({
       data-just-completed={justCompleted ? "true" : undefined}
       data-unread-done={isUnreadDone ? "true" : undefined}
       data-read-done={status === "done" && !isUnreadDone && !justCompleted ? "true" : undefined}
-      data-leading-status={needsYouKind ? "waiting" : (leadingStatus ?? undefined)}
+      data-leading-status={needsYouKind ? "waiting" : leadingStatus === "waiting" ? "later" : (leadingStatus ?? undefined)}
       data-leading-icon={needsYouKind ? "waiting" : leadingRestingIcon}
       data-needs-you={needsYouKind ? "true" : undefined}
       data-detail={detail ? "true" : undefined}
