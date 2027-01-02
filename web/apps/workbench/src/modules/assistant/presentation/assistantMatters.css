@@ -1852,7 +1852,6 @@
   --matter-heading-inset: calc(var(--space-4) + 2 * var(--control-md) + var(--space-3));
   position: relative;
   padding: var(--space-4) var(--matter-heading-inset);
-  border-bottom: 1px solid var(--border-1);
 }
 
 .dokod-matter-focus-topbar__heading {
