@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { ErrorState } from "@dokod/ui-system/components/error-state";
 import {
   useCoveredFrameFocus,
   useHtmlPreviewTransport,
@@ -18,6 +19,7 @@ export function WorkspaceHtmlPreview({
   endpoint,
   previewId,
   reloadVersion = 0,
+  unavailableLabel = "This deployment has no HTML preview endpoint",
   loadingFallback,
   onEvent,
   onHostRequest,
@@ -30,6 +32,8 @@ export function WorkspaceHtmlPreview({
   endpoint?: string;
   previewId?: string;
   reloadVersion?: number;
+  /** Says that this page cannot be previewed, where the host has no preview endpoint. */
+  unavailableLabel?: string;
   /** Covers the frame until the page is ready. */
   loadingFallback?: ReactNode;
   onEvent?(event: HtmlPreviewTransportEvent): void;
@@ -81,7 +85,7 @@ export function WorkspaceHtmlPreview({
     onHostRequest,
     onSelection,
   });
-  if (!endpoint) return <p role="alert">This deployment has no HTML preview endpoint</p>;
+  if (!endpoint) return <ErrorState layout="block" className="size-full" title={unavailableLabel} />;
   return (
     <div className="relative size-full min-h-0">
       <form

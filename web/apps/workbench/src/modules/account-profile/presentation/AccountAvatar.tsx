@@ -9,6 +9,7 @@ import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import type { AccountProfileService } from "../contract";
 import { parseBareLoginProvider } from "../domain/accountIdentifier";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 
@@ -78,6 +79,6 @@ export function AccountProfileHeader({ service, onChoose, onAvatarContextMenu, t
       {trailingAction}
     </div>
     {showReadingSkeleton ? <div role="status" aria-label={t("common.profile.readingImageAriaLabel")} className="px-3 pb-2"><Skeleton className="h-3 w-24" /></div> : null}
-    {state.error && !state.source ? <p role="alert" className="px-3 pb-2 type-meta text-[var(--state-danger)]">{state.error}</p> : null}
+    {state.error && !state.source ? <WorkbenchError layout="compact" className="px-3 pb-2" message={state.error} /> : null}
   </>;
 }

@@ -289,6 +289,24 @@
   flex-direction: column;
 }
 
+/* A second page behind the first one, within the same size. */
+.dokod-browser-orb-thumb-wrap--stack {
+  padding: 4px 4px 0 0;
+}
+
+.dokod-browser-orb-thumb-wrap--stack::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 4px 4px;
+  border-radius: 5px;
+  border: 1px solid var(--border-2);
+  background: var(--background-panel);
+}
+
+.dokod-browser-orb-thumb-wrap--stack > .dokod-browser-orb-thumb {
+  position: relative;
+}
+
 .dokod-browser-orb-thumb--private {
   border-color: color-mix(in srgb, var(--brand-primary) 34%, transparent);
 }

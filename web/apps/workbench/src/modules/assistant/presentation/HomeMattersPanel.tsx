@@ -27,11 +27,13 @@ import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { errorMessage } from "../../../shared/errors";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { RunningBars } from "../../../shared/RunningBars";
 import { observeDocumentVisibility } from "../../../shared/useVisibleInterval";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
+import { useDetachedCallback } from "../../../shared/useDetachedCallback";
 import { usePaneVisibility, useVisibleSnapshot } from "../../../shared/useVisibleSnapshot";
 import { computerDisplayName } from "../../../shared/chat/mentions";
 import { normalizeAgentKey } from "../../../shared/chat/agentArtwork";
@@ -309,7 +311,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     return map;
   }, [directoryComputers, t]);
   /** The computer of the newest loaded Task that is in the state the Matter shows. */
-  const resolveMatterWorkspaceEnv = useCallback(
+  const resolveMatterWorkspaceEnv = useDetachedCallback(
     (matter: MatterSummary): MatterTaskWorkspaceEnv | undefined => {
       const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
       const task = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
@@ -700,7 +702,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     [flashLocate, matters],
   );
 
-  const archiveMatter = useCallback(
+  const archiveMatter = useDetachedCallback(
     (item: MatterSummary, press?: ArchivePress, stopTasks = false): Promise<boolean> => {
       const undoKey = `matter:${item.id}`;
       if (lastMatterUndoKeyRef.current) {
@@ -800,7 +802,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     [inbox, matters, showArchivedRow, t, taskArchive],
   );
 
-  const handleCardToggleArchive = useCallback(
+  const handleCardToggleArchive = useDetachedCallback(
     (item: MatterSummary, press?: ArchivePress): Promise<boolean> => {
       if (item.archivedAt) {
         inbox.archiveUndo.withdraw(`matter:${item.id}`);
@@ -834,7 +836,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     [],
   );
 
-  const handleStopMatter = useCallback(
+  const handleStopMatter = useDetachedCallback(
     async (matterId: string) => {
       playUiSound("tick");
       let tasks: readonly Thread[] | null;
@@ -916,7 +918,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
 
   const [fallbackLocatingMatterId, setFallbackLocatingMatterId] = useState("");
   const locateSeqRef = useRef(0);
-  const handleLocateLatest = useCallback(
+  const handleLocateLatest = useDetachedCallback(
     async (matterId: string) => {
       const seq = ++locateSeqRef.current;
       const direct = matters.resolveLoadedLatestMessageTarget(matterId);
@@ -966,7 +968,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     },
     [matters, workbench],
   );
-  const handleHandoffMatter = useCallback(
+  const handleHandoffMatter = useDetachedCallback(
     (matter: MatterSummary) => {
       playUiSound("tick");
       const mention = matterHandoffMention(matter);
@@ -999,7 +1001,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   >({});
   const hoverSeenInFlightRef = useRef(new Set<string>());
 
-  const handleHoverSeenRecentMatter = useCallback(
+  const handleHoverSeenRecentMatter = useDetachedCallback(
     (matter: MatterSummary) => {
       if (matter.section !== "recent" || matter.archivedAt || !matter.hasUnreadDone) return;
       const token = matterHoverReadToken(matter);
@@ -1051,7 +1053,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   );
 
   /** Hovering previews; settling on an unread recent Matter also marks its done dot read. */
-  const handleRowSettled = useCallback(
+  const handleRowSettled = useDetachedCallback(
     (matterId: string) => {
       if (needsYouByKeyRef.current.has(matterId)) return;
       void matters.prefetchMatter(matterId);
@@ -1218,7 +1220,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     return renderMatterRow(item);
   };
 
-  const handleNeedsYouClick = useCallback(
+  const handleNeedsYouClick = useDetachedCallback(
     (item: NeedsYouItem, options?: { readonly customAnswer?: boolean }) => {
       if (matters.store.selectedMatterId) {
         matters.exitMatter();
@@ -1470,12 +1472,13 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           {mattersState.loading && !mattersState.loaded ? (
             <ListLoadingSkeleton label={t("assistant.matters.loading")} className="px-1 pt-1" rows={4} />
           ) : mattersState.error && !mattersState.loaded ? (
-            <div className="dokod-home-tasks__empty">
-              <p className="m-0">{mattersState.error}</p>
-              <Button type="button" size="sm" variant="outline" onClick={() => void matters.refresh()}>
-                {t("assistant.conversation.retry")}
-              </Button>
-            </div>
+            <WorkbenchError
+              layout="block"
+              className="px-3"
+              title={t("assistant.conversation.loadFailed")}
+              message={mattersState.error}
+              onRetry={() => void matters.refresh()}
+            />
           ) : (
             <div className="dokod-home-tasks__sections">
               {activeRows.length > 0 ? (

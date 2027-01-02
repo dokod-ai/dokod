@@ -93,6 +93,8 @@ const fixtures: Record<string, string> = {
   `,
 };
 
+fixtures["./useCopyFeedback"] = fixtures["../useCopyFeedback"];
+fixtures["../i18n"] = fixtures["../../../i18n"];
 fixtures["../../i18n"] = fixtures["../../../i18n"];
 fixtures["./ChatMarkdown"] = fixtures["../../../shared/chat/ChatMarkdown"];
 

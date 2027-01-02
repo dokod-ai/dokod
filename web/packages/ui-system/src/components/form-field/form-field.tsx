@@ -141,14 +141,14 @@ function FormField({
             <p
               data-slot="form-field-error"
               role="alert"
-              className="type-meta m-0 pt-0.5 text-[var(--state-danger)]"
+              className="type-meta m-0 min-w-0 pt-0.5 [overflow-wrap:anywhere] text-[var(--state-danger)]"
             >
               {error}
             </p>
           ) : lastErrorRef.current ? (
             <p
               aria-hidden="true"
-              className="type-meta m-0 pt-0.5 text-[var(--state-danger)] opacity-0"
+              className="type-meta m-0 min-w-0 pt-0.5 [overflow-wrap:anywhere] text-[var(--state-danger)] opacity-0"
             >
               {lastErrorRef.current}
             </p>

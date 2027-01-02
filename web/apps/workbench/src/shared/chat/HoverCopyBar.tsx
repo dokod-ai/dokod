@@ -6,7 +6,6 @@ import {
   useState,
   type HTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent as ReactMouseEvent,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -20,6 +19,7 @@ import { CopyIcon, OpenLinkLinedIcon } from "@dokod/ui-system/icons/system-icons
 import { cn } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../i18n";
 import { useCopyFeedback } from "../useCopyFeedback";
+import { openExternalWebUrl } from "./openExternalWebUrl";
 import { SlashWrapText } from "./SlashWrapText";
 
 const CLOSE_DELAY_MS = 300;
@@ -153,7 +153,7 @@ function CopyBarContent({
   side: "top" | "bottom";
   buttonRef: Ref<HTMLButtonElement>;
   openButtonRef: Ref<HTMLButtonElement>;
-  onOpen?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  onOpen?: () => void;
   onCopyKeyDown: (event: ReactKeyboardEvent) => void;
   onOpenKeyDown: (event: ReactKeyboardEvent) => void;
   children: ReactNode;
@@ -230,8 +230,8 @@ export function HoverCopyBar({
   kind?: CopyKind;
   /** Replaces the value, cut to one line, as the text of the bar. A string is a path or URL. */
   content?: ReactNode;
-  /** Opens the target link using the trigger's own navigation logic. */
-  onOpen?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
+  /** Replaces opening the value outside the workbench, for a page its own address cannot show. */
+  onOpen?: () => void;
   children: ReactElement<HTMLAttributes<HTMLElement>>;
 }) {
   const triggerRef = useRef<HTMLElement | null>(null);
@@ -391,10 +391,10 @@ export function HoverCopyBar({
               openButtonRef={openButtonRef}
               onOpen={
                 showOpenButton
-                  ? (event) => {
+                  ? () => {
                       dismiss();
-                      if (onOpen) onOpen(event);
-                      else window.open(value, "_blank", "noopener,noreferrer");
+                      if (onOpen) onOpen();
+                      else openExternalWebUrl(value);
                     }
                   : undefined
               }

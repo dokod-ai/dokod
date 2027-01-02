@@ -1,9 +1,9 @@
 import { Suspense, useEffect, useState } from "react";
 import { subscribe, useSnapshot } from "valtio";
-import { Button } from "@dokod/ui-system/components/button";
 import { Dialog, DialogContent, DialogTitle } from "@dokod/ui-system/components/dialog";
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
 import { ensureI18nNamespaces, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { planPreloadStore } from "../../../shared/planUpgrade";
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import type { AccountOwner } from "./center/AccountStanding";
@@ -80,11 +80,14 @@ export function AccountCenterGate({ credits, owner, onUsage }: { credits: Accoun
             }}
           >
             {failed ? (
-              <div role="alert" className="ac-loading">
-                <DialogTitle>{t("accountCenter.failed")}</DialogTitle>
-                <Button variant="outline" onClick={() => credits.retryCenter()}>
-                  {t("common.actions.retry")}
-                </Button>
+              <div className="ac-loading">
+                <DialogTitle className="sr-only">{t("accountCenter.failed")}</DialogTitle>
+                <WorkbenchError
+                  layout="block"
+                  className="min-h-60"
+                  title={t("accountCenter.failed")}
+                  onRetry={() => credits.retryCenter()}
+                />
               </div>
             ) : (
               <Suspense

@@ -24,6 +24,7 @@ import {
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { DelayedDocumentLoader } from "../../../shared/PortalDocumentLoader";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
@@ -808,12 +809,11 @@ export function DesktopBrowserPanel({
       </header>
 
       {error ? (
-        <p
-          role="alert"
-          className="m-0 shrink-0 border-b border-[var(--border-1)] bg-[color-mix(in_srgb,var(--status-danger-strong)_8%,var(--background))] px-3 py-1.5 type-meta text-[var(--state-danger)]"
-        >
-          {error}
-        </p>
+        <WorkbenchError
+          layout="compact"
+          className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5"
+          message={error}
+        />
       ) : null}
 
       <DownloadLines downloads={downloadLines} act={actOnDownload} visible={visible} />

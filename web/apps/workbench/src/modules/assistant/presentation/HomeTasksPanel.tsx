@@ -29,6 +29,7 @@ import {
 import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { RunningBars } from "../../../shared/RunningBars";
 import { StopTaskConfirmPopover, togglePendingTaskStop, type PendingTaskStop } from "../../../shared/StopTaskConfirmPopover";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
@@ -1478,20 +1479,16 @@ export const HomeTasksPanel = memo(function HomeTasksPanel({
             {initialLoading ? (
               <ListLoadingSkeleton label={t("assistant.tasksRail.loading")} className="px-1 pt-1" rows={4} />
             ) : listError ? (
-              <div className="dokod-home-tasks__empty">
-                <p className="m-0">{listError}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    workbench.taskProgress.activate();
-                    void workbench.taskProgress.loadMore("completed");
-                  }}
-                >
-                  {t("assistant.conversation.retry")}
-                </Button>
-              </div>
+              <WorkbenchError
+                layout="block"
+                className="px-3"
+                title={t("assistant.conversation.loadFailure.tasks")}
+                message={listError}
+                onRetry={() => {
+                  workbench.taskProgress.activate();
+                  void workbench.taskProgress.loadMore("completed");
+                }}
+              />
             ) : null}
             {!initialLoading && !listError ? (
               <div className="dokod-home-tasks__sections">

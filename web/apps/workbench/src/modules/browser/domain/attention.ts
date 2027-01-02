@@ -58,30 +58,39 @@ export function desktopBrowserOrbState(
   return projection.hasRunning ? "running" : "taken-over";
 }
 
-export interface AgentBrowserWork {
-  readonly state: "running" | "waiting" | "none";
-  /** The tabs that the state is about. */
-  readonly tabs: readonly DesktopBrowserOrbItem[];
-  /** The one to go to. Absent when the panel shows none of them. */
-  readonly target?: DesktopBrowserOrbItem;
+/** What the preview shows in one row: the tabs of a Thread, or one tab whose Thread is not known. */
+export interface DesktopBrowserOrbTask {
+  readonly key: string;
+  /** The tab that the row shows and leads to. */
+  readonly item: DesktopBrowserOrbItem;
+  readonly tabCount: number;
 }
 
 /**
- * Whether Agents work in the browser now, or else wait for the user there. Single commands are no
- * measure: this computer reports none between two steps, and the cloud Browser reports none at all.
- * A tab that the user took over does not count either: nothing happens in it.
+ * Puts the tabs of a Thread together, in the place of the first one. The row leads to a tab that needs
+ * the user, then to the one an Agent works in or did last, see `lastOperated`.
  */
-export function agentBrowserWork(
-  projection: Pick<DesktopBrowserOrbProjection, "attentionItems" | "runningItems">,
-): AgentBrowserWork {
-  const running = projection.runningItems;
-  const tabs = running.length > 0 ? running : projection.attentionItems.filter((item) => item.isHandoff);
-  const openable = tabs.filter((item) => item.canOpen);
-  return {
-    state: running.length > 0 ? "running" : tabs.length > 0 ? "waiting" : "none",
-    tabs,
-    target: openable.find((item) => item.isActivelyOperating) ?? openable[0],
-  };
+export function groupOrbTasks(
+  { attentionItems, runningItems }: Pick<DesktopBrowserOrbProjection, "attentionItems" | "runningItems">,
+  lastOperated?: ReadonlyMap<string, string>,
+): readonly DesktopBrowserOrbTask[] {
+  const tasks = new Map<string, DesktopBrowserOrbItem[]>();
+  for (const item of [...attentionItems, ...runningItems]) {
+    const key = item.threadId ?? item.tabId;
+    const tabs = tasks.get(key);
+    if (tabs) tabs.push(item);
+    else tasks.set(key, [item]);
+  }
+  return [...tasks].map(([key, tabs]) => {
+    const openable = tabs.filter((item) => item.canOpen);
+    const item =
+      openable.find((tab) => tab.group === "attention") ??
+      openable.find((tab) => tab.isActivelyOperating) ??
+      openable.find((tab) => tab.tabId === lastOperated?.get(key)) ??
+      openable[0] ??
+      tabs[0]!;
+    return { key, item, tabCount: tabs.length };
+  });
 }
 
 const EMPTY_PROJECTION: DesktopBrowserOrbProjection = {

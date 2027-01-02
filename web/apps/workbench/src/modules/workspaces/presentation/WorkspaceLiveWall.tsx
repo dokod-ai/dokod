@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode
 import { useService } from "@dokod/infra/di";
 import { useSnapshot } from "valtio";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
-import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber, RollingText } from "@dokod/ui-system/components/rolling-number";
 import {
   Empty,
@@ -21,6 +20,7 @@ import {
 } from "@dokod/ui-system/icons/runtime-location-icons";
 import { LayersLinedIcon, RecentLinedIcon, ViewGridLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { formatLocaleNumber, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { RunningBars } from "../../../shared/RunningBars";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
@@ -628,15 +628,11 @@ export function WorkspaceLiveWall({
       </div>
 
       {error ? (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-[var(--border-1)] bg-[var(--transparency-block)] px-4 py-2.5 type-small"
-        >
-          <span className="text-[var(--state-danger)]">{error}</span>
-          <Button variant="ghost" size="sm" onClick={() => liveThreads.retry()}>
-            {t("workspaces.liveWall.retry")}
-          </Button>
-        </div>
+        <WorkbenchError
+          message={error}
+          retryLabel={t("workspaces.liveWall.retry")}
+          onRetry={() => liveThreads.retry()}
+        />
       ) : null}
 
       {loading && threads.length === 0 ? (

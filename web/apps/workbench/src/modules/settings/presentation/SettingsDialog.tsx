@@ -41,6 +41,7 @@ import {
   useDokodI18n,
   type DokodLocale,
 } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { CallVoiceSetting } from "./CallVoiceSetting";
 import {
   type Preferences,
@@ -223,7 +224,7 @@ export function NotificationSetting({ notifications }: Pick<SettingsService, "no
           {description}
         </p>
         {state.error && (
-          <p role="alert" className="mt-1 type-meta text-[var(--state-danger)]">{t(`settings.errors.${state.error}`)}</p>
+          <WorkbenchError layout="compact" className="mt-1.5" message={t(`settings.errors.${state.error}`)} />
         )}
         {hasActions && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -818,13 +819,12 @@ export function SettingsDialog({
         </div>
 
         {state.error ? (
-          <div role="alert" className="dokod-settings-pane-footer flex items-center justify-between gap-3 type-small text-[var(--text-secondary)]">
-            <span>{t(state.error)}</span>
-            {!state.ready ? (
-              <Button variant="secondary" size="sm" onClick={() => service.load()}>
-                {t("common.actions.retry")}
-              </Button>
-            ) : null}
+          <div className="dokod-settings-pane-footer">
+            <WorkbenchError
+              layout="compact"
+              message={t(state.error)}
+              onRetry={state.ready ? undefined : () => service.load()}
+            />
           </div>
         ) : null}
       </div>

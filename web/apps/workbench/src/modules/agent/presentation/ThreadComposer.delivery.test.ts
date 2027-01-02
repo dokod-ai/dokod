@@ -401,7 +401,7 @@ describe("ThreadComposer delivery reconciliation and non-delivery errors", () =>
     assert.deepEqual(toastErrors, ["agent.errors.fileSizeLimitExceeded"]);
     const banner3 = container.querySelector<HTMLElement>(".chat-recovery");
     assert.equal(banner3?.dataset.tone, "danger");
-    assert.equal(banner3?.querySelector(".chat-recovery__text")?.textContent, "agent.errors.submitTimedOutUnconfirmed");
+    assert.equal(banner3?.querySelector('[role="status"]')?.textContent, "agent.errors.submitTimedOutUnconfirmed");
     const buttons3 = [...(banner3?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
     assert.equal(buttons3[0]?.disabled, false);
     assert.equal(buttons3[1]?.disabled, false);

@@ -20,7 +20,7 @@
 }
 
 /* The mask leaves out the badge and 1.5px around it, so that the window stroke stays clear of it. */
-[data-agent-running="true"] > .dokod-opened-window {
+[data-agent-state] > .dokod-opened-window {
   mask:
     linear-gradient(black 0 0) exclude,
     radial-gradient(circle at 28px 10px, black 7.25px, transparent 7.75px),
@@ -56,7 +56,7 @@
   }
 }
 
-[data-agent-running="true"] .dokod-opened-glow {
+[data-agent-state="running"] .dokod-opened-glow {
   opacity: 1;
 }
 
@@ -79,7 +79,7 @@
   animation: dokod-opened-glow 1.5s linear infinite paused;
 }
 
-[data-agent-running="true"] .dokod-opened-glow::before {
+[data-agent-state="running"] .dokod-opened-glow::before {
   animation-play-state: running;
 }
 
@@ -133,8 +133,13 @@
   transition: opacity 160ms ease;
 }
 
-[data-agent-running="true"] > .dokod-opened-count {
+[data-agent-state] > .dokod-opened-count {
   opacity: 1;
+}
+
+[data-agent-state="attention"] > .dokod-opened-count {
+  background: var(--chroma-amber);
+  color: var(--chroma-amber-on-solid);
 }
 
 @media (prefers-reduced-motion: reduce) {

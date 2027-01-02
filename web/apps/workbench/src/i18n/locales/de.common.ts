@@ -1509,6 +1509,7 @@ export const deCommon = {
     ariaLabel: "Browser-Aktivität",
     attentionSection: "Aktion erforderlich",
     runningSection: "Aktiv",
+    tabCount_other: "{{count}} Tabs",
     needsActionFallback: "Erfordert deine Aktion",
     takenOverSubtitle: "Übernommen, wartet auf Rückgabe",
     untitledTab: "Browser-Tab",

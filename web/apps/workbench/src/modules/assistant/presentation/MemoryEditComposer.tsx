@@ -15,6 +15,7 @@ import { Spinner } from "@dokod/ui-system/components/spinner";
 import { Textarea } from "@dokod/ui-system/components/textarea";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 
 const MEMORY_COMPOSER_MAX_HEIGHT_PX = 240;
@@ -152,35 +153,22 @@ export function MemoryEditComposer({
       ) : null}
 
       {!isRunning && error ? (
-        <div
-          className="flex items-center justify-between gap-2 rounded-lg border border-[color-mix(in_srgb,var(--state-danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--state-danger)_8%,transparent)] px-3 py-2 text-xs text-[var(--state-danger)]"
-          data-testid="memory-edit-error-banner"
-        >
-          <span className="min-w-0 flex-1 break-words">{error}</span>
+        <WorkbenchError layout="compact" testId="memory-edit-error-banner" message={error}>
           {errorCode === "host_not_ready" && onConfigureAssistant ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onClick={onConfigureAssistant}
-              data-testid="memory-edit-configure-button"
-            >
+            <ErrorStateAction onClick={onConfigureAssistant} data-testid="memory-edit-configure-button">
               {t("assistant.documents.edit.configure")}
-            </Button>
+            </ErrorStateAction>
           ) : lastSubmitted ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
+            <ErrorStateAction
               onClick={() => {
                 setText(lastSubmitted);
                 inputRef.current?.focus();
               }}
             >
               {t("assistant.documents.edit.retry")}
-            </Button>
+            </ErrorStateAction>
           ) : null}
-        </div>
+        </WorkbenchError>
       ) : null}
 
       {!isRunning && !error && (notice || canUndo) ? (

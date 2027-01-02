@@ -34,6 +34,7 @@ import {
 } from "./conversation";
 import type { ChatAvatarActivity } from "./ToolResult";
 import { formatLocaleDateTime, useDokodI18n, type DokodLocale, type DokodTranslateFn } from "../../i18n";
+import { WorkbenchError } from "../WorkbenchError";
 import type { InlineHtmlSend } from "./markdown/context";
 
 export interface ExecutionBoundaryChange {
@@ -581,47 +582,58 @@ export function RunFooter({
       ? retryableStoppedRun.text
       : null;
   const showStoppedRow = isStopped && (!suppressStoppedLabel || retryText !== null);
+  const errorTone = runFailureTone(run.errorClass);
+  let errorText = "";
+  if (showError) {
+    errorText = usageLimit && routerBackup === "none"
+      ? t("common.chat.failures.usageLimitNoBackup")
+      : runFailureNotice(run.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, { ...accountPlan, noLocal: !localRemedy }, resolveAgentComputerName?.(run), {
+          agent: run.agentComputerId ? resolveWorkspaceName?.(run.agentComputerId) : undefined,
+          workspace: run.workspaceComputerId && run.workspaceComputerId !== run.agentComputerId
+            ? resolveWorkspaceName?.(run.workspaceComputerId)
+            : undefined,
+        });
+    if (Number(run.errorResetsAtUnixMs) > 0) {
+      errorText += ` ${failureResetsAt(Number(run.errorResetsAtUnixMs), t, locale)}`;
+    }
+  }
+  const errorActions = showError && (
+    <>
+      {renderRunFailureActions?.(run)}
+      {!isStopped && retryText !== null && (
+        <ConfirmRetry
+          disabled={retryStoppedRunDisabled}
+          onRetry={() => onRetryStoppedRun(run, retryText)}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-w-full h-auto min-h-7 whitespace-normal"
+              disabled={retryStoppedRunDisabled}
+            >
+              <RetryLinedIcon size={12} aria-hidden />
+              <span>{t("common.actions.retry")}</span>
+            </Button>
+          }
+        />
+      )}
+    </>
+  );
   return (
     <>
       {showError && (
-        <div className="chat-run-error" data-tone={runFailureTone(run.errorClass)}>
-          <span role="alert" className="min-w-0 flex-[1_1_20rem]">
-            {usageLimit && routerBackup === "none"
-              ? t("common.chat.failures.usageLimitNoBackup")
-              : runFailureNotice(run.errorClass ?? "FAILURE_CLASS_UNKNOWN", t, { ...accountPlan, noLocal: !localRemedy }, resolveAgentComputerName?.(run), {
-                  agent: run.agentComputerId ? resolveWorkspaceName?.(run.agentComputerId) : undefined,
-                  workspace: run.workspaceComputerId && run.workspaceComputerId !== run.agentComputerId
-                    ? resolveWorkspaceName?.(run.workspaceComputerId)
-                    : undefined,
-                })}
-            {Number(run.errorResetsAtUnixMs) > 0 && (
-              <>
-                {" "}
-                {failureResetsAt(Number(run.errorResetsAtUnixMs), t, locale)}
-              </>
-            )}
-          </span>
-          <div className="chat-run-error__actions">
-            {renderRunFailureActions?.(run)}
-            {!isStopped && retryText !== null && (
-              <ConfirmRetry
-                disabled={retryStoppedRunDisabled}
-                onRetry={() => onRetryStoppedRun(run, retryText)}
-                trigger={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="max-w-full h-auto min-h-7 whitespace-normal"
-                    disabled={retryStoppedRunDisabled}
-                  >
-                    <RetryLinedIcon size={12} aria-hidden />
-                    <span>{t("common.actions.retry")}</span>
-                  </Button>
-                }
-              />
-            )}
-          </div>
+        <div className="chat-run-error" data-tone={errorTone}>
+          {errorTone === "danger" ? (
+            <WorkbenchError scene="chat" message={errorText}>
+              <div className="chat-run-error__actions">{errorActions}</div>
+            </WorkbenchError>
+          ) : (
+            <>
+              <span role="alert" className="min-w-0 flex-[1_1_20rem]">{errorText}</span>
+              <div className="chat-run-error__actions">{errorActions}</div>
+            </>
+          )}
         </div>
       )}
       {showStoppedRow && (

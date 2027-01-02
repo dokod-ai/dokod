@@ -1,6 +1,5 @@
 import { useService } from "@dokod/infra/di";
 import { useSnapshot } from "valtio";
-import { Button } from "@dokod/ui-system/components/button";
 import {
   QuickTooltip,
   Tooltip,
@@ -9,6 +8,7 @@ import {
 } from "@dokod/ui-system/components/tooltip";
 import type { ReactNode } from "react";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { timeZoneLabel } from "../../../shared/timeZoneLabel";
 import { IAutomations } from "../contract";
 
@@ -43,17 +43,7 @@ export function Problem({
   message: string;
   retry?: () => void;
 }) {
-  const { t } = useDokodI18n();
-  return message ? (
-    <div role="alert" className="automation-problem">
-      <span>{message}</span>
-      {retry && (
-        <Button variant="ghost" size="sm" onClick={retry}>
-          {t("common.actions.retry")}
-        </Button>
-      )}
-    </div>
-  ) : null;
+  return message ? <WorkbenchError className="py-2" message={message} onRetry={retry} /> : null;
 }
 export function Timestamp({
   value,

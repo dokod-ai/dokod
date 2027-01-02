@@ -674,7 +674,7 @@ describe("0-computer light trial conversation, continuation safety, and slot res
     await view.unmount();
 
     view = await show(setup({ setup: state({ phase: "failed", failedStep: "create", error: "no capacity", agentKey: "codex" }) }));
-    assert.match(view.find("chat-setup-steps")!.textContent ?? "", /no capacity/);
+    assert.match(view.container.querySelector('[role="alert"]')?.textContent ?? "", /no capacity/);
     await view.click("chat-setup-retry");
     assert.deepEqual(calls.splice(0), ["start:codex:"]);
     await view.unmount();
@@ -1140,7 +1140,7 @@ describe("0-computer light trial conversation, continuation safety, and slot res
       await act(async () => {
         view.container.querySelector<HTMLButtonElement>('[data-testid="send-task-b"]')!.click();
       });
-      const retryBtn = view.container.querySelector<HTMLButtonElement>('[role="alert"] button')!;
+      const retryBtn = view.container.querySelector<HTMLButtonElement>('[data-slot="error-state"] button')!;
       assert.ok(retryBtn);
       await act(async () => {
         retryBtn.click();
@@ -1166,7 +1166,7 @@ describe("0-computer light trial conversation, continuation safety, and slot res
       });
       await settleLightTrialReply();
       await act(async () => {
-        view.container.querySelector<HTMLButtonElement>('[role="alert"] button')!.click();
+        view.container.querySelector<HTMLButtonElement>('[data-slot="error-state"] button')!.click();
       });
       assert.equal(
         env.capturedCalls.length,

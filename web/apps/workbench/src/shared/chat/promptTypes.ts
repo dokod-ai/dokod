@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 export interface PromptThreadMention {
   kind: "thread";
   scopeId: string;
@@ -55,13 +55,18 @@ export interface PromptComputerMention {
   readonly name: string;
   readonly status: "ready" | "paused" | "offline" | "starting";
   readonly statusLabel?: string;
-  readonly overloadLabel?: string;
-  readonly overloadDetail?: string;
   readonly searchKeywords?: string;
+}
+
+export interface PromptComputerOverloadStatusProps {
+  readonly computerId: string;
+  /** The row's own status, shown while the computer is not overloaded. */
+  readonly children: ReactNode;
 }
 
 export interface PromptComputerCatalog {
   readonly items: readonly PromptComputerMention[];
+  readonly OverloadStatus?: ComponentType<PromptComputerOverloadStatusProps>;
   /** Computer of the conversation's latest dispatched Task; the palette starts on a different one. */
   readonly lastComputerId?: string;
   readonly onOpen?: () => void;

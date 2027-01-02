@@ -47,6 +47,7 @@
     "./components/dropdown-menu": "./src/components/dropdown-menu/index.tsx",
     "./components/filter-chips": "./src/components/filter-chips/index.tsx",
     "./components/empty": "./src/components/empty/index.tsx",
+    "./components/error-state": "./src/components/error-state/index.tsx",
     "./components/form-field": "./src/components/form-field/index.tsx",
     "./components/input": "./src/components/input/index.tsx",
     "./components/image-with-fallback": "./src/components/image-with-fallback/index.tsx",

@@ -35,11 +35,11 @@ import {
   RefreshIcon,
   SuccessLinedIcon,
   ViewListLinedIcon,
-  WarningLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { useCopyFeedback } from "../../../shared/useCopyFeedback";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
@@ -104,9 +104,7 @@ function LocalGitStatePlate({
           <p className="dokod-git-state-title">{title}</p>
           {description ? <p className="dokod-git-state-desc">{description}</p> : null}
           {error ? (
-            <p className="dokod-git-state-error" role="alert">
-              {error}
-            </p>
+            <WorkbenchError layout="compact" className="mt-1" message={error} />
           ) : null}
         </div>
         {actions ? <div className="dokod-git-state-actions">{actions}</div> : null}
@@ -193,17 +191,12 @@ function LocalGitFileDiffCanvas({
 
   if (entry.status === "error") {
     return (
-      <LocalGitStatePlate
-        role="alert"
-        icon={<WarningLinedIcon size={17} />}
+      <WorkbenchError
+        layout="block"
+        className="min-h-[180px] flex-1"
         title={t("assistant.localGitDiff.errors.fileDiffFailed")}
-        description={entry.error || undefined}
-        actions={
-          <Button size="xs" variant="outline" onClick={onRetry}>
-            <RefreshIcon aria-hidden size={12.5} />
-            {t("common.actions.retry")}
-          </Button>
-        }
+        message={entry.error}
+        onRetry={onRetry}
       />
     );
   }
@@ -618,17 +611,12 @@ export function LocalGitDiffDrawer({
                   description={t("assistant.localGitDiff.notRepositoryDescription")}
                 />
               ) : state.phase === "error" ? (
-                <LocalGitStatePlate
-                  role="alert"
-                  icon={<WarningLinedIcon size={17} />}
+                <WorkbenchError
+                  layout="block"
+                  className="min-h-[180px] flex-1"
                   title={t("assistant.localGitDiff.errors.loadFailed")}
-                  description={state.error || undefined}
-                  actions={
-                    <Button size="sm" variant="outline" onClick={() => localGitDiff.refresh()}>
-                      <RefreshIcon aria-hidden size={13} />
-                      {t("common.actions.retry")}
-                    </Button>
-                  }
+                  message={state.error}
+                  onRetry={() => localGitDiff.refresh()}
                 />
               ) : allFiles.length > 0 ? (
                 <section
@@ -636,13 +624,12 @@ export function LocalGitDiffDrawer({
                   aria-busy={state.refreshing}
                 >
                   {state.error ? (
-                    <div className="dokod-git-error-banner" role="alert">
-                      <WarningLinedIcon aria-hidden size={14} className="shrink-0 text-[var(--status-danger-strong)]" />
-                      <span className="min-w-0 flex-1 truncate">{state.error}</span>
-                      <Button size="xs" variant="ghost" onClick={() => localGitDiff.refresh()}>
-                        {t("common.actions.retry")}
-                      </Button>
-                    </div>
+                    <WorkbenchError
+                      className="dokod-git-error-banner"
+                      message={state.error}
+                      retrying={state.refreshing}
+                      onRetry={() => localGitDiff.refresh()}
+                    />
                   ) : null}
 
                   <div className="dokod-git-toolbar">

@@ -23,6 +23,7 @@ import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { AutomationsNavigationIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import { SurfaceErrorBoundary } from "../../../shared/SurfaceErrorBoundary";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { IAgentWorkbench } from "../../agent/contract";
 import { IAssistantMatters, IAssistantService } from "../../assistant/contract";
 import { automationMentionMarkdown, IAutomationSummaryCatalog } from "../contract";
@@ -280,16 +281,9 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
   const banners = (
     <>
       {state.signedOut && (
-        <div className="automation-problem">
-          {t("automations.page.sessionExpiredBanner")}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => service.startLogin()}
-          >
-            {t("automations.page.signInAgain")}
-          </Button>
-        </div>
+        <WorkbenchError className="py-2" message={t("automations.page.sessionExpiredBanner")}>
+          <ErrorStateAction onClick={() => service.startLogin()}>{t("automations.page.signInAgain")}</ErrorStateAction>
+        </WorkbenchError>
       )}
       <Problem
         message={state.error}

@@ -17,7 +17,9 @@ import { desktopBrowserTabLabel } from "../application/tabs";
 import {
   desktopBrowserOrbActionKey,
   desktopBrowserOrbState,
+  groupOrbTasks,
   type DesktopBrowserOrbItem,
+  type DesktopBrowserOrbTask,
 } from "../domain/attention";
 import { useBrowserThreadTitles } from "./useBrowserThreadTitles";
 import { useOrbProjection } from "./useOrbProjection";
@@ -78,8 +80,9 @@ function OrbGlyph() {
 }
 
 /**
- * The tabs that Agents use or wait for the user in, and the preview that lists them. The preview
- * hangs from what the pointer is on; clicking an entry jumps to that tab in the right panel.
+ * The tabs that Agents use or wait for the user in, and the preview that lists them by task. The
+ * preview hangs from what the pointer is on; clicking an entry jumps to a tab of that task in the
+ * right panel, whose strip leads to the others.
  */
 function useOrbPreview() {
   const { t } = useDokodI18n();
@@ -94,10 +97,15 @@ function useOrbPreview() {
   const [coords, setCoords] = useState<PopoverCoords | null>(null);
 
   const projection = useOrbProjection();
-  const allItems = useMemo(
-    () => [...projection.attentionItems, ...projection.runningItems],
-    [projection.attentionItems, projection.runningItems],
-  );
+  // Between two steps no tab is at work. The row then stays on the last one.
+  const lastOperated = useRef(new Map<string, string>());
+  useEffect(() => {
+    for (const { threadId, tabId, isActivelyOperating } of projection.runningItems) {
+      if (threadId && isActivelyOperating) lastOperated.current.set(threadId, tabId);
+    }
+  }, [projection.runningItems]);
+  const tasks = useMemo(() => groupOrbTasks(projection, lastOperated.current), [projection]);
+  const allItems = useMemo(() => tasks.map((task) => task.item), [tasks]);
   const threadTitleOf = useBrowserThreadTitles(allItems, popoverOpen);
 
   // Pictures come from the shell, which knows only the tabs of this computer.
@@ -106,8 +114,8 @@ function useOrbPreview() {
     [allItems],
   );
   const runningTabIds = useMemo(
-    () => projection.runningItems.filter(hasThumbnail).map((item) => item.tabId),
-    [projection.runningItems],
+    () => allItems.filter((item) => item.group === "running" && hasThumbnail(item)).map((item) => item.tabId),
+    [allItems],
   );
 
   const cancelScheduledClose = useCallback(() => {
@@ -255,14 +263,20 @@ function useOrbPreview() {
     return hasTaskTitle ? desktopBrowserTabLabel({ title: item.title, url: item.url }, "") : item.host;
   };
 
-  const renderRow = (item: DesktopBrowserOrbItem) => {
+  const renderRow = ({ key, item, tabCount }: DesktopBrowserOrbTask) => {
     const taskTitle = threadTitleOf(item.threadId);
     const label = taskTitle || desktopBrowserTabLabel({ title: item.title, url: item.url }, fallbackTitle);
-    const subtitle = renderSubtitle(item, Boolean(taskTitle));
+    const detail = renderSubtitle(item, Boolean(taskTitle));
+    // What the user has to do needs all the room.
+    const tabs = tabCount > 1 && item.group === "running" ? t("common.desktopBrowserOrb.tabCount", { count: tabCount }) : "";
+    const subtitle = [tabs, detail].filter(Boolean).join(" — ");
     const thumbnail = hasThumbnail(item) ? monitor.thumbnails[item.tabId] : undefined;
     const content = (
       <>
-        <span className="dokod-browser-orb-thumb-wrap" aria-hidden="true">
+        <span
+          className={`dokod-browser-orb-thumb-wrap${tabCount > 1 ? " dokod-browser-orb-thumb-wrap--stack" : ""}`}
+          aria-hidden="true"
+        >
           <span className={`dokod-browser-orb-thumb${item.isPrivate ? " dokod-browser-orb-thumb--private" : ""}`}>
             {thumbnail ? (
               <img
@@ -306,7 +320,7 @@ function useOrbPreview() {
     if (!item.canOpen) {
       return (
         <div
-          key={item.tabId}
+          key={key}
           className="dokod-browser-orb-row dokod-browser-orb-row--static"
           data-slot="desktop-browser-orb-item"
           data-tab-id={item.tabId}
@@ -320,7 +334,7 @@ function useOrbPreview() {
 
     return (
       <button
-        key={item.tabId}
+        key={key}
         type="button"
         className="dokod-browser-orb-row"
         data-slot="desktop-browser-orb-item"
@@ -334,7 +348,8 @@ function useOrbPreview() {
     );
   };
 
-  const renderRows = (items: readonly DesktopBrowserOrbItem[]) => items.map(renderRow);
+  const attentionTasks = tasks.filter(({ item }) => item.group === "attention");
+  const runningTasks = tasks.filter(({ item }) => item.group === "running");
 
   const popoverNode =
     popoverOpen && coords && typeof document !== "undefined"
@@ -350,20 +365,20 @@ function useOrbPreview() {
             onMouseLeave={scheduleClosePopover}
           >
             <div className="dokod-browser-orb-popover-inner">
-              {projection.attentionItems.length > 0 ? (
+              {attentionTasks.length > 0 ? (
                 <div className="dokod-browser-orb-section" data-slot="desktop-browser-orb-attention-group">
                   <div className="dokod-browser-orb-section-label">
                     {t("common.desktopBrowserOrb.attentionSection")}
                   </div>
-                  {renderRows(projection.attentionItems)}
+                  {attentionTasks.map(renderRow)}
                 </div>
               ) : null}
-              {projection.runningItems.length > 0 ? (
+              {runningTasks.length > 0 ? (
                 <div className="dokod-browser-orb-section" data-slot="desktop-browser-orb-running-group">
                   <div className="dokod-browser-orb-section-label">
                     {t("common.desktopBrowserOrb.runningSection")}
                   </div>
-                  {renderRows(projection.runningItems)}
+                  {runningTasks.map(renderRow)}
                 </div>
               ) : null}
             </div>
@@ -372,7 +387,7 @@ function useOrbPreview() {
         )
       : null;
 
-  return { projection, state, popoverOpen, popoverNode, popoverRef, openPopover, openPopoverSoon, scheduleClosePopover, openPrimary };
+  return { taskCount: tasks.length, state, popoverOpen, popoverNode, popoverRef, openPopover, openPopoverSoon, scheduleClosePopover, openPrimary };
 }
 
 /** The 26px button for these tabs, in the top bar of the pages other than Home. Never opens the panel by itself. */
@@ -401,7 +416,7 @@ export function DesktopBrowserOrb() {
       >
         <OrbGlyph />
         <span className="dokod-browser-orb-count" data-slot="desktop-browser-orb-count">
-          {preview.projection.totalCount}
+          {preview.taskCount}
         </span>
       </button>
       {preview.popoverNode}

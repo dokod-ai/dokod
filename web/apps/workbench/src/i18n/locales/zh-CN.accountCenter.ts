@@ -30,7 +30,7 @@ export const zhCNAccountCenter = {
   dismiss: "关闭提示",
   topup: "积分充值",
   working: "处理中…",
-  stale: "当前显示上次结果。",
+  stale: "刷新失败，当前为上次数据",
   noRows: "暂无记录",
   perPage: "每页条数",
   pageSize: "{{n}} 条/页",

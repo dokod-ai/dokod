@@ -21,6 +21,7 @@ import { cloudComputerAccessStore } from "../../../shared/cloudComputerAccess";
 import { AgentNavigationIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import {
   compareAgentKeys,
   type AgentManagementService,
@@ -421,11 +422,12 @@ export function InstallAgentDialog({
               </h3>
             ) : null}
             {targetComputerUnavailable || createError ? (
-              <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-                {targetComputerUnavailable
-                  ? t("computers.management.errors.computerUnavailable")
-                  : createError}
-              </p>
+              <WorkbenchError
+                layout="compact"
+                message={
+                  targetComputerUnavailable ? t("computers.management.errors.computerUnavailable") : createError
+                }
+              />
             ) : null}
             {cloudRows.map(({ kind, route, installedCloudCount, busy, canExpand }) => {
               const { agentKey, label } = kind;

@@ -246,7 +246,7 @@ describe("HistoricalUserInput file cards", () => {
     assert.match(html, /预览 示例报告\.docx/);
     assert.equal(html.includes(">下载<"), false);
     assert.equal(html.includes("获取文件"), false);
-    assert.match(html, /aria-label="重新获取"/);
+    assert.match(html, /重新获取<\/button>/);
     assert.deepEqual(preparedIds, []);
   });
 });
@@ -441,7 +441,7 @@ describe("HistoricalUserInput video attachment poster preview", () => {
     );
 
     assert.match(fetchErrorHtml, /class="dokod-historical-attachment"[^>]*data-error="true"/);
-    assert.match(fetchErrorHtml, /aria-label="重新获取"/);
+    assert.match(fetchErrorHtml, /重新获取<\/button>/);
     assert.match(fetchErrorHtml, /网络超时/);
     assert.equal(fetchErrorHtml.includes("dokod-historical-video"), false);
   });
@@ -555,7 +555,7 @@ describe("HistoricalUserInput video attachment poster preview", () => {
     assert.match(html, />DMG</);
     assert.equal(html.includes("application/x-zip-compressed"), false);
     assert.equal(html.includes("application/octet-stream"), false);
-    assert.equal(html.includes("dokod-historical-attachment__action"), false);
+    assert.equal(html.includes("dokod-historical-attachment__failure"), false);
     assert.equal(html.includes("·"), false);
   });
 });
@@ -877,7 +877,7 @@ describe("ThreadUserInput optimistic video attachment preview", () => {
     assert.match(html, />ZIP</);
     assert.match(html, /aria-label="预览 Doko-完整对话记录\.md"/);
     assert.match(html, />Markdown</);
-    assert.equal(html.includes("dokod-historical-attachment__action"), false);
+    assert.equal(html.includes("dokod-historical-attachment__failure"), false);
     // Pending image renders as a clickable preview trigger with zoom badge and no hover filename tooltip.
     assert.match(html, /<img[^>]*alt="preview\.png"/);
     assert.match(html, /class="dokod-historical-image__zoom"/);

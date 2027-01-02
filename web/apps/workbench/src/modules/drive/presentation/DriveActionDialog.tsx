@@ -24,6 +24,7 @@ import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { type Snapshot } from "valtio";
 import { useId, useRef } from "react";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { usePaneSnapshot, usePaneVisibility } from "../../../shared/useVisibleSnapshot";
@@ -87,9 +88,7 @@ export function DriveActionDialog({ service }: { service: IDriveService }) {
             </div>
           ) : null}
           {dialog.error ? (
-            <p role="alert" className="drive-form-error m-0">
-              {dialog.error}
-            </p>
+            <WorkbenchError layout="compact" message={dialog.error} />
           ) : null}
         </div>
       </ConfirmationDialog>
@@ -349,18 +348,12 @@ function DriveActionContent({
                 </p>
               )}
             {dialog.destinationError && (
-              <p role="alert">
-                {dialog.destinationError}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() =>
-                    service.browseDestination(dialog.destinationId)
-                  }
-                >
-                  {t("common.actions.retry")}
-                </Button>
-              </p>
+              <WorkbenchError
+                layout="compact"
+                className="py-1.5"
+                message={dialog.destinationError}
+                onRetry={() => service.browseDestination(dialog.destinationId)}
+              />
             )}
             <OverflowTooltip
               label={<span className="drive-tooltip-text">{destinationText}</span>}
@@ -374,9 +367,7 @@ function DriveActionContent({
           </div>
         )}
         {dialog.error && (
-          <p id={errorId} role="alert" className="drive-form-error">
-            {dialog.error}
-          </p>
+          <WorkbenchError layout="compact" id={errorId} message={dialog.error} />
         )}
         <DialogFooter>
           <Button

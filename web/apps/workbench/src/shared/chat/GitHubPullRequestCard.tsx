@@ -1,7 +1,6 @@
 import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import {
-  ArrowUpRightIcon,
   GitMergeIcon,
   GitPullRequestClosedIcon,
   GitPullRequestDraftIcon,
@@ -137,8 +136,6 @@ function GitHubPullRequestCardView({
     );
   };
 
-  const statusLabel = glyph && t(`assistant.inbox.cards.pullRequest.badges.${glyph}`);
-  const numberedLabel = customLabel?.match(/^(.*?)(#\d+)$/);
   const card = (
     <span
       ref={cardRef}
@@ -157,21 +154,9 @@ function GitHubPullRequestCardView({
           }
         }}
       >
-        <span className="chat-gh-pr-card__status">
-          {pullRequestGlyphIcon(glyph, 13)}
-          {statusLabel}
-        </span>
+        {pullRequestGlyphIcon(glyph, 13, "chat-gh-pr-card__glyph")}
         {customLabel ? (
-          <span className="chat-gh-pr-card__label">
-            {numberedLabel ? (
-              <>
-                {numberedLabel[1]}
-                <span className="chat-gh-pr-card__num">{numberedLabel[2]}</span>
-              </>
-            ) : (
-              customLabel
-            )}
-          </span>
+          <span className="chat-gh-pr-card__label">{customLabel}</span>
         ) : (
           <>
             <span className="chat-gh-pr-card__repo">{repository}</span>
@@ -179,28 +164,12 @@ function GitHubPullRequestCardView({
           </>
         )}
       </a>
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        className="chat-gh-pr-card__external"
-        // The bar opens from the card's main link, so Tab passes it once.
-        onFocus={(event) => event.stopPropagation()}
-        aria-label={t("assistant.inbox.pullRequestDetail.viewOnGitHub")}
-      >
-        <ArrowUpRightIcon aria-hidden size={13} className="chat-gh-pr-card__ext" />
-      </a>
     </span>
   );
   if (staticPreview) return card;
   return (
     <HoverCopyBar
       value={href}
-      onOpen={(event) => {
-        if (!openPullRequestInDrawer(event)) {
-          window.open(href, "_blank", "noopener,noreferrer");
-        }
-      }}
       content={
         <>
           {title ? (
@@ -210,7 +179,9 @@ function GitHubPullRequestCardView({
           )}
           <span className="flex min-w-0 gap-2">
             <span className="min-w-0 tabular-nums">{repository} #{numberText}</span>
-            {statusLabel && <span className="shrink-0">{statusLabel}</span>}
+            {glyph ? (
+              <span className="shrink-0">{t(`assistant.inbox.cards.pullRequest.badges.${glyph}`)}</span>
+            ) : null}
           </span>
         </>
       }

@@ -298,13 +298,9 @@ test("phase === 'error' displays fetch error and exposes Retry action calling ap
   assert.equal(trigger.querySelector(".dokod-rail-account-trigger__dot"), null);
 
   // Menu shows clear error message and Retry button
-  const headerAvatar = menu.querySelector(".dokod-account-guest-avatar--md");
-  assert.ok(headerAvatar);
-  assert.equal(headerAvatar.getAttribute("data-tone"), "error");
-  assert.equal(menu.querySelector(".dokod-account-guest-title")?.textContent, "无法获取账号状态");
   assert.equal(
     menu.querySelector('[role="alert"]')?.textContent,
-    "网络连接异常，请检查网络或服务状态后重试",
+    "无法获取账号状态网络连接异常，请检查网络或服务状态后重试",
   );
   assert.equal(menu.textContent?.includes("未登录"), false);
   assert.equal(menu.textContent?.includes("重新加载"), false);

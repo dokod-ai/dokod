@@ -339,7 +339,7 @@
 .ac-custom input[aria-invalid="true"] + small, .dokod-center-detail small[role="alert"] { color: var(--state-danger); }
 
 .ac-place { display: grid; gap: 10px; padding-bottom: 10px; }
-.ac-data-error, .ac-feedback {
+.ac-feedback {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -353,8 +353,7 @@
 .ac-feedback { margin-inline: var(--ac-pad); flex-wrap: wrap; }
 .dokod-plans-dialog .ac-feedback { align-self: center; width: calc(100% - 2 * var(--ac-pad)); max-width: 1200px; margin-inline: 0; }
 .ac-feedback span { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
-.ac-data-error { flex-wrap: wrap; overflow-wrap: anywhere; }
-.ac-feedback .ac-notice-error, .ac-shell p.ac-notice-error, .dokod-center-detail p.ac-notice-error { color: var(--state-danger); }
+.ac-data-error { margin-bottom: 12px; }
 .ac-table .ac-request code { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-table .ac-request code { text-align: left; }
 .ac-bill-table td small { display: block; }

@@ -28,7 +28,6 @@ import {
 import { scheduleDeferredWhenVisible } from "../../../shared/deferredForegroundTask";
 import { shouldSkipBackgroundPreload } from "../../../shared/backgroundPreloadPolicy";
 import { useService } from "@dokod/infra/di";
-import { Button } from "@dokod/ui-system/components/button";
 import { RollingNumber } from "@dokod/ui-system/components/rolling-number";
 import { readMatterComposerHeight, useMatterDialogStage } from "./useMatterDialogStage";
 import { useAssistantComputerCatalog } from "./AssistantComputerCatalog";
@@ -186,6 +185,7 @@ import { isProactiveSuggestionReply } from "../domain/proactiveSuggestions";
 import { ProactiveSuggestionBubble } from "./ProactiveSuggestionBubble";
 import { needsTaskConversationReply, type ConversationLocateTarget } from "../domain/taskConversationTarget";
 import { ensureI18nNamespaces, useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import {
   assistantComposerPlaceholder,
   useAssistantComposerLabels,
@@ -2620,10 +2620,13 @@ export function AssistantPage({
         <AssistantSyncPill visible={previewState.syncIndicatorVisible || (catchUp.syncing && !loadFailure)} />
       </div>
     </div>
-    {state.returnedDraft && thread && !localDraft ? <NoticeBanner className="chat-recovery" tone="danger" required role="status">
-      <span className="chat-recovery__text">{t("assistant.errors.routerChanged")}</span>
-      <Button type="button" variant="outline" size="sm" onClick={() => service.restoreInitialDraft()}>{t("assistant.conversation.restoreDraft")}</Button>
-    </NoticeBanner> : null}
+    {state.returnedDraft && thread && !localDraft ? (
+      <NoticeBanner className="chat-recovery" tone="danger" required icon={null}>
+        <WorkbenchError layout="compact" className="flex-[1_1_180px]" scene="chat" live="status" message={t("assistant.errors.routerChanged")}>
+          <ErrorStateAction onClick={() => service.restoreInitialDraft()}>{t("assistant.conversation.restoreDraft")}</ErrorStateAction>
+        </WorkbenchError>
+      </NoticeBanner>
+    ) : null}
     {renderedDraftIds.map((draftId) => {
       const draftEntry = tabs.drafts[draftId];
       if (!draftEntry) return null;
@@ -3388,7 +3391,7 @@ const AssistantConversation = memo(function AssistantConversation({
     }
   }, [paneGuestConversations.length]);
 
-  const handleOpenTask = useCallback(
+  const handleOpenTask = useDetachedCallback(
     (taskThreadId: string) => {
       if (!taskThreadId) return;
       if (isMatterOverlayOpen) {
@@ -3423,7 +3426,7 @@ const AssistantConversation = memo(function AssistantConversation({
       },
     };
   }, [focusedMatterId]);
-  const handleComposerJumpToQuote = useCallback(
+  const handleComposerJumpToQuote = useDetachedCallback(
     (payload: ConversationQuotePayload) => {
       if (!payload.messageId) return;
       if (matterQuoteJump) return matterQuoteJump.request(payload);
@@ -3614,6 +3617,7 @@ const AssistantConversation = memo(function AssistantConversation({
       state.answeringQuestionOptionIds,
       state.dismissingQuestionReplyIds,
       supersededQuestionReplyIds,
+      threadState.thread.status,
       unavailableTaskIds,
     ],
   );
@@ -3662,17 +3666,12 @@ const AssistantConversation = memo(function AssistantConversation({
       const keyError = referenceHydrationErrors[key];
       if (keyError) {
         return (
-          <div className="dokod-alert" role="alert">
-            <span>{keyError}</span>
-            <Button
-              type="button"
-              size="xs"
-              variant="secondary"
-              onClick={() => service.retryHydrateReferences?.(routerConversationId)}
-            >
-              {t("common.actions.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            scene="chat"
+            className="px-4 py-2"
+            message={keyError}
+            onRetry={() => service.retryHydrateReferences?.(routerConversationId)}
+          />
         );
       }
       return null;
@@ -3682,12 +3681,15 @@ const AssistantConversation = memo(function AssistantConversation({
       handleProactiveFollowUp,
       missingReferenceKeys,
       proactiveFollowUpDisabled,
+      questionActionDisabled,
       referenceHydrationErrors,
       renderQuestionCard,
       replyById,
       routerConversationId,
       service,
       t,
+      thread,
+      threadState.thread.status,
     ],
   );
   const publishedReplies = useMemo(
@@ -3972,7 +3974,7 @@ const AssistantConversation = memo(function AssistantConversation({
     runCount: threadState.runs.length,
     onClear: onClearPrimarySetupGuidance,
   });
-  const handleResendPrimaryGuidedMessage = useCallback(
+  const handleResendPrimaryGuidedMessage = useDetachedCallback(
     (text: string) => {
       onClearPrimarySetupGuidance(conversationScopeKey);
       thread.changeText(text);
@@ -4119,7 +4121,7 @@ const AssistantConversation = memo(function AssistantConversation({
     },
     [service],
   );
-  const handleConversationSend = useCallback((mode: "auto" | "queue" = "auto") => {
+  const handleConversationSend = useDetachedCallback((mode: "auto" | "queue" = "auto") => {
     if (thread.store.switchingExecution) return false;
     const rawText = thread.store.text;
     const sentText = rawText.trim();
@@ -4214,7 +4216,7 @@ const AssistantConversation = memo(function AssistantConversation({
       ),
     [routerConversationId, state.agent?.pendingReports],
   );
-  const handleOpenAssistantGeneralSettings = useCallback(
+  const handleOpenAssistantGeneralSettings = useDetachedCallback(
     () => onOpenSettings?.("general"),
     [onOpenSettings],
   );
@@ -4311,7 +4313,7 @@ const AssistantConversation = memo(function AssistantConversation({
     }
     return out;
   }, [paneNeedsYouItems]);
-  const handleLocateExternalConfirmation = useCallback(
+  const handleLocateExternalConfirmation = useDetachedCallback(
     (target: BlockingConfirmationItem) => {
       const match = paneNeedsYouByAttachmentId.get(target.id);
       if (match) {

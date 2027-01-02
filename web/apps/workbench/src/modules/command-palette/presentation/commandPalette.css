@@ -358,21 +358,6 @@
   margin-top: 5px;
 }
 
-.dokod-search-inline-alert {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 0 2px 6px;
-  padding: 6px 10px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-1);
-  background: var(--surface-inset);
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--state-danger);
-}
-
 .dokod-search-empty-box {
   min-height: 140px;
   padding: 20px 16px;
@@ -397,20 +382,6 @@
   font-size: 12px;
   line-height: 16px;
   color: var(--text-tertiary);
-}
-
-.dokod-search-load-more__error {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--border-1);
-  background: var(--surface-inset);
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--state-danger);
 }
 
 .dokod-search-row-end {

@@ -2,8 +2,8 @@ import "../../../shared/inlineCard.css";
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
-import { Button } from "@dokod/ui-system/components/button";
 import { Skeleton } from "@dokod/ui-system/components/skeleton";
+import { RefreshIcon } from "@dokod/ui-system/icons/system-icons";
 import { AgentConversationFlow } from "../../../shared/chat/ConversationMessages";
 import { conversationMessageText, type DokodTranscriptMessage } from "../../../shared/chat/conversation";
 import { AgentMessageMarkdown } from "../../../shared/chat/ChatMarkdown";
@@ -15,6 +15,7 @@ import { AgentTranscriptNavigationProvider, useAgentTranscriptNavigation } from 
 import { lazyInlineCard } from "../../../shared/chat/lazyInlineCard";
 import { firstMatchElement, paintMatches } from "../../../shared/paintMatches";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import type { ConversationMessage } from "../../agent/contract";
 import { ICommandPalette } from "../contract";
 import {
@@ -269,7 +270,7 @@ function PreviewConversation({
       return null;
     }
   }, [payload]);
-  if (!projected) return <Centered role="alert">{t("common.commandPalette.previewUnavailable")}</Centered>;
+  if (!projected) return <WorkbenchError layout="block" scene="chat" className="flex-1" message={t("common.commandPalette.previewUnavailable")} />;
   if (!projected.conversation.messages.length && !projected.subtaskCards.length) {
     return <Centered>{t("common.commandPalette.previewEmpty")}</Centered>;
   }
@@ -293,7 +294,7 @@ class PreviewBoundary extends Component<{ children: ReactNode; fallbackText: str
     return { failed: true };
   }
   render() {
-    return this.state.failed ? <Centered role="alert">{this.props.fallbackText}</Centered> : this.props.children;
+    return this.state.failed ? <WorkbenchError layout="block" scene="chat" className="flex-1" message={this.props.fallbackText} /> : this.props.children;
   }
 }
 
@@ -436,10 +437,13 @@ export function ThreadPreviewPane({
           </div>
         ) : null
       ) : preview.phase === "error" ? (
-        <Centered role="alert">
-          <Button
-            variant="secondary"
-            size="sm"
+        <WorkbenchError
+          layout="block"
+          scene="chat"
+          className="flex-1"
+          message={t("common.commandPalette.previewUnavailable")}
+        >
+          <ErrorStateAction
             data-palette-action-btn=""
             onMouseDown={event => event.preventDefault()}
             onClick={() => {
@@ -447,9 +451,10 @@ export function ThreadPreviewPane({
               service.retryPreview();
             }}
           >
+            <RefreshIcon size={14} aria-hidden />
             {t("common.actions.retry")}
-          </Button>
-        </Centered>
+          </ErrorStateAction>
+        </WorkbenchError>
       ) : preview.phase === "ready" ? (
         <PreviewBoundary key={preview.key} fallbackText={t("common.commandPalette.previewUnavailable")}>
           <PreviewConversation

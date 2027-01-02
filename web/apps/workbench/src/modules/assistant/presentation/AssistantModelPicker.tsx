@@ -20,6 +20,7 @@ import { toast } from "@dokod/ui-system/components/sonner";
 import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
@@ -549,10 +550,13 @@ export function AssistantModelPicker({
         ) : null}
         <div ref={listRef} className="min-h-0 max-h-72 flex-1 overflow-y-auto overscroll-contain p-1">
           {catalogError ? (
-            <div role="alert" className="flex items-center justify-between gap-2 px-2 py-1.5 type-meta text-[var(--state-danger)]">
-              <span className="min-w-0">{catalogError}</span>
-              <Button variant="ghost" size="sm" disabled={disabled || loading} onClick={() => onRefresh()}>{t("assistant.settings.retry")}</Button>
-            </div>
+            <WorkbenchError
+              className="px-2 py-1.5"
+              message={catalogError}
+              retrying={loading}
+              retryDisabled={disabled}
+              onRetry={() => onRefresh()}
+            />
           ) : null}
           {visibleGroups.map((group, index) => {
             if (group.prompt) {
@@ -579,10 +583,13 @@ export function AssistantModelPicker({
                   </div>
                 ) : null}
               {group.error ? (
-                <div role="alert" className="flex items-center justify-between gap-2 px-2 py-1.5 type-meta text-[var(--state-danger)]">
-                  <span className="min-w-0">{group.error}</span>
-                  <Button variant="ghost" size="sm" disabled={disabled || group.loading} onClick={() => onRefresh(group.value)}>{t("assistant.settings.retry")}</Button>
-                </div>
+                <WorkbenchError
+                  className="px-2 py-1.5"
+                  message={group.error}
+                  retrying={group.loading}
+                  retryDisabled={disabled}
+                  onRetry={() => onRefresh(group.value)}
+                />
               ) : null}
               <DropdownMenuRadioGroup
                 value={group.value === modelSourceId ? modelId : ""}

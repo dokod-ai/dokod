@@ -39,6 +39,7 @@ import {
   toProactiveSaveInput,
 } from "../domain/proactiveSuggestions";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { channelPresentation } from "../../../shared/channelPresentation";
 import { timeZoneLabel } from "../../../shared/timeZoneLabel";
 
@@ -171,14 +172,7 @@ export function ProactiveSuggestionsSettingsView({
 
   if (!loaded && error) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-          {t("assistant.proactive.loadFailed")}
-        </p>
-        <Button variant="outline" size="sm" onClick={onRefresh}>
-          {t("assistant.proactive.retry")}
-        </Button>
-      </div>
+      <WorkbenchError title={t("assistant.proactive.loadFailed")} onRetry={onRefresh} />
     );
   }
 
@@ -216,23 +210,16 @@ export function ProactiveSuggestionsSettingsView({
                 </div>
               ) : null}
               {scheduleStalled ? (
-                <div
-                  role="alert"
-                  data-testid="proactive-schedule-stalled"
-                  className="type-meta mt-1.5 flex flex-wrap items-center gap-2 text-[var(--state-danger)]"
-                >
-                  <span>{t("assistant.proactive.scheduleStalled")}</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={saving || !channelValid}
-                    onClick={() => void handleSave()}
-                    data-testid="proactive-save-again-btn"
-                  >
-                    {t("assistant.proactive.retry")}
-                  </Button>
-                </div>
+                <WorkbenchError
+                  layout="compact"
+                  className="mt-1.5"
+                  testId="proactive-schedule-stalled"
+                  message={t("assistant.proactive.scheduleStalled")}
+                  retryTestId="proactive-save-again-btn"
+                  retrying={saving}
+                  retryDisabled={!channelValid}
+                  onRetry={() => void handleSave()}
+                />
               ) : null}
             </div>
             <div className="flex min-w-0 flex-wrap items-center gap-2">

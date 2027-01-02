@@ -16,6 +16,7 @@ import { CheckIcon, OpenLinkLinedIcon, RetryLinedIcon } from "@dokod/ui-system/i
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 import tencentDocsTokenGuideUrl from "../../assets/tencent-docs-token-guide.gif";
 import { useDokodI18n } from "../../../../i18n";
+import { WorkbenchError } from "../../../../shared/WorkbenchError";
 import { IComputers } from "../../contract";
 import {
   authorizationView,
@@ -324,9 +325,7 @@ function AuthorizationDialog({
           </DialogDescription>
         </DialogHeader>
         {entry?.error ? (
-          <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-            {entry.error}
-          </p>
+          <WorkbenchError layout="compact" message={entry.error} />
         ) : null}
         {entry?.busy === "begin" ? (
           <p role="status" className="m-0 type-small">
@@ -496,9 +495,7 @@ function AddOAuthAccountDialog({
             disabled={busy}
           />
           {entry?.error ? (
-            <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-              {entry.error}
-            </p>
+            <WorkbenchError layout="compact" message={entry.error} />
           ) : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
@@ -673,9 +670,7 @@ function TokenAuthorizationDialog({
           ) : null}
 
           {submitError ? (
-            <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-              {submitError}
-            </p>
+            <WorkbenchError layout="compact" message={submitError} />
           ) : null}
 
           <DialogFooter>
@@ -767,9 +762,7 @@ function RenameAccountDialog({
             disabled={busy}
           />
           {entry?.error ? (
-            <p role="alert" className="m-0 type-small text-[var(--state-danger)]">
-              {entry.error}
-            </p>
+            <WorkbenchError layout="compact" message={entry.error} />
           ) : null}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>

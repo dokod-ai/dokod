@@ -591,18 +591,7 @@
 }
 
 .dokod-inline-card__alert {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--state-danger) 11%, transparent);
-  font-size: var(--text-meta);
-  line-height: 1.4;
-  color: var(--state-danger);
+  padding: 4px 0;
 }
 
 /* ── Interactive card (open with actions while pending, one expandable row once settled) ── */

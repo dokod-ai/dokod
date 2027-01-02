@@ -20,6 +20,7 @@ import {
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n, type DokodLocale } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { MarkdownPullRequestContext } from "../../../shared/chat/MarkdownPullRequestContext";
@@ -670,20 +671,15 @@ export const HomeOutputsPanel = memo(function HomeOutputsPanel({
             </div>
 
             {initialError ? (
-              <div className="dokod-home-tasks__empty" role="alert">
-                <p className="m-0">{t("assistant.outputsRail.loadFailed")}</p>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    playUiSound("tick");
-                    homeOutputs.retry();
-                  }}
-                >
-                  {t("assistant.conversation.retry")}
-                </Button>
-              </div>
+              <WorkbenchError
+                layout="block"
+                className="px-3"
+                title={t("assistant.outputsRail.loadFailed")}
+                onRetry={() => {
+                  playUiSound("tick");
+                  homeOutputs.retry();
+                }}
+              />
             ) : isEmpty ? (
               <div className="px-2 pt-2">
                 <Empty variant="boxed">
@@ -693,21 +689,15 @@ export const HomeOutputsPanel = memo(function HomeOutputsPanel({
             ) : (
               <>
                 {state.error ? (
-                  <div role="alert" className="dokod-home-outputs__inline-error">
-                    <span className="truncate">{t("assistant.outputsRail.refreshFailed")}</span>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      disabled={state.refreshing}
-                      onClick={() => {
-                        playUiSound("tick");
-                        homeOutputs.refresh();
-                      }}
-                    >
-                      {t("assistant.conversation.retry")}
-                    </Button>
-                  </div>
+                  <WorkbenchError
+                    className="dokod-home-outputs__inline-error"
+                    message={t("assistant.outputsRail.refreshFailed")}
+                    retrying={state.refreshing}
+                    onRetry={() => {
+                      playUiSound("tick");
+                      homeOutputs.refresh();
+                    }}
+                  />
                 ) : null}
 
                 {state.items.length > 0 ? (
@@ -744,21 +734,15 @@ export const HomeOutputsPanel = memo(function HomeOutputsPanel({
                     data-testid="home-outputs-load-more"
                   >
                     {state.loadMoreError ? (
-                      <div role="alert" className="dokod-home-outputs__footer-error">
-                        <span className="truncate">{t("assistant.outputsRail.loadFailed")}</span>
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="ghost"
-                          disabled={state.loadingMore}
-                          onClick={() => {
-                            playUiSound("tick");
-                            homeOutputs.retryLoadMore();
-                          }}
-                        >
-                          {t("assistant.conversation.retry")}
-                        </Button>
-                      </div>
+                      <WorkbenchError
+                        layout="compact"
+                        title={t("assistant.outputsRail.loadFailed")}
+                        retrying={state.loadingMore}
+                        onRetry={() => {
+                          playUiSound("tick");
+                          homeOutputs.retryLoadMore();
+                        }}
+                      />
                     ) : state.loadingMore ? (
                       <div role="status" className="dokod-home-outputs__footer-status">
                         <Spinner size={12} title={t("common.status.loading")} />

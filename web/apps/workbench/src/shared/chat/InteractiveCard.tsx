@@ -13,6 +13,7 @@ import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { CardReplyFrame, type CardReplyProps } from "./CardReplyFrame";
 import { QuoteSource } from "./QuoteSource";
+import { WorkbenchError } from "../WorkbenchError";
 
 /** `loading` is a card whose content has not been read yet; the others are where the request stands. */
 export type InteractiveCardStatus = "loading" | "pending" | "completed" | "dismissed" | "skipped" | "expired";
@@ -146,9 +147,9 @@ export function InteractiveCard({
   );
 
   const alertLine = alert ? (
-    <p role="alert" className="dokod-inline-card__alert" data-agent-annotation-exclude="true">
-      {alert}
-    </p>
+    <div className="dokod-inline-card__alert" data-agent-annotation-exclude="true">
+      <WorkbenchError layout="compact" scene="chat" message={alert} />
+    </div>
   ) : null;
 
   if (pending) {

@@ -93,6 +93,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { RunningBars } from "../shared/RunningBars";
 import { QuickTooltip } from "../shared/QuickTooltip";
+import { WorkbenchError } from "../shared/WorkbenchError";
 import {
   UI_SOUND_EFFECTS,
   isUiSoundEnabled,
@@ -101,6 +102,7 @@ import {
   type UiSoundEffect,
 } from "@dokod/ui-system/sound";
 import { finishBootLoader } from "../host/bootLoader";
+import { ErrorShowcase } from "./ErrorShowcase";
 
 const EXPRESSIVE_HUE_META: Record<
   ExpressiveHue,
@@ -936,9 +938,9 @@ export function UiShowcasePage() {
                       </div>
                     </div>
 
-                    <p role="alert" className="chat-run-error" style={{ marginInlineStart: 0 }}>
-                      上游构建节点连接超时，未写入任何变更。请重试当前回合。
-                    </p>
+                    <div className="chat-run-error" data-tone="danger" style={{ marginInlineStart: 0 }}>
+                      <WorkbenchError scene="chat" message="上游构建节点连接超时，未写入任何变更。请重试当前回合。" />
+                    </div>
                   </div>
                 );
 
@@ -2138,6 +2140,8 @@ export function UiShowcasePage() {
             </Empty>
           </CardContent>
         </Card>
+
+        <ErrorShowcase dark={dark} onDarkChange={setDark} />
       </main>
     </div>
     </DokodMotionProvider>

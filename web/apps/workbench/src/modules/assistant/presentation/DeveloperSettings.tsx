@@ -5,6 +5,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { Checkbox } from "@dokod/ui-system/components/checkbox";
 import { FileCodeIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import { IAssistantPromptDebug, IAssistantService } from "../contract";
 import { IAgentWorkbench } from "../../agent/contract";
@@ -64,7 +65,7 @@ export function DeveloperSettings() {
           ) : null}
         </div>
       </section>
-      {debug.error ? <p role="alert" className="m-0 dokod-alert">{debug.error}</p> : null}
+      {debug.error ? <WorkbenchError message={debug.error} /> : null}
     </div>
   </>;
 }

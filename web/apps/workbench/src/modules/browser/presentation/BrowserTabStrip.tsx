@@ -332,10 +332,10 @@ export function BrowserTabStrip({
     visible,
     async (threadId, signal) => {
       const tab = tabs.find((item) => item.ownerKind === "agent" && item.threadId === threadId);
-      if (!tab) return false;
-      const { runId, title } = await browser.readTabTask(tab, signal);
-      if (title && !signal.aborted) setRootTitles((last) => (last[threadId] === title ? last : { ...last, [threadId]: title }));
-      return Boolean(runId);
+      return tab && browser.readTabTask(tab, signal);
+    },
+    (threadId, { title }) => {
+      if (title) setRootTitles((last) => (last[threadId] === title ? last : { ...last, [threadId]: title }));
     },
   );
   const signIns = Object.values(useSnapshot(useService(IBrowserSignIns).store).requests);

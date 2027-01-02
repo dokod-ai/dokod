@@ -2,6 +2,7 @@ import { useEffect, type ReactElement } from "react";
 import { Button } from "@dokod/ui-system/components/button";
 import { cn } from "@dokod/ui-system/utils";
 import { t } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
 
 export interface PagedList {
@@ -75,7 +76,7 @@ export function ArchiveAllCompletedConfirm({ open, onOpenChange, list, count, on
       description={complete
         ? t("assistant.tasksRail.archiveMenu.archiveAllDoneDescription", { count })
         : list.error && !list.loading
-          ? <span className="text-[var(--state-danger)]">{t("assistant.tasksRail.archiveMenu.archiveAllDoneLoadFailed")}</span>
+          ? <WorkbenchError layout="compact" message={t("assistant.tasksRail.archiveMenu.archiveAllDoneLoadFailed")} />
           : t("assistant.tasksRail.loading")}
       cancelLabel={t("common.actions.cancel")}
       confirmLabel={t("assistant.tasksRail.archiveMenu.archiveAllDone")}

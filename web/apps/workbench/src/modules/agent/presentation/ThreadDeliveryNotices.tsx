@@ -4,6 +4,7 @@ import { Button } from "@dokod/ui-system/components/button";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { useDokodI18n } from "../../../i18n";
 import { ConfirmPopover } from "../../../shared/ConfirmPopover";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import type { ThreadService } from "../contract";
 
@@ -32,43 +33,46 @@ export function UnconfirmedSendNotice({ service }: { service: Pick<ThreadService
   const syncing = Boolean(state.sendReconciling);
   const resendDisabled = state.switchingExecution || !!state.thread.readOnlyReason || !!state.command || syncing || rereading;
   if (confirmingId && (confirmingId !== unconfirmedId || resendDisabled)) setConfirmingId(undefined);
+  const actions = (
+    <>
+      <ErrorStateAction disabled={!!state.command || syncing || rereading} aria-busy={rereading} onClick={reread}>
+        {rereading ? <Spinner size={12} /> : null}
+        <span>{t("agent.composer.recovery.checkStatus")}</span>
+      </ErrorStateAction>
+      <ConfirmPopover
+        open={confirmingId !== undefined && confirmingId === unconfirmedId && !resendDisabled}
+        onOpenChange={(open) => setConfirmingId(open ? unconfirmedId : undefined)}
+        side="top"
+        title={t("agent.composer.recovery.resendConfirm")}
+        confirmLabel={t("agent.composer.recovery.resendRun")}
+        cancelLabel={t("common.actions.cancel")}
+        onConfirm={() => {
+          setConfirmingId(undefined);
+          void service.retrySend(confirmingId);
+        }}
+        trigger={
+          <ErrorStateAction disabled={resendDisabled}>{t("agent.composer.recovery.resendAsk")}</ErrorStateAction>
+        }
+      />
+    </>
+  );
+  if (syncing) return (
+    <NoticeBanner className="chat-recovery" tone="syncing" required icon={<Spinner size={13} />}>
+      <span role="status" className="chat-recovery__text">{t("agent.errors.inputUnconfirmedChecking")}</span>
+      <div className="chat-recovery__actions">{actions}</div>
+    </NoticeBanner>
+  );
   return (
-    <NoticeBanner className="chat-recovery" tone={syncing ? "syncing" : "danger"} required icon={syncing ? <Spinner size={13} /> : undefined}>
-      <span role="status" className="chat-recovery__text">
-        {syncing
-          ? t("agent.errors.inputUnconfirmedChecking")
-          : state.sendUnconfirmedError || t("agent.composer.recovery.unconfirmedStart")}
-      </span>
-      <div className="chat-recovery__actions">
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          disabled={!!state.command || syncing || rereading}
-          aria-busy={rereading}
-          onClick={reread}
-        >
-          {rereading ? <Spinner size={12} /> : null}
-          <span>{t("agent.composer.recovery.checkStatus")}</span>
-        </Button>
-        <ConfirmPopover
-          open={confirmingId !== undefined && confirmingId === unconfirmedId && !resendDisabled}
-          onOpenChange={(open) => setConfirmingId(open ? unconfirmedId : undefined)}
-          side="top"
-          title={t("agent.composer.recovery.resendConfirm")}
-          confirmLabel={t("agent.composer.recovery.resendRun")}
-          cancelLabel={t("common.actions.cancel")}
-          onConfirm={() => {
-            setConfirmingId(undefined);
-            void service.retrySend(confirmingId);
-          }}
-          trigger={
-            <Button type="button" variant="ghost" size="xs" disabled={resendDisabled}>
-              {t("agent.composer.recovery.resendAsk")}
-            </Button>
-          }
-        />
-      </div>
+    <NoticeBanner className="chat-recovery" tone="danger" required icon={null}>
+      <WorkbenchError
+        layout="compact"
+        className="flex-[1_1_180px]"
+        scene="chat"
+        live="status"
+        message={state.sendUnconfirmedError || t("agent.composer.recovery.unconfirmedStart")}
+      >
+        {actions}
+      </WorkbenchError>
     </NoticeBanner>
   );
 }

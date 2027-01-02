@@ -1467,6 +1467,7 @@ export const ptBRCommon = {
     ariaLabel: "Atividade do navegador",
     attentionSection: "Requer atenção",
     runningSection: "Em execução",
+    tabCount_other: "{{count}} guias",
     needsActionFallback: "Precisa da sua atenção",
     takenOverSubtitle: "Sob seu controle, aguardando devolução",
     untitledTab: "Guia do navegador",

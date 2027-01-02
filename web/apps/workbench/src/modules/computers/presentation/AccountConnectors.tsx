@@ -69,6 +69,7 @@ import {
   type HostedBuiltInKind,
 } from "./connectors/builtInConnectors";
 import { compareLocaleStrings, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { CategoryFilterBar } from "./connectors/CategoryFilterBar";
 import {
@@ -1193,9 +1194,7 @@ export const AccountConnectorsPanel = memo(function AccountConnectorsPanel({
         {!hasUnrevealedItems && directoryNextCursor ? (
           <div ref={loadMoreSentinelRef} className="flex flex-col items-center gap-2 pt-2">
             {directoryLoadMoreError ? (
-              <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">
-                {directoryLoadMoreError}
-              </p>
+              <WorkbenchError layout="compact" message={directoryLoadMoreError} />
             ) : null}
             <Button
               type="button"
@@ -1301,12 +1300,7 @@ export const AccountConnectorsPanel = memo(function AccountConnectorsPanel({
   return (
     <div className={guidance ? "flex min-h-0 flex-1 flex-col gap-4" : "flex flex-col gap-5"}>
       {error ? (
-        <div role="alert" className="flex shrink-0 items-center gap-2 type-small text-[var(--state-danger)]">
-          <span>{error}</span>
-          <Button variant="ghost" size="xs" onClick={retryLoad}>
-            {t("common.actions.retry")}
-          </Button>
-        </div>
+        <WorkbenchError className="shrink-0" message={error} onRetry={retryLoad} />
       ) : null}
 
       <div className="flex shrink-0 flex-col gap-3">

@@ -4,12 +4,14 @@ import { useMicrophoneHeld } from "../../../shared/voiceInput/microphoneHold";
 import { AgentTranscriptSelectionActionProvider } from "../../../shared/chat/quoteSelection";
 import { ExecutionBoundaryChangeView } from "./ExecutionBoundaryChangeView";
 import { Button } from "@dokod/ui-system/components/button";
+import { RefreshIcon } from "@dokod/ui-system/icons/system-icons";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { Spinner } from "@dokod/ui-system/components/spinner";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { useDetachedCallback } from "../../../shared/useDetachedCallback";
 import { StopTaskConfirmPopover } from "../../../shared/StopTaskConfirmPopover";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { threadFloatingNavigation } from "./threadFloatingNavigation";
 import { useAnswerHighlight } from "./useAnswerHighlight";
 import { UnreadRecapReplyLinks } from "./UnreadRecapReplyLinks";
@@ -2188,12 +2190,12 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     if (hasHistoryFocus) {
       if (state.newerError) {
         return (
-          <div className="dokod-alert" role="alert">
-            {state.newerError}
-            <Button type="button" variant="link" size="xs" onClick={() => void service.newer()}>
-              {t("common.actions.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            className="my-3"
+            scene="chat"
+            message={state.newerError}
+            onRetry={() => void service.newer()}
+          />
         );
       }
       return state.loadingNewer ? (
@@ -2524,23 +2526,25 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
           </p>
         ) : null}
         {state.hasMore && state.olderError ? (
-          <div className="dokod-alert" role="alert">
-            {state.olderError}
-            <button
-              type="button"
+          <WorkbenchError className="my-3" scene="chat" message={state.olderError}>
+            <ErrorStateAction
               data-agent-transcript-scroll-away-intent
               disabled={state.loadingOlder}
               onClick={() => void service.older()}
             >
+              <RefreshIcon size={14} aria-hidden />
               {t("agent.conversation.retryLoadOlder")}
-            </button>
-          </div>
+            </ErrorStateAction>
+          </WorkbenchError>
         ) : null}
         {state.error ? (
-          <div className="dokod-alert" role="alert">
-            {state.error}
-            <button onClick={() => void service.refresh()}>{t("agent.conversation.reload")}</button>
-          </div>
+          <WorkbenchError
+            className="my-3"
+            scene="chat"
+            message={state.error}
+            retryLabel={t("agent.conversation.reload")}
+            onRetry={() => void service.refresh()}
+          />
         ) : null}
         <DispatchedTaskAgentsContext.Provider value={dispatchedTaskAgents}>
         <AssistantTaskFooterLiveContext.Provider value={assistantTaskFooterContextValue}>

@@ -17,9 +17,9 @@ import { ProactiveSuggestionBubble } from "./ProactiveSuggestionBubble";
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { useService } from "@dokod/infra/di";
 import { BareIconButton } from "@dokod/ui-system/components/bare-icon-button";
-import { Button } from "@dokod/ui-system/components/button";
 import { ArrowForwardIcon } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { useRunFailureActions } from "./RunFailureAction";
 import { errorMessage } from "../../../shared/errors";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
@@ -362,17 +362,13 @@ export const HomeTaskDetailPane = memo(function HomeTaskDetailPane({
       />
       {error ? (
         <div className="dokod-home-task-detail__error">
-          <div className="dokod-home-tasks__empty" role="alert">
-            <p className="m-0">{error}</p>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setAttempt((count) => count + 1)}
-            >
-              {t("assistant.conversation.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            layout="block"
+            scene="chat"
+            title={t("assistant.layout.sideThreadLoadFailed")}
+            message={error}
+            onRetry={() => setAttempt((count) => count + 1)}
+          />
         </div>
       ) : !bodyReady ? (
         <div className="chat-pane dokod-home-task-detail__pane" aria-busy="true" />

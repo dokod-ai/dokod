@@ -5,6 +5,7 @@ import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ICompanionSidebar } from "../../companion-sidebar/contract";
 import { openBrowserTab } from "../application/openPanel";
 import { desktopBrowserTabHost, showsNoticesOf, type BrowserNoticeScope } from "../application/tabs";
@@ -110,7 +111,7 @@ function HandedOverTab({
           <span className="min-w-0">{desktopBrowserTabHost(tab.url)}</span>
           {tab.isEphemeral ? <span>{t("agent.composer.browserHandoff.privateTab")}</span> : null}
         </div>
-        {problem ? <div className="text-[var(--state-danger)]">{problem}</div> : null}
+        {problem ? <WorkbenchError layout="compact" className="mt-1" message={problem} /> : null}
       </div>
       <div className="chat-recovery__actions">
         <Button type="button" size="xs" onClick={() => openBrowserTab(sidebar, sidebar.store.scopeKey, tab)}>

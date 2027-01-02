@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import "../../../../scripts/transformTestTypes.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -73,6 +74,7 @@ registerHooks({
     return nextLoad(url, context);
   },
 });
+registerWorkbenchError();
 
 const { OwnerNoteRemarkInput } = await import("./OwnerNoteRemarkInput.tsx");
 

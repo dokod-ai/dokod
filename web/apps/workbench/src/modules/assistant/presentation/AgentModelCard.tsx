@@ -79,6 +79,7 @@ import { RouterOfficialLoginDialog } from "./RouterOfficialLoginDialog";
 import { PanelLoadingSkeleton } from "../../../shared/LoadingSkeleton";
 import type { PrimaryRouterTarget } from "../../../shared/AssistantRoutingInlineLink";
 import { formatLocaleDateTime, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { computerTitle, computerUnavailable, isLocalComputer, type ComputerUnavailable } from "../../computer-directory/contract";
 import { ComputerUnavailableHint, useComputerUnavailableText } from "./ComputerUnavailableHint";
 import { useComputers } from "../../computer-directory/presentation";
@@ -233,13 +234,13 @@ export function AgentModelCard({
           <div className="type-body-strong text-[var(--surface-ink)]">{t("assistant.settings.modelConfig.cardTitle")}</div>
           <StatusBadge tone="err" label={t("assistant.settings.modelConfig.statusError")} />
         </div>
-        <p role="alert" className="m-0 type-small text-[var(--state-danger)]">{error || t("assistant.settings.modelConfig.loadFailed")}</p>
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={() => {
+        <WorkbenchError
+          message={error || t("assistant.settings.modelConfig.loadFailed")}
+          onRetry={() => {
             if (directoryUnavailable) void workbench.management.refresh();
             else void routerProfile.refresh();
-          }}>{t("assistant.settings.retry")}</Button>
-        </div>
+          }}
+        />
       </div>
     );
   } else if (directoryUnavailable || profileState.phase === "loading" || profileState.phase === "idle") {
@@ -256,7 +257,7 @@ export function AgentModelCard({
           <div className="type-body-strong text-[var(--surface-ink)]">{t("assistant.settings.modelConfig.cardTitle")}</div>
           <StatusBadge tone="err" label={t("assistant.settings.modelConfig.statusError")} />
         </div>
-        <p role="alert" className="m-0 type-small text-[var(--state-danger)]">{blocked}</p>
+        <WorkbenchError message={blocked} />
       </div>
     );
   } else if (!hasActiveRouters && !draft && !agent?.setupAvailable) {
@@ -665,22 +666,16 @@ function RouterBackupFields({
       </div>
       {fields}
       {backupHasError ? (
-        <div role="alert" className="mt-3 dokod-assistant-route-foot text-[var(--state-danger)] type-meta">
-          <span className="min-w-0 flex-1">{backupErrorText}</span>
-          <div className="flex shrink-0 items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={profileState.saving || profileState.refreshing}
-              onClick={() => {
-                void routerProfile.refresh();
-                void loadCatalog(true);
-              }}
-            >
-              {t("assistant.settings.retry")}
-            </Button>
-          </div>
-        </div>
+        <WorkbenchError
+          className="mt-3"
+          message={backupErrorText}
+          retrying={profileState.refreshing}
+          retryDisabled={profileState.saving}
+          onRetry={() => {
+            void routerProfile.refresh();
+            void loadCatalog(true);
+          }}
+        />
       ) : null}
     </>
   );
@@ -962,9 +957,7 @@ function DraftAgentModelFields({
       {errorText || unavailable || (reselect && !s.model) || canSave || saving ? (
         <div className={`dokod-assistant-route-foot${unavailable && !errorText ? " dokod-assistant-route-foot--cta" : ""}`}>
           {errorText ? (
-            <div className="min-w-0 flex-1">
-              <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">{errorText}</p>
-            </div>
+            <WorkbenchError layout="compact" className="w-auto flex-[1_1_14rem]" message={errorText} />
           ) : unavailable ? (
             <div className="min-w-0 flex-1">
               <p className="m-0 type-meta text-[var(--surface-ink-2)]">{t("assistant.settings.modelConfig.noPrimaryAgentDetected")}</p>
@@ -1823,9 +1816,7 @@ function AccountRouterProfileFields({
               data-dirty={canSaveTarget && !profileState.saving ? "true" : undefined}
             >
               {hasError ? (
-                <p role="alert" className="m-0 min-w-0 flex-1 type-meta text-[var(--state-danger)]">
-                  {errorText}
-                </p>
+                <WorkbenchError layout="compact" className="w-auto flex-[1_1_14rem]" message={errorText} />
               ) : switchingComputer ? (
                 <p className="m-0 min-w-0 flex-1 type-meta text-[var(--surface-ink-2)]">
                   {t("assistant.settings.modelConfig.switchComputerNotice")}
@@ -1849,15 +1840,15 @@ function AccountRouterProfileFields({
               </div>
             </div>
           ) : hasError ? (
-            <div role="alert" className="dokod-assistant-route-foot text-[var(--state-danger)] type-meta">
-              <span className="min-w-0 flex-1">{errorText}</span>
-              <div className="flex shrink-0 items-center gap-2">
-                <Button variant="outline" size="sm" disabled={profileState.saving || profileState.refreshing} onClick={() => {
-                  void routerProfile.refresh();
-                  void loadAgentCatalog(activeManaged, true);
-                }}>{t("assistant.settings.retry")}</Button>
-              </div>
-            </div>
+            <WorkbenchError
+              message={errorText}
+              retrying={profileState.refreshing}
+              retryDisabled={profileState.saving}
+              onRetry={() => {
+                void routerProfile.refresh();
+                void loadAgentCatalog(activeManaged, true);
+              }}
+            />
           ) : null}
         </div>
       </section>

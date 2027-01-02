@@ -1,6 +1,7 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from "react-router";
 import { Button } from "@dokod/ui-system/components/button";
+import { ErrorState, ErrorStateAction } from "@dokod/ui-system/components/error-state";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -183,53 +184,6 @@ function classifyAppError(error: unknown): ClassifiedAppError {
     summary: raw,
     stack: "",
   };
-}
-
-function ErrorMascot({ kind }: { kind: ErrorKind }) {
-  const tilt = kind === "chunk" ? "rotate-0" : kind === "notFound" ? "rotate-[6deg]" : "-rotate-[8deg]";
-  return (
-    <div className="relative flex size-16 items-center justify-center" aria-hidden="true">
-      <span className="pointer-events-none absolute -inset-2 rounded-full border border-dashed border-[var(--border-2)] opacity-60" />
-      <div
-        className={`flex size-14 items-center justify-center rounded-full bg-[var(--text-primary)] text-[var(--background)] transition-transform ${tilt}`}
-        style={{ boxShadow: "var(--shadow-floating)" }}
-      >
-        <svg width="34" height="20" viewBox="0 0 34 20" fill="none">
-          {kind === "chunk" ? (
-            <>
-              <path
-                d="M6.5 11.5C7.6 8.5 10.4 8.5 11.5 11.5"
-                stroke="currentColor"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-              />
-              <path
-                d="M22.5 11.5C23.6 8.5 26.4 8.5 27.5 11.5"
-                stroke="currentColor"
-                strokeWidth="2.3"
-                strokeLinecap="round"
-              />
-            </>
-          ) : kind === "notFound" ? (
-            <>
-              <rect x="11" y="6.5" width="4.5" height="7" rx="2.25" fill="currentColor" />
-              <rect x="23" y="6.5" width="4.5" height="7" rx="2.25" fill="currentColor" />
-            </>
-          ) : (
-            <>
-              <path
-                d="M6 7L12 13M12 7L6 13"
-                stroke="currentColor"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-              />
-              <rect x="22" y="6.5" width="4.5" height="7" rx="2.25" fill="currentColor" />
-            </>
-          )}
-        </svg>
-      </div>
-    </div>
-  );
 }
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
@@ -453,40 +407,19 @@ export function AppErrorPage({ error, onReset, errorSource = "app_boundary" }: A
       </header>
 
       <main className="mx-auto flex w-full max-w-[520px] flex-1 flex-col items-center justify-center py-12 text-center">
-        <ErrorMascot kind={classified.kind} />
-
-        <h1 className="m-0 mt-6 text-[21px] leading-[1.3] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-          {title}
-        </h1>
-        <p className="mt-2.5 mb-0 max-w-[480px] text-center text-[13.5px] leading-[1.65] text-[var(--text-secondary)]">
-          {description}
-        </p>
-
-        <div className="mt-6 flex items-center justify-center">
-          {isNotFound ? (
-            <Button
-              type="button"
-              variant="default"
-              size="default"
-              className="rounded-full px-5"
-              onClick={handleBackHome}
-            >
-              <DashboardIcon className="size-4" />
-              <span>{homeLabel}</span>
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="default"
-              size="default"
-              className="rounded-full px-5"
-              onClick={handleReload}
-            >
-              <RefreshIcon className="size-4" />
-              <span>{reloadLabel}</span>
-            </Button>
-          )}
-        </div>
+        {/* Plain `ErrorState`: this page must still draw when the i18n runtime is what failed. */}
+        <ErrorState
+          layout="block"
+          live="off"
+          title={<h1 className="m-0 text-[length:inherit] leading-[inherit] font-[inherit]">{title}</h1>}
+          reason={description}
+          actions={
+            <ErrorStateAction onClick={isNotFound ? handleBackHome : handleReload}>
+              {isNotFound ? <DashboardIcon size={14} aria-hidden /> : <RefreshIcon size={14} aria-hidden />}
+              {isNotFound ? homeLabel : reloadLabel}
+            </ErrorStateAction>
+          }
+        />
       </main>
     </div>
   );

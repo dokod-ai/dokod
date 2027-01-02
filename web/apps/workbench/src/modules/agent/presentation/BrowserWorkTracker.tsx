@@ -51,10 +51,10 @@ export default function BrowserWorkTracker({ agentTabs }: { agentTabs: readonly 
     foreground,
     async (threadId, signal) => {
       const tab = tabsRef.current.find((item) => item.threadId === threadId);
-      if (!tab) return false;
-      const { runId } = await browser.readTabTask(tab, signal);
-      if (!runId && !signal.aborted) end(threadId);
-      return Boolean(runId);
+      return tab && browser.readTabTask(tab, signal);
+    },
+    (threadId, { runId }) => {
+      if (!runId) end(threadId);
     },
   );
   // Reads of Threads that the lists do not hold leave their metadata at hand.

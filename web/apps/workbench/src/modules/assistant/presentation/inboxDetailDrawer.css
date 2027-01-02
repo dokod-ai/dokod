@@ -1029,15 +1029,9 @@ a.dokod-inbox-pr-check-row:hover,
   min-width: 0;
 }
 .dokod-git-error-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   flex-shrink: 0;
-  padding: 6px var(--git-drawer-gutter, 18px);
-  border-bottom: 1px solid color-mix(in srgb, var(--status-danger-strong) 22%, var(--border-1));
-  background: var(--surface-danger-subtle);
-  color: var(--status-danger-strong);
-  font-size: var(--text-meta);
+  padding: 8px var(--git-drawer-gutter, 18px);
+  border-bottom: 1px solid var(--border-1);
 }
 .dokod-git-toolbar {
   display: flex;
@@ -1559,13 +1553,6 @@ a.dokod-inbox-pr-check-row:hover,
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.dokod-git-state-error {
-  margin: 4px 0 0;
-  color: var(--status-danger-strong);
-  font-size: var(--text-meta);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
 .dokod-git-state-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1991,13 +1978,6 @@ a.dokod-inbox-pr-check-row:hover,
   line-height: 1.55;
   color: var(--text-primary);
 }
-.dokod-inbox-note-remark-error {
-  margin: 0;
-  font-size: var(--text-meta);
-  color: var(--status-danger-strong);
-  cursor: default;
-}
-
 .dokod-inbox-quote-card {
   display: flex;
   flex-direction: column;

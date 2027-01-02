@@ -1,6 +1,7 @@
 import { Switch } from "@dokod/ui-system/components/switch";
 import { useSnapshot } from "valtio";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import type { UnreadRecapsService } from "../contract";
 
 export function UnreadRecapSetting({ service }: { service: UnreadRecapsService }) {
@@ -14,7 +15,7 @@ export function UnreadRecapSetting({ service }: { service: UnreadRecapsService }
           {t("settings.unreadRecap.description")}
         </p>
         {error ? (
-          <p role="alert" className="mt-1 type-meta text-[var(--state-danger)]">{error}</p>
+          <WorkbenchError layout="compact" className="mt-1.5" title={t("settings.unreadRecap.saveFailed")} message={error} />
         ) : null}
       </div>
       <Switch

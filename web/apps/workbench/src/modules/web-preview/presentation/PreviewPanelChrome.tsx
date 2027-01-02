@@ -17,6 +17,7 @@ import {
   RefreshIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import { HtmlFileIcon } from "./HtmlFileIcon";
@@ -239,11 +240,35 @@ export function PreviewNotice({
   onDownload?(): void;
 }) {
   const { t } = useDokodI18n();
+  if (alert) {
+    return (
+      <WorkbenchError
+        layout="block"
+        className="h-full"
+        message={message}
+        retryLabel={t("workspaces.preview.attachment.reload")}
+        onRetry={onReload}
+      >
+        {onOpenExternal ? (
+          <ErrorStateAction onClick={onOpenExternal}>
+            <OpenLinkLinedIcon size={14} aria-hidden />
+            {t("workspaces.preview.attachment.openInNewTab")}
+          </ErrorStateAction>
+        ) : null}
+        {onDownload ? (
+          <ErrorStateAction disabled={downloading} onClick={onDownload}>
+            <DownloadIcon size={14} aria-hidden />
+            {t("workspaces.preview.attachment.downloadFile")}
+          </ErrorStateAction>
+        ) : null}
+      </WorkbenchError>
+    );
+  }
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
       {icon}
       <p
-        role={alert ? "alert" : "status"}
+        role="status"
         className="m-0 max-w-sm type-small text-[var(--text-secondary)]"
       >
         {message}
@@ -274,6 +299,26 @@ export function PreviewNotice({
   );
 }
 
+/** A notice over the page. Its close button has a column of its own, which no message can reach. */
+export function FloatingNotice({
+  closeLabel,
+  onClose,
+  children,
+}: {
+  closeLabel: string;
+  onClose(): void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="absolute bottom-3 left-3 right-3 z-20 mx-auto flex max-h-[calc(100%-24px)] max-w-md items-start gap-2 overflow-y-auto rounded-lg border border-[var(--border-1)] bg-[var(--background)] px-3 py-2 shadow-lg">
+      {children}
+      <PreviewToolButton size="sm" className="shrink-0" label={closeLabel} tooltip={false} sound="off" onClick={onClose}>
+        <CloseIcon size={13} aria-hidden />
+      </PreviewToolButton>
+    </div>
+  );
+}
+
 /** Floats over a page that is slow to finish loading, so what it already shows stays usable. */
 export function SlowPageNotice({
   onReload,
@@ -286,33 +331,20 @@ export function SlowPageNotice({
 }) {
   const { t } = useDokodI18n();
   return (
-    <div
-      role="status"
-      className="absolute bottom-3 left-3 right-3 z-20 mx-auto flex max-w-md flex-wrap items-center gap-2 rounded-lg border border-[var(--border-1)] bg-[var(--background)] px-3 py-2 type-small text-[var(--text-secondary)] shadow-lg"
-    >
-      <span className="min-w-0 flex-1 whitespace-nowrap">{t("workspaces.preview.slowNotice")}</span>
-      <div className="flex shrink-0 items-center gap-1">
-        {onReload ? (
-          <Button size="xs" variant="ghost" onClick={onReload}>
-            {t("workspaces.preview.reloadTitle")}
-          </Button>
-        ) : null}
+    <FloatingNotice closeLabel={t("common.actions.close")} onClose={onDismiss}>
+      <WorkbenchError
+        live="status"
+        title={t("workspaces.preview.slowNotice")}
+        retryLabel={t("workspaces.preview.reloadTitle")}
+        onRetry={onReload}
+      >
         {onOpenExternal ? (
-          <Button size="xs" variant="ghost" onClick={onOpenExternal}>
+          <ErrorStateAction onClick={onOpenExternal}>
             {t("workspaces.preview.openExternalTitle")}
-          </Button>
+          </ErrorStateAction>
         ) : null}
-        <PreviewToolButton
-          size="sm"
-          label={t("common.actions.close")}
-          tooltip={false}
-          sound="off"
-          onClick={onDismiss}
-        >
-          <CloseIcon size={13} aria-hidden />
-        </PreviewToolButton>
-      </div>
-    </div>
+      </WorkbenchError>
+    </FloatingNotice>
   );
 }
 

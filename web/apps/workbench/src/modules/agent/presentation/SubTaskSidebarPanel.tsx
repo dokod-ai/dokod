@@ -43,6 +43,7 @@ import { ModelLabel } from "../../../shared/chat/ModelLabel";
 import { AgentConversationFlow, AgentTranscriptSkeleton } from "../../../shared/chat/ConversationMessages";
 import { projectDokodConversation } from "../../../shared/chat/conversation";
 import { t as translateStatic, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { historicalInput } from "../domain/historicalInput";
 import { HistoricalUserInput } from "./HistoricalUserInput";
 import { ArtifactCardFooter } from "./RunDeliverableCards";
@@ -687,12 +688,14 @@ export function SubTaskSidebarPanel({
         </div>
 
         {error ? (
-          <div className="dokod-side-thread-error" role="alert">
-            <p>{error}</p>
-            <Button type="button" size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-              {t("assistant.conversation.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            layout="block"
+            scene="chat"
+            className="min-h-0 flex-1"
+            message={error}
+            retryLabel={t("assistant.conversation.retry")}
+            onRetry={() => setAttempt((n) => n + 1)}
+          />
         ) : subTask ? (
           <div className="chat-pane dokod-side-thread-pane flex min-h-0 flex-1 flex-col overflow-hidden">
             <AgentTimelineViewport>

@@ -33,10 +33,9 @@ import {
   ImageFileIcon,
   LinkIcon,
   OpenLinkLinedIcon,
-  RefreshIcon,
-  WarningLinedIcon,
 } from "@dokod/ui-system/icons";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { IDriveItemViewer, type DriveItem } from "../contract";
 import { DriveViewError, isMediaResource } from "../domain/models";
 import {
@@ -406,19 +405,14 @@ export function DriveItemViewerDialog({
         ) : null
       ) : errorMessage ? (
         <section className="drive-lightbox-state-card" data-lightbox-card="true">
-          <div className="drive-lightbox-empty">
-            <div>
-              <span aria-hidden="true">
-                <WarningLinedIcon size={24} />
-              </span>
-              <h3>{t("drive.preview.unavailableTitle")}</h3>
-              <p>{errorMessage}</p>
-            </div>
-            <Button variant="outline" onClick={() => viewer.retry()}>
-              <RefreshIcon size={16} />
-              {t("common.actions.reload")}
-            </Button>
-          </div>
+          <WorkbenchError
+            layout="block"
+            className="p-4"
+            title={t("drive.preview.unavailableTitle")}
+            message={errorMessage}
+            retryLabel={t("common.actions.reload")}
+            onRetry={() => viewer.retry()}
+          />
         </section>
       ) : isDirectImage || holdsImage ? (
         <div ref={imageHostRef} className="drive-lightbox-image-host relative">

@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire, registerHooks } from "node:module";
@@ -114,7 +115,9 @@ export const isImeKeyboardEvent = () => false;
 export const preventImeSubmit = () => {};`;
 const DI_STUB = `export const createDecorator = (id) => id;
 export const useService = (id) => id === "drive-saves" ? globalThis.__panelTestSaves : id === "browser-sign-ins" ? globalThis.__panelTestSignIns : (id === "cloud-browser" ? globalThis.__panelTestCloud : globalThis.__panelTestSidebar);`;
-const I18N_STUB = `const t = (key) => key;
+const I18N_STUB = `const t = (key) => key === "workspaces.preview.desktopBrowserHandbackNotRespondingError"
+  ? "This page isn’t responding. Reload it before handing control back to the Agent."
+  : key;
 export { t };
 export const formatLocaleNumber = (value) => String(value);
 export const formatLocaleDateTime = (value) => String(value);
@@ -176,6 +179,7 @@ registerHooks({
     return { format: "module", source: code, shortCircuit: true };
   },
 });
+registerWorkbenchError();
 
 const { act, createElement } = await import("react");
 globalThis.__panelTestCreateElement = createElement;
@@ -1144,7 +1148,7 @@ test("hands a tab back from the conversation", async () => {
     await handBack(host);
     assert.match(host.textContent!, /cloudBrowser\.actionFailed/);
     await handBack(host);
-    assert.match(host.textContent!, /desktopBrowserHandbackNotRespondingError/);
+    assert.match(host.querySelector('[role="alert"]')?.textContent ?? "", /Reload it before handing control back/);
     assert.equal(notices(host), 1);
     await handBack(host);
     assert.equal(host.textContent, "agent.composer.browserHandoff.agentNotNotified");
@@ -1164,7 +1168,7 @@ test("hands a tab back from the conversation", async () => {
     await act(async () => root.render(createElement(Notices, { key: "local" })));
     await handBack(host);
     assert.deepEqual(local, ["page"]);
-    assert.match(host.textContent!, /desktopBrowserHandbackNotRespondingError/);
+    assert.match(host.querySelector('[role="alert"]')?.textContent ?? "", /Reload it before handing control back/);
   } finally {
     cloudStore.tabs = [];
     await act(async () => root.unmount());

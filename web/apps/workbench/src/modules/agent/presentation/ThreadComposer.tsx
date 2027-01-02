@@ -3,6 +3,7 @@ import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, ty
 import { composerBlocksForInstallation } from "./composerInstallGate";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ReplyQuote } from "./ReplyQuote";
 import { InputMentionsContext } from "./inputMentionsContext";
 import { PaneVisibilityProvider, usePaneSnapshot, usePaneVisibility, useRetainedStoreFields } from "../../../shared/useVisibleSnapshot";
@@ -898,14 +899,14 @@ function ThreadSettingsErrorNote({ settings }: { settings: ThreadSettingsService
   const error = state.error ?? state.catalogError;
   if (!error) return null;
   return (
-    <NoticeBanner className="chat-recovery" required tone="danger" role="alert">
-      <span className="chat-recovery__text">{settingsFailureMessage(error)}</span>
-      <div className="chat-recovery__actions">
-        <Button type="button" variant="outline" size="xs" onClick={() => void settings.retryComposer()}>
-          <RetryLinedIcon size={12} aria-hidden />
-          <span>{t("agent.workbench.retry")}</span>
-        </Button>
-      </div>
+    <NoticeBanner className="chat-recovery" required tone="danger" icon={null}>
+      <WorkbenchError
+        layout="compact"
+        className="flex-[1_1_180px]"
+        message={settingsFailureMessage(error)}
+        retryLabel={t("agent.workbench.retry")}
+        onRetry={() => void settings.retryComposer()}
+      />
     </NoticeBanner>
   );
 }

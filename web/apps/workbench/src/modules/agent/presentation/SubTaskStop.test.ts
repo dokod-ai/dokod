@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire, registerHooks } from "node:module";
@@ -64,6 +65,7 @@ registerHooks({
     return nextLoad(url, context);
   },
 });
+registerWorkbenchError();
 
 const React = await import("react");
 const { createRoot } = await import("react-dom/client");

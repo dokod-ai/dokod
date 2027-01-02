@@ -7,6 +7,7 @@ import { Spinner } from "@dokod/ui-system/components/spinner";
 import { StatusDot } from "@dokod/ui-system/components/status-dot";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { ASSISTANT_SETTINGS_PATH } from "../../../shared/AssistantRoutingInlineLink";
 import { ENTITY_TITLE_SLOT, TruncatedEntityTitle } from "../../../shared/TruncatedEntityTitle";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
@@ -332,12 +333,7 @@ export function ComputerDeleteDialog({
           </div>
         ) : null}
         {deleteError ? (
-          <p
-            role="alert"
-            className="m-0 rounded-[var(--radius-input)] border border-[color-mix(in_srgb,var(--state-danger)_24%,transparent)] bg-[var(--on-danger)] px-3 py-2 type-meta text-[var(--state-danger)]"
-          >
-            {deleteError}
-          </p>
+          <WorkbenchError layout="compact" message={deleteError} />
         ) : null}
       </div>
     </ConfirmationDialog>

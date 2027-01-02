@@ -65,6 +65,7 @@ import {
 } from "../domain/computer";
 import { sharedAgents } from "../domain/sharedAgents";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { formatEntityDocumentTitle, useSurfaceDocumentTitle } from "../../../host/documentTitle";
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { InstallAgentDialogGate, preloadInstallAgentDialog } from "./InstallAgentDialogGate";
@@ -342,6 +343,8 @@ export function ComputersPage({
     directoryState.activity.creating ||
     !!directoryState.activity.deletingId;
   const createError = computersState.createError || directoryState.activity.createError;
+  // A plan or usage limit is a warning, not a fault.
+  const createLimited = directoryState.activity.createLimitReached || Boolean(directoryState.activity.createRefusal);
   const labelOf = useCallback(
     (agentKey: string) => {
       for (const computer of computers) {
@@ -1142,19 +1145,22 @@ export function ComputersPage({
         />
       ) : null}
       {state.directory.error ? (
-        <NoticeBanner tone="danger" role="alert" required>
-          <span className="chat-recovery__text">{state.directory.error}</span>
-          <Button
-            variant="link"
-            size="sm"
-            disabled={state.directory.refreshing}
-            onClick={() => void management.refresh()}
-          >
-            {t("common.actions.retry")}
-          </Button>
+        <NoticeBanner tone="danger" icon={null} required>
+          <WorkbenchError
+            layout="compact"
+            className="flex-[1_1_180px]"
+            message={state.directory.error}
+            retryDisabled={state.directory.refreshing}
+            onRetry={() => void management.refresh()}
+          />
         </NoticeBanner>
       ) : null}
-      {createError ? (
+      {createError && !createLimited ? (
+        <NoticeBanner key={createError} tone="danger" icon={null}>
+          <WorkbenchError layout="compact" className="flex-[1_1_180px]" message={createError} />
+        </NoticeBanner>
+      ) : null}
+      {createError && createLimited ? (
         <NoticeBanner key={createError} tone={directoryState.activity.createLimitReached ? "warning" : "danger"} role="alert">
           <span className="chat-recovery__text">{createError}</span>
           {directoryState.activity.createRefusal ? (

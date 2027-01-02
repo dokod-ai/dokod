@@ -35,6 +35,7 @@ import {
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { formatVersionedModelLabel } from "../../../shared/chat/compactModelLabel";
 import { ModelLabel } from "../../../shared/chat/ModelLabel";
 import { errorMessage } from "../../../shared/errors";
@@ -97,11 +98,18 @@ function DownloadNotice({ download, onDismiss }: {
   }, [completed, download, onDismiss]);
   const dismiss = () => onDismiss(download);
   if (download.state === "elsewhere") return null;
+  if (download.state === "failed") {
+    return (
+      <div data-slot="cloud-browser-download" className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5">
+        <WorkbenchError layout="compact" message={cloudText(t, downloadTexts.failed, { name: download.name })} />
+      </div>
+    );
+  }
   return (
     <p
-      role={download.state === "failed" ? "alert" : "status"}
+      role="status"
       data-slot="cloud-browser-download"
-      className={`m-0 shrink-0 border-b border-[var(--border-1)] px-3 py-1.5 type-meta [overflow-wrap:anywhere] ${download.state === "failed" ? "text-[var(--state-danger)]" : "text-[var(--text-secondary)]"}`}
+      className="m-0 shrink-0 border-b border-[var(--border-1)] px-3 py-1.5 type-meta [overflow-wrap:anywhere] text-[var(--text-secondary)]"
     >
       {cloudText(t, downloadTexts[download.state], { name: download.name })}
       {completed ? (
@@ -747,12 +755,7 @@ export function CloudBrowserTabPanel({
       </header>
 
       {problem && !controlled ? (
-        <p
-          role="alert"
-          className="m-0 shrink-0 border-b border-[var(--border-1)] bg-[color-mix(in_srgb,var(--status-danger-strong)_8%,var(--background))] px-3 py-1.5 type-meta text-[var(--state-danger)]"
-        >
-          {problem}
-        </p>
+        <WorkbenchError layout="compact" className="shrink-0 border-b border-[var(--border-1)] px-3 py-1.5" message={problem} />
       ) : null}
       {recentDownloads.map((file) => (
         <DownloadNotice key={file.completed!.key} download={file} onDismiss={dismissDownload} />

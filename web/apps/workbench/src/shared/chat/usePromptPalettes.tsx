@@ -885,6 +885,7 @@ export function usePromptPalettes({
             <PromptComputerPalette
               id={id}
               items={matchedComputers}
+              OverloadStatus={computerCatalog?.OverloadStatus}
               query={slashTrigger?.query ?? ""}
               highlightedKey={highlightedComputerKey}
               onHighlightKey={(entryKey) => {

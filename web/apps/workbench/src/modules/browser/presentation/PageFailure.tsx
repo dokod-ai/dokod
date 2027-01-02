@@ -1,15 +1,5 @@
-import { Button } from "@dokod/ui-system/components/button";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@dokod/ui-system/components/empty";
-import { WarningLinedIcon } from "@dokod/ui-system/icons/system-icons";
-
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { loadFailureReason } from "../application/tabs";
 import type { DesktopBrowserTabSummary } from "../contract";
 
@@ -26,36 +16,25 @@ export function PageFailure({
   if (!failure) return null;
   const crashed = failure.kind === "crash";
   return (
-    <Empty className="text-[var(--text-primary)]" data-slot="desktop-browser-failure" role="alert">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <WarningLinedIcon aria-hidden />
-        </EmptyMedia>
-        <EmptyTitle>
-          {t(
-            crashed
-              ? "workspaces.preview.desktopBrowserPageCrashed"
-              : "workspaces.preview.desktopBrowserLoadFailed.title",
-          )}
-        </EmptyTitle>
-        {crashed ? (
-          tab.pageCrashed ? (
-            <EmptyDescription>{t("workspaces.preview.desktopBrowserPageCrashedAgent")}</EmptyDescription>
-          ) : null
-        ) : (
-          <>
-            <EmptyDescription>
-              {t(`workspaces.preview.desktopBrowserLoadFailed.${loadFailureReason(failure.code)}`)}
-            </EmptyDescription>
-            <p className="m-0 type-meta text-[var(--text-tertiary)]">{failure.code}</p>
-          </>
+    <div className="grid size-full min-w-0 overflow-y-auto" data-slot="desktop-browser-failure">
+      <WorkbenchError
+        layout="block"
+        title={t(
+          crashed
+            ? "workspaces.preview.desktopBrowserPageCrashed"
+            : "workspaces.preview.desktopBrowserLoadFailed.title",
         )}
-      </EmptyHeader>
-      <EmptyContent>
-        <Button type="button" size="sm" variant="outline" onClick={reload}>
-          {t(crashed ? "workspaces.preview.reloadTitle" : "common.actions.retry")}
-        </Button>
-      </EmptyContent>
-    </Empty>
+        message={
+          !crashed
+            ? t(`workspaces.preview.desktopBrowserLoadFailed.${loadFailureReason(failure.code)}`)
+            : tab.pageCrashed
+              ? t("workspaces.preview.desktopBrowserPageCrashedAgent")
+              : undefined
+        }
+        detail={crashed ? undefined : String(failure.code)}
+        retryLabel={crashed ? t("workspaces.preview.reloadTitle") : undefined}
+        onRetry={reload}
+      />
+    </div>
   );
 }

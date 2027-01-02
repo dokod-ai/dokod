@@ -9,6 +9,7 @@ Each contract in this directory covers: purpose, non-use cases, variants/sizes, 
 | [button-and-actions.md](./button-and-actions.md) | `Button`, `BareIconButton`, `CopyStateIcon`, `showCopiedPop` | Stable |
 | [form-and-selection.md](./form-and-selection.md) | `FormField`, `Input`, `Select`, `Checkbox`, `Switch`, `ThemeSwitch`, `SegmentBar`, `FilterChips`, `Progress`, `Separator` | Stable |
 | [agent-status-and-trace.md](./agent-status-and-trace.md) | `AgentWorkingIndicator`, `ReasoningTrace`, `StatusBadge`, `Empty` | Stable |
+| [error-state.md](./error-state.md) | `ErrorState`, `ErrorStateAction`, `ErrorIllo` | Stable |
 | [reasoning-level-picker.md](./reasoning-level-picker.md) | `ReasoningLevelPicker` (`RP-01` to `RP-13`) | Stable |
 | [motion-and-sound.md](./motion-and-sound.md) | `@dokod/ui-system/motion`, `@dokod/ui-system/sound` | Stable |
 | [expressive-and-motion.md](./expressive-and-motion.md) | `StackedNotifications` | Stable |

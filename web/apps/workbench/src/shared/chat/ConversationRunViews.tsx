@@ -23,6 +23,7 @@ import {
   TodoLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n, type DokodTranslateFn } from "../../i18n";
+import { WorkbenchError } from "../WorkbenchError";
 import { accountPlanStore } from "../planUpgrade";
 import { QuickTooltip } from "../QuickTooltip";
 import { useVisibleInterval } from "../useVisibleInterval";
@@ -462,15 +463,8 @@ export function SystemNoticeView({
 
   if (itemNotice?.kind === "NOTICE_KIND_ERROR") {
     return (
-      <section
-        className="chat-system-notice chat-system-notice--alert"
-        data-notice-tone="danger"
-        role="alert"
-      >
-        <div className="chat-system-notice__body">
-          <div className="chat-system-notice__title">{title}</div>
-          {detail && <p className="chat-system-notice__reason">{detail}</p>}
-        </div>
+      <section className="chat-system-notice chat-system-notice--alert" data-notice-tone="danger">
+        <WorkbenchError scene="chat" title={title} message={detail} />
       </section>
     );
   }
@@ -481,8 +475,9 @@ export function SystemNoticeView({
       data-notice-tone={tone}
       role={tone === "error" ? "alert" : tone === "warning" ? "status" : undefined}
     >
+      {tone === "error" && <WorkbenchError layout="compact" scene="chat" live="off" title={title} />}
       <div className="chat-system-notice__header">
-        <span className="chat-system-notice__title">{title}</span>
+        {tone !== "error" && <span className="chat-system-notice__title">{title}</span>}
         {targetWorkspaceName && (
           <span className="chat-system-notice__target">{targetWorkspaceName}</span>
         )}

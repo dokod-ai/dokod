@@ -8,6 +8,7 @@ import { IComputerPreference } from "../contract";
 import { toast } from "@dokod/ui-system/components/sonner";
 import { CheckIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
 import {
   MAX_PREFERENCE_NOTE_LENGTH,
@@ -139,14 +140,11 @@ export function ComputerPreferenceSettings({
         ) : null}
         <div className={framed ? "px-5 pt-3 pb-4" : "pt-3"}>
           {error ? (
-            <div className="flex items-center justify-between gap-3">
-              <p role="alert" className="m-0 text-[12.5px] text-[var(--state-danger)]">
-                {error}
-              </p>
-              <Button type="button" variant="outline" size="xs" onClick={() => void service.refresh()}>
-                {t("common.actions.retry")}
-              </Button>
-            </div>
+            <WorkbenchError
+              title={t("assistant.conversation.loadFailed")}
+              message={error}
+              onRetry={() => void service.refresh()}
+            />
           ) : showLoading ? (
             <p role="status" className="m-0 text-[12.5px] text-[var(--surface-ink-3)]">
               {t("common.status.loading")}
@@ -196,9 +194,7 @@ export function ComputerPreferenceSettings({
       </fieldset>
       {error ? (
         <div className={framed ? "border-t border-[var(--surface-divider)] px-5 py-2.5" : "py-2.5"}>
-          <p role="alert" className="m-0 type-meta text-[var(--state-danger)]">
-            {error}
-          </p>
+          <WorkbenchError layout="compact" title={t("common.chat.tool.imageNotSaved")} message={error} />
         </div>
       ) : null}
       {dirty ? (

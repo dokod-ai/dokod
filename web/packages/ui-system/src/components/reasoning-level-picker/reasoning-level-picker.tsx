@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Button } from "#components/button";
+import { ErrorState, ErrorStateAction } from "#components/error-state";
 import { SegmentBar } from "../segment-bar";
 import {
   Select,
@@ -152,22 +152,15 @@ function ReasoningLevelPicker({
           <Skeleton className="h-[var(--control-md)] w-full max-w-[260px] rounded-[var(--radius-input)]" />
         </div>
       ) : error ? (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-input)] border border-[color-mix(in_srgb,var(--state-danger)_30%,transparent)] bg-[var(--surface-danger-subtle)] px-3 py-1.5 type-meta text-[var(--state-danger)]"
-        >
-          <span className="min-w-0 break-words">{error}</span>
-          {onRetry ? (
-            <Button
-              type="button"
-              size="xs"
-              variant="secondary"
-              onClick={onRetry}
-            >
-              {labels.retry}
-            </Button>
-          ) : null}
-        </div>
+        <ErrorState
+          layout="compact"
+          title={error}
+          actions={
+            onRetry ? (
+              <ErrorStateAction onClick={onRetry}>{labels.retry}</ErrorStateAction>
+            ) : undefined
+          }
+        />
       ) : options.length === 0 ? (
         <div
           aria-disabled="true"

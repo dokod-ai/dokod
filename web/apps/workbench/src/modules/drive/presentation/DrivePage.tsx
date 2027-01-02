@@ -19,6 +19,7 @@ import { AddIcon, DeleteIcon, FolderIcon, LinkIcon, UploadIcon } from "@dokod/ui
 import { ArrowLeftIcon } from "@dokod/ui-system/icons/system-icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import {
   formatDocumentTitle,
   formatEntityDocumentTitle,
@@ -513,9 +514,7 @@ export function DrivePage({
               </div>
             )}
             {state.dropError && (
-              <p className="drive-notice type-small" role="alert">
-                {state.dropError}
-              </p>
+              <WorkbenchError layout="compact" className="mb-3" message={state.dropError} />
             )}
             <DriveFileList
               service={service}

@@ -1466,6 +1466,7 @@ export const zhTWCommon = {
     ariaLabel: "瀏覽器狀態",
     attentionSection: "需要處理",
     runningSection: "執行中",
+    tabCount_other: "{{count}} 個分頁",
     needsActionFallback: "需要你處理",
     takenOverSubtitle: "已接管，等待交還",
     untitledTab: "瀏覽器分頁",

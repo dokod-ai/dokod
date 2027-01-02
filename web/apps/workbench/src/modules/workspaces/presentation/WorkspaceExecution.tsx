@@ -15,11 +15,11 @@ import {
   FolderIcon,
   LinkIcon,
   PlayIcon,
-  RetryLinedIcon,
   TerminalLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n, type DokodTranslateFn } from "../../../i18n";
+import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError";
 import { OverflowTooltip } from "@dokod/ui-system/components/tooltip";
 import { preloadPlanUpgrade, requestPlanUpgrade, type PlanRefusal } from "../../../shared/planUpgrade";
 import { useUpgradeOffered } from "../../../shared/useUpgradeOffered";
@@ -179,17 +179,14 @@ export function WorkspaceFileBrowser({
     if (shown.refusal) return <PlanRefused refusal={shown.refusal} message={shown.error} retryLabel={t("workspaces.execution.retry")} onRetry={onRefresh} />;
     return (
       <Centered>
-        <p className="m-0 type-small text-[var(--state-danger)]" role="alert">
-          {shown.error}
-        </p>
-        <div className="flex gap-2">
-          <Button type="button" variant="secondary" onClick={onRefresh}>
-            {t("workspaces.execution.retry")}
-          </Button>
-          <Button type="button" variant="secondary" onClick={onWake}>
-            {t("workspaces.execution.connectWorkspace")}
-          </Button>
-        </div>
+        <WorkbenchError
+          layout="block"
+          message={shown.error}
+          retryLabel={t("workspaces.execution.retry")}
+          onRetry={onRefresh}
+        >
+          <ErrorStateAction onClick={onWake}>{t("workspaces.execution.connectWorkspace")}</ErrorStateAction>
+        </WorkbenchError>
       </Centered>
     );
   }
@@ -481,31 +478,31 @@ function TerminalSurface({
   if (shown?.phase === "error" && shown.refusal) {
     return <PlanRefused refusal={shown.refusal} message={shown.error} retryLabel={t("workspaces.execution.reconnect")} onRetry={onConnect} />;
   }
+  if (shown?.phase === "error") {
+    return (
+      <Centered>
+        <WorkbenchError
+          layout="block"
+          message={shown.error}
+          retryLabel={t("workspaces.execution.reconnect")}
+          onRetry={onConnect}
+        />
+      </Centered>
+    );
+  }
   const running = workspaceIsRunning(workspace.status);
   return (
     <Centered>
-      {shown?.phase === "error" ? (
-        <p className="m-0 type-small text-[var(--state-danger)]" role="alert">
-          {shown.error}
-        </p>
-      ) : (
-        <p className="m-0 max-w-md type-small text-[var(--text-secondary)]">
-          {running ? t("workspaces.execution.terminalConnectPrompt") : startPrompt(workspace, t)}
-        </p>
-      )}
+      <p className="m-0 max-w-md type-small text-[var(--text-secondary)]">
+        {running ? t("workspaces.execution.terminalConnectPrompt") : startPrompt(workspace, t)}
+      </p>
       <Button type="button" onClick={onConnect}>
-        {shown?.phase === "error" ? (
-          <RetryLinedIcon aria-hidden size={14} />
-        ) : running ? (
+        {running ? (
           <TerminalLinedIcon aria-hidden size={14} />
         ) : (
           <PlayIcon aria-hidden size={14} />
         )}
-        {shown?.phase === "error"
-          ? t("workspaces.execution.reconnect")
-          : running
-            ? t("workspaces.execution.connect")
-            : t("workspaces.execution.wake")}
+        {running ? t("workspaces.execution.connect") : t("workspaces.execution.wake")}
       </Button>
     </Centered>
   );

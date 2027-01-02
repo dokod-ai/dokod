@@ -1,3 +1,4 @@
+import { registerWorkbenchError } from "../../../../scripts/resolveWorkbenchError.mjs";
 import "../../../../scripts/transformTestTypes.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -160,6 +161,7 @@ registerHooks({
     if (specifier === "../../../shared/chat/markdownPlugins") {
       return { url: "data:text/javascript,export function remarkCjkStrong(){} export function remarkLiteralAutolinkBoundary(){}", shortCircuit: true };
     }
+    if (specifier === "../../agent/contract") return { url: "data:text/javascript,export const IAgentWorkbench = 'IAgentWorkbench';", shortCircuit: true };
     if (specifier === "../contract") return { url: CONTRACT_STUB_URL, shortCircuit: true };
     if (specifier === "./inboxOrigin") return { url: ORIGIN_STUB_URL, shortCircuit: true };
     if ((specifier.startsWith("./") || specifier.startsWith("../")) && context.parentURL) {
@@ -189,6 +191,7 @@ registerHooks({
     return nextLoad(url, context);
   },
 });
+registerWorkbenchError();
 
 const { InboxPullRequestFiles } = await import("./InboxPullRequestFiles.tsx");
 const { InboxPullRequestDetail } = await import("./InboxPullRequestDetail.tsx");

@@ -72,6 +72,7 @@ import { prefersReducedMotion } from "@dokod/ui-system/motion";
 import { playUiSound } from "@dokod/ui-system/sound";
 import { isImeKeyboardEvent, preventImeSubmit } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTasks";
 import { FloatingHoverPopover } from "../../../shared/FloatingHoverPopover";
 import { ListLoadingSkeleton } from "../../../shared/LoadingSkeleton";
@@ -1039,12 +1040,13 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
         {loading && !detail ? (
           <ListLoadingSkeleton label={t("assistant.matters.loading")} rows={3} delayMs={0} />
         ) : error && !detail ? (
-          <div className="dokod-home-tasks__empty">
-            <p className="m-0">{error}</p>
-            <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-              {t("assistant.conversation.retry")}
-            </Button>
-          </div>
+          <WorkbenchError
+            layout="block"
+            className="px-3"
+            title={t("assistant.conversation.loadFailed")}
+            message={error}
+            onRetry={onRetry}
+          />
         ) : (
           <>
             {timelineGroups.length > 0 ? (

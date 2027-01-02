@@ -1,6 +1,7 @@
 import { Switch } from "@dokod/ui-system/components/switch";
 import { useSnapshot } from "valtio";
 import { useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import type { PromptSuggestionsService } from "../contract";
 
 export function PromptSuggestionsSetting({ service }: { service: PromptSuggestionsService }) {
@@ -19,9 +20,7 @@ export function PromptSuggestionsSetting({ service }: { service: PromptSuggestio
           {t("settings.promptSuggestions.description")}
         </p>
         {error ? (
-          <p role="alert" className="mt-1 type-meta text-[var(--state-danger)]">
-            {error}
-          </p>
+          <WorkbenchError layout="compact" className="mt-1.5" title={t("settings.promptSuggestions.saveFailed")} message={error} />
         ) : null}
       </div>
       <Switch

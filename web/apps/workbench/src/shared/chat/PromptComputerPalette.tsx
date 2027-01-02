@@ -14,11 +14,12 @@ import { SlidersLinedIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../i18n";
 import { QuickTooltip } from "../QuickTooltip";
 import { computerDisplayName } from "./mentions";
-import type { PromptComputerMention } from "./promptTypes";
+import type { PromptComputerCatalog, PromptComputerMention } from "./promptTypes";
 
 export interface PromptComputerPaletteProps {
   readonly id: string;
   readonly items: readonly PromptComputerMention[];
+  readonly OverloadStatus?: PromptComputerCatalog["OverloadStatus"];
   readonly query: string;
   readonly highlightedKey: string | null;
   onHighlightKey(key: string): void;
@@ -70,6 +71,7 @@ export function promptComputerItemKey(item: PromptComputerMention): string {
 export function PromptComputerPalette({
   id,
   items,
+  OverloadStatus,
   query,
   highlightedKey,
   onHighlightKey,
@@ -138,6 +140,21 @@ export function PromptComputerPalette({
             item.computerKind === "local"
               ? LocalRuntimeLinedIcon
               : CloudRuntimeLinedIcon;
+          const status =
+            item.status === "ready" ? (
+              <StatusDot
+                tone="green"
+                size="xs"
+                pulse
+                ariaLabel={t("common.commandPalette.sources.live")}
+              />
+            ) : item.statusLabel ? (
+              <OverflowTooltip label={item.statusLabel}>
+                <span className="min-w-0 truncate text-xs text-[var(--text-tertiary)]">
+                  {item.statusLabel}
+                </span>
+              </OverflowTooltip>
+            ) : null;
           return (
             <div
               className="grid min-w-0 auto-cols-[minmax(0,max-content)] grid-flow-col items-center gap-2.5"
@@ -157,35 +174,11 @@ export function PromptComputerPalette({
                   {computerDisplayName(item.name)}
                 </span>
               </OverflowTooltip>
-              {item.overloadLabel ? (
-                <QuickTooltip
-                  label={item.overloadDetail || item.overloadLabel}
-                  side="top"
-                  onceKey={false}
-                >
-                  <span
-                    className="inline-flex min-w-0 items-center gap-1 text-xs text-[var(--state-warning)]"
-                    aria-label={item.overloadDetail || item.overloadLabel}
-                    data-testid="workspace-row-overload"
-                  >
-                    <StatusDot tone="amber" size="xs" />
-                    <span className="truncate">{item.overloadLabel}</span>
-                  </span>
-                </QuickTooltip>
-              ) : item.status === "ready" ? (
-                <StatusDot
-                  tone="green"
-                  size="xs"
-                  pulse
-                  ariaLabel={t("common.commandPalette.sources.live")}
-                />
-              ) : item.statusLabel ? (
-                <OverflowTooltip label={item.statusLabel}>
-                  <span className="min-w-0 truncate text-xs text-[var(--text-tertiary)]">
-                    {item.statusLabel}
-                  </span>
-                </OverflowTooltip>
-              ) : null}
+              {OverloadStatus ? (
+                <OverloadStatus computerId={item.computerId}>{status}</OverloadStatus>
+              ) : (
+                status
+              )}
             </div>
           );
         }}

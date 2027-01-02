@@ -7,9 +7,10 @@ import { isWorkspaceHtmlFile } from "@dokod/file-viewer/core";
 import { FileViewer, type FileViewerResourceAdapter } from "@dokod/file-viewer/react";
 import { Button } from "@dokod/ui-system/components/button";
 import { toast, Toaster } from "@dokod/ui-system/components/sonner";
-import { DownloadIcon, RefreshIcon } from "@dokod/ui-system/icons/system-icons";
+import { DownloadIcon } from "@dokod/ui-system/icons/system-icons";
 import type { DokodApplication } from "../app/runtime";
 import { getWorkbenchFallbackTitle, useDokodI18n } from "../i18n";
+import { WorkbenchError } from "../shared/WorkbenchError";
 import { errorMessage } from "../shared/errors";
 import { downloadFileFromUrl } from "../shared/fileDownload";
 import { defaultFileViewerCatalog } from "../shared/fileViewerCatalogRuntime";
@@ -49,7 +50,7 @@ export default function HtmlPreviewRoute({
   if (target === "invalid") {
     return (
       <main className="dokod-workbench" data-boot-ready="true">
-        <p role="alert" className="m-auto">{t("common.commandPalette.previewUnavailable")}</p>
+        <WorkbenchError layout="block" className="m-auto" message={t("common.commandPalette.previewUnavailable")} />
       </main>
     );
   }
@@ -66,18 +67,24 @@ export default function HtmlPreviewRoute({
           <DriveItemViewerDialog />
           <Toaster />
         </InstantiationContext>
-      ) : state.phase !== "loading" ? (
+      ) : signedOut ? (
         <div className="m-auto grid justify-items-center gap-4 p-6 text-center">
-          <h1>{signedOut ? t("common.auth.signInTitle") : t("common.auth.unavailableTitle")}</h1>
-          {signedOut ? <p className="dokod-muted">{t("common.auth.signInRedirectHint")}</p> : null}
-          {state.error ? <p role="alert">{state.error}</p> : null}
-          <Button
-            disabled={state.signingIn}
-            onClick={() => (signedOut ? application.startLogin() : void application.refresh())}
-          >
-            {signedOut ? t("common.actions.signIn") : t("common.actions.retry")}
+          <h1>{t("common.auth.signInTitle")}</h1>
+          <p className="dokod-muted">{t("common.auth.signInRedirectHint")}</p>
+          {state.error ? <WorkbenchError layout="compact" message={state.error} /> : null}
+          <Button disabled={state.signingIn} onClick={() => application.startLogin()}>
+            {t("common.actions.signIn")}
           </Button>
         </div>
+      ) : state.phase !== "loading" ? (
+        <WorkbenchError
+          layout="block"
+          className="m-auto"
+          title={t("common.auth.unavailableTitle")}
+          message={state.error}
+          retryDisabled={state.signingIn}
+          onRetry={() => void application.refresh()}
+        />
       ) : null}
     </main>
   );
@@ -196,14 +203,15 @@ function HtmlPreviewPage({
   const save = kind === "attachment" ? <DriveSaveAction variant="button" input={{ kind, id }} /> : null;
   if (failure) {
     return (
-      <div className="m-auto grid justify-items-center gap-3 p-6 text-center">
-        <p role="alert" className="m-0 max-w-sm type-small text-[var(--text-secondary)]">{failure}</p>
-        <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
-          <RefreshIcon size={14} aria-hidden />
-          {t("workspaces.preview.attachment.reload")}
-        </Button>
+      <WorkbenchError
+        layout="block"
+        className="m-auto"
+        message={failure}
+        retryLabel={t("workspaces.preview.attachment.reload")}
+        onRetry={() => setAttempt((n) => n + 1)}
+      >
         {save}
-      </div>
+      </WorkbenchError>
     );
   }
   const loader = <DelayedDocumentLoader kind="website" delayMs={150} fileName={page?.name} />;

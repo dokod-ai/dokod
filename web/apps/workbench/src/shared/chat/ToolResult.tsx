@@ -42,6 +42,7 @@ import {
 } from "@dokod/ui-system/icons/system-icons";
 import { AgentNavigationIcon } from "../WorkbenchSurfaceIcons";
 import { t, useDokodI18n, type DokodTranslateFn } from "../../i18n";
+import { WorkbenchError } from "../WorkbenchError";
 import { fullModelLabel } from "./compactModelLabel";
 import { subagentFailureMessage } from "./failure";
 import { ModelLabel } from "./ModelLabel";
@@ -1119,9 +1120,7 @@ function SubagentBody({
         </div>
       )}
       {subagent?.failure && (
-        <p role="alert" className="chat-tool-error">
-          {subagentFailureMessage(subagent.failure.class, tr)}
-        </p>
+        <WorkbenchError layout="compact" scene="chat" message={subagentFailureMessage(subagent.failure.class, tr)} />
       )}
       {call.prompt && (
         <div className="chat-tool-block">
@@ -1400,9 +1399,7 @@ function ToolDetailBody({
           </div>
         )}
         {subagent?.failure && (
-          <p role="alert" className="chat-tool-error">
-            {subagentFailureMessage(subagent.failure.class, tr)}
-          </p>
+          <WorkbenchError layout="compact" scene="chat" message={subagentFailureMessage(subagent.failure.class, tr)} />
         )}
         {call?.input != null && (
           <div className="chat-tool-block">
@@ -1876,9 +1873,7 @@ export const ToolResult = memo(function ToolResult({
       {open && (
         <div className="chat-tool__body">
           {item?.error && (
-            <p role="alert" className="chat-tool-error">
-              {item.error}
-            </p>
+            <WorkbenchError layout="compact" title={statusLabels.failed} message={item.error} />
           )}
           {!m.toolDetailLoaded && busy && !error && (
             <small className="chat-tool-loading">
@@ -1886,12 +1881,12 @@ export const ToolResult = memo(function ToolResult({
             </small>
           )}
           {error && (
-            <p role="alert" className="chat-tool-error">
-              {error}{" "}
-              <button type="button" onClick={() => setRetry((n) => n + 1)}>
-                {tr("common.actions.retry")}
-              </button>
-            </p>
+            <WorkbenchError
+              layout="compact"
+              title={tr("common.chat.tool.loadDetailsFailed")}
+              message={error}
+              onRetry={() => setRetry((n) => n + 1)}
+            />
           )}
           <ToolDetailBody
             item={item}

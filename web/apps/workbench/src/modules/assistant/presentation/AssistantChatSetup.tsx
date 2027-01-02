@@ -15,6 +15,7 @@ import {
   SuccessLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { formatLocaleNumber, useDokodI18n } from "../../../i18n";
+import { WorkbenchError } from "../../../shared/WorkbenchError";
 import { AgentTileAvatar } from "../../../shared/chat/agentArtwork";
 import { MAC_APP_DOWNLOAD_URL } from "../../../shared/desktopShell";
 import type { FreePlanTerms } from "../../account-credits/contract";
@@ -148,12 +149,11 @@ function ThisMac({ mac }: { mac: LocalMacController }) {
   }, [mac, phase]);
   if (phase === "failed" || phase === "readFailed") {
     return (
-      <>
-        <p role="alert" className="dokod-chat-setup__error">{t(`assistant.chatSetup.macConnect.${phase}`)}</p>
-        <div className="dokod-chat-setup__actions">
-          <Button type="button" size="sm" onClick={() => void mac.retry()}>{t("assistant.chatSetup.retry")}</Button>
-        </div>
-      </>
+      <WorkbenchError
+        message={t(`assistant.chatSetup.macConnect.${phase}`)}
+        retryLabel={t("assistant.chatSetup.retry")}
+        onRetry={() => void mac.retry()}
+      />
     );
   }
   return (
@@ -349,28 +349,32 @@ function Progress({ setup, state }: { setup: AssistantChatSetup; state: ChatSetu
   const creating: StepState = phase === "creating" ? "doing" : failedStep === "create" ? "failed" : "done";
   const installing: StepState = creating !== "done" ? "todo"
     : phase === "installing" ? "doing" : failedStep === "install" ? "failed" : "done";
-  const failure = (
-    <span role="alert" className="dokod-chat-setup__error">{state.error}</span>
-  );
   return (
     <>
-      <p className="dokod-chat-setup__text">
-        {phase === "failed"
-          ? t(failedStep === "install" ? "assistant.chatSetup.failedInstall"
-            : state.computerId ? "assistant.chatSetup.failedStart" : "assistant.chatSetup.failedCreate", { agent })
-          : phase === "sign_in" ? t("assistant.chatSetup.needsLogin", { agent })
+      {phase === "failed" ? (
+        <WorkbenchError
+          title={t(failedStep === "install" ? "assistant.chatSetup.failedInstall"
+            : state.computerId ? "assistant.chatSetup.failedStart" : "assistant.chatSetup.failedCreate", { agent })}
+          message={state.error}
+          note={state.request ? t("assistant.chatSetup.failedKept") : undefined}
+          retryLabel={t("assistant.chatSetup.retry")}
+          retryTestId="chat-setup-retry"
+          onRetry={() => setup.start(state.agentKey, state.computerId)}
+        />
+      ) : (
+        <p className="dokod-chat-setup__text">
+          {phase === "sign_in" ? t("assistant.chatSetup.needsLogin", { agent })
             : phase === "starting" ? t("assistant.chatSetup.starting")
               : t("assistant.chatSetup.preparing", { agent })}
-      </p>
+        </p>
+      )}
       <ol className="dokod-chat-setup__steps" data-testid="chat-setup-steps">
         <Step state={creating}>
           {place === "mac" ? t("assistant.chatSetup.stepMac")
             : t(creating === "done" ? "assistant.chatSetup.stepCreated" : "assistant.chatSetup.stepCreate")}
-          {creating === "failed" ? failure : null}
         </Step>
         <Step state={installing}>
           {t(installing === "done" ? "assistant.chatSetup.stepInstalled" : "assistant.chatSetup.stepInstall", { agent })}
-          {installing === "failed" ? failure : null}
         </Step>
         <Step state={phase === "starting" ? "done" : "todo"}>
           {t(phase === "starting" ? "assistant.chatSetup.stepUsable" : "assistant.chatSetup.stepLogin", { agent })}
@@ -380,19 +384,6 @@ function Progress({ setup, state }: { setup: AssistantChatSetup; state: ChatSetu
         <FreePlanNotice terms={setup.freePlan} />
       ) : null}
       {phase === "sign_in" && setup.account ? <LoginAction setup={setup} account={setup.account} /> : null}
-      {phase === "failed" ? (
-        <div className="dokod-chat-setup__actions">
-          <Button
-            type="button"
-            size="sm"
-            data-testid="chat-setup-retry"
-            onClick={() => setup.start(state.agentKey, state.computerId)}
-          >
-            {t("assistant.chatSetup.retry")}
-          </Button>
-          {state.request ? <span className="dokod-chat-setup__note">{t("assistant.chatSetup.failedKept")}</span> : null}
-        </div>
-      ) : null}
     </>
   );
 }
