@@ -24,7 +24,7 @@ import {
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import { SurfaceErrorBoundary } from "../../../shared/SurfaceErrorBoundary";
 import { ICustomMCP } from "../../custom-mcp/contract";
-import { CustomMCPAddDialog, CustomMCPServersPanel } from "../../custom-mcp/presentation";
+import { CustomMCPAddDialog, CustomMCPServersPanel, preloadCustomMCPDialog } from "../../custom-mcp/presentation";
 import { IComputers, type ComputersService, type FeishuIntegrations } from "../contract";
 import {
   matchesConnector,
@@ -161,7 +161,9 @@ export function ConnectorsPage({
   }, [addMCPOpen, customMCPVisible]);
 
   useEffect(() => {
-    if (extensionsActive) void LazyAccountSkillsTab.preload().catch(() => undefined);
+    if (!extensionsActive) return;
+    void LazyAccountSkillsTab.preload().catch(() => undefined);
+    void preloadCustomMCPDialog().catch(() => undefined);
   }, [extensionsActive]);
 
   useEffect(() => {
@@ -1466,7 +1468,7 @@ const ConnectedConnectorsSection = memo(function ConnectedConnectorsSection({
   managedHostedBuiltIns: readonly HostedBuiltInKind[];
   feishuIntegrations?: FeishuIntegrations;
 }) {
-  const { t } = useDokodI18n();
+  const { t, locale } = useDokodI18n();
   const computers = useService(IComputers);
   const [modals, setModals] = useState<SharedModalState>(emptyModalState);
   const categoryByKey = useMemo(() => {
@@ -1476,7 +1478,7 @@ const ConnectedConnectorsSection = memo(function ConnectedConnectorsSection({
       if (cat) map.set(item.key, formatCategoryLabel(cat));
     }
     return map;
-  }, [directoryItems]);
+  }, [directoryItems, locale]);
 
   const q = query.trim();
   const visibleHostedBuiltIns = q

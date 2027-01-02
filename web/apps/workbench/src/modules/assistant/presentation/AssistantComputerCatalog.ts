@@ -10,6 +10,8 @@ import type {
 import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
 import { computerTitle, IComputerDirectory } from "../../computer-directory/contract";
 import { ComputerOverloadStatus } from "./ComputerOverloadStatus";
+import { ComputerTaskCount } from "./ComputerTaskCount";
+import { useFixedWorkspaceFolders } from "./useFixedWorkspaceFolders";
 
 /**
  * Provides the account's computers for the Assistant composer `/` rich-link palette.
@@ -20,6 +22,8 @@ export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputer
   const directory = useService(IComputerDirectory);
   const { computers } = usePaneSnapshot(directory.store.directory);
   const dispatchPreferencesDialog = useAssistantDispatchPreferencesDialog();
+
+  const folders = useFixedWorkspaceFolders(directory);
 
   const onOpen = useCallback(() => {
     void directory.refresh();
@@ -70,6 +74,8 @@ export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputer
     return {
       items,
       OverloadStatus: ComputerOverloadStatus,
+      TaskCount: ComputerTaskCount,
+      ...(folders ? { folders } : {}),
       ...(lastComputerId ? { lastComputerId } : {}),
       onOpen,
       ...(onOpenPreferences ? { onOpenPreferences } : {}),
@@ -77,6 +83,7 @@ export function useAssistantComputerCatalog(lastComputerId = ""): PromptComputer
     };
   }, [
     computers,
+    folders,
     lastComputerId,
     onOpen,
     onOpenPreferences,

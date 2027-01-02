@@ -8,6 +8,7 @@ import {
   type PendingArtifactStatus,
 } from "../../../shared/chat/inlineHtml/inlineHtmlPlaceholderState";
 import { SlashWrapText } from "../../../shared/chat/SlashWrapText";
+import { isMouseTravel, watchScrollAround } from "../../../shared/hoverScroll";
 import { errorMessage } from "../../../shared/errors";
 import {
   prefetchFileContent,
@@ -566,11 +567,21 @@ export function InlineArtifactActions({
   const { ref, overflowing } = useTextOverflow<HTMLSpanElement>(file.name, ".chat-artifact-chip__name");
   const openedByHover = useRef(false);
   const timer = useRef<number | undefined>(undefined);
+  /** The mouse is over the file, but has not moved there by itself yet. */
+  const awaitingMove = useRef(false);
+  const unwatchScroll = useRef<(() => void) | undefined>(undefined);
   const cancelHover = () => window.clearTimeout(timer.current);
-  useEffect(() => cancelHover, []);
+  useEffect(
+    () => () => {
+      cancelHover();
+      unwatchScroll.current?.();
+    },
+    [],
+  );
 
   function changeOpen(next: boolean) {
     cancelHover();
+    awaitingMove.current = false;
     if (next) openedByHover.current = false;
     setOpen(next);
   }
@@ -589,14 +600,31 @@ export function InlineArtifactActions({
           onPointerEnter={(event) => {
             if (event.pointerType !== "mouse") return;
             cancelHover();
-            if (open) return;
+            awaitingMove.current = true;
+            unwatchScroll.current?.();
+            unwatchScroll.current = watchScrollAround(event.currentTarget, () => {
+              cancelHover();
+              if (openedByHover.current) setOpen(false);
+              awaitingMove.current = true;
+            });
+          }}
+          onPointerMove={(event) => {
+            if (open || !awaitingMove.current || !isMouseTravel(event)) return;
+            awaitingMove.current = false;
             timer.current = window.setTimeout(() => {
               openedByHover.current = true;
               setOpen(true);
             }, HOVER_OPEN_DELAY_MS);
           }}
-          onPointerLeave={scheduleClose}
-          onPointerDown={cancelHover}
+          onPointerLeave={() => {
+            unwatchScroll.current?.();
+            awaitingMove.current = false;
+            scheduleClose();
+          }}
+          onPointerDown={() => {
+            awaitingMove.current = false;
+            cancelHover();
+          }}
         >
           {children}
           <PopoverTrigger asChild>

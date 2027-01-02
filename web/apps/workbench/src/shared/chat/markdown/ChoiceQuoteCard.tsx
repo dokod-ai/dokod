@@ -45,6 +45,7 @@ const lineKey = (lines: readonly ChoiceHighlightLine[]) =>
 
 /** The quote of a choice while it is folded away or scrolled out of sight. */
 export function ChoiceQuoteCard({
+  id,
   anchor,
   bounds,
   excerpt,
@@ -58,6 +59,7 @@ export function ChoiceQuoteCard({
   onEnter,
   onLeave,
 }: {
+  id: string;
   anchor: HTMLElement;
   bounds: ScrollViewportBounds;
   excerpt: ChoiceQuoteExcerpt;
@@ -160,6 +162,7 @@ export function ChoiceQuoteCard({
     >
       <button
         ref={buttonRef}
+        id={id}
         type="button"
         className="chat-choice-quote-card"
         aria-describedby={title ? `${strokeId}-hint` : undefined}
@@ -172,7 +175,6 @@ export function ChoiceQuoteCard({
         onBlur={onLeave}
       >
         <span
-          key={excerpt.quote}
           ref={textRef}
           className="chat-choice-quote-card__text"
           data-animate={animate ? "true" : undefined}

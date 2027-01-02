@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const trCommon = {
   driveSave: {
     choose: "Drive’a yüklemek için indirilen dosyayı seç",
+    wrongFile: {
+      name: "{{downloaded}} dosyasını indirdiniz ama {{picked}} dosyasını seçtiniz.",
+      size: "Seçtiğiniz {{picked}} dosyasının boyutu indirilen dosyayla aynı değil.",
+    },
+    chooseAgain: "Yeniden seç",
+    uploadSeparately: "Bu dosyayı ayrı yükle",
     imageUnavailable: "Orijinal görsel okunamadı. Doğrudan bağlantıyı ve kaynaklar arası erişim izinlerini kontrol edin.",
   },
   desktopUpdate: {
@@ -682,6 +688,8 @@ export const trCommon = {
       modelChanged: "Model değiştirildi:",
       agentChanged: "Agent değiştirildi:",
       environmentChanged: "Ortam güncellendi",
+      switchedTo: "Geçiş yapılan hedef",
+      taskContinues: "Görev devam ediyor",
       switchReasonUsageLimitBackup: "(kullanım limiti doldu, yedeğe otomatik geçildi)",
       switchReasonUsageLimitRestored: "(kullanım limiti yenilendi, ana yapılandırmaya dönüldü)",
       switchReasonSignInBackup: "(oturum veya anahtar geçersiz, yedeğe otomatik geçildi)",
@@ -1427,6 +1435,8 @@ export const trCommon = {
       usageLimitNoBackup: "Model kullanım sınırına ulaşıldı.",
       usageLimit: "Model kullanım sınırına ulaşıldı. Başka bir modele geçin veya daha sonra tekrar deneyin.",
       usageLimitSwitch: "Model kullanım sınırına ulaşıldı. Başka bir modele geçin veya sınırın sıfırlanmasını bekleyin.",
+      usageLimitSwitching: "Model kullanım sınırına ulaşıldı. {{target}} hedefine geçiliyor…",
+      usageLimitSwitchingBackup: "Model kullanım sınırına ulaşıldı. Yedek Agent’a geçiliyor…",
       modelCapacity: "Model servisi geçici olarak dolu. Kısa süre sonra tekrar göndermeyi deneyin.",
       modelProviderError: "Model servisi hata döndürdü. Kısa süre sonra tekrar göndermeyi deneyin.",
       network: "Ağ bağlantısı başarısız oldu. Kısa süre sonra tekrar deneyin.",

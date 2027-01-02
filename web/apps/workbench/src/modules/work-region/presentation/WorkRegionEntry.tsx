@@ -42,7 +42,7 @@ export function WorkRegionEntry({
   }, [service]);
 
   if (status === "error") {
-    const message = error || t("common.workRegion.loadFailed");
+    const message = t(error) || t("common.workRegion.loadFailed");
     return (
       <QuickTooltip label={message}>
         <Button

@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import type { PromptFolderSource } from "./promptFolders";
 export interface PromptThreadMention {
   kind: "thread";
   scopeId: string;
@@ -64,9 +65,17 @@ export interface PromptComputerOverloadStatusProps {
   readonly children: ReactNode;
 }
 
+export interface PromptComputerTaskCountProps {
+  readonly computerId: string;
+}
+
 export interface PromptComputerCatalog {
   readonly items: readonly PromptComputerMention[];
   readonly OverloadStatus?: ComponentType<PromptComputerOverloadStatusProps>;
+  /** The running Tasks in the files of the row's computer, at the row's end while it is ready. */
+  readonly TaskCount?: ComponentType<PromptComputerTaskCountProps>;
+  /** Lets the composer stay on a folder; without it the palette only picks a computer for the message. */
+  readonly folders?: PromptFolderSource;
   /** Computer of the conversation's latest dispatched Task; the palette starts on a different one. */
   readonly lastComputerId?: string;
   readonly onOpen?: () => void;

@@ -34,7 +34,7 @@ export function createWebWorkspacePort(
         if (!thread.id) return [];
         const task: WorkspaceTask = {
           id: thread.id,
-          title: thread.title?.trim() || t("workspaces.common.untitledTask"),
+          title: thread.title?.trim() ?? "",
           status: thread.status ?? "",
           runState: thread.currentRunState ?? "",
           createdAt: thread.createdAt ?? "",

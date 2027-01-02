@@ -424,7 +424,7 @@ export function PersonaSettingsDisclosure({ requested, onPointPreset, portrait, 
                 </span>
               </span>
               <span id={`${id}-about`} className="type-small text-[var(--text-secondary)]">
-                {loadError || preset?.description || t("assistant.settings.settingsDialog.descriptions.persona")}
+                {(loadError && t(loadError)) || preset?.description || t("assistant.settings.settingsDialog.descriptions.persona")}
               </span>
             </span>
             <span className="dokod-persona-browse">

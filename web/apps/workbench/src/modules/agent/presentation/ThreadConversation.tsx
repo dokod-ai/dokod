@@ -2,7 +2,7 @@ import type { InlineHtmlSend } from "../../../shared/chat/markdown/context";
 import { AgentTranscriptNavigationProvider } from "../../../shared/chat/transcriptNavigation";
 import { useMicrophoneHeld } from "../../../shared/voiceInput/microphoneHold";
 import { AgentTranscriptSelectionActionProvider } from "../../../shared/chat/quoteSelection";
-import { ExecutionBoundaryChangeView } from "./ExecutionBoundaryChangeView";
+import { ExecutionBoundaryChangeView, runTargetName } from "./ExecutionBoundaryChangeView";
 import { Button } from "@dokod/ui-system/components/button";
 import { RefreshIcon } from "@dokod/ui-system/icons/system-icons";
 import { toast } from "@dokod/ui-system/components/sonner";
@@ -447,6 +447,9 @@ export const ThreadConversation = memo(function ThreadConversation(
   );
 });
 
+/** Clears the floating pills above the composer. */
+const CHOICES_REVEAL_ALIGNMENT = { bottomClearance: 48 } as const;
+
 function findChoicesInRow(row: HTMLElement): HTMLElement | null {
   return row.querySelector<HTMLElement>(".chat-inline-choices-wrap");
 }
@@ -635,6 +638,15 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
       />
     ),
     [agentCatalog, workspaceDirectory, t],
+  );
+  const resolveRunTargetName = useDetachedCallback(
+    (run: ExecutionBoundaryChange["nextRun"]) => runTargetName(run, agentCatalog),
+    [agentCatalog],
+  );
+  const queuedInputIds = useMemo(
+    () => state.queuedInputs.flatMap((input) =>
+      input.queuedInputId && !input.canRetry && !input.failureDetail ? [input.queuedInputId] : []),
+    [state.queuedInputs],
   );
   const resolveWorkspaceName = useDetachedCallback(
     (computerId: string) => workspaceDirectory.find(item => item.computerId === computerId)?.name,
@@ -2290,10 +2302,10 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
   const {
     choicesToPointAt,
     down,
-    firstChoices,
     handleGoDown,
     handleJumpToBlockingConfirmation,
     handleUnreadDigestChange,
+    nearestChoices,
     showPendingConfirmationCue,
     unreadDigest,
     unreadDivider,
@@ -2468,17 +2480,18 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
                       : t("agent.conversation.jumpToUnread", { count: down.count }),
               onPress: handleGoDown,
             },
-            choices: firstChoices
+            choices: nearestChoices
               ? {
-                  side: firstChoices.side,
                   label:
                     choicesToPointAt.length > 1
                       ? t("agent.conversation.jumpToChoicesMultiple", { count: choicesToPointAt.length })
                       : t("agent.conversation.jumpToChoices"),
                   onPress: () =>
                     jump.to({
-                      targetId: firstChoices.id,
+                      targetId: nearestChoices.id,
                       locate: findChoicesInRow,
+                      alignment: CHOICES_REVEAL_ALIGNMENT,
+                      onLanded: () => unseenChoices.markSeen(nearestChoices.id),
                       offPage: "live-then-load",
                     }),
                   onDismiss: () => unseenChoices.dismiss(choicesToPointAt.map((item) => item.id)),
@@ -2580,6 +2593,8 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
           canSaveToInbox={allowSaveToInbox ? canSaveToInbox : undefined}
           onSaveToInbox={allowSaveToInbox ? handleSaveTranscriptMessageToInbox : undefined}
           routerBackup={routerBackup}
+          queuedInputIds={queuedInputIds}
+          resolveRunTargetName={resolveRunTargetName}
           renderRunFailureActions={renderFailureActions}
           onOpenAgentThread={openAgentThread}
           onRetryStoppedRun={canRetryStoppedRun && !state.returnedInput ? handleRetryStoppedRun : undefined}

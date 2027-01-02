@@ -1,10 +1,11 @@
 import { useLayoutEffect, useRef } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
+import { closeCloudTab } from "../../browser/application/closeCloudTab";
 import { openBrowserTab } from "../../browser/application/openPanel";
 import { moveBrowserStripTab } from "../../browser/application/stripTabOrder";
 import { visibleDesktopBrowserTabs } from "../../browser/application/tabs";
-import { desktopBrowserBridge } from "../../browser/contract";
+import { desktopBrowserBridge, ICloudBrowser } from "../../browser/contract";
 import { BrowserTabStrip } from "../../browser/presentation/BrowserTabStrip";
 import { useBrowserTabAgents } from "../../browser/presentation/useBrowserTabAgents";
 import { useCloudBrowserTabs } from "../../browser/presentation/useCloudBrowserTabs";
@@ -16,6 +17,7 @@ import { useOpenedTabs } from "./useOpenedTabs";
 /** The shared tab row above a preview or a new tab. Browser panels render their own controls. */
 export function OpenedTabStrip() {
   const sidebar = useService(ICompanionSidebar);
+  const cloudBrowser = useService(ICloudBrowser);
   const bridge = desktopBrowserBridge();
   const localTabs = visibleDesktopBrowserTabs(useDesktopBrowserTabs());
   const cloudTabs = useCloudBrowserTabs();
@@ -46,8 +48,11 @@ export function OpenedTabStrip() {
         )
       }
       select={(tab) => openBrowserTab(sidebar, sidebar.store.scopeKey, tab)}
-      canClose={(tab) => !tab.cloudContextId && Boolean(bridge?.closeTab)}
-      close={(tab) => void bridge?.closeTab?.(tab.tabId)}
+      canClose={(tab) => Boolean(tab.cloudContextId || bridge?.closeTab)}
+      close={(tab, task) => {
+        if (tab.cloudContextId) void closeCloudTab(cloudBrowser, tab, task);
+        else void bridge?.closeTab?.(tab.tabId);
+      }}
       newTab={opened.newTab}
     />
   );

@@ -48,19 +48,12 @@ import {
   type SettingsSection,
   type SettingsService,
 } from "../contract";
+import { keyboardShortcuts, preloadKeyboardShortcuts } from "./keyboardShortcutsLazy";
 import type { ExtraFaqItem } from "./SettingsFaqPanel";
 
 const workbenchEntries = preloadableLazy(() =>
   import("./WorkbenchEntriesSetting").then(mod => ({ default: mod.WorkbenchEntriesSetting })),
 );
-
-const keyboardShortcuts = preloadableLazy(() =>
-  import("../../../shared/KeyboardShortcutsDialog").then(mod => ({ default: mod.KeyboardShortcutsContent })),
-);
-
-export function preloadKeyboardShortcuts() {
-  void keyboardShortcuts.preload().catch(() => undefined);
-}
 
 let preloadFaqResources: typeof import("./settingsFaqResources").preloadSettingsFaq | undefined;
 const { Component: SettingsFaq, preload: preloadFaq } = preloadableLazy(async () => {

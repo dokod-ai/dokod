@@ -71,7 +71,7 @@ export function SignedOutRailSettingsButton() {
 
   return (
     <>
-      <SettingsButton onOpen={open} />
+      <SettingsButton onPreload={() => preloadSettingsDialog({ signedOut: true })} onOpen={open} />
       {settings && (
         <SettingsDialog
           service={settings}

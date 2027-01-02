@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const ptBRCommon = {
   driveSave: {
     choose: "Escolher arquivo baixado para enviar ao Drive",
+    wrongFile: {
+      name: "Você baixou {{downloaded}}, mas escolheu {{picked}}.",
+      size: "O arquivo {{picked}} escolhido não tem o mesmo tamanho do arquivo baixado.",
+    },
+    chooseAgain: "Escolher de novo",
+    uploadSeparately: "Enviar este arquivo separadamente",
     imageUnavailable: "Não foi possível ler a imagem original. Confira o link direto e as permissões de acesso entre domínios.",
   },
   desktopUpdate: {
@@ -673,6 +679,8 @@ export const ptBRCommon = {
       modelChanged: "Modelo alterado para",
       agentChanged: "Agent alterado para",
       environmentChanged: "Ambiente atualizado",
+      switchedTo: "Mudou para",
+      taskContinues: "A tarefa continua",
       switchReasonUsageLimitBackup: "(limite de uso atingido, alternado automaticamente para reserva)",
       switchReasonUsageLimitRestored: "(limite de uso restaurado, retornado à configuração principal)",
       switchReasonSignInBackup: "(login ou chave inválidos, alternado automaticamente para reserva)",
@@ -1408,6 +1416,8 @@ export const ptBRCommon = {
       usageLimitNoBackup: "Limite de uso do modelo atingido.",
       usageLimit: "Limite de uso do modelo atingido. Troque para outro modelo ou tente novamente mais tarde.",
       usageLimitSwitch: "Limite de uso do modelo atingido. Troque de modelo ou aguarde a renovação do limite.",
+      usageLimitSwitching: "Limite de uso do modelo atingido. Mudando para {{target}}…",
+      usageLimitSwitchingBackup: "Limite de uso do modelo atingido. Mudando para o Agent reserva…",
       modelCapacity: "O serviço do modelo está temporariamente sobrecarregado. Tente reenviar em instantes.",
       modelProviderError: "O serviço do modelo retornou um erro. Tente reenviar em instantes.",
       network: "Falha na conexão de rede. Tente reenviar em instantes.",

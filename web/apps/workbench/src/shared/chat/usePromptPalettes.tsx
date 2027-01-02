@@ -13,6 +13,7 @@ import {
 } from "./PromptComputerPalette";
 import { resolveComposerButtonTrigger, type ComposerButtonTrigger } from "./composerPaletteTrigger";
 import { createComputerMentionMarkdown, mentionedComputerIds } from "./mentions";
+import { recallPaletteChoice, rememberPaletteChoice } from "./paletteLastChoice";
 import {
   LazyQuickPromptLibraryModal,
   preloadQuickPromptLibraryModal,
@@ -28,6 +29,7 @@ import {
   buildUnifiedMentionSections,
   flattenMentionNavEntries,
   isPromptMentionSlashItem,
+  promptMentionItemKey,
   promptMentionMarkdown,
   type PromptMentionItem,
   type PromptMentionSectionId,
@@ -47,6 +49,7 @@ import {
   movePromptHighlight,
   promptForSlashCommand,
   promptMentionTrigger,
+  promptSlashItemKey,
   promptSlashTrigger,
   resolveSlashPaletteEnter,
   shouldInterceptSlashPaletteEnter,
@@ -54,6 +57,7 @@ import {
   slashTriggerReplaceLengthForManagePrompts,
   type PromptSlashSectionId,
 } from "./promptSlashCommands";
+import type { PromptFolder, WorkspacePaletteControls } from "./promptFolders";
 import type {
   PromptComputerCatalog,
   PromptComputerMention,
@@ -134,6 +138,9 @@ export function usePromptPalettes({
   const [highlight, setHighlight] = useState({ key: "", index: 0, explicit: false });
   // Kept by ID so a directory refresh never moves the row the user is on.
   const [pickedComputer, setPickedComputer] = useState({ query: "", computerId: "" });
+  const [workspaceTab, setWorkspaceTab] = useState<"once" | "fixed">("once");
+  const [workspaceStart, setWorkspaceStart] = useState<{ readonly folder?: PromptFolder }>();
+  const workspaceControls = useRef<WorkspacePaletteControls>(null);
   const [expandedMentionGroups, setExpandedMentionGroups] = useState<
     ReadonlySet<PromptMentionSectionId>
   >(EMPTY_MENTION_EXPANDED);
@@ -219,11 +226,22 @@ export function usePromptPalettes({
     hasComputers &&
     slashTrigger?.prefix === "/" &&
     !isDismissed;
-  const matchedComputers: readonly PromptComputerMention[] = computerTriggerActive
+  const folderSource = computerCatalog?.folders;
+  const matchedComputers: PromptComputerMention[] = computerTriggerActive
     ? filterPromptComputerMentions(computerCatalog!.items, slashTrigger!.query)
     : [];
+  if (folderSource) {
+    // Both tabs and keyboard navigation share this filtered copy, in directory order within each kind.
+    matchedComputers.sort((a, b) => Number(a.computerKind === "local") - Number(b.computerKind === "local"));
+  }
+  const pickingFolder = Boolean(folderSource) && workspaceTab === "fixed";
   const computerOpen =
-    computerTriggerActive && (matchedComputers.length > 0 || openedTrigger !== null);
+    computerTriggerActive &&
+    (matchedComputers.length > 0 || openedTrigger !== null || pickingFolder);
+  const clearComputerQuery = () => {
+    const length = slashTrigger?.query.length ?? 0;
+    if (length > 0) insertDraft("", length);
+  };
 
   const skillOnlyTrigger =
     slashTrigger?.prefix === "$" || (slashTrigger !== null && !slashTrigger.atStart);
@@ -460,6 +478,24 @@ export function usePromptPalettes({
     computerOpen && pickedComputer.query === computerQuery
       ? matchedComputers.findIndex((item) => item.computerId === pickedComputer.computerId)
       : -1;
+  const rememberedPalette = mentionOpen ? "@" : slashOpen && isDollarTrigger ? "$" : null;
+  const rememberedChoice = useMemo(
+    () => (rememberedPalette ? recallPaletteChoice(rememberedPalette) : ""),
+    [rememberedPalette],
+  );
+  // Only the unfiltered list starts on the last choice; a filtered one starts on its best match.
+  const rememberedIndex =
+    !rememberedChoice || (mentionOpen ? mentionQuery : slashTrigger?.query)
+      ? -1
+      : mentionOpen
+        ? mentionNavEntries.findIndex(
+            (entry) =>
+              entry.kind === "item" && promptMentionItemKey(entry.item) === rememberedChoice,
+          )
+        : slashNavEntries.findIndex(
+            (entry) =>
+              entry.kind === "item" && promptSlashItemKey(entry.item) === rememberedChoice,
+          );
   const index = computerOpen
     ? pickedComputerIndex >= 0
       ? pickedComputerIndex
@@ -472,7 +508,7 @@ export function usePromptPalettes({
           )
     : highlight.key === key
       ? Math.max(0, Math.min(highlight.index, count - 1))
-      : 0;
+      : Math.max(0, rememberedIndex);
   const slashOnlyAction =
     slashOpen &&
     slashNavEntries.length === 1 &&
@@ -510,6 +546,8 @@ export function usePromptPalettes({
       onComputerOpen.current?.();
     } else {
       setPickedComputer((prev) => (prev.computerId ? { query: "", computerId: "" } : prev));
+      setWorkspaceTab("once");
+      setWorkspaceStart(undefined);
     }
   }, [computerOpen]);
 
@@ -602,6 +640,7 @@ export function usePromptPalettes({
         openPromptLibrary();
         return;
       }
+      rememberPaletteChoice("@", promptMentionItemKey(item));
       if (item.kind === "prompt") {
         playUiSound("tick");
       }
@@ -632,6 +671,9 @@ export function usePromptPalettes({
       close();
       openPromptLibrary();
       return;
+    }
+    if (slashTrigger.prefix === "$") {
+      rememberPaletteChoice("$", promptSlashItemKey(command));
     }
     if (command.kind === "prompt") {
       playUiSound("tick");
@@ -689,6 +731,12 @@ export function usePromptPalettes({
       }),
       slashTrigger.length,
     );
+  };
+
+  /** Shows the "Fixed workspace" tab of the palette being opened, inside `folder` when given. */
+  const openFixedWorkspace = (folder?: PromptFolder) => {
+    setWorkspaceTab("fixed");
+    setWorkspaceStart({ folder });
   };
 
   const close = () => {
@@ -792,6 +840,10 @@ export function usePromptPalettes({
   const onKeyDown = (event: KeyboardEvent): boolean => {
     if (!open || isImeKeyboardEvent(event)) return false;
     if (event.metaKey || event.ctrlKey || event.altKey) return false;
+    if (computerOpen && workspaceControls.current?.onKeyDown(event)) {
+      event.preventDefault();
+      return true;
+    }
 
     if (event.key === "Escape" && !event.shiftKey) {
       close();
@@ -842,6 +894,11 @@ export function usePromptPalettes({
     setButtonTrigger(null);
   };
 
+  const highlightComputer = (entryKey: string) => {
+    const next = matchedComputers.find((item) => promptComputerItemKey(item) === entryKey);
+    if (next) setPickedComputer({ query: computerQuery, computerId: next.computerId });
+  };
+
   const palette = (
     <>
       {open ? (
@@ -881,19 +938,42 @@ export function usePromptPalettes({
               onMove={move}
               onDismiss={close}
             />
+          ) : computerOpen && folderSource ? (
+            <folderSource.Palette
+              ref={workspaceControls}
+              id={id}
+              source={folderSource}
+              computers={computerCatalog!.items}
+              items={matchedComputers}
+              OverloadStatus={computerCatalog?.OverloadStatus}
+              TaskCount={computerCatalog?.TaskCount}
+              query={computerQuery}
+              tab={workspaceTab}
+              onTab={setWorkspaceTab}
+              start={workspaceStart}
+              onClearQuery={clearComputerQuery}
+              onPinned={() => {
+                playUiSound("detent");
+                onInsert("", slashTrigger?.length ?? 0);
+                close();
+              }}
+              highlightedKey={highlightedComputerKey}
+              onHighlightKey={highlightComputer}
+              onSelect={chooseComputer}
+              onMove={move}
+              onOpenPreferences={computerCatalog?.onOpenPreferences}
+              onPreloadPreferences={computerCatalog?.onPreloadPreferences}
+              onDismiss={close}
+            />
           ) : computerOpen ? (
             <PromptComputerPalette
               id={id}
               items={matchedComputers}
               OverloadStatus={computerCatalog?.OverloadStatus}
+              TaskCount={computerCatalog?.TaskCount}
               query={slashTrigger?.query ?? ""}
               highlightedKey={highlightedComputerKey}
-              onHighlightKey={(entryKey) => {
-                const next = matchedComputers.find(
-                  (item) => promptComputerItemKey(item) === entryKey,
-                );
-                if (next) setPickedComputer({ query: computerQuery, computerId: next.computerId });
-              }}
+              onHighlightKey={highlightComputer}
               onSelect={chooseComputer}
               onMove={move}
               onOpenPreferences={computerCatalog?.onOpenPreferences}
@@ -1004,6 +1084,8 @@ export function usePromptPalettes({
     hasSlash: Boolean(slashCommands),
     dismiss: close,
     openFromButton,
+    openFixedWorkspace,
+    fixedWorkspaceOpen: computerOpen && pickingFolder,
     onCaretMoved,
     reopen,
     palette,

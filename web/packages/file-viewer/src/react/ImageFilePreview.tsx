@@ -378,12 +378,13 @@ function useImageViewport(
     }
 
     const measure = () => {
-      const rect = element.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
+      const width = element.clientWidth;
+      const height = element.clientHeight;
+      if (width <= 0 || height <= 0) return;
       setContainerSize((prev) =>
-        prev && prev.width === rect.width && prev.height === rect.height
+        prev && prev.width === width && prev.height === height
           ? prev
-          : { width: rect.width, height: rect.height }
+          : { width, height }
       );
     };
 
@@ -894,7 +895,7 @@ export const ImageFilePreview = forwardRef<
         title: targetTitle,
         ...(width && height ? { width, height } : {}),
       });
-      onLoadRef.current?.();
+      onLoadRef.current?.(width && height ? { width, height } : undefined);
     };
 
     preloader.onload = () => {
@@ -968,7 +969,11 @@ export const ImageFilePreview = forwardRef<
       [{ transform: `translateX(${from}px)` }, { transform: "translateX(0)" }],
       { duration: SLIDE_MS, easing: SLIDE_EASING },
     );
-    slide.onfinish = () => setLeaving([]);
+    slide.onfinish = () => {
+      if (slideRef.current === slide) {
+        setLeaving([]);
+      }
+    };
     slideRef.current = slide;
   }, [leaving]);
 

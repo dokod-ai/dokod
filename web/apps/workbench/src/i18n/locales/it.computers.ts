@@ -99,6 +99,7 @@ export const itComputers = {
     card: {
       officialAccount: "Account ufficiale",
       installFailed: "Installazione fallita",
+      canTakeTasks: "Disponibile",
       waitingToWake: "In sospensione",
       unavailable: "Non disponibile",
       unavailableWithReason: "Non disponibile: {{reason}}",

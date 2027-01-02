@@ -99,14 +99,21 @@ export function useTaskArchive(
   }, [t, unarchive, workbench]);
 
   /** Runs `commit` now, or after confirming that archiving also stops the task's running work. */
-  const confirmThen = useCallback((status: HomeTaskStatus | undefined, commit: () => void): boolean => {
-    if (status === "running" || status === "stopping" || status === "waiting") {
-      setPendingStop({ commit });
-      return true;
-    }
-    commit();
-    return false;
-  }, []);
+  const confirmThen = useCallback(
+    (
+      status: HomeTaskStatus | undefined,
+      commit: () => void,
+      options?: { readonly skipWaitingConfirm?: boolean },
+    ): boolean => {
+      if (status === "running" || status === "stopping" || (status === "waiting" && !options?.skipWaitingConfirm)) {
+        setPendingStop({ commit });
+        return true;
+      }
+      commit();
+      return false;
+    },
+    [],
+  );
 
   const dialog = (
     <ConfirmationDialog

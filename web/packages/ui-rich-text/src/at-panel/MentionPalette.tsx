@@ -504,6 +504,7 @@ export function MentionPalette<TItem>(
                 segments={state.categories.map((category) => ({
                   value: category.id,
                   label: category.label,
+                  icon: category.icon,
                   disabled: category.disabled,
                   disabledReason: category.disabledReason
                 }))}
@@ -827,14 +828,19 @@ function scrollElementIntoScrollContainerNearest(
   const visibleTop = containerRect.top + stickyOcclusion;
   const topEdge =
     stickyOcclusion > 0 ? elementRect.top : resolveOptionTopEdge(element);
+  // Rects shrink while the palette scales in on open; scrollTop does not.
+  const scale =
+    containerRect.height > 0 && container.offsetHeight > 0
+      ? containerRect.height / container.offsetHeight
+      : 1;
   let nextScrollTop = container.scrollTop;
 
   if (topEdge < visibleTop) {
-    nextScrollTop -= visibleTop - topEdge;
+    nextScrollTop -= (visibleTop - topEdge) / scale;
   } else if (elementRect.bottom > containerRect.bottom) {
     const scrollDownDelta = elementRect.bottom - containerRect.bottom;
     const maxDownDelta = Math.max(0, elementRect.top - visibleTop);
-    nextScrollTop += Math.min(scrollDownDelta, maxDownDelta);
+    nextScrollTop += Math.min(scrollDownDelta, maxDownDelta) / scale;
   } else {
     return;
   }

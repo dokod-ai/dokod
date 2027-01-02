@@ -607,10 +607,24 @@ export function InboxItemDetailDrawer({
     [detailDrawerRef],
   );
 
+  // Where the user was in each tab of this pull request, until it changes or gets another commit.
+  // The files scroll in an area of their own, which remembers its place itself.
+  const pullRequestVersion = activePRDetail?.detail?.headSha ?? "";
+  const tabScrollRef = useRef<{ version: string; tops: Partial<Record<InboxPullRequestTab, number>> }>({
+    version: "",
+    tops: {},
+  });
+  useLayoutEffect(() => {
+    tabScrollRef.current = { version: "", tops: {} };
+  }, [drawerContentKey]);
   useLayoutEffect(() => {
     if (bodyRef.current) {
-      bodyRef.current.scrollTop = 0;
+      const { version, tops } = tabScrollRef.current;
+      bodyRef.current.scrollTop =
+        pullRequestTab !== "files" && version === pullRequestVersion ? (tops[pullRequestTab] ?? 0) : 0;
     }
+    // A new commit alone does not move what the user reads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawerContentKey, pullRequestTab]);
 
   useLayoutEffect(() => {
@@ -1430,6 +1444,13 @@ export function InboxItemDetailDrawer({
               ref={bodyRef}
               className="dokod-inbox-detail-body"
               data-pr-files-layout={isPullRequestFilesLayout ? "true" : undefined}
+              onScroll={(event) => {
+                if (!prView) return;
+                if (tabScrollRef.current.version !== pullRequestVersion) {
+                  tabScrollRef.current = { version: pullRequestVersion, tops: {} };
+                }
+                tabScrollRef.current.tops[pullRequestTab] = event.currentTarget.scrollTop;
+              }}
               data-quote-selection-bounds={isPullRequestFilesLayout ? undefined : "true"}
             >
               {prView && prRequestKey && diagnostic ? (

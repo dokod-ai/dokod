@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const zhTWCommon = {
   driveSave: {
     choose: "選擇剛下載的檔案上傳至雲端硬碟",
+    wrongFile: {
+      name: "剛下載的是 {{downloaded}}，選取的是 {{picked}}。",
+      size: "選取的 {{picked}} 與剛下載的檔案大小不同，可能不是同一個。",
+    },
+    chooseAgain: "重新選擇",
+    uploadSeparately: "單獨上傳這個檔案",
     imageUnavailable: "瀏覽器無法讀取原圖，請檢查連結與跨來源存取權限。",
   },
   desktopUpdate: {
@@ -672,6 +678,8 @@ export const zhTWCommon = {
       modelChanged: "模型已切換為",
       agentChanged: "Agent 已切換為",
       environmentChanged: "執行環境已切換",
+      switchedTo: "已切換至",
+      taskContinues: "任務繼續執行",
       switchReasonUsageLimitBackup: "（額度已用完，自動切至備用）",
       switchReasonUsageLimitRestored: "（額度已恢復，切回主設定）",
       switchReasonSignInBackup: "（登入或金鑰已失效，自動切至備用）",
@@ -1407,6 +1415,8 @@ export const zhTWCommon = {
       usageLimitNoBackup: "目前模型額度已用完。",
       usageLimit: "目前模型額度已用完，請切換模型或稍後重試。",
       usageLimitSwitch: "目前模型額度已用完。可以換個模型，或等額度恢復。",
+      usageLimitSwitching: "目前模型額度已用完，正在切換至 {{target}}…",
+      usageLimitSwitchingBackup: "目前模型額度已用完，正在切換至備用 Agent…",
       modelCapacity: "模型服務暫時滿載，請稍後重新傳送。",
       modelProviderError: "模型服務發生錯誤，請稍後重新傳送。",
       network: "網路連線失敗，請稍後重新傳送。",

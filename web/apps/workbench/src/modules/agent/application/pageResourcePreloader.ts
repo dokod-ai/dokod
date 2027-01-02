@@ -1,32 +1,24 @@
 import { preloadChatImageUrl } from "../../../shared/chat/imagePreloadCache";
 import { isLongImage } from "../../../shared/chat/longImage";
-import {
-  isSaveDataEnabled,
-  prefetchFileContent,
-  resourceContentCacheKey,
-  shouldSkipBackgroundPreload,
-} from "../../../shared/fileContentPreloadCache";
-import { warmFileViewerForResource } from "../../../shared/fileViewerCatalog";
+import { isSaveDataEnabled, shouldSkipBackgroundPreload } from "../../../shared/fileContentPreloadCache";
+import { retryDynamicImport } from "../../../shared/preloadableLazy";
 import { warmWebsiteOrigin } from "../../../shared/websitePreconnect";
 import type { RunOutputFile } from "../contract";
 import type { ConversationMessage } from "../domain/models";
 import { extractPagePrefetchTargets, type PagePrefetchTargets } from "../domain/pageResourcePrefetch";
+import type { FreshPreloadContext } from "./freshReplyPreload";
 import type { HistoricalAttachmentService } from "./historicalAttachmentService";
 import type { RunOutputsService } from "./runOutputsService";
 
-type ResolvedAttachment = NonNullable<ReturnType<HistoricalAttachmentService["peekContent"]>>;
+export type ResolvedAttachment = NonNullable<ReturnType<HistoricalAttachmentService["peekContent"]>>;
 
 const PRELOAD_CONCURRENCY = 4;
-const FRESH_PRELOAD_CONCURRENCY = 3;
 const MAX_RUN_OUTPUT_RUNS = 6;
 const MAX_DRIVE_SUMMARIES = 12;
 const MAX_ATTACHMENT_RESOLVES = 24;
 const MAX_IMAGE_PRELOADS = 20;
-const MAX_FRESH_ATTACHMENT_RESOLVES = 8;
-const MAX_FRESH_IMAGE_PRELOADS = 6;
-const MAX_FRESH_DOCUMENT_BODIES = 4;
-const MAX_FRESH_DRIVE_PREVIEWS = 4;
-const MAX_FRESH_WEB_PREVIEWS = 4;
+export const MAX_FRESH_ATTACHMENT_RESOLVES = 8;
+export const MAX_FRESH_IMAGE_PRELOADS = 6;
 const MAX_FRESH_RUN_OUTPUTS = 2;
 const MAX_WARMED_FRESH_KEYS = 128;
 const IDLE_SCHEDULE_TIMEOUT_MS = 120;
@@ -51,13 +43,13 @@ export interface ResourcePrefetchHooks {
   ): void;
 }
 
-function isImageMime(mimeType?: string): boolean {
+export function isImageMime(mimeType?: string): boolean {
   const normalized = mimeType?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
   return normalized.startsWith("image/");
 }
 
 /** The image a chat card shows. The top of a long image carries no ID: its size is not the whole image's. */
-function cardImage(image: ResolvedAttachment, id: string): [url: string, artifactId?: string] {
+export function cardImage(image: ResolvedAttachment, id: string): [url: string, artifactId?: string] {
   const { topPreviewUrl, width = 0, height = 0 } = image;
   return topPreviewUrl && isLongImage({ width, height }, image.fileName, image.mimeType)
     ? [topPreviewUrl]
@@ -89,7 +81,7 @@ function rememberBoundedKey(set: Set<string>, key: string, limit: number): void 
   }
 }
 
-async function runBoundedConcurrency(
+export async function runBoundedConcurrency(
   tasks: readonly (() => Promise<void>)[],
   concurrency: number,
   isStopped: () => boolean,
@@ -109,6 +101,9 @@ async function runBoundedConcurrency(
     }),
   );
 }
+
+/** Warming a new reply waits for an idle browser, so its code does not have to come with the shell. */
+const loadFreshReplyPreload = () => retryDynamicImport(() => import("./freshReplyPreload"));
 
 /**
  * Low-priority, bounded, cancellable preloader for conversation resources.
@@ -132,11 +127,19 @@ export class PageResourcePreloader {
   private readonly warmedPageKeys = new Set<string>();
   private readonly warmedFreshKeys = new Set<string>();
   private disposed = false;
+  private readonly freshContext: FreshPreloadContext;
 
   constructor(
     private readonly attachments: HistoricalAttachmentService,
     private readonly runOutputs: RunOutputsService,
-  ) {}
+  ) {
+    this.freshContext = {
+      attachments,
+      hooks: () => this.hooks,
+      isDisposed: () => this.disposed,
+      preloadAttachments: (...args) => this.preloadAttachments(...args),
+    };
+  }
 
   configure(hooks: ResourcePrefetchHooks): () => void {
     this.hooks = hooks;
@@ -241,9 +244,10 @@ export class PageResourcePreloader {
     if (!hasWork) return;
 
     rememberBoundedKey(this.warmedFreshKeys, input.replyKey, MAX_WARMED_FRESH_KEYS);
-    this.scheduleFreshWork(input.parentSignal, (signal) =>
-      this.executeFreshReply(input.threadId, targets, signal),
-    );
+    this.scheduleFreshWork(input.parentSignal, async (signal) => {
+      const { executeFreshReply } = await loadFreshReplyPreload();
+      await executeFreshReply(this.freshContext, input.threadId, targets, signal);
+    });
   }
 
   /**
@@ -270,9 +274,10 @@ export class PageResourcePreloader {
     rememberBoundedKey(this.warmedFreshKeys, dedupeKey, MAX_WARMED_FRESH_KEYS);
 
     const files = input.files.slice(0, MAX_FRESH_ATTACHMENT_RESOLVES);
-    this.scheduleFreshWork(input.parentSignal, (signal) =>
-      this.executeFreshRunOutputs(files, signal),
-    );
+    this.scheduleFreshWork(input.parentSignal, async (signal) => {
+      const { executeFreshRunOutputs } = await loadFreshReplyPreload();
+      await executeFreshRunOutputs(this.freshContext, files, signal);
+    });
   }
 
   private scheduleFreshWork(
@@ -289,11 +294,13 @@ export class PageResourcePreloader {
         () => {
           this.cancelFreshScheduled = null;
           if (this.disposed || signal.aborted || shouldSkipBackgroundPreload()) return;
-          void work(signal).finally(() => {
-            if (this.freshAbort === controller) {
-              this.freshAbort = null;
-            }
-          });
+          void work(signal)
+            .catch(() => undefined)
+            .finally(() => {
+              if (this.freshAbort === controller) {
+                this.freshAbort = null;
+              }
+            });
         },
         FRESH_IDLE_SCHEDULE_TIMEOUT_MS,
         FRESH_FALLBACK_SCHEDULE_DELAY_MS,
@@ -318,192 +325,6 @@ export class PageResourcePreloader {
     }
 
     startWhenVisible();
-  }
-
-  private async executeFreshReply(
-    threadId: string,
-    targets: PagePrefetchTargets,
-    signal: AbortSignal,
-  ): Promise<void> {
-    if (signal.aborted || this.disposed || shouldSkipBackgroundPreload()) return;
-
-    const hasAttachmentsOrDocs =
-      targets.fileAttachmentIds.length > 0 ||
-      targets.fileHints.length > 0 ||
-      targets.runOutputRefs.length > 0 ||
-      targets.driveItemIds.length > 0;
-    const hasImages =
-      targets.imageAttachmentIds.length > 0 || targets.directImageUrls.length > 0;
-    const hasWebsites = targets.webPreviewUrls.length > 0;
-
-    // 1. Preload preview UI chunks, file viewer engines, and safe website origins
-    // immediately in parallel with metadata resolution.
-    if (hasAttachmentsOrDocs || hasImages) {
-      this.hooks?.preloadPreviewPanel?.("attachment");
-    }
-    if (hasImages) {
-      this.hooks?.preloadPreviewPanel?.("lightbox");
-    }
-    if (hasWebsites) {
-      this.hooks?.preloadPreviewPanel?.("website");
-      for (const previewUrl of targets.webPreviewUrls.slice(0, MAX_FRESH_WEB_PREVIEWS)) {
-        if (signal.aborted) return;
-        warmWebsiteOrigin(previewUrl);
-      }
-    }
-    for (const hint of targets.fileHints.slice(0, MAX_FRESH_DOCUMENT_BODIES)) {
-      if (signal.aborted) return;
-      warmFileViewerForResource(hint.fileName, hint.mimeType);
-    }
-
-    // 2. Warm Drive item metadata + signed preview URLs + bounded content.
-    for (const itemId of targets.driveItemIds.slice(0, MAX_FRESH_DRIVE_PREVIEWS)) {
-      if (signal.aborted) return;
-      this.hooks?.ensureDriveSummary?.(itemId);
-      this.hooks?.prefetchDrivePreview?.(itemId, {
-        preloadContent: true,
-        priority: "idle",
-      });
-    }
-
-    let imageBudget = MAX_FRESH_IMAGE_PRELOADS;
-    let documentBudget = MAX_FRESH_DOCUMENT_BODIES;
-    const preloadedImageUrls = new Set<string>();
-    const preloadedDocUrls = new Set<string>();
-    const tasks: Array<() => Promise<void>> = [];
-
-    const enqueueImage = (url: string, artifactId?: string) => {
-      const trimmed = url.trim();
-      if (!trimmed || preloadedImageUrls.has(trimmed) || imageBudget <= 0) return;
-      preloadedImageUrls.add(trimmed);
-      imageBudget -= 1;
-      tasks.push(() =>
-        preloadChatImageUrl(trimmed, {
-          ...(artifactId ? { artifactKey: `dokod:${artifactId}` } : {}),
-          signal,
-          priority: "idle",
-        }),
-      );
-    };
-
-    const enqueueDocumentBody = (id: string, resolved: ResolvedAttachment) => {
-      const trimmed = resolved.url.trim();
-      if (!trimmed || preloadedDocUrls.has(trimmed) || documentBudget <= 0) return;
-      preloadedDocUrls.add(trimmed);
-      documentBudget -= 1;
-      warmFileViewerForResource(resolved.fileName, resolved.mimeType);
-      const cacheKey =
-        resourceContentCacheKey(resolved.resourceId) ?? `attachment:${id}`;
-      tasks.push(async () => {
-        await prefetchFileContent({
-          url: trimmed,
-          cacheKey,
-          fileName: resolved.fileName,
-          mimeType: resolved.mimeType,
-          sizeBytes: resolved.sizeBytes,
-          priority: "idle",
-          signal,
-        });
-      });
-    };
-
-    await this.preloadAttachments(threadId, targets, signal, enqueueImage, enqueueDocumentBody);
-    await runBoundedConcurrency(
-      tasks,
-      FRESH_PRELOAD_CONCURRENCY,
-      () => signal.aborted || this.disposed || shouldSkipBackgroundPreload(),
-    );
-  }
-
-  private async executeFreshRunOutputs(
-    files: readonly RunOutputFile[],
-    signal: AbortSignal,
-  ): Promise<void> {
-    if (signal.aborted || this.disposed || shouldSkipBackgroundPreload()) return;
-
-    this.hooks?.preloadPreviewPanel?.("attachment");
-    const idsToResolve: string[] = [];
-    const seenIds = new Set<string>();
-    let hasImage = false;
-    for (const file of files) {
-      if (isImageMime(file.mimeType)) {
-        hasImage = true;
-      } else {
-        warmFileViewerForResource(file.name, file.mimeType);
-      }
-      if (file.attachmentId && !seenIds.has(file.attachmentId)) {
-        seenIds.add(file.attachmentId);
-        idsToResolve.push(file.attachmentId);
-      }
-      if (!isImageMime(file.mimeType) && file.screenshotAttachmentId && !seenIds.has(file.screenshotAttachmentId)) {
-        seenIds.add(file.screenshotAttachmentId);
-        idsToResolve.push(file.screenshotAttachmentId);
-      }
-    }
-    if (hasImage) {
-      this.hooks?.preloadPreviewPanel?.("lightbox");
-    }
-
-    const batch = idsToResolve
-      .slice(0, MAX_FRESH_ATTACHMENT_RESOLVES)
-      .filter((id) => !this.attachments.peekContent(id));
-    if (batch.length > 0) {
-      await this.attachments.resolveMany(batch, signal);
-      if (signal.aborted || this.disposed) return;
-    }
-
-    let imageBudget = MAX_FRESH_IMAGE_PRELOADS;
-    let documentBudget = MAX_FRESH_DOCUMENT_BODIES;
-    const preloadedImageUrls = new Set<string>();
-    const preloadedDocUrls = new Set<string>();
-    const tasks: Array<() => Promise<void>> = [];
-
-    const enqueueImage = (url: string, artifactId?: string) => {
-      const trimmed = url.trim();
-      if (!trimmed || preloadedImageUrls.has(trimmed) || imageBudget <= 0) return;
-      preloadedImageUrls.add(trimmed);
-      imageBudget -= 1;
-      tasks.push(() =>
-        preloadChatImageUrl(trimmed, {
-          ...(artifactId ? { artifactKey: `dokod:${artifactId}` } : {}),
-          signal,
-          priority: "idle",
-        }),
-      );
-    };
-
-    for (const id of idsToResolve.slice(0, MAX_FRESH_ATTACHMENT_RESOLVES)) {
-      const resolved = this.attachments.peekContent(id);
-      if (!resolved) continue;
-      if (isImageMime(resolved.mimeType)) {
-        enqueueImage(...cardImage(resolved, id));
-        continue;
-      }
-      const trimmedUrl = resolved.url.trim();
-      if (!trimmedUrl || preloadedDocUrls.has(trimmedUrl) || documentBudget <= 0) continue;
-      preloadedDocUrls.add(trimmedUrl);
-      documentBudget -= 1;
-      warmFileViewerForResource(resolved.fileName, resolved.mimeType);
-      const cacheKey =
-        resourceContentCacheKey(resolved.resourceId) ?? `attachment:${id}`;
-      tasks.push(async () => {
-        await prefetchFileContent({
-          url: trimmedUrl,
-          cacheKey,
-          fileName: resolved.fileName,
-          mimeType: resolved.mimeType,
-          sizeBytes: resolved.sizeBytes,
-          priority: "idle",
-          signal,
-        });
-      });
-    }
-
-    await runBoundedConcurrency(
-      tasks,
-      FRESH_PRELOAD_CONCURRENCY,
-      () => signal.aborted || this.disposed || shouldSkipBackgroundPreload(),
-    );
   }
 
   private async executePage(

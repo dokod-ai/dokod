@@ -31,6 +31,7 @@ import type { AutomationFilter } from "../domain/models";
 import type { AutomationExampleSceneId } from "../domain/templates";
 import { AutomationTemplates } from "./AutomationTemplates";
 import { AutomationSidebar } from "./AutomationSidebar";
+import { AutomationDetail, preloadAutomationDetail } from "./automationDetailLazy";
 import { Hint, Problem, useAutomations } from "./shared";
 import { AutomationCreateButton, AutomationWorkspaceSkeleton } from "./AutomationsLoading";
 
@@ -42,12 +43,8 @@ const preloadAutomationEditor = () => {
   void automationEditor.preload().catch(() => undefined);
 };
 
-const automationDetail = preloadableLazy(() =>
-  import("./AutomationDetail").then(({ AutomationDetail }) => ({ default: AutomationDetail })),
-);
-const AutomationDetail = automationDetail.Component;
-const preloadAutomationDetail = () => {
-  void automationDetail.preload().catch(() => undefined);
+const warmAutomationDetail = () => {
+  void preloadAutomationDetail().catch(() => undefined);
 };
 
 export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }: {
@@ -61,7 +58,10 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
   const assistantMatters = useService(IAssistantMatters);
   const summaryCatalog = useService(IAutomationSummaryCatalog);
   const { state, service } = useAutomations();
-  useEffect(preloadAutomationEditor, []);
+  useEffect(() => {
+    preloadAutomationEditor();
+    warmAutomationDetail();
+  }, []);
   const content = useRef<HTMLElement>(null);
   const [narrowView, setNarrowView] = useState<"list" | "detail">("detail");
   const [revealRunOf, setRevealRunOf] = useState("");
@@ -377,7 +377,7 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
           onFilterChange={changeFilter}
           initialLoading={!state.loaded && state.loading}
           onPreloadRule={id => {
-            preloadAutomationDetail();
+            warmAutomationDetail();
             service.preloadHistory(id);
           }}
           onSelectRule={(id) => {

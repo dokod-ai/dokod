@@ -510,7 +510,7 @@ export const frWorkspaces = {
     desktopBrowserPageForward: "Page suivante",
     desktopBrowserStopLoading: "Arrêter le chargement",
     desktopBrowserCloseOtherTabs: "Fermer les autres onglets",
-    desktopBrowserCloseTabsToRight: "Fermer les onglets à droite",
+    desktopBrowserCloseTabsToRight: "Fermer les onglets locaux à droite",
     desktopBrowserReopenClosedTab: "Rouvrir l'onglet fermé",
     desktopBrowserTabAgentOperating: "{{agent}} est en cours d'action",
     desktopBrowserCloseTabAria: "Fermer l’onglet",

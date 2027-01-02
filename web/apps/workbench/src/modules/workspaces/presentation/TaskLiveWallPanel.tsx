@@ -2,6 +2,7 @@ import "./taskLiveWall.css";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
+import { useDokodI18n } from "../../../i18n";
 import { usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import {
   IAgentWorkbench,
@@ -33,6 +34,7 @@ export function TaskLiveWallPanel({
   onOpenThread(threadId: string): void;
   onOpenWorkspace(workspace: Computer, tab?: WorkspaceTab): void;
 }) {
+  const { locale } = useDokodI18n();
   const catalog = useService(IWorkspaceCatalog);
   const paneVisible = usePaneVisibility();
   const state = useSnapshot(catalog.store);
@@ -89,7 +91,7 @@ export function TaskLiveWallPanel({
       map.set(computer.computerId, computerName(computer.computerId, cloud));
     }
     return map;
-  }, [cloud]);
+  }, [cloud, locale]);
 
   const displayNameFor = useCallback(
     (workspace: Computer): string => {
@@ -97,7 +99,7 @@ export function TaskLiveWallPanel({
         ? computerTitle(workspace, cloud)
         : workspace.name;
     },
-    [cloud],
+    [cloud, locale],
   );
 
   const liveWall = (

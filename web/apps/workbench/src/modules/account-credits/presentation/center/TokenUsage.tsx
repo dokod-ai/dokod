@@ -41,7 +41,7 @@ function OverviewCount({ value }: { value: number }) {
   return (
     <QuickTooltip label={formatLocaleNumber(value)} onceKey={false}>
       <data value={value}>
-        {formatLocaleNumber(scaled, { maximumFractionDigits: 2 })}{billions ? "b" : "m"}
+        {formatLocaleNumber(scaled, { maximumFractionDigits: 2 })}{billions ? "B" : "M"}
       </data>
     </QuickTooltip>
   );

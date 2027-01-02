@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import type { DokodTranscriptMessage, Transcript, TranscriptRun } from "./conversation";
 import {
   TIME_SEPARATOR_GAP_MS,
+  backupReplayInputId,
   messageUnixMs,
   parseRunStartMs,
   userMessageIdentity,
@@ -597,8 +598,13 @@ export function useTranscriptRows({
         const modelChanged = Boolean(previousRun.model && nextRun.model && previousRun.model !== nextRun.model);
         const computerChanged = Boolean(previousRun.agentComputerId && nextRun.agentComputerId && previousRun.agentComputerId !== nextRun.agentComputerId);
         const workspaceChanged = Boolean(previousRun.workspaceComputerId && nextRun.workspaceComputerId && previousRun.workspaceComputerId !== nextRun.workspaceComputerId);
-        if (agentChanged || modelChanged || computerChanged || workspaceChanged) {
-          boundaries.set(index, { previousRun, nextRun, agentChanged, modelChanged, computerChanged, workspaceChanged });
+        // Every automatic move to the backup names its cause as "<cause>_backup". It also applies to
+        // later independent inputs; only a replay of the failed message goes on with the same work.
+        const resumedOnBackup = Boolean(nextRun.switchReason?.endsWith("_backup")) &&
+          previousRun.threadId === nextRun.threadId &&
+          message?.role === "user" && message.input?.inputId === backupReplayInputId(previousRun.id);
+        if (agentChanged || modelChanged || computerChanged || workspaceChanged || resumedOnBackup) {
+          boundaries.set(index, { previousRun, nextRun, agentChanged, modelChanged, computerChanged, workspaceChanged, resumedOnBackup });
         }
       }
       previousRun = nextRun;

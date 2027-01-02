@@ -483,7 +483,7 @@ export function AccountSkillsTab({
                       </label>
                     </td>
                     <td className="py-2.5 type-meta text-[var(--text-secondary)]">
-                      {row.error ||
+                      {(row.error && t(row.error)) ||
                         {
                           ready: t("computers.skills.tab.importStateReady"),
                           uploading: t("computers.skills.tab.importStateUploading"),

@@ -152,7 +152,7 @@ export function useThreadTaskTrace({
     () => projection.groupCompletionReports(currentThreadId, workDispatches, runCompletionReportBindings, runLinksByRunId),
     [currentThreadId, runCompletionReportBindings, runLinksByRunId, workDispatches],
   );
-  const taskTraceCache = useMemo<TaskTraceCache>(() => ({ directReplies: new WeakMap() }), [service]);
+  const taskTraceCache = useMemo<TaskTraceCache>(() => ({ directReplies: new WeakMap() }), [service, locale]);
   const anchoringRunIdsRef = useRef<ReadonlySet<string>>(new Set());
   const { renderedConversation, taskTrace, channelReplies, dispatchedThreadsByChannelReplyId } = useMemo(() => {
     const { visibleMessages: filtered, visibleRuns: runs, runningRunIds } =
@@ -212,6 +212,7 @@ export function useThreadTaskTrace({
     threadTitlesById,
     currentThreadId,
     runLinksByRunId,
+    locale,
   ]);
   const taskStatusByIdRef = useRef(new Map<string, TaskExecutionStatus>());
   const taskStatusById = useMemo(() => (

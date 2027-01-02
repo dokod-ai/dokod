@@ -54,6 +54,8 @@ export interface OffScreenChoices {
 const NO_IDS: ReadonlySet<string> = new Set();
 const NOWHERE: ReadonlyMap<string, OffScreenChoices["side"]> = new Map();
 const NONE: readonly UnseenChoicePosition[] = [];
+/** A group this close to the height of the view lands at its start, with its end possibly cut off. */
+const TALL_GROUP_ALLOWANCE_PX = 72;
 const IO_THRESHOLDS = [0, 0.35, 1];
 const REVEAL_ATTRS = ["data-chat-programmatic-glide", "data-chat-reveal-pin"];
 const CAPTURE_PASSIVE: AddEventListenerOptions = { capture: true, passive: true };
@@ -106,16 +108,31 @@ function trimViewportByOverlappingPills(
   }
   if (bottom === base.bottom) return base;
   const clampedBottom = Math.max(base.top, bottom);
+  // `base` may be a DOMRect, whose fields a spread would lose.
   return {
-    ...base,
+    top: base.top,
+    left: base.left,
+    right: base.right,
+    width: base.width,
     bottom: clampedBottom,
     height: Math.max(0, clampedBottom - base.top),
   };
 }
 
+/** Whether all the buttons show, or as much as unread replies need when the group is too tall to fit. */
+function areChoicesInView(
+  rect: ViewportRectLike,
+  view: ViewportRectLike,
+  pillRects: readonly ViewportRectLike[],
+): boolean {
+  if (!isRectQualifiedInViewport(rect, trimViewportByOverlappingPills(view, rect, pillRects))) return false;
+  if (rect.height + TALL_GROUP_ALLOWANCE_PX > view.height) return true;
+  return rect.top >= view.top - 1 && rect.bottom <= view.bottom + 1;
+}
+
 /**
  * The choices the reader has yet to see and that are off screen now, earliest on screen first.
- * Seen means the buttons themselves stayed on screen by the same dwell and geometry as unread replies;
+ * Seen means the whole group of buttons stayed on screen for the same dwell as unread replies;
  * reading the text above them is not enough.
  */
 export function useUnseenChoices(input: UnseenChoicesInput) {
@@ -403,8 +420,7 @@ export function useUnseenChoices(input: UnseenChoicesInput) {
           }
           continue;
         }
-        const effectiveView = trimViewportByOverlappingPills(baseView, rect, pillRects);
-        if (isRectQualifiedInViewport(rect, effectiveView)) {
+        if (areChoicesInView(rect, baseView, pillRects)) {
           if (attentive && !revealing && !dwellTimers.has(id)) {
             const target = el!;
             dwellTimers.set(
@@ -425,12 +441,7 @@ export function useUnseenChoices(input: UnseenChoicesInput) {
                   liveViewport.getBoundingClientRect(),
                   readChatDockRect(liveViewport),
                 );
-                const liveEffectiveView = trimViewportByOverlappingPills(
-                  liveBaseView,
-                  liveTargetRect,
-                  readFloatingNavButtonRects(liveViewport),
-                );
-                if (isRectQualifiedInViewport(liveTargetRect, liveEffectiveView)) {
+                if (areChoicesInView(liveTargetRect, liveBaseView, readFloatingNavButtonRects(liveViewport))) {
                   markSeen(id);
                 }
               }, UNREAD_SHIMMER_DWELL_MS),
@@ -439,7 +450,7 @@ export function useUnseenChoices(input: UnseenChoicesInput) {
           continue;
         }
         clearDwell(id);
-        const below = rect.bottom > effectiveView.bottom;
+        const below = rect.bottom > trimViewportByOverlappingPills(baseView, rect, pillRects).bottom;
         if (!(followingTail && below)) {
           nextOffScreen.set(id, below ? "below" : "above");
         }

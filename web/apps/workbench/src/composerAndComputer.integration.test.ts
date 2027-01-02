@@ -76,6 +76,7 @@ const fixtures = {
     const setupTranslations = ${JSON.stringify(setupTranslations)};
     export const ensureI18nNamespaces = async () => {};
     export const formatLocaleDateTime = String;
+    export const compareLocaleStrings = (a, b) => a.localeCompare(b, "zh-CN");
     export const formatLocaleNumber = String;
     export const t = (k, v) => {
       const text = setupTranslations[k] ?? k;
@@ -100,7 +101,17 @@ const fixtures = {
     export const startVoiceInput = (_, partial) => globalThis.voiceSession(partial);
   `,
   "./quickPromptLibraryLazy": "export const LazyQuickPromptLibraryModal=()=>null,preloadQuickPromptLibraryModal=()=>{}",
-  "@dokod/infra/di": "export const useService=(token)=>globalThis.pageServices?.[token] ?? (token === 'dokod-computer-directory' ? globalThis.computerDirectory : undefined) ?? globalThis.pageService,createDecorator=(key)=>key",
+  "@dokod/infra/di": `
+    import { proxy } from "valtio";
+    const empty = {
+      "dokod-agent-workbench": {
+        store: proxy({ threadsById: {} }),
+        taskProgress: { store: proxy({ sections: { active: { ids: [], loaded: true, error: "", cursor: "" } } }), activate() {} },
+        view: { store: proxy({ showRouterThreads: false }) },
+      },
+    };
+    export const useService=(token)=>globalThis.pageServices?.[token] ?? (token === 'dokod-computer-directory' ? globalThis.computerDirectory : undefined) ?? globalThis.pageService ?? empty[token],createDecorator=(key)=>key;
+  `,
   "../../agent-management/presentation": "export const AgentApiKeyDialog=()=>null",
   "./RouterOfficialLoginDialog": "export const RouterOfficialLoginDialog=()=>null",
   "../../../shared/QuickTooltip": "export const QuickTooltip=({children})=>children",

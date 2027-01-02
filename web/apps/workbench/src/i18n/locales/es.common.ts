@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const esCommon = {
   driveSave: {
     choose: "Elegir el archivo descargado para subirlo a Drive",
+    wrongFile: {
+      name: "Descargaste {{downloaded}}, pero elegiste {{picked}}.",
+      size: "El archivo {{picked}} que elegiste no tiene el mismo tamaño que el descargado.",
+    },
+    chooseAgain: "Elegir de nuevo",
+    uploadSeparately: "Subir este archivo por separado",
     imageUnavailable: "El navegador no puede leer la imagen original. Comprueba el enlace directo y los permisos de acceso entre dominios.",
   },
   desktopUpdate: {
@@ -673,6 +679,8 @@ export const esCommon = {
       modelChanged: "Modelo cambiado a",
       agentChanged: "Agent cambiado a",
       environmentChanged: "Entorno actualizado",
+      switchedTo: "Se cambió a",
+      taskContinues: "La tarea continúa",
       switchReasonUsageLimitBackup: "(límite de uso alcanzado, cambio automático a respaldo)",
       switchReasonUsageLimitRestored: "(límite de uso restablecido, vuelto a configuración principal)",
       switchReasonSignInBackup: "(sesión o clave no válida, cambio automático a respaldo)",
@@ -1408,6 +1416,8 @@ export const esCommon = {
       usageLimitNoBackup: "Se alcanzó el límite de uso del modelo.",
       usageLimit: "Se alcanzó el límite de uso del modelo. Cambia a otro modelo o inténtalo más tarde.",
       usageLimitSwitch: "Se alcanzó el límite de uso del modelo. Cambia de modelo o espera a que se restablezca el límite.",
+      usageLimitSwitching: "Se alcanzó el límite de uso del modelo. Cambiando a {{target}}…",
+      usageLimitSwitchingBackup: "Se alcanzó el límite de uso del modelo. Cambiando al Agent de respaldo…",
       modelCapacity: "El servicio del modelo está saturado temporalmente. Intenta enviar de nuevo en un momento.",
       modelProviderError: "El servicio del modelo devolvió un error. Intenta enviar de nuevo en un momento.",
       network: "Falló la conexión de red. Intenta enviar de nuevo en un momento.",

@@ -44,7 +44,7 @@ import {
   installableAgentKinds,
 } from "../../computers/presentation/agentCatalog";
 import type { WorkRegion } from "../../work-region/contract";
-import { WorkRegionEntry } from "../../work-region/presentation";
+import { WorkRegionEntry } from "../../work-region/presentation/WorkRegionEntry";
 import type { PlanLimit } from "@dokod/sdk";
 import type { Computer } from "../contract";
 import { LocalWorkspacePanel } from "./LocalWorkspaceDialog";
@@ -318,7 +318,7 @@ export function CreateWorkspaceDialog({
   useEffect(() => setRefused(""), [open, plan]);
   const countUpgrade = Boolean(countLimit?.requiredPlan);
   const cloudSubmitDisabled = createDisabled || submitting || !acceptedCloudName.ok || Boolean(countLimit);
-  const cloudNotice = countLimit ? planLimitMessage(countLimit) : refused;
+  const cloudNotice = countLimit ? planLimitMessage(countLimit) : t(refused);
 
   const handleCloudSubmit = async () => {
     if (cloudSubmitDisabled || !acceptedCloudName.ok) return;

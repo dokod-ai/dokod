@@ -815,6 +815,9 @@ function ensureHost(getMainWindow: () => BrowserWindow | null): DesktopBrowserHo
     onFocusAddressRequested: () => {
       sendToPanel(getMainWindow, "browser-panel:focus-address", undefined);
     },
+    onTabShortcut: (shortcut, tabId) => {
+      sendToPanel(getMainWindow, "browser-panel:tab-shortcut", { shortcut, tabId });
+    },
     onHandback: () => {
       // Handback IPC event is emitted after direct server notification in performHandback().
     },
@@ -1001,16 +1004,21 @@ export function registerBrowserIpc(
     }
   });
 
-  ipcMain.handle("browser-panel:select-tab", (event, tabId: unknown) => {
+  ipcMain.handle("browser-panel:select-tab", (event, tabId: unknown, focus: unknown) => {
     const window = getMainWindow();
     if (!window || event.sender !== window.webContents || typeof tabId !== "string") return false;
-    return ensureHost(getMainWindow).selectTab(tabId);
+    const currentHost = ensureHost(getMainWindow);
+    const selected = currentHost.selectTab(tabId);
+    if (selected && focus === true) currentHost.focusShownPage();
+    return selected;
   });
 
-  ipcMain.handle("browser-panel:close-tab", (event, tabId: unknown) => {
+  ipcMain.handle("browser-panel:close-tab", (event, tabId: unknown, unlessAgent: unknown) => {
     const window = getMainWindow();
     if (!window || event.sender !== window.webContents || typeof tabId !== "string") return false;
-    return ensureHost(getMainWindow).closeTab(tabId);
+    const currentHost = ensureHost(getMainWindow);
+    if (unlessAgent === true && currentHost.locks.get(tabId)?.owner.kind === "agent") return false;
+    return currentHost.closeTab(tabId);
   });
 
   ipcMain.handle("browser-panel:close-other-tabs", (event, tabId: unknown) => {
@@ -1212,6 +1220,13 @@ export function registerBrowserIpc(
     const window = getMainWindow();
     if (!window || event.sender !== window.webContents) return;
     ensureHost(getMainWindow).setPanelVisible(visible === true);
+  });
+  ipcMain.on("browser-panel:takes-tab-shortcuts", (event, takes: unknown) => {
+    const window = getMainWindow();
+    if (!window || event.sender !== window.webContents) return;
+    // Every page says so when it starts, which is no reason to start the browser.
+    if (takes === true) ensureHost(getMainWindow).setWorkbenchTakesTabShortcuts(true);
+    else host?.setWorkbenchTakesTabShortcuts(false);
   });
   ipcMain.handle("browser-panel:covered", (event, covered: unknown) => {
     const window = getMainWindow();

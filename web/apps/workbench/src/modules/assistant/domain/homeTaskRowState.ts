@@ -1,10 +1,11 @@
 import type { HomeTaskStatus } from "./homeTaskPeek";
 
-export type HomeTaskLeadingStatus = "failed" | "unread-done" | null;
+export type HomeTaskLeadingStatus = "waiting" | "failed" | "unread-done" | null;
 
 export type HomeTaskLeadingWorkspaceLocation = "cloud" | "local";
 
 export type HomeTaskLeadingRestingIcon =
+  | "waiting"
   | "failed"
   | "unread-done"
   | "workspace-cloud"
@@ -55,13 +56,15 @@ export function shouldDismissHomeTaskUnreadOnHover(input: HomeTaskUnreadDismissI
 /**
  * Resolves the high-priority status indicator for the leading slot, or `null` when the row
  * should fall back to its workspace location (or neutral fallback) icon.
- * A waiting row keeps its workspace icon and says what it waits for on its second line.
+ * A waiting row shows a muted clock icon (`waiting` -> `later` styling) alongside its second-line
+ * waiting reason so it stands out from ordinary rows without competing with Needs You.
  * Running rows intentionally fall back to the workspace icon because the active section
  * header already shows the running equalizer and the trailing slot shows elapsed time.
  */
 export function resolveHomeTaskLeadingStatus(
   input: HomeTaskUnreadDismissInput,
 ): HomeTaskLeadingStatus {
+  if (input.status === "waiting") return "waiting";
   if (input.status === "failed") return "failed";
   if (shouldDismissHomeTaskUnreadOnHover(input)) return "unread-done";
   return null;
@@ -69,7 +72,7 @@ export function resolveHomeTaskLeadingStatus(
 
 /**
  * Resolves the resting (non-hover) icon for the merged single leading slot:
- * high-priority status (failed / unread-done) > workspace location (local / cloud) > fallback.
+ * high-priority status (waiting / failed / unread-done) > workspace location (local / cloud) > fallback.
  */
 export function resolveHomeTaskLeadingRestingIcon(
   input: HomeTaskUnreadDismissInput & { readonly workspaceLocation?: HomeTaskLeadingWorkspaceLocation | null },
@@ -84,7 +87,7 @@ export function resolveHomeTaskLeadingRestingIcon(
 /**
  * Resolves the leading-slot indicator and trailing-slot layout for a single Home task row.
  *
- * Leading slot priority at rest: failed / unread-done > workspace-local / workspace-cloud > fallback.
+ * Leading slot priority at rest: waiting / failed / unread-done > workspace-local / workspace-cloud > fallback.
  * Hover or focus swaps the slot to the locate button, which the row always mounts.
  * The trail holds the pin, the PR badge, then the slot at the end of the row: running elapsed time,
  * swapped on hover for the actions (stop / archive / restore), which so line up in every row.

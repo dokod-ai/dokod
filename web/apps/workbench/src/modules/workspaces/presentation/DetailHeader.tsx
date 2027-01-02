@@ -1,3 +1,4 @@
+import { useDokodI18n } from "../../../i18n";
 import { workspaceStatusTone } from "../domain/workspace";
 
 const statusDot = {
@@ -21,10 +22,11 @@ export interface DetailHeaderModel {
 
 /** Workspace failure notice above the tabs; the heading and its name block are gone. */
 export function DetailHeader({ failure }: DetailHeaderModel) {
+  const { t } = useDokodI18n();
   if (!failure) return null;
   return (
     <p className="mx-4 mt-2 mb-0 truncate type-meta text-[var(--text-tertiary)]">
-      {failure}
+      {t(failure)}
     </p>
   );
 }

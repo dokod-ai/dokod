@@ -522,7 +522,11 @@ export function AssetsNavigationIcon({
   );
 }
 
-/** doko's head in one line: doko settings, apart from the sliders of the general settings. */
+/**
+ * doko's head in one line: doko settings, apart from the sliders of the general settings.
+ * Traced from `DOKO_SILHOUETTE` and `dokoEyes`. Strokes keep their pixel width, so the line is inset by
+ * half a stroke at 14 to 16px, where its outer edge is doko's own.
+ */
 export function DokoSettingsIcon({ className, size = 15, ...props }: IconProps) {
   return (
     <svg
@@ -538,8 +542,11 @@ export function DokoSettingsIcon({ className, size = 15, ...props }: IconProps) 
       {...props}
       aria-hidden={props["aria-hidden"] ?? "true"}
     >
-      <path d="M12 21C6.7 21 2.75 17.6 2.75 13.1c0-2 .5-3.3 1.5-5l.4-4.7c.06-.75.6-.95 1.15-.4l2.8 2.75c.45.45.8.55 1.45.45a13 13 0 0 1 3.9 0c.65.1 1 0 1.45-.45L18.2 3c.55-.55 1.09-.35 1.15.4l.4 4.7c1 1.7 1.5 3 1.5 5C21.25 17.6 17.3 21 12 21Z" />
-      <path d="M8.9 12v2.2M15.1 12v2.2" />
+      <path d="M12 21.74C6.67 21.74 2.72 18.53 2.72 14C2.72 11.85 3.19 10.81 4.45 8.61L4.91 2.2L7.65 5.56C8.39 6.27 9.28 6.5 10.28 6.35Q12 6.19 13.72 6.35C14.72 6.5 15.61 6.27 16.35 5.56L19.09 2.2L19.55 8.61C20.81 10.81 21.28 11.85 21.28 14C21.28 18.53 17.33 21.74 12 21.74Z" />
+      <g fill="currentColor" stroke="none">
+        <rect x="6.66" y="11.98" width="2.85" height="4.75" rx="1.42" />
+        <rect x="14.49" y="11.98" width="2.85" height="4.75" rx="1.42" />
+      </g>
     </svg>
   );
 }

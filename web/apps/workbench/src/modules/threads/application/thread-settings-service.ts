@@ -257,7 +257,7 @@ export class ThreadSettingsServiceImpl implements ThreadSettingsService {
       }
       // A saved source remains readable even after unbinding or a source-list failure.
       if (thread.modelSourceId && !this.state.modelGroups.some(group => group.value === thread.modelSourceId))
-        this.state.modelGroups = [...this.state.modelGroups, { value: thread.modelSourceId, label: t("common.threadSettings.currentSource"), models: null, loading: false, error: null }];
+        this.state.modelGroups = [...this.state.modelGroups, { value: thread.modelSourceId, label: "", models: null, loading: false, error: null }];
       this.state.catalogError = catalogError;
       this.state.modelSourcesLoading = false;
       await Promise.all(this.state.modelGroups.map(group => this.readModelGroup(thread, group.value, request.signal, forceRefresh)));

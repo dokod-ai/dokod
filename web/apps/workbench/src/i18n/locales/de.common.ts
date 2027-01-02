@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const deCommon = {
   driveSave: {
     choose: "Heruntergeladene Datei für Drive auswählen",
+    wrongFile: {
+      name: "Heruntergeladen wurde {{downloaded}}, ausgewählt ist {{picked}}.",
+      size: "Die ausgewählte Datei {{picked}} hat eine andere Größe als die heruntergeladene.",
+    },
+    chooseAgain: "Neu wählen",
+    uploadSeparately: "Diese Datei separat hochladen",
     imageUnavailable: "Das Originalbild ist nicht lesbar. Prüfe den Direktlink und die Freigabe für andere Domains.",
   },
   desktopUpdate: {
@@ -690,6 +696,8 @@ export const deCommon = {
       modelChanged: "Modell gewechselt zu",
       agentChanged: "Agent gewechselt zu",
       environmentChanged: "Umgebung aktualisiert",
+      switchedTo: "Gewechselt zu",
+      taskContinues: "Aufgabe wird fortgesetzt",
       switchReasonUsageLimitBackup: "(Nutzungslimit erreicht, automatisch auf Backup gewechselt)",
       switchReasonUsageLimitRestored: "(Nutzungslimit wiederhergestellt, zurück zur Primärkonfiguration)",
       switchReasonSignInBackup: "(Anmeldung oder Schlüssel ungültig, automatisch auf Backup gewechselt)",
@@ -1438,6 +1446,8 @@ export const deCommon = {
       usageLimitNoBackup: "Nutzungslimit des Modells erreicht.",
       usageLimit: "Nutzungslimit des Modells erreicht. Wechsle zu einem anderen Modell oder versuche es später erneut.",
       usageLimitSwitch: "Nutzungslimit des Modells erreicht. Wechsle das Modell oder warte, bis das Limit zurückgesetzt wird.",
+      usageLimitSwitching: "Nutzungslimit des Modells erreicht. Wechsel zu {{target}}…",
+      usageLimitSwitchingBackup: "Nutzungslimit des Modells erreicht. Wechsel zum Backup-Agent…",
       modelCapacity:
         "Der Modelldienst ist vorübergehend ausgelastet. Versuche es in Kürze erneut.",
       modelProviderError:

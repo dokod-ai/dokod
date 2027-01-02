@@ -91,6 +91,7 @@ const fixtures: Record<string, string> = {
     };
     export const t = (key) => lookup(key);
     export const formatLocaleDateTime = (v) => String(v ?? "");
+    export const compareLocaleStrings = (a, b) => a.localeCompare(b, "zh-CN");
     export const formatLocaleNumber = (v) => String(v ?? "");
     export const ensureI18nNamespaces = async () => {};
     export const useDokodI18n = () => ({ t, locale: "zh-CN" });

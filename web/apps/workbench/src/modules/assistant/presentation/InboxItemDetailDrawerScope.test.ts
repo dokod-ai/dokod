@@ -326,7 +326,7 @@ describe("InboxItemDetailDrawer parent DI scope & quote locate", () => {
       for (const button of [prev, next]) {
         await act(async () => {
           point(button, "pointerover");
-          t.mock.timers.tick(200);
+          t.mock.timers.tick(250);
         });
         await act(async () => point(button, "pointerout"));
       }

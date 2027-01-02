@@ -618,6 +618,7 @@ export const koAssistant = {
     },
     channels: {
       connect: "연결",
+      comingSoon: "출시 예정",
       manageChannel: "채널 관리",
       guestPermissions: "그룹 및 게스트 권한",
       guestPermissionsTitle: "{{brand}} 그룹 및 게스트 권한",
@@ -627,6 +628,8 @@ export const koAssistant = {
         discord: "DM이나 서버에서 doko와 대화",
         feishu: "팀 채팅 및 문서 워크플로우",
         lark: "글로벌 팀 채팅 및 문서 워크플로우",
+        teams: "Teams 채팅에서 작업 요청",
+        line: "LINE 대화에서 작업 요청",
       },
       moreActionsAria: "{{brand}} 추가 작업",
       disconnect: "연결 해제",
@@ -885,6 +888,7 @@ export const koAssistant = {
     actions: {
       archive: "보관",
       unarchive: "보관 해제",
+      markDone: "완료로 표시",
       locateInChat: "원본 메시지로 이동",
       locating: "연결된 메시지 찾는 중",
       locateFailed: "연결된 메시지를 불러오지 못했습니다. 다시 시도해 주세요.",
@@ -906,6 +910,8 @@ export const koAssistant = {
       copyBranchWithName: "브랜치 복사: {{branch}}",
       openBranchDiff: "로컬 브랜치 변경 사항 보기",
       workspaceLabel: "컴퓨터:",
+      filesOffline: "오프라인 상태라 파일을 변경할 수 없습니다",
+      computerUnknown: "알 수 없는 컴퓨터",
       initialTitle: "이전 제목: {{title}}",
       openPreview: "미리보기 열기",
       openFile: "파일 열기",

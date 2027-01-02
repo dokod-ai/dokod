@@ -107,6 +107,7 @@ export const ruComputers = {
     card: {
       officialAccount: "Официальный аккаунт",
       installFailed: "Ошибка установки",
+      canTakeTasks: "Доступен",
       waitingToWake: "В спящем режиме",
       unavailable: "Недоступен",
       unavailableWithReason: "Недоступен: {{reason}}",

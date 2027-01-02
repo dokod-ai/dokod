@@ -74,6 +74,13 @@ const UiShowcaseRoute = import.meta.env.DEV
       import("../dev/UiShowcasePage").then(({ UiShowcasePage }) => ({ default: UiShowcasePage })),
     )
   : null;
+const FixedWorkspacePreviewRoute = import.meta.env.DEV
+  ? lazy(() =>
+      import("../dev/FixedWorkspacePreviewPage").then(({ FixedWorkspacePreviewPage }) => ({
+        default: FixedWorkspacePreviewPage,
+      })),
+    )
+  : null;
 
 const LazyAuthPopupPage = preloadableLazy(() =>
   import("./sign-in/AuthPopupPages").then(({ AuthPopupPage }) => ({ default: AuthPopupPage })),
@@ -605,6 +612,16 @@ export function appRoutes(application: DokodApplication): RouteObject[] {
               element: (
                 <Suspense fallback={null}>
                   <UiShowcaseRoute />
+                </Suspense>
+              ),
+            }))
+          : []),
+        ...(FixedWorkspacePreviewRoute
+          ? bases.map(base => ({
+              path: `${base}fixed-workspace-preview`,
+              element: (
+                <Suspense fallback={null}>
+                  <FixedWorkspacePreviewRoute application={application} />
                 </Suspense>
               ),
             }))

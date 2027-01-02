@@ -61,7 +61,7 @@ export function ComputerMemoryRecoveryActions({ currentComputerId, agentKey, mod
             ))}
             {candidates.length === 0 && (
               <p className="type-small text-[var(--text-secondary)]">
-                {directory.phase === "loading" ? t("common.status.loading") : directory.error || t("assistant.conversation.computerMemoryRecovery.noComputer", { page: t("agent.navigation.labels.unifiedAgentComputers") })}
+                {directory.phase === "loading" ? t("common.status.loading") : t(directory.error) || t("assistant.conversation.computerMemoryRecovery.noComputer", { page: t("agent.navigation.labels.unifiedAgentComputers") })}
               </p>
             )}
           </div>

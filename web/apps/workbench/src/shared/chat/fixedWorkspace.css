@@ -1,0 +1,159 @@
+/* Loads with the fixed workspace, after chat.css. */
+.chat-palette--slash:has(.chat-palette--workspace) {
+  width: min(420px, 100%);
+}
+.chat-palette--workspace {
+  display: contents;
+}
+.chat-palette--workspace .rich-text-at-mention-palette.rich-text-at-mention-palette__shell {
+  height: auto;
+  max-height: min(340px, calc(100dvh - 160px));
+  min-height: 0;
+}
+.chat-palette--workspace .chat-mention-palette .rich-text-at-mention-palette__header {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.chat-palette--workspace .chat-mention-palette .rich-text-at-mention-palette__scroll-body {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.chat-palette--workspace .rich-text-at-mention-palette__header-actions .chat-palette-group-action {
+  padding: 6px;
+}
+.chat-palette--workspace .rich-text-at-mention-palette__action-icon {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.chat-workspace-arrow {
+  flex-shrink: 0;
+  opacity: 0;
+}
+.chat-palette--workspace[data-keyboard-navigation="false"]
+  .rich-text-at-mention-palette__row-button:hover
+  .chat-workspace-arrow,
+.chat-palette--workspace[data-keyboard-navigation="true"]
+  .rich-text-at-mention-palette__row-button[data-highlighted]
+  .chat-workspace-arrow {
+  opacity: 1;
+}
+/* The way to unpin stays in sight, not only while the row is highlighted. */
+.chat-palette--workspace .rich-text-at-mention-palette__row-actions {
+  opacity: 1;
+}
+.chat-palette--workspace .rich-text-at-mention-palette__row-with-actions {
+  border-radius: var(--radius-row);
+}
+.chat-palette--workspace
+  .rich-text-at-mention-palette__row-with-actions
+  > .rich-text-at-mention-palette__row-button[data-highlighted]:not(:disabled) {
+  background: transparent;
+}
+.chat-palette--workspace .rich-text-at-mention-palette__sub-header {
+  padding: 4px 8px;
+}
+.chat-workspace-trail {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  font-size: var(--text-meta);
+  line-height: 20px;
+}
+.chat-workspace-trail > .chat-palette-group-action {
+  margin: 0;
+  padding: 4px;
+}
+.chat-workspace-trail__step {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--text-tertiary);
+}
+.chat-workspace-trail__step > button {
+  min-width: 0;
+  padding: 1px 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-control, 6px);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chat-workspace-trail__step > button:hover:enabled {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
+}
+.chat-editor .chat-workspace-trail__step > button:disabled {
+  color: var(--text-primary);
+  opacity: 1;
+  font-weight: 500;
+  cursor: default;
+}
+/* The fixed workspace sits above the composer; palettes open above it. */
+.chat-fixed-workspace {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 28px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-pill, 999px);
+  background: var(--card);
+  color: var(--text-primary);
+  font-size: var(--text-small);
+}
+.chat-editor .chat-fixed-workspace > button {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color 140ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.chat-editor .chat-fixed-workspace > button:hover:enabled {
+  background: var(--transparency-hover);
+}
+.chat-editor .chat-fixed-workspace > button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-halo);
+}
+.chat-editor .chat-fixed-workspace > .chat-fixed-workspace__main {
+  gap: 6px;
+  min-width: 0;
+  padding: 0 4px 0 10px;
+  border-radius: var(--radius-pill, 999px) 0 0 var(--radius-pill, 999px);
+  color: inherit;
+}
+.chat-fixed-workspace__main > svg {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.chat-fixed-workspace__status {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-meta);
+}
+.chat-editor .chat-fixed-workspace > .chat-fixed-workspace__remove {
+  flex-shrink: 0;
+  padding: 0 9px 0 5px;
+  border-radius: 0 var(--radius-pill, 999px) var(--radius-pill, 999px) 0;
+  color: var(--text-tertiary);
+}
+.chat-editor .chat-fixed-workspace > .chat-fixed-workspace__remove:hover:enabled {
+  color: var(--text-primary);
+}
+.chat-input-shell[data-fixed-workspace="true"] > .chat-palette {
+  bottom: calc(100% + 42px);
+}

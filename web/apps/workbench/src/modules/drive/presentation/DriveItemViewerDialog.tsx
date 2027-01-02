@@ -19,9 +19,9 @@ import {
   resourceContentCacheKey,
 } from "../../../shared/fileContentPreloadCache";
 import {
-  decodedImageMetricsCache,
   isImageDecoded,
   markImageDecoded,
+  peekImageMetrics,
 } from "../../../shared/chat/imagePreloadCache";
 import { driveDocumentViewer } from "./driveDocumentViewerPreload";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
@@ -47,6 +47,7 @@ import {
   ImageAnnotationOverlay,
   type ImageAnnotationOverlayHandle,
 } from "../../../shared/image-annotation/ImageAnnotationOverlay";
+import { ImagePreviewPlaceholder } from "../../../shared/ImagePreviewPlaceholder";
 
 const LazyDriveDocumentViewer = driveDocumentViewer.Component;
 export { preloadDriveDocumentViewer } from "./driveDocumentViewerPreload";
@@ -199,11 +200,11 @@ export function DriveItemViewerDialog({
   );
 
   const longImage = Boolean((imageUrl ?? attachment)?.longImage);
-  const decodedImageMetrics = activeUrl
-    ? decodedImageMetricsCache.get(activeUrl) ?? null
-    : null;
+  const artifactMetricsKey = attachment
+    ? `dokod:${attachment.attachmentId}`
+    : undefined;
   const displayImageMetrics =
-    decodedImageMetrics ??
+    peekImageMetrics(activeUrl, artifactMetricsKey) ??
     (preview?.source?.width && preview?.source?.height
       ? { width: preview.source.width, height: preview.source.height }
       : null);
@@ -224,6 +225,7 @@ export function DriveItemViewerDialog({
   const showBackdropPreview = Boolean(
     isDirectImage &&
       !holdsImage &&
+      !heldImage &&
       !isImageLoaded &&
       activeThumbnailUrl &&
       activeThumbnailUrl !== activeUrl &&
@@ -415,12 +417,12 @@ export function DriveItemViewerDialog({
           />
         </section>
       ) : isDirectImage || holdsImage ? (
-        <div ref={imageHostRef} className="drive-lightbox-image-host relative">
+        <div ref={imageHostRef} className="drive-lightbox-image-host dokod-image-preview-stage">
           {showBackdropPreview ? (
-            <img
-              src={activeThumbnailUrl}
-              alt=""
-              referrerPolicy="no-referrer"
+            <ImagePreviewPlaceholder
+              src={activeThumbnailUrl!}
+              metrics={displayImageMetrics}
+              longImage={longImage}
               className="drive-lightbox-image-placeholder"
               onLoad={() => setLoadedThumbnailUrl(activeThumbnailUrl ?? "")}
               onError={() => setFailedThumbnailUrl(activeThumbnailUrl ?? "")}

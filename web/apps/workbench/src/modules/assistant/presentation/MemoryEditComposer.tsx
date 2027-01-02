@@ -176,7 +176,7 @@ export function MemoryEditComposer({
           className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-1)] bg-[var(--surface-well)] px-3 py-1.5 text-xs text-[var(--text-secondary)]"
           data-testid="memory-edit-undo-banner"
         >
-          <span>{notice || t("assistant.documents.edit.updated")}</span>
+          <span>{(notice && t(notice)) || t("assistant.documents.edit.updated")}</span>
           {canUndo && onUndo ? (
             <Button
               type="button"

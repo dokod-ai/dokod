@@ -369,8 +369,8 @@ export const frAgent = {
     jumpToUnread_one: "{{count}} nouvelle réponse",
     jumpToUnread_other: "{{count}} nouvelles réponses",
     jumpToUnreadOverflow: "{{count}}+ nouvelles réponses",
-    jumpToChoices: "Prochaines étapes suggérées",
-    jumpToChoicesMultiple: "Prochaines étapes suggérées ({{count}})",
+    jumpToChoices: "Suggestions non vues",
+    jumpToChoicesMultiple: "Suggestions non vues ({{count}})",
     needsYou_one: "À vous de décider : {{count}}",
     needsYou_other: "À vous de décider : {{count}}",
     pendingChoice: {

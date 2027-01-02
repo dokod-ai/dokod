@@ -50,6 +50,17 @@ export function resolveExecutionSwitchReasonKey(switchReason?: string): string |
   }
 }
 
+/** Names the Agent and model a Run uses, in one line of text. */
+export function runTargetName(
+  run: Pick<ExecutionBoundaryChange["nextRun"], "agentKey" | "model" | "reportedModel">,
+  agentCatalog: AgentCatalog,
+): string {
+  return [
+    run.agentKey && agentDisplayName(run.agentKey, undefined, agentCatalog),
+    run.model && formatVersionedModelLabel(run.model, run.model, run.reportedModel),
+  ].filter(Boolean).join(" ");
+}
+
 export function ExecutionBoundaryChangeView({
   change,
   agentCatalog,
@@ -61,12 +72,14 @@ export function ExecutionBoundaryChangeView({
   readonly workspaceDirectory: WorkspaceDirectory;
   readonly t: DokodTranslateFn;
 }) {
-  const { nextRun, agentChanged, modelChanged, computerChanged, workspaceChanged } = change;
+  const { nextRun, agentChanged, modelChanged, computerChanged, workspaceChanged, resumedOnBackup } = change;
   const computer = workspaceDirectory.find((item) => item.computerId === nextRun.agentComputerId);
   const workspace = workspaceDirectory.find((item) => item.computerId === nextRun.workspaceComputerId);
   const ComputerIcon = computer && isLocalComputer(computer.kind) ? LocalRuntimeLinedIcon : CloudRuntimeLinedIcon;
   const WorkspaceIcon = workspace && isLocalComputer(workspace.kind) ? LocalRuntimeLinedIcon : CloudRuntimeLinedIcon;
-  const switchReasonKey = resolveExecutionSwitchReasonKey(nextRun.switchReason);
+  const switchReasonKey = resumedOnBackup
+    ? "common.threadSettings.execution.taskContinues"
+    : resolveExecutionSwitchReasonKey(nextRun.switchReason);
   const displayedWorkspaceComputerId =
     workspaceChanged && !(computerChanged && nextRun.workspaceComputerId === nextRun.agentComputerId)
       ? nextRun.workspaceComputerId
@@ -74,8 +87,8 @@ export function ExecutionBoundaryChangeView({
 
   return (
     <>
-      <span>{t(resolveExecutionBoundaryLabelKey(change))}</span>
-      {(agentChanged || modelChanged) && nextRun.agentKey && (
+      <span>{t(resumedOnBackup ? "common.threadSettings.execution.switchedTo" : resolveExecutionBoundaryLabelKey(change))}</span>
+      {(agentChanged || modelChanged || resumedOnBackup) && nextRun.agentKey && (
         <span className="chat-execution-change__item">
           <AgentAvatar agentKey={nextRun.agentKey} label="" size={13} />
           <span>{agentDisplayName(nextRun.agentKey, undefined, agentCatalog)}</span>

@@ -445,6 +445,8 @@ function ResolvedDriveItemPreview({
       mimeType={mimeType}
       sizeBytes={resolved?.sizeBytes}
       sourceCloud
+      mediaWidth={resolved?.width}
+      mediaHeight={resolved?.height}
       url={resolved?.url ?? ""}
       resolveUrl={resolveUrl}
       thumbnailUrl={resolved?.previewUrl}
@@ -1083,6 +1085,7 @@ function PreviewPanelBody({
     mimeType,
     mediaWidth,
     mediaHeight,
+    artifactKey: artifact?.kind === "attachment" ? `dokod:${artifact.id}` : undefined,
     url,
     resolveUrl,
     thumbnailUrl,

@@ -618,6 +618,7 @@ export const frAssistant = {
     },
     channels: {
       connect: "Connecter",
+      comingSoon: "Bientôt disponible",
       manageChannel: "Gérer le canal",
       guestPermissions: "Permissions de groupe et invités",
       guestPermissionsTitle: "Permissions de groupe et invités {{brand}}",
@@ -627,6 +628,8 @@ export const frAssistant = {
         discord: "Discutez avec doko en message privé et sur vos serveurs",
         feishu: "Chat d'équipe et workflows documentaires",
         lark: "Chat d'équipe international et workflows documentaires",
+        teams: "Confiez des tâches depuis vos discussions Teams",
+        line: "Confiez des tâches depuis vos discussions LINE",
       },
       moreActionsAria: "Plus d'actions pour {{brand}}",
       disconnect: "Déconnecter",
@@ -885,6 +888,7 @@ export const frAssistant = {
     actions: {
       archive: "Archiver",
       unarchive: "Désarchiver",
+      markDone: "Marquer comme terminée",
       locateInChat: "Aller au message d'origine",
       locating: "Recherche du message associé",
       locateFailed: "Impossible de charger le message associé. Réessayez.",
@@ -906,6 +910,8 @@ export const frAssistant = {
       copyBranchWithName: "Copier la branche : {{branch}}",
       openBranchDiff: "Voir les modifications de la branche locale",
       workspaceLabel: "Ordinateur :",
+      filesOffline: "Hors ligne, impossible de modifier ses fichiers",
+      computerUnknown: "Ordinateur inconnu",
       initialTitle: "Initialement : {{title}}",
       openPreview: "Ouvrir l'aperçu",
       openFile: "Ouvrir le fichier",

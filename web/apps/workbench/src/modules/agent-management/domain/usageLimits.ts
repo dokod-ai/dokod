@@ -39,6 +39,21 @@ function normalizedScope(window: AgentUsageWindow): string {
   return window.scope?.trim().toLowerCase() ?? "";
 }
 
+/** A global cap blocks the subscription. Model-specific caps only block their own group. */
+export function hasRemainingOfficialQuota(windows: readonly AgentUsageWindow[], now: number): boolean {
+  const scopes = new Set<string>();
+  const exhausted = new Set<string>();
+  for (const window of windows) {
+    const scope = normalizedScope(window);
+    if (scope) scopes.add(scope);
+    if (remainingUsagePercent(window.usedPercent) > 0) continue;
+    if (window.resetsAt && Date.parse(window.resetsAt) <= now) continue;
+    if (!scope) return false;
+    exhausted.add(scope);
+  }
+  return scopes.size === 0 || exhausted.size < scopes.size;
+}
+
 function isAntigravityGeminiWindow(window: AgentUsageWindow): boolean {
   const scope = normalizedScope(window);
   if (scope) return scope.includes("gemini");

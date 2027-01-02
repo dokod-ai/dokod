@@ -618,6 +618,7 @@ export const zhTWAssistant = {
     },
     channels: {
       connect: "連線",
+      comingSoon: "即將推出",
       manageChannel: "管理管道",
       guestPermissions: "群組與訪客權限",
       guestPermissionsTitle: "{{brand}} 群組與訪客權限",
@@ -627,6 +628,8 @@ export const zhTWAssistant = {
         discord: "私訊或在伺服器中 @ doko 交辦任務",
         feishu: "企業群組協作與文件連動",
         lark: "國際版群組協作與文件連動",
+        teams: "在 Teams 聊天中交辦任務",
+        line: "在 LINE 聊天中交辦任務",
       },
       moreActionsAria: "{{brand}} 更多操作",
       disconnect: "中斷連線",
@@ -885,6 +888,7 @@ export const zhTWAssistant = {
     actions: {
       archive: "封存",
       unarchive: "取消封存",
+      markDone: "標為完成",
       locateInChat: "定位到原訊息",
       locating: "正在定位關聯訊息",
       locateFailed: "載入關聯訊息失敗，請重試。",
@@ -906,6 +910,8 @@ export const zhTWAssistant = {
       copyBranchWithName: "複製分支名稱：{{branch}}",
       openBranchDiff: "檢視本機分支變更",
       workspaceLabel: "電腦：",
+      filesOffline: "電腦離線，無法修改檔案",
+      computerUnknown: "電腦不明",
       initialTitle: "原：{{title}}",
       openPreview: "開啟預覽",
       openFile: "開啟檔案",

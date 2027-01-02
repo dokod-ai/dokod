@@ -99,6 +99,7 @@ export const zhCNComputers = {
     card: {
       officialAccount: "官方账号",
       installFailed: "安装失败",
+      canTakeTasks: "可用",
       waitingToWake: "待唤醒",
       unavailable: "不可用",
       unavailableWithReason: "不可用：{{reason}}",

@@ -4,6 +4,94 @@ export const CHOICE_HOVER_WARM_WINDOW_MS = 320;
 export const CHOICE_HOVER_CLEAR_DELAY_MS = 40;
 /** How long an arrow waits after its quote or reply lights up. */
 export const CHOICE_ARROW_REVEAL_DELAY_MS = 120;
+/** While a quote card is open and the pointer may be crossing a choice on its way to the card. */
+export const CHOICE_CARD_SWITCH_DELAY_MS = 60;
+
+/** A pointer that stood still this long sets off anew. */
+const TRAIL_REST_MS = 80;
+/** Direction is read over this much travel. */
+const TRAIL_SPAN_PX = 12;
+/** More than the jitter of a hand. */
+const TURN_MIN_PX = 3;
+/** Share of the travel that has to lead away from the card. */
+const LEAVING_RATIO = 0.35;
+/** Getting this much closer to the card counts as still heading for it. Below one pixel, the
+ * smallest step of a mouse. */
+const APPROACH_STEP_PX = 0.5;
+
+interface TrailPoint {
+  readonly x: number;
+  readonly y: number;
+  /** Milliseconds, as in `Event.timeStamp`. */
+  readonly at: number;
+}
+
+type CardBox = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+
+/** The pointer as seen from the open quote card. */
+export interface ChoiceCardApproach {
+  readonly distance: number;
+  readonly leaving: boolean;
+}
+
+export function distanceToCard(point: Pick<TrailPoint, "x" | "y">, card: CardBox): number {
+  return Math.hypot(
+    Math.max(card.left - point.x, 0, point.x - card.right),
+    Math.max(card.top - point.y, 0, point.y - card.bottom),
+  );
+}
+
+export interface ChoicePointerTrail {
+  add: (point: TrailPoint) => void;
+  clear: () => void;
+  /** Whether the pointer got to `point`, not yet part of the trail, by leaving the card behind. */
+  isLeaving: (point: TrailPoint, card: CardBox) => boolean;
+}
+
+export function createChoicePointerTrail(): ChoicePointerTrail {
+  let points: TrailPoint[] = [];
+  const travelled = (a: TrailPoint, b: TrailPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+  /** The part of the trail that still tells where a pointer now at `point` is going. */
+  const recent = (point: TrailPoint) => {
+    const last = points.at(-1);
+    if (last && point.at - last.at >= TRAIL_REST_MS) return [last];
+    const start = points.findLastIndex((past) => travelled(past, point) >= TRAIL_SPAN_PX);
+    return start > 0 ? points.slice(start) : points;
+  };
+
+  return {
+    add: (point) => {
+      // Bound the trail even when the pointer jitters in a small area.
+      points = [...recent(point).slice(-31), point];
+    },
+    clear: () => {
+      points = [];
+    },
+    isLeaving: (point, card) => {
+      const distance = distanceToCard(point, card);
+      let nearest: TrailPoint | null = null;
+      let nearestDistance = Infinity;
+      let farthestSince = 0;
+      for (const past of recent(point)) {
+        const pastDistance = distanceToCard(past, card);
+        if (pastDistance <= nearestDistance) {
+          nearest = past;
+          nearestDistance = pastDistance;
+          farthestSince = 0;
+        }
+        farthestSince = Math.max(farthestSince, pastDistance);
+      }
+      if (!nearest) return false;
+      const gained = distance - nearestDistance;
+      const turnedBack = farthestSince - distance >= TURN_MIN_PX;
+      return (
+        !turnedBack &&
+        gained >= TURN_MIN_PX &&
+        gained >= LEAVING_RATIO * travelled(nearest, point)
+      );
+    },
+  };
+}
 
 type TimerHandle = number;
 
@@ -12,6 +100,7 @@ export interface ChoiceHoverIntentOptions<TItem, TAnchor> {
   onActiveChange: (item: TItem | null, anchor: TAnchor | null) => void;
   enterDelayMs?: number;
   switchDelayMs?: number;
+  cardSwitchDelayMs?: number;
   warmWindowMs?: number;
   clearDelayMs?: number;
   setTimeoutFn?: (fn: () => void, ms: number) => TimerHandle;
@@ -20,9 +109,10 @@ export interface ChoiceHoverIntentOptions<TItem, TAnchor> {
 }
 
 export interface ChoiceHoverIntentController<TItem, TAnchor> {
-  pointerEnter: (item: TItem, anchor: TAnchor | null) => void;
-  /** Holds a pending choice back until the pointer rests on it. */
-  pointerMove: () => void;
+  /** `approach` is given while a quote card is open: the card then stays until the next choice takes over. */
+  pointerEnter: (item: TItem, anchor: TAnchor | null, approach?: ChoiceCardApproach) => void;
+  /** Without a card, wait for rest. With a card, wait only while getting closer. */
+  pointerMove: (cardDistance?: number) => void;
   pointerLeave: () => void;
   pointerDown: (item: TItem) => void;
   focus: (item: TItem, anchor: TAnchor | null) => void;
@@ -36,6 +126,7 @@ export function createChoiceHoverIntentController<TItem, TAnchor>({
   onActiveChange,
   enterDelayMs = CHOICE_HOVER_ENTER_DELAY_MS,
   switchDelayMs = CHOICE_HOVER_SWITCH_DELAY_MS,
+  cardSwitchDelayMs = CHOICE_CARD_SWITCH_DELAY_MS,
   warmWindowMs = CHOICE_HOVER_WARM_WINDOW_MS,
   clearDelayMs = CHOICE_HOVER_CLEAR_DELAY_MS,
   setTimeoutFn = (fn, ms) => window.setTimeout(fn, ms),
@@ -44,6 +135,7 @@ export function createChoiceHoverIntentController<TItem, TAnchor>({
 }: ChoiceHoverIntentOptions<TItem, TAnchor>): ChoiceHoverIntentController<TItem, TAnchor> {
   let active: { key: string; item: TItem; anchor: TAnchor | null } | null = null;
   let pending: { key: string; item: TItem; anchor: TAnchor | null } | null = null;
+  let pendingCardDistance = 0;
   let enterTimer: TimerHandle | null = null;
   let clearTimer: TimerHandle | null = null;
   let lastActiveAt: number | null = null;
@@ -99,7 +191,7 @@ export function createChoiceHoverIntentController<TItem, TAnchor>({
     }, delayMs);
   };
 
-  const pointerEnter = (item: TItem, anchor: TAnchor | null) => {
+  const pointerEnter = (item: TItem, anchor: TAnchor | null, approach?: ChoiceCardApproach) => {
     const key = getKey(item);
     if (active?.key === key) {
       cancelEnterTimer();
@@ -123,6 +215,17 @@ export function createChoiceHoverIntentController<TItem, TAnchor>({
 
     cancelClearTimer();
     cancelEnterTimer();
+    if (approach) {
+      if (approach.leaving) {
+        setActive({ key, item, anchor });
+      } else {
+        pending = { key, item, anchor };
+        pendingCardDistance = approach.distance;
+        scheduleEnter(cardSwitchDelayMs);
+      }
+      return;
+    }
+    pendingCardDistance = 0;
     if (active !== null) {
       setActive(null);
     }
@@ -131,10 +234,14 @@ export function createChoiceHoverIntentController<TItem, TAnchor>({
     scheduleEnter(isWarm ? switchDelayMs : enterDelayMs);
   };
 
-  const pointerMove = () => {
+  const pointerMove = (cardDistance?: number) => {
     if (enterTimer === null) return;
+    if (cardDistance !== undefined) {
+      if (cardDistance > pendingCardDistance - APPROACH_STEP_PX) return;
+      pendingCardDistance = cardDistance;
+    }
     clearTimeoutFn(enterTimer);
-    scheduleEnter(switchDelayMs);
+    scheduleEnter(cardDistance === undefined ? switchDelayMs : cardSwitchDelayMs);
   };
 
   const pointerLeave = () => {

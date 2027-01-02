@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const frCommon = {
   driveSave: {
     choose: "Choisir le fichier téléchargé à importer dans Drive",
+    wrongFile: {
+      name: "Vous avez téléchargé {{downloaded}}, mais choisi {{picked}}.",
+      size: "Le fichier {{picked}} choisi n’a pas la même taille que le fichier téléchargé.",
+    },
+    chooseAgain: "Choisir à nouveau",
+    uploadSeparately: "Importer ce fichier séparément",
     imageUnavailable: "Impossible de lire l’image originale. Vérifiez le lien direct et les autorisations d’accès entre domaines.",
   },
   desktopUpdate: {
@@ -687,6 +693,8 @@ export const frCommon = {
       modelChanged: "Modèle changé pour",
       agentChanged: "Agent changé pour",
       environmentChanged: "Environnement mis à jour",
+      switchedTo: "Passage à",
+      taskContinues: "La tâche continue",
       switchReasonUsageLimitBackup: "(limite d’utilisation atteinte, bascule automatique vers le secours)",
       switchReasonUsageLimitRestored: "(limite d’utilisation rétablie, retour à la configuration principale)",
       switchReasonSignInBackup: "(connexion ou clé non valide, bascule automatique vers le secours)",
@@ -1434,6 +1442,8 @@ export const frCommon = {
       usageLimitNoBackup: "Limite d’utilisation du modèle atteinte.",
       usageLimit: "Limite d'utilisation du modèle atteinte. Changez de modèle ou réessayez plus tard.",
       usageLimitSwitch: "Limite d'utilisation du modèle atteinte. Changez de modèle ou attendez la réinitialisation de la limite.",
+      usageLimitSwitching: "Limite d’utilisation du modèle atteinte. Passage à {{target}}…",
+      usageLimitSwitchingBackup: "Limite d’utilisation du modèle atteinte. Passage à l’Agent de secours…",
       modelCapacity:
         "Le service du modèle est temporairement saturé. Réessayez dans quelques instants.",
       modelProviderError:

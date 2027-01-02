@@ -29,6 +29,7 @@ import {
   UserLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { keyParam } from "../../../i18n/keyParam";
 import {
   ASSISTANT_HOME_LAYOUT_STORAGE_KEY_BOOT,
   readHomeRightRailTabOrder,
@@ -246,7 +247,7 @@ export function WorkbenchEntriesSetting({
       "navigation",
       placeNavigationSurface(currentNav, surface, nextShown ? "sidebar" : "accountMenu"),
     );
-    const name = t(`common.nav.${surface}`);
+    const name = keyParam(`common.nav.${surface}`);
     announce(
       nextShown
         ? t("settings.workbenchEntries.feedback.sidebarShown", { name })
@@ -275,7 +276,7 @@ export function WorkbenchEntriesSetting({
       "hiddenComposerTriggers",
       composerTriggers.filter(item => (item === trigger ? !nextShown : currentHidden.includes(item))),
     );
-    const name = t(`settings.featureBar.${trigger}`);
+    const name = keyParam(`settings.featureBar.${trigger}`);
     announce(
       nextShown
         ? t("settings.workbenchEntries.feedback.composerShown", { name })
@@ -656,7 +657,7 @@ export function WorkbenchEntriesSetting({
           <div className="dokod-entries-feedback">
             <div className="dokod-entries-feedback-msg">
               <CheckIcon aria-hidden="true" size={14} />
-              <span>{feedback}</span>
+              <span>{t(feedback)}</span>
             </div>
             {undoSnapshot ? (
               <Button
@@ -676,7 +677,7 @@ export function WorkbenchEntriesSetting({
       </div>
 
       <div className="sr-only" role="status" aria-live="polite">
-        {announcement}
+        {t(announcement)}
       </div>
     </div>
   );

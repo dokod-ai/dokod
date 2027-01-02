@@ -661,6 +661,13 @@ export class AssistantMattersController {
     return p;
   }
 
+  /** Rereads the lists after a change; a read already under way may be from before it, so that one does not count. */
+  async refreshAfterChange(): Promise<void> {
+    const before = this.refreshInFlight;
+    await this.refresh({ includeSelected: false });
+    if (before) await this.refreshInFlight;
+  }
+
   async loadMoreRecent(): Promise<void> {
     if (this.lifetime.signal.aborted || this.state.loadingMoreRecent || !this.state.nextRecentCursor) {
       return;
@@ -1253,17 +1260,17 @@ export class AssistantMattersController {
       },
       stopTasks &&
         (async () => {
-          const tasks = await this.readTasksToStop(matterId);
+          const tasks = await this.readAllTasks(matterId);
           return tasks ? stopTasks(tasks) : false;
         }),
     );
   }
 
   /** Every Task of a Matter as Server has it now; the lists hold only the newest ones. */
-  async readTasksToStop(matterId: string): Promise<MatterDetail["tasks"] | null> {
+  async readAllTasks(matterId: string): Promise<MatterDetail["tasks"] | null> {
     const { matter, tasks } = await this.api.get(matterId, this.lifetime.signal);
     if (matter.id === matterId) return tasks;
-    // Merged on another page meanwhile: these are the Tasks of the target, which nobody asked to stop.
+    // Merged on another page meanwhile: these are the Tasks of the target, which nobody asked about.
     this.follow(matterId, matter.id);
     return null;
   }

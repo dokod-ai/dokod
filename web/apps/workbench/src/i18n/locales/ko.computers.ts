@@ -99,6 +99,7 @@ export const koComputers = {
     card: {
       officialAccount: "공식 계정",
       installFailed: "설치 실패",
+      canTakeTasks: "사용 가능",
       waitingToWake: "절전 대기",
       unavailable: "사용 불가",
       unavailableWithReason: "사용 불가: {{reason}}",

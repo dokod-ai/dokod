@@ -1,6 +1,12 @@
 export const enCommon = {
   driveSave: {
     choose: "Choose downloaded file to upload to Drive",
+    wrongFile: {
+      name: "You downloaded {{downloaded}}, but chose {{picked}}.",
+      size: "The {{picked}} you chose is not the same size as the downloaded file.",
+    },
+    chooseAgain: "Choose again",
+    uploadSeparately: "Upload this file separately",
     imageUnavailable: "The browser cannot read the original image. Check whether the site allows cross-origin access and direct downloads.",
   },
   desktopUpdate: {
@@ -670,6 +676,8 @@ export const enCommon = {
       modelChanged: "Model switched to",
       agentChanged: "Agent switched to",
       environmentChanged: "Environment updated",
+      switchedTo: "Switched to",
+      taskContinues: "Task continues",
       switchReasonUsageLimitBackup: "(usage limit reached, switched to backup)",
       switchReasonUsageLimitRestored: "(usage limit restored, switched back to primary)",
       switchReasonSignInBackup: "(sign-in or key no longer valid, switched to backup)",
@@ -1405,6 +1413,8 @@ export const enCommon = {
       usageLimitNoBackup: "Model usage limit reached.",
       usageLimit: "Model usage limit reached. Switch to another model or try again later.",
       usageLimitSwitch: "Model usage limit reached. Switch to another model, or wait for the limit to reset.",
+      usageLimitSwitching: "Model usage limit reached. Switching to {{target}}…",
+      usageLimitSwitchingBackup: "Model usage limit reached. Switching to the backup Agent…",
       modelCapacity: "The model service is temporarily at capacity. Try sending again shortly.",
       modelProviderError: "The model service returned an error. Try sending again shortly.",
       network: "Network connection failed. Try sending again shortly.",

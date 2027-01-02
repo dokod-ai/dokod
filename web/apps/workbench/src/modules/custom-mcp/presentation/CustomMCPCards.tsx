@@ -210,7 +210,7 @@ export function CustomMCPRequestCard({
           summary={<strong>{title}</strong>}
           summaryTitle={title}
           statusLabel={statusText}
-          note={isApproved && !needsReconnect ? form.note : undefined}
+          note={isApproved && !needsReconnect ? t(form.note) : undefined}
           alert={form.error}
           quote={quoteWith(statusText)}
           onReply={onReply}
@@ -341,7 +341,7 @@ export function CustomMCPRequestCard({
           </div>
         </div>
         {details}
-        {form.note ? <p className="dokod-inline-card__note">{form.note}</p> : null}
+        {form.note ? <p className="dokod-inline-card__note">{t(form.note)}</p> : null}
       </InteractiveCard>
       {dialog}
     </>

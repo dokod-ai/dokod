@@ -22,7 +22,7 @@ const STUBS: Record<string, string> = {
   "@dokod/ui-system/components/spinner":
     "data:text/javascript,import React from 'react'; export function Spinner(){ return React.createElement('span', { 'data-spinner': 'true' }); }",
   "@dokod/ui-system/icons":
-    "data:text/javascript,const Icon = () => null; export { Icon as ArchiveRestoreLinedIcon, Icon as CheckAllLinedIcon, Icon as LocateCrosshairLinedIcon, Icon as PinIcon, Icon as SendToChatLinedIcon, Icon as StopIcon, Icon as WarningLinedIcon };",
+    "data:text/javascript,const Icon = () => null; export { Icon as ArchiveRestoreLinedIcon, Icon as CheckAllLinedIcon, Icon as LocateCrosshairLinedIcon, Icon as PinIcon, Icon as RecentLinedIcon, Icon as SendToChatLinedIcon, Icon as StopIcon, Icon as SuccessLinedIcon, Icon as WarningLinedIcon };",
   "@dokod/ui-system/icons/runtime-location-icons":
     "data:text/javascript,const Icon = () => null; export { Icon as CloudRuntimeLinedIcon, Icon as LocalRuntimeLinedIcon };",
   "./homeTaskRailShared": "data:text/javascript,export function recordTaskListPointerY(){}",

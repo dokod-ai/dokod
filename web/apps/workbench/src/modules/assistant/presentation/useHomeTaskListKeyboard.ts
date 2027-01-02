@@ -13,6 +13,7 @@ interface HomeTaskListKeyboardOptions {
   /** The rows the arrow keys walk, top to bottom: Needs You rows, then the rows of each unfolded section. */
   readonly visibleTaskIds: readonly string[];
   readonly entries: readonly HomeTaskEntry[];
+  readonly needsYouTaskIds?: ReadonlySet<string>;
   /** Shared with the panel, which cancels a pending focus frame when it unmounts. */
   readonly pendingFocusRafRef: RefObject<number | null>;
   readonly scrollElRef: RefObject<HTMLDivElement | null>;
@@ -27,6 +28,7 @@ interface HomeTaskListKeyboardOptions {
 export function useHomeTaskListKeyboard({
   visibleTaskIds,
   entries,
+  needsYouTaskIds,
   pendingFocusRafRef,
   scrollElRef,
   selectedThreadIdRef,
@@ -130,7 +132,13 @@ export function useHomeTaskListKeyboard({
       if (action === "archiveItem" && currentId) {
         const currentEntry = entries.find((entry) => entry.thread.id === currentId);
         const isArchived = currentEntry?.archived ?? false;
-        if (!currentEntry || !canQuickArchiveHomeTask(currentEntry.thread, currentEntry.status, isArchived)) {
+        const waitingLater = Boolean(
+          currentEntry && currentEntry.status === "waiting" && !needsYouTaskIds?.has(currentEntry.thread.id),
+        );
+        if (
+          !currentEntry ||
+          !canQuickArchiveHomeTask(currentEntry.thread, currentEntry.status, isArchived, { waitingLater })
+        ) {
           return;
         }
         event.preventDefault();
@@ -164,6 +172,7 @@ export function useHomeTaskListKeyboard({
       entries,
       focusTaskCardById,
       handleToggleArchive,
+      needsYouTaskIds,
       taskArchive,
       visibleTaskIds,
     ],

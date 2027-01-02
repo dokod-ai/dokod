@@ -1,7 +1,7 @@
 import { DriveSaveAction } from "../../drive/presentation";
 import "@dokod/remote-tab/style.css";
 import "./browserAgentHeading.css";
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { RemoteTab, type RemoteTabDownload, type RemoteTabState } from "@dokod/remote-tab";
 import type { BrowserHandbackOutcome } from "@dokod/sdk";
@@ -50,6 +50,14 @@ import { closeCloudTab } from "../application/closeCloudTab";
 import { openBrowserTab } from "../application/openPanel";
 import { reportFrom } from "../application/reportBrowserOperation";
 import { moveBrowserStripTab, stripTabKey } from "../application/stripTabOrder";
+import {
+  focusPanelOf,
+  isCloudPageKeyboard,
+  isEditableKeyboardTarget,
+  tabInStep,
+  tabStepOf,
+  takePanelFocus,
+} from "../application/tabKeyboard";
 import { shownCloudBrowserTab, visibleDesktopBrowserTabs } from "../application/tabs";
 import {
   createCloudBrowserTabContent,
@@ -266,6 +274,7 @@ export function CloudBrowserTabPanel({
   const cloudTabs = useCloudBrowserTabs();
   const localTabs = visibleDesktopBrowserTabs(useDesktopBrowserTabs());
 
+  const panelRef = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const view = useRef<PooledRemoteTab | null>(null);
   const leaseRef = useRef<{
@@ -478,6 +487,24 @@ export function CloudBrowserTabPanel({
     if (state?.tabs.some((popup) => popup.id === next.tabId)) void view.current?.show(next.tabId);
     else openBrowserTab(sidebar, sidebar.store.scopeKey, next);
   };
+  useEffect(() => {
+    if (visible) takePanelFocus(tab, panelRef.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, tab.tabId]);
+  // The tab keys go around the whole strip, also from inside the page, which would get them otherwise.
+  const switchTabByKey = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const step = tabStepOf(event);
+    if (!step || tabs.length < 2 || isImeKeyboardEvent(event)) return;
+    // The picture takes its keys in a hidden field. Any other field is one that the user types in.
+    const inPage = isCloudPageKeyboard(event.target);
+    if (inPage ? tab.ownerKind === "agent" : isEditableKeyboardTarget(event.target)) return;
+    const next = tabInStep(tabs, tab.tabId, step);
+    if (!next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    focusPanelOf(next);
+    select(next);
+  };
   const onHoverTab = (other: DesktopBrowserTabSummary | null) => {
     if (!browser.livePool) return;
     if (!other?.cloudContextId || !running || other.cloudContextId === contextId) {
@@ -585,8 +612,11 @@ export function CloudBrowserTabPanel({
 
   return (
     <aside
+      ref={panelRef}
+      tabIndex={-1}
+      onKeyDownCapture={switchTabByKey}
       aria-label={t("workspaces.preview.sitePreviewAria")}
-      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)]"
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-[var(--background)] outline-none"
       data-slot="cloud-browser-panel"
     >
       <BrowserTabStrip

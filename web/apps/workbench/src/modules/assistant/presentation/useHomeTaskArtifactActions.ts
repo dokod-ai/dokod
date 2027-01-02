@@ -21,6 +21,7 @@ import {
   type HomeTaskAgentMeta,
   type HomeTaskComputers,
 } from "./TaskPeekCard";
+import { openTaskWebPreview } from "./openTaskWebPreview";
 import type { HomeTaskEntry } from "./homeTaskRailShared";
 
 const EMPTY_HOME_TASK_AGENT_META: HomeTaskAgentMeta = {
@@ -230,7 +231,11 @@ export function useHomeTaskArtifactActions({
   const handleOpenDeliverable = useCallback(
     (threadId: string, deliverable: HomeTaskDeliverable) => {
       playUiSound("tick");
-      if (deliverable.kind === "web-preview" || deliverable.kind === "external-link") {
+      if (deliverable.kind === "web-preview") {
+        openTaskWebPreview(sidebar, webPreview, deliverable.url);
+        return;
+      }
+      if (deliverable.kind === "external-link") {
         if (!openDesktopBrowserPanel(sidebar, sidebar.store.scopeKey, deliverable.url)) {
           window.open(deliverable.url, "_blank", "noopener,noreferrer");
         }
@@ -266,7 +271,7 @@ export function useHomeTaskArtifactActions({
 
       onSelectThread(threadId);
     },
-    [driveViewer, onSelectThread, sidebar, workbench.previewAttachments],
+    [driveViewer, onSelectThread, sidebar, webPreview, workbench.previewAttachments],
   );
 
   return { handleOpenArtifact, handleOpenDeliverable };

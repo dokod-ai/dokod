@@ -35,6 +35,7 @@ import {
 } from "../../agent/contract";
 import { IDriveItemViewer, type DriveViewerEntry } from "../../drive/contract";
 import { IWebPreview } from "../../web-preview/contract";
+import { openTaskWebPreview } from "./openTaskWebPreview";
 import {
   buildHomeTaskPeekData,
   type HomeTaskDeliverable,
@@ -619,7 +620,11 @@ export function TaskPeekOverlay({
   const handleOpenDeliverable = useCallback(
     (targetThreadId: string, deliverable: HomeTaskDeliverable) => {
       playUiSound("tick");
-      if (deliverable.kind === "web-preview" || deliverable.kind === "external-link") {
+      if (deliverable.kind === "web-preview") {
+        openTaskWebPreview(sidebar, webPreview, deliverable.url);
+        return;
+      }
+      if (deliverable.kind === "external-link") {
         if (!openDesktopBrowserPanel(sidebar, sidebar.store.scopeKey, deliverable.url)) {
           window.open(deliverable.url, "_blank", "noopener,noreferrer");
         }
@@ -651,7 +656,7 @@ export function TaskPeekOverlay({
       }
       handleSelectThread(targetThreadId);
     },
-    [driveViewer, handleSelectThread, peek.deliverables, workbench.previewAttachments],
+    [driveViewer, handleSelectThread, peek.deliverables, sidebar, webPreview, workbench.previewAttachments],
   );
 
   const handleOpenAgent = useCallback(
