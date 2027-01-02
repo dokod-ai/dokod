@@ -1467,6 +1467,7 @@ export const koCommon = {
     ariaLabel: "브라우저 상태",
     attentionSection: "처리 필요",
     runningSection: "실행 중",
+    tabCount_other: "탭 {{count}}개",
     needsActionFallback: "확인이 필요합니다",
     takenOverSubtitle: "직접 조작 중, 반환 대기",
     untitledTab: "브라우저 탭",

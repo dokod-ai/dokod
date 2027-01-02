@@ -1492,6 +1492,7 @@ export const trCommon = {
     ariaLabel: "Tarayıcı etkinliği",
     attentionSection: "İlgi gerekiyor",
     runningSection: "Çalışıyor",
+    tabCount_other: "{{count}} sekme",
     needsActionFallback: "İşleminiz gerekiyor",
     takenOverSubtitle: "Kontrol sizde, devir bekleniyor",
     untitledTab: "Tarayıcı sekmesi",

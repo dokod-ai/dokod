@@ -1466,6 +1466,7 @@ export const zhCNCommon = {
     ariaLabel: "浏览器状态",
     attentionSection: "需要处理",
     runningSection: "Agent 正在使用浏览器",
+    tabCount_other: "{{count}} 个标签页",
     needsActionFallback: "需要你处理",
     takenOverSubtitle: "已接管，等待交还",
     untitledTab: "浏览器标签页",

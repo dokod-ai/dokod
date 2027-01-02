@@ -1467,6 +1467,7 @@ export const jaCommon = {
     ariaLabel: "ブラウザの状態",
     attentionSection: "対応が必要",
     runningSection: "実行中",
+    tabCount_other: "{{count}} 個のタブ",
     needsActionFallback: "操作が必要です",
     takenOverSubtitle: "操作中、返却待ち",
     untitledTab: "ブラウザタブ",

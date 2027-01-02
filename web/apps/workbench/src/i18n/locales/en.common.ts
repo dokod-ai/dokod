@@ -1464,6 +1464,7 @@ export const enCommon = {
     ariaLabel: "Browser activity",
     attentionSection: "Needs attention",
     runningSection: "Agent is using the browser",
+    tabCount_other: "{{count}} tabs",
     needsActionFallback: "Needs your attention",
     takenOverSubtitle: "Taken over, waiting for handback",
     untitledTab: "Browser tab",

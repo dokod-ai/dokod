@@ -1467,6 +1467,7 @@ export const esCommon = {
     ariaLabel: "Actividad del navegador",
     attentionSection: "Requiere atención",
     runningSection: "En ejecución",
+    tabCount_other: "{{count}} pestañas",
     needsActionFallback: "Requiere tu atención",
     takenOverSubtitle: "En tu control, esperando devolución",
     untitledTab: "Pestaña del navegador",

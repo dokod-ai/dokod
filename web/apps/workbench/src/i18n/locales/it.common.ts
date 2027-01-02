@@ -1467,6 +1467,7 @@ export const itCommon = {
     ariaLabel: "Attività del browser",
     attentionSection: "Richiede attenzione",
     runningSection: "In esecuzione",
+    tabCount_other: "{{count}} schede",
     needsActionFallback: "Richiede il tuo intervento",
     takenOverSubtitle: "Sotto il tuo controllo, in attesa di restituzione",
     untitledTab: "Scheda browser",

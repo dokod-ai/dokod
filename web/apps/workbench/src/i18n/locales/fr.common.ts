@@ -1504,6 +1504,7 @@ export const frCommon = {
     ariaLabel: "Activité du navigateur",
     attentionSection: "Action requise",
     runningSection: "En cours",
+    tabCount_other: "{{count}} onglets",
     needsActionFallback: "Votre intervention est requise",
     takenOverSubtitle: "Pris en charge, en attente de restitution",
     untitledTab: "Onglet du navigateur",
