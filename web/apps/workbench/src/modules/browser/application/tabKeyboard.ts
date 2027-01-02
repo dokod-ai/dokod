@@ -44,12 +44,19 @@ export function focusPanelOf(tab: DesktopBrowserTabSummary): void {
   awaitingFocus = stripTabKey(tab);
 }
 
-/** Gives the keyboard to the `panel` that now shows `tab`, once, unless the user went elsewhere meanwhile. */
-export function takePanelFocus(tab: DesktopBrowserTabSummary, panel: HTMLElement | null): void {
+/**
+ * Gives the keyboard to the `panel` that now shows `tab`, once, unless the user went elsewhere meanwhile.
+ * `leftField` has the cursor for a tab that is no longer on screen.
+ */
+export function takePanelFocus(
+  tab: DesktopBrowserTabSummary,
+  panel: HTMLElement | null,
+  leftField?: HTMLElement | null,
+): void {
   if (awaitingFocus !== stripTabKey(tab)) return;
   awaitingFocus = "";
   const focused = document.activeElement;
   // Such as the address, which an empty tab puts the cursor in by itself.
-  if (isEditableKeyboardTarget(focused) && !isCloudPageKeyboard(focused)) return;
+  if (focused !== leftField && isEditableKeyboardTarget(focused) && !isCloudPageKeyboard(focused)) return;
   if (!focused || focused === document.body || panel?.contains(focused)) panel?.focus({ preventScroll: true });
 }

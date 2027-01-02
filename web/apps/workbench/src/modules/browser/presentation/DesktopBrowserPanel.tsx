@@ -144,7 +144,7 @@ export function DesktopBrowserPanel({
   const stage = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<DesktopBrowserState>(emptyDesktopBrowserState);
   const tabsSnapshot = useDesktopBrowserTabs();
-  const downloads = useDesktopBrowserDownloads(visible);
+  const { downloads, known: downloadsKnown } = useDesktopBrowserDownloads(visible);
   const cloudBrowser = useService(ICloudBrowser);
   const cloudTabs = useCloudBrowserTabs();
   const sidebar = useService(ICompanionSidebar);
@@ -155,6 +155,10 @@ export function DesktopBrowserPanel({
   const [address, setAddress] = useState("");
   const [addressFocused, setAddressFocused] = useState(false);
   const addressInput = useRef<HTMLInputElement>(null);
+  /** The empty tab for which the address took the cursor by itself, while it has it. */
+  const addressFocusedFor = useRef<string | undefined>(undefined);
+  /** Set while an empty tab waits for the downloads to be known, with what had the cursor when it appeared. */
+  const addressWait = useRef<{ readonly cursor: Element | null } | null>(null);
   const [error, setError] = useState("");
   const hoveredCloudTabRef = useRef<{ readonly contextId: string; readonly tabId: string } | null>(null);
 
@@ -257,11 +261,23 @@ export function DesktopBrowserPanel({
   const activeUrl = activeTabForToolbar ? activeTabForToolbar.url : state.url;
   const shownUrl = activeUrl || (download?.url ?? "");
   useEffect(() => {
+    addressWait.current = null;
     if (!visible || !localBlank || download || (openUrl && (openRequest ?? 0) > lastTakenRequest)) return;
     setAddress("");
     setError("");
-    addressInput.current?.focus();
+    addressWait.current = { cursor: document.activeElement };
   }, [visible, localBlank, download, openUrl, openRequest]);
+  // An empty tab takes the cursor in its address, but one that turns out to hold a download does not.
+  useEffect(() => {
+    const wait = addressWait.current;
+    if (!wait || !downloadsKnown) return;
+    addressWait.current = null;
+    // The user may have gone to a field meanwhile, such as this one.
+    const focused = document.activeElement;
+    if (focused !== wait.cursor && isEditableKeyboardTarget(focused)) return;
+    addressInput.current?.focus();
+    addressFocusedFor.current = localBlank;
+  }, [visible, localBlank, downloadsKnown, download, openUrl, openRequest]);
 
   const canGoBack = activeTabForToolbar ? activeTabForToolbar.canGoBack : state.canGoBack;
   const canGoForward = activeTabForToolbar ? activeTabForToolbar.canGoForward : state.canGoForward;
@@ -475,9 +491,13 @@ export function DesktopBrowserPanel({
   }, [bridge, visible]);
 
   // After the keys led here from a cloud tab. Runs after the effect that puts the cursor in the address of an empty tab.
+  const focusSettled = !localBlank || downloadsKnown;
   useEffect(() => {
-    if (visible && activeVisibleTab) takePanelFocus(activeVisibleTab, panelRef.current);
-  }, [visible, activeVisibleTab?.tabId]);
+    if (!visible || !activeVisibleTab || !focusSettled) return;
+    // The client shows the tab it had last until it has switched, and that one may be empty.
+    const left = addressFocusedFor.current && addressFocusedFor.current !== activeVisibleTab.tabId;
+    takePanelFocus(activeVisibleTab, panelRef.current, left ? addressInput.current : null);
+  }, [visible, activeVisibleTab?.tabId, focusSettled]);
 
   // Complement native WebContentsView shortcuts only while focus sits inside
   // this browser panel's React chrome, never hijacking the chat pane or modals.
@@ -779,7 +799,10 @@ export function DesktopBrowserPanel({
                 setAddressFocused(true);
                 event.currentTarget.select();
               }}
-              onBlur={() => setAddressFocused(false)}
+              onBlur={() => {
+                addressFocusedFor.current = undefined;
+                setAddressFocused(false);
+              }}
               onKeyDown={(event) => {
                 if (isImeKeyboardEvent(event)) return;
                 if (event.key !== "Escape") return;
@@ -789,6 +812,7 @@ export function DesktopBrowserPanel({
                 event.currentTarget.blur();
               }}
               onChange={(event) => {
+                addressFocusedFor.current = undefined;
                 setAddress(event.target.value);
                 setError("");
               }}
