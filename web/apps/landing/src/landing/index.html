@@ -42,6 +42,8 @@
     <symbol id="q-tasks" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.5" fill="var(--c-yellow)"/><rect x="13" y="3" width="8" height="8" rx="2.5" fill="var(--c-blue)"/><rect x="3" y="13" width="8" height="8" rx="2.5" fill="var(--c-green)"/><rect x="13" y="13" width="8" height="8" rx="2.5" fill="var(--c-red)"/></symbol>
     <symbol id="q-cost" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.4 9.2 4.4 4.4 0 0 0 7 18.5Z" fill="var(--c-yellow)"/></symbol>
     <symbol id="clear" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
   </defs>
 </svg>
 
@@ -248,8 +250,14 @@
   <button type="button" class="dismiss" popovertarget="desktop" popovertargetaction="hide" aria-label="{{close}}" data-ia="aria-label:close"><svg class="i" aria-hidden="true"><use href="#clear"/></svg></button>
   <h3 id="t-desktop" data-i="dl.title">{{dl.title}}</h3>
   <p class="dl-sub" data-i="dl.sub">{{dl.sub}}</p>
-  <a href="{{@downloadMac}}" class="btn ink" autofocus><span class="dl-copy"><span data-i="dl.mac">{{dl.mac}}</span><small data-i="dl.note">{{dl.note}}</small></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
-  <a href="{{@downloadWindows}}" class="btn ink"><span class="dl-copy"><span data-i="dl.windows">{{dl.windows}}</span></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
+  <div class="dl-item">
+    <a href="{{@downloadMac}}" class="btn ink" autofocus><span class="dl-copy"><span data-i="dl.mac">{{dl.mac}}</span><small data-i="dl.note">{{dl.note}}</small></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
+    <button type="button" class="dl-copy-btn" data-copy-url="{{@downloadMac}}" aria-label="{{dl.copy}}" title="{{dl.copy}}" data-ia="aria-label:dl.copy,title:dl.copy"><svg class="i ic-copy" aria-hidden="true"><use href="#copy"/></svg><svg class="i ic-check" aria-hidden="true"><use href="#check"/></svg></button>
+  </div>
+  <div class="dl-item">
+    <a href="{{@downloadWindows}}" class="btn ink"><span class="dl-copy"><span data-i="dl.windows">{{dl.windows}}</span></span><i class="tick down" aria-hidden="true"><svg class="i"><use href="#down"/></svg><svg class="i"><use href="#down"/></svg></i></a>
+    <button type="button" class="dl-copy-btn" data-copy-url="{{@downloadWindows}}" aria-label="{{dl.copy}}" title="{{dl.copy}}" data-ia="aria-label:dl.copy,title:dl.copy"><svg class="i ic-copy" aria-hidden="true"><use href="#copy"/></svg><svg class="i ic-check" aria-hidden="true"><use href="#check"/></svg></button>
+  </div>
   <div class="dl-mobile">
     <a href="https://testflight.apple.com/join/Rr96bFP8" target="_blank" rel="noopener noreferrer" class="dl-qr">
       <img src="/landing/qr-ios.jpg" alt="iOS TestFlight" width="136" height="136" loading="lazy" decoding="async">

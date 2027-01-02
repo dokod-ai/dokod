@@ -91,6 +91,7 @@ export const en = {
     'dl.note': 'Requires a Mac with Apple silicon and macOS 14 or later.',
     'dl.mac': 'Download for Mac',
     'dl.windows': 'Download for Windows',
+    'dl.copy': 'Copy download link',
     'dl.ios.note': 'Scan to join via TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Scan to download APK',
@@ -258,5 +259,5 @@ export const en = {
 
 /* 缺键、多键、类型不对，check:next 都会拦下 */
 export type Dictionary = Omit<typeof en, 'page'> & {
-  page: Omit<typeof en.page, 'dl.sub' | 'dl.windows'> & Partial<Pick<typeof en.page, 'dl.sub' | 'dl.windows'>>;
+  page: Omit<typeof en.page, 'dl.sub' | 'dl.windows' | 'dl.copy'> & Partial<Pick<typeof en.page, 'dl.sub' | 'dl.windows' | 'dl.copy'>>;
 };

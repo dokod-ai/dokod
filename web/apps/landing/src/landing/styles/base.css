@@ -182,9 +182,17 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 @starting-style { #desktop:popover-open::backdrop { opacity: 0; } }
 #desktop h3 { font-size: 28px; line-height: 1.25; font-weight: 500; margin-bottom: 8px; }
 #desktop .dl-sub { margin: 0 0 20px; font-size: var(--t5); line-height: 1.5; color: var(--sub); }
+#desktop .dl-item { position: relative; }
+#desktop .dl-item + .dl-item { margin-top: 10px; }
 #desktop .btn { width: 100%; height: auto; min-height: calc(var(--cell) + 2 * var(--gap)); padding: 12px var(--gap) 12px 20px; gap: 14px; line-height: 1.2; white-space: normal; text-align: left; }
-#desktop .btn + .btn { margin-top: 10px; }
-#desktop .dl-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#desktop .dl-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding-right: 44px; }
+#desktop .dl-copy-btn { position: absolute; right: calc(var(--gap) + var(--cell) + 10px); top: 50%; transform: translateY(-50%); z-index: 2; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; background: #ffffff1a; transition: background 0.18s var(--ease), transform 0.12s var(--ease); }
+#desktop .dl-copy-btn .i { width: 16px; height: 16px; stroke-width: 1.9; }
+#desktop .dl-copy-btn .ic-check { display: none; }
+#desktop .dl-copy-btn.copied .ic-copy { display: none; }
+#desktop .dl-copy-btn.copied .ic-check { display: block; }
+#desktop .dl-copy-btn:active { transform: translateY(-50%) scale(0.94); }
+#desktop .dl-copy-btn:focus-visible { outline-color: #fff; outline-offset: 2px; }
 #desktop .dl-copy small { font-size: 12px; font-weight: 400; line-height: 1.35; opacity: 0.72; overflow-wrap: anywhere; }
 #desktop .dl-mobile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 #desktop .dl-qr { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px 10px; border-radius: var(--br); background: var(--pale); color: var(--fg); font-size: var(--t5); line-height: 1.25; text-align: center; transition: background 0.18s var(--ease); }
@@ -207,6 +215,7 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 @media (hover: hover) and (pointer: fine) {
   .ways a:hover, .nav-b:hover, #langs a:hover, .dismiss:hover { background: #1012170f; }
   #desktop .dl-qr:hover { background: var(--line); }
+  #desktop .dl-copy-btn:hover { background: #ffffff30; }
   .btn:hover::before { clip-path: inset(0 round var(--br)); }
   .actions .btn + .btn:hover { --on: var(--bg); --tile: var(--fg); --tick: var(--bg); }
   .btn:hover .tick .i { transform: translate(var(--x), var(--y)); }

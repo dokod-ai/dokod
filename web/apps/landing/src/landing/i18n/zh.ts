@@ -108,6 +108,7 @@ export const zh: Dictionary = {
     'dl.note': '支持 Apple 芯片的 Mac，macOS 14 及以上',
     'dl.mac': '下载 Mac 客户端',
     'dl.windows': '下载 Windows 客户端',
+    'dl.copy': '复制下载地址',
     'dl.ios.note': '需先安装 TestFlight',
     'dl.android': '安卓',
     'dl.android.note': '下载 APK',
