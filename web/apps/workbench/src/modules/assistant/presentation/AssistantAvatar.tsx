@@ -1604,7 +1604,7 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
     >
       {pointedControl === "call" && !outPlaying && !callActive && (
         <span aria-hidden className="dokod-call-invitation">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="#202126"><path d="M3 4Q6 1 7.5 3.6L10 8Q10.6 9.2 9.4 10.2L8 11.4Q9.6 14.5 13 16L14.2 14.5Q15 13.3 16.5 14L21 16.4Q23 17.6 20.5 20.5C16 25 0 12 2 5.6Q2.2 4.8 3 4"/><path d="M14 5l1-2.8M17.5 7.5l3-1.5" stroke="#202126" strokeWidth="1.9" strokeLinecap="round"/></svg>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4Q6 1 7.5 3.6L10 8Q10.6 9.2 9.4 10.2L8 11.4Q9.6 14.5 13 16L14.2 14.5Q15 13.3 16.5 14L21 16.4Q23 17.6 20.5 20.5C16 25 0 12 2 5.6Q2.2 4.8 3 4"/><path d="M14 5l1-2.8M17.5 7.5l3-1.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"/></svg>
         </span>
       )}
       {custom && rig === null && (

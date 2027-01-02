@@ -1311,7 +1311,8 @@
   width: 60px;
   height: 36px;
   border-radius: 13px;
-  background: #e2efff;
+  color: color-mix(in srgb, var(--black-stationary) 87%, var(--white-stationary));
+  background: color-mix(in srgb, var(--chroma-blue) 14%, var(--white-stationary));
   transform: translateY(-55%);
   pointer-events: none;
   animation: dokod-call-enter 180ms cubic-bezier(.23, 1, .32, 1) 160ms backwards;
