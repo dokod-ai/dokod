@@ -1,4 +1,4 @@
-import { dokodRequestTimeoutMs, type DokodServerError } from "@dokod/sdk";
+import { dokodRequestTimeoutMs } from "@dokod/sdk";
 import { transferUploadParts } from "@dokod/sdk/transfers";
 import { proxy } from "valtio/vanilla";
 import type { Snapshot } from "valtio";
@@ -1033,8 +1033,8 @@ export class DriveUploadService implements IDriveUploads {
       return await this.uploadAndSaveFile(file, state, signal, () => {}, () => {});
     } catch (error) {
       if (matchesDriveFailure(error, "DRIVE_RESOURCE_IN_USE")) {
-        // An earlier save of this upload went through without its response. A file since replaced or removed is saved anew.
-        return (await this.savedBefore(error, signal)) ?? this.saveFile(file, signal);
+        // An earlier save of this upload went through without its response, and that file was since replaced or removed.
+        return this.saveFile(file, signal);
       }
       if (state.uploadId) {
         this.unfinishedSaves.set(state.uploadId, file);
@@ -1042,13 +1042,6 @@ export class DriveUploadService implements IDriveUploads {
       }
       throw error;
     }
-  }
-
-  private async savedBefore(inUse: DriveViewError | DokodServerError, signal: AbortSignal): Promise<DriveItem | null> {
-    const { item_id: id, is_current_revision: current } = ("data" in inUse && inUse.data || {}) as Record<string, unknown>;
-    if (typeof id !== "string" || current !== true) return null;
-    const item = await this.drive.item(id, signal);
-    return item.state === "active" ? item : null;
   }
 
   /**
