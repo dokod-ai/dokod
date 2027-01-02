@@ -828,7 +828,6 @@ export const ptBRAssistant = {
     setupCustomMcpFallback: "Conectar MCP personalizado",
     setupCustomMcpStepUp: "Conceder permissões para {{name}}",
     setupCustomMcpStepUpFallback: "Conceder permissões de MCP personalizado",
-    fromTask: "Da tarefa: {{task}}",
     relatedTask: "Tarefa relacionada",
     openToRespond: "Abrir para responder",
   },

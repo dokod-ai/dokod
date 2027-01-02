@@ -10,7 +10,6 @@ import { IEnvironmentVariable } from "../../environment-variables/contract";
 import { IAssistantService } from "../contract";
 import {
   buildNeedsYouItemQuote,
-  formatNeedsYouItemTitle,
   type NeedsYouItem,
 } from "../domain/needsYouItems";
 
@@ -43,24 +42,17 @@ export function useHomeTaskNeedsYouActions({
     (key: string) => {
       const item = needsYouByKeyRef.current.get(key);
       if (!item) return;
-      if (item.kind === "question" || !item.routerConversationId) {
+      if (!item.routerConversationId) {
         playUiSound("tick");
         onLocateNeedsYouItem(item);
         return;
       }
-      const quote = buildNeedsYouItemQuote(item, formatNeedsYouItemTitle(item, t));
+      const quote = buildNeedsYouItemQuote(item, t);
       if (!quote) return;
       playUiSound("tick");
       assistant.stageMention(quote);
     },
     [assistant, onLocateNeedsYouItem, t],
-  );
-  const needsYouHandoffMention = useCallback(
-    (key: string) => {
-      const item = needsYouByKeyRef.current.get(key);
-      return item ? buildNeedsYouItemQuote(item, formatNeedsYouItemTitle(item, t)) : "";
-    },
-    [t],
   );
   const handleLocateNeedsYou = useCallback(
     (key: string) => {
@@ -78,14 +70,14 @@ export function useHomeTaskNeedsYouActions({
     },
     [assistant],
   );
-  const handleAnswerNeedsYouInConversation = useCallback(
-    (key: string) => {
+  const handleAnswerNeedsYouText = useCallback(
+    (key: string, text: string) => {
       const item = needsYouByKeyRef.current.get(key);
-      if (!item) return;
+      if (item?.kind !== "question") return;
       playUiSound("tick");
-      onLocateNeedsYouItem(item, { customAnswer: true });
+      void assistant.answerPendingQuestionText(item.routerConversationId, item.replyId, text);
     },
-    [onLocateNeedsYouItem],
+    [assistant],
   );
   const isNeedsYouDismissing = useCallback(
     (item: NeedsYouItem): boolean => {
@@ -142,10 +134,9 @@ export function useHomeTaskNeedsYouActions({
 
   return {
     handleQuoteNeedsYou,
-    needsYouHandoffMention,
     handleLocateNeedsYou,
     handleAnswerNeedsYou,
-    handleAnswerNeedsYouInConversation,
+    handleAnswerNeedsYouText,
     isNeedsYouDismissing,
     handleDismissNeedsYou,
   };

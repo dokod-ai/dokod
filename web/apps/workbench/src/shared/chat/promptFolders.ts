@@ -1,6 +1,6 @@
 import type { ComponentType, Ref } from "react";
 import type { PromptComputerPaletteProps } from "./PromptComputerPalette";
-import type { PromptComputerMention } from "./promptTypes";
+import type { PromptComputerCatalog, PromptComputerMention } from "./promptTypes";
 
 /** One folder on the way down from a computer's starting folder. */
 export interface PromptFolderStep {
@@ -9,6 +9,7 @@ export interface PromptFolderStep {
   readonly name: string;
 }
 
+/** A place to work in: a folder, or with an empty path and name the computer without a folder. */
 export interface PromptFolder extends PromptFolderStep {
   readonly computerId: string;
   /** From just below the starting folder down to this folder's parent. */
@@ -41,20 +42,20 @@ export interface WorkspacePaletteProps extends PromptComputerPaletteProps {
   readonly computers: readonly PromptComputerMention[];
   readonly tab: "once" | "fixed";
   onTab(tab: "once" | "fixed"): void;
-  /** A new value moves the "Fixed workspace" tab into its folder, or to the computers without one. */
+  /** A new value moves the "Fixed workspace" tab to its folder, or to the pinned one without it. */
   readonly start?: { readonly folder?: PromptFolder };
   onClearQuery(): void;
   onPinned(): void;
 }
 
-export interface FixedWorkspaceTagProps {
-  readonly folder: PromptFolder;
-  readonly computer: PromptComputerMention | undefined;
-  /** Whether the palette shows the fixed workspace right now. */
-  readonly open: boolean;
+export interface FixedWorkspacePickerProps {
+  readonly source: PromptFolderSource;
+  readonly computers: readonly PromptComputerMention[];
+  readonly OverloadStatus?: PromptComputerCatalog["OverloadStatus"];
   readonly disabled: boolean;
-  onOpen(): void;
-  onRemove(): void;
+  onOpen?(): void;
+  /** Returns to the draft after the fixed workspace was chosen or removed. */
+  onRestoreFocus(): void;
 }
 
 /**
@@ -64,10 +65,10 @@ export interface FixedWorkspaceTagProps {
  */
 export interface PromptFolderSource {
   readonly Palette: ComponentType<WorkspacePaletteProps>;
-  readonly Tag: ComponentType<FixedWorkspaceTagProps>;
+  readonly Picker: ComponentType<FixedWorkspacePickerProps>;
   readonly pinned: PromptFolder | null;
-  /** Folders used before on this computer, latest first; known without waking it. */
-  recent(computerId: string): readonly PromptFolder[];
+  /** Places a message was sent with while they were fixed, latest first, including on computers this account does not have. */
+  recentAll(): readonly PromptFolder[];
   /** Why this computer's folders cannot be browsed at all, before asking it. */
   unavailable?(computerId: string): PromptFolderProblem | null;
   /** Folders directly below `path` ("" is the starting folder). Rejects with `PromptFolderError`. */
@@ -76,6 +77,8 @@ export interface PromptFolderSource {
   wake(computerId: string): Promise<void>;
   pin(folder: PromptFolder): void;
   unpin(): void;
+  /** A message was sent while this place was fixed. */
+  markUsed(folder: PromptFolder): void;
   /** Where a folder dropped on the composer is; null when this client cannot tell. */
   locateDropped(file: File): Promise<PromptFolder | null>;
 }

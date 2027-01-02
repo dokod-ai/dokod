@@ -8,6 +8,7 @@ export const jaAccountCenter = {
   renewPlan: "プランを更新",
   usageTitle: "使用量",
   cloudUsage: "クラウドコンピューターの使用量",
+  topupEmpty: "金額を入力すると、追加されるクレジット数と利用可能時間の目安が表示されます。",
   topupSummary: "チャージ内容",
   paymentAmount: "支払額",
   planChange: "プラン変更",
@@ -251,6 +252,7 @@ export const jaAccountCenter = {
     note: "年額は一括払いです。割引額は月払い 12 回分との比較です。\n初月割引は対象表示のあるプランのみ適用されます。\nマシン分は毎月リセットされ、繰り越されません。次回請求前に解約しない限り自動更新されます。",
   },
   compare: {
+    catalogPrice: "プランの定価です。今期の支払額ではありません",
     title: "プラン特典の比較\n料金\n利用枠と超過利用\nクラウドコンピューターの仕様と保持\nローカルとモデル",
     monthly: "月払い、1 か月あたり",
     yearly: "年払い、1 か月あたり",

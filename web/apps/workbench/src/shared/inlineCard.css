@@ -850,6 +850,10 @@
   color: var(--text-primary);
 }
 
+.dokod-question-card__related-task {
+  margin-top: 10px;
+}
+
 .dokod-question-card__options {
   display: flex;
   flex-direction: column;

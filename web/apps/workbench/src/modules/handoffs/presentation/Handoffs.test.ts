@@ -438,7 +438,7 @@ describe("HandoffQuestionView Comma-style expandable custom reply", () => {
           onOpenTask: () => calls.push("open"),
         }));
       });
-      const link = container.querySelector<HTMLButtonElement>(".dokod-question-card__task-link");
+      const link = container.querySelector<HTMLButtonElement>(".dokod-related-task-card");
       assert.ok(link);
       const point = (type: string) => link.dispatchEvent(
         Object.assign(new window.MouseEvent(type, { bubbles: true }), { pointerType: "mouse" }),
@@ -503,7 +503,7 @@ describe("HandoffQuestionView Comma-style expandable custom reply", () => {
     assert.equal(quotable.dataset.agentQuoteRole, "assistant");
 
     // Task jump link and whole-card reply button.
-    const taskLink = container.querySelector<HTMLButtonElement>(".dokod-question-card__task-link");
+    const taskLink = container.querySelector<HTMLButtonElement>(".dokod-related-task-card");
     assert.ok(taskLink, "renders clickable task link when onOpenTask is provided");
     await act(async () => { taskLink.click(); });
     assert.equal(taskCalls, 1);

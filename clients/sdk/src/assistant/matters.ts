@@ -27,6 +27,15 @@ export interface MatterMessageLocation {
   readonly routerRunId?: string;
 }
 
+/** Another Task, possibly of another Matter, does the work a Task left. */
+export interface TaskTakeover {
+  readonly taskThreadId: string;
+  /** The Run that left it; a later Run of the Task is not taken over. */
+  readonly taskRunId: string;
+  readonly successorThreadId: string;
+  readonly successorTitle: string;
+}
+
 export interface MatterSummary {
   readonly id: string;
   readonly title: string;
@@ -45,6 +54,8 @@ export interface MatterSummary {
   readonly latestMessageLocation?: MatterMessageLocation | null;
   readonly taskThreadIds: readonly string[];
   readonly previewTasks: readonly Thread[];
+  /** Ended Tasks whose unfinished work another Task was given, until the owner looks at how they ended. */
+  readonly taskTakeovers: readonly TaskTakeover[];
   readonly pullRequests: readonly TaskPullRequest[];
 }
 
@@ -118,7 +129,20 @@ function matterMessageLocation(
   };
 }
 
-function matterSummary(value: Schemas["dokod.v1.MatterSummary"] | null | undefined): MatterSummary {
+/** A MatterSummary reply; a Server without takeovers leaves the field out. */
+type MatterSummaryReply = Schemas["dokod.v1.MatterSummary"] & {
+  readonly taskTakeovers?: readonly Partial<TaskTakeover>[];
+};
+
+function taskTakeovers(values: readonly Partial<TaskTakeover>[] | undefined): readonly TaskTakeover[] {
+  return (values ?? []).flatMap(({ taskThreadId, taskRunId, successorThreadId, successorTitle }) =>
+    taskThreadId && taskRunId && successorThreadId
+      ? [{ taskThreadId, taskRunId, successorThreadId, successorTitle: successorTitle ?? "" }]
+      : [],
+  );
+}
+
+function matterSummary(value: MatterSummaryReply | null | undefined): MatterSummary {
   const latestMessageLocation = matterMessageLocation(value?.latestMessageLocation);
   return {
     id: value?.id ?? "",
@@ -138,6 +162,7 @@ function matterSummary(value: Schemas["dokod.v1.MatterSummary"] | null | undefin
     ...(latestMessageLocation ? { latestMessageLocation } : {}),
     taskThreadIds: value?.taskThreadIds ?? [],
     previewTasks: (value?.previewTasks ?? []) as unknown as readonly Thread[],
+    taskTakeovers: taskTakeovers(value?.taskTakeovers),
     pullRequests: (value?.pullRequests ?? []) as unknown as readonly TaskPullRequest[],
   };
 }

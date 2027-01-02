@@ -24,7 +24,8 @@ export function ComputerMentionPill({
   readonly removable?: boolean;
   readonly removeButtonProps?: ComponentProps<"button">;
 }) {
-  const { t } = useDokodI18n();
+  const { t, locale } = useDokodI18n();
+  const showLocation = removable && locale === "zh-CN";
   const computerId = parseComputerMentionHref(href)?.computerId ?? "";
   const directory = useService(IComputerDirectory);
   const snapshot = useSnapshot(directory.store.directory);
@@ -58,14 +59,19 @@ export function ComputerMentionPill({
       icon={<Icon size={13} aria-hidden />}
       label={label}
       trailing={
-        offlineLabel ? (
-          <span className="font-normal opacity-70" data-computer-status="offline">
-            {offlineLabel}
+        showLocation || offlineLabel ? (
+          <span className="inline-flex gap-1">
+            {showLocation ? "上" : null}
+            {offlineLabel ? (
+              <span className="font-normal opacity-70" data-computer-status="offline">
+                {offlineLabel}
+              </span>
+            ) : null}
           </span>
         ) : undefined
       }
       data-computer-status={isDraftOffline ? "offline" : undefined}
-      className="top-0 max-w-full"
+      className={showLocation ? "top-0 max-w-full before:shrink-0 before:content-['在']" : "top-0 max-w-full"}
       removable={removable}
       removeButtonProps={mergedRemoveButtonProps}
       tooltipEnabled={!isDraftOffline}

@@ -959,6 +959,7 @@ export function AssistantPage({
   const previewAttachments = useVisibleSnapshot(bootPreviewDraft.store, homeVisible);
   const transitionAttachments = useVisibleSnapshot(setupComposerDraft.store, homeVisible);
   const standaloneComputerCatalog = useAssistantComputerCatalog();
+  const starterFolders = standaloneComputerCatalog?.folders;
   const composerLabels = useAssistantComposerLabels(Boolean(standaloneComputerCatalog));
   void state.routerThreadRevision;
   const routerTabs = useService(IRouterConversations);
@@ -2255,6 +2256,7 @@ export function AssistantPage({
             : !isMainTarget
               ? (clearLightTrial(), null)
               : null;
+        if (starterFolders?.pinned) starterFolders.markUsed(starterFolders.pinned);
         const accepted = await service.sendStarterPrompt(trimmed, waitTimeZone);
         if (accepted) {
           recordComposerTurnSent(undefined, service.account.id);
@@ -2332,6 +2334,7 @@ export function AssistantPage({
       recordPrimarySetupGuidance,
       rollbackLightTrialHandoff,
       service,
+      starterFolders,
       t,
       thread,
       waitTimeZone,
@@ -3279,6 +3282,7 @@ const AssistantConversation = memo(function AssistantConversation({
     visible,
   );
   const computerCatalog = useAssistantComputerCatalog(lastComputerId);
+  const folderSource = computerCatalog?.folders;
   const agentComputers = useComputers(visible);
   const reportHistoryLookupRef = useRef<ReturnType<
     typeof createTaskReportHistoryLookup<Thread, AgentHandoff>
@@ -4110,9 +4114,10 @@ const AssistantConversation = memo(function AssistantConversation({
         return false;
       }
       void service.selectQuickReply(choice, "auto", options);
+      if (folderSource?.pinned) folderSource.markUsed(folderSource.pinned);
       return true;
     },
-    [service, thread],
+    [folderSource, service, thread],
   );
   const handleCleanDisk = useCallback<NonNullable<DiskPressureBannerProps["onCleanDisk"]>>(
     (prompt, outcome) => {

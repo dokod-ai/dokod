@@ -30,6 +30,7 @@ app-raw-color web/apps/landing/src/landing/styles/tech.css 8  # allowed: illustr
 app-raw-color web/apps/landing/src/landing/styles/work.css 4  # allowed: illustrated marketing page palette, one-window section artwork and cards
 app-raw-color web/apps/landing/src/prerender/blogPages.ts 36  # allowed: illustrated marketing page artwork, SVG cat and computers of the featured article
 app-raw-color web/apps/workbench/src/dev/UiShowcasePage.tsx 33  # allowed: dev-only UI showcase documenting token hex values
+app-raw-color web/apps/workbench/src/host/githubStarPromptCard.css 8  # allowed: illustrated golden star and halo held by the doko cat on the GitHub Star card
 app-raw-color web/apps/workbench/src/modules/agent-management/presentation/AgentLoginTerminal.tsx 2  # allowed: xterm terminal canvas theme palette
 app-raw-color web/apps/workbench/src/modules/agent/infrastructure/web/websiteCommentImages.ts 2  # allowed: offscreen canvas annotation marker stroke/fill
 app-raw-color web/apps/workbench/src/modules/agent/presentation/taskTrace.css 9  # debt: legacy task trace stylesheet colors

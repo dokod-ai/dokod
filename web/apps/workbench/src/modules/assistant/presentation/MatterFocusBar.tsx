@@ -281,7 +281,7 @@ export const MatterFocusOverlay = memo(function MatterFocusOverlay({
         taskOpen={shown && Boolean(detailTaskId)}
         progressId={progressId}
       >
-        <div className="dokod-workbench dokod-surface-home dokod-assistant-conversation dokod-matter-dialog__conversation">
+        <div className="dokod-workbench dokod-page-surface dokod-surface-home dokod-assistant-conversation dokod-matter-dialog__conversation">
           <div ref={paneRef} className="dokod-matter-focus-pane chat-pane">
             {active ? (
               <ThreadConversation

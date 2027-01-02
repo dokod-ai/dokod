@@ -1,9 +1,11 @@
 import type {
   ConversationMessage,
+  FailureClass,
   MatterConversationReply,
   MatterMessageLocation,
   MatterMilestone,
   MatterSummary,
+  TaskTakeover,
   Thread,
 } from "@dokod/sdk";
 import { QUESTION_PREFIX } from "../../../shared/chat/messageContextTarget";
@@ -50,6 +52,49 @@ export function hasUnreadFailure(tasks: readonly Thread[]): boolean {
   return tasks.some(
     (task) => Boolean(task.progress?.canMarkDone) && resolveHomeTaskStatus(task) === "failed",
   );
+}
+
+/** The Task that does what a Matter's failed Tasks left, and why they failed when that is known. */
+export interface MatterFailureTakeover {
+  readonly successorThreadId: string;
+  readonly successorTitle: string;
+  readonly reason: "usageLimit" | "balance" | "computerQuota" | "other";
+}
+
+const takeoverReasons: Partial<Record<FailureClass, MatterFailureTakeover["reason"]>> = {
+  FAILURE_CLASS_USAGE_LIMIT: "usageLimit",
+  FAILURE_CLASS_BALANCE_INSUFFICIENT: "balance",
+  FAILURE_CLASS_COMPUTER_QUOTA: "computerQuota",
+};
+
+/**
+ * The takeover of the newest failure nobody looked at, or `undefined` while another such failure is still
+ * the owner's to handle.
+ */
+export function resolveMatterFailureTakeover(
+  tasks: readonly Thread[],
+  takeovers: readonly TaskTakeover[],
+): MatterFailureTakeover | undefined {
+  const takeoverOf = (task: Thread) =>
+    takeovers.find(
+      ({ taskThreadId, taskRunId }) =>
+        taskThreadId === task.id && taskRunId === task.progress?.runId,
+    );
+  const failures = tasks.filter((task) => hasUnreadFailure([task]));
+  const newest = selectNewestTask(failures);
+  const takeover = newest && takeoverOf(newest);
+  if (!newest || !takeover || !failures.every(takeoverOf)) return undefined;
+  const { preview, activity } = newest;
+  const reasonOf = (runId?: string, errorClass?: FailureClass) =>
+    runId === takeover.taskRunId && errorClass ? takeoverReasons[errorClass] : undefined;
+  return {
+    successorThreadId: takeover.successorThreadId,
+    successorTitle: takeover.successorTitle,
+    reason:
+      reasonOf(preview?.currentRun?.runId, preview?.currentRun?.failure?.errorClass) ??
+      reasonOf(activity?.latestRun?.runId, activity?.latestRun?.errorClass) ??
+      "other",
+  };
 }
 
 /**
@@ -155,6 +200,9 @@ export function resolveMatterLatestMessage(
   };
 }
 
+const PEEK_TASK_LIMIT = 5;
+const PEEK_COMPUTER_TASK_LIMIT = 3;
+
 export interface MatterPeekTask {
   readonly thread: Thread;
   readonly status: HomeTaskStatus;
@@ -217,19 +265,10 @@ export function selectMatterPrimaryTask(
   return selectNewestTask(tasks.filter((_, index) => ranks[index] === first));
 }
 
-/** The finished Tasks a hover on the card has shown; a failure or a Task left off the card stays unread. */
-export function selectMatterSeenTasks(
-  tasks: readonly Thread[],
-  needsYouTaskIds: ReadonlySet<string>,
-): readonly Thread[] {
-  const primary = selectMatterPrimaryTask(tasks, needsYouTaskIds);
-  const shown = new Set(selectMatterPeekTasks(tasks).map(({ thread }) => thread.id));
-  if (primary) shown.add(primary.id);
-  return tasks.filter(
-    (task) =>
-      shown.has(task.id) &&
-      Boolean(task.progress?.canMarkDone) &&
-      resolveHomeTaskStatus(task) === "done",
+/** The finished Tasks among those the card has shown; a failure stays unread. */
+export function selectMatterSeenTasks(shown: readonly Thread[]): readonly Thread[] {
+  return shown.filter(
+    (task) => Boolean(task.progress?.canMarkDone) && resolveHomeTaskStatus(task) === "done",
   );
 }
 
@@ -250,4 +289,34 @@ export function selectMatterPeekTasks(
     .sort(
       (a, b) => peekTaskRank(a) - peekTaskRank(b) || activityMs(b.thread) - activityMs(a.thread),
     );
+}
+
+/** The known computer that has a Task's files; empty when it is not known. */
+export function matterPeekComputerId(thread: Thread, isKnownComputer: (computerId: string) => boolean): string {
+  const computerId = thread.workspaceComputerId?.trim() || "";
+  return isKnownComputer(computerId) ? computerId : "";
+}
+
+/**
+ * The listed Tasks a card shows before it is expanded, in the order they came. They are picked as the card picks
+ * its one Task, then by what is unread, so neither a question nor an unseen failure gives way to finished work.
+ */
+export function limitMatterPeekTasks(
+  listed: readonly MatterPeekTask[],
+  needsYouTaskIds: ReadonlySet<string>,
+  isKnownComputer: (computerId: string) => boolean,
+): readonly MatterPeekTask[] {
+  const rank = ({ thread, unreadDone }: MatterPeekTask) =>
+    primaryTaskRank(thread, needsYouTaskIds) + (unreadDone ? 0 : 0.5);
+  const picked = new Set<MatterPeekTask>();
+  const countByComputer = new Map<string, number>();
+  for (const item of [...listed].sort((a, b) => rank(a) - rank(b))) {
+    if (picked.size === PEEK_TASK_LIMIT) break;
+    const computerId = matterPeekComputerId(item.thread, isKnownComputer);
+    const count = countByComputer.get(computerId) ?? 0;
+    if (count === PEEK_COMPUTER_TASK_LIMIT) continue;
+    countByComputer.set(computerId, count + 1);
+    picked.add(item);
+  }
+  return listed.filter((item) => picked.has(item));
 }

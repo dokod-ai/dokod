@@ -842,7 +842,6 @@ export const ruAssistant = {
     setupCustomMcpFallback: "Подключить пользовательский MCP",
     setupCustomMcpStepUp: "Выдать разрешения для {{name}}",
     setupCustomMcpStepUpFallback: "Выдать разрешения пользовательского MCP",
-    fromTask: "Из задачи: {{task}}",
     relatedTask: "Связанная задача",
     openToRespond: "Открыть для ответа",
   },

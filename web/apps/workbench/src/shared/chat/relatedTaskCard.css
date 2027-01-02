@@ -1,0 +1,74 @@
+.dokod-related-task-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  border: none;
+  border-radius: 10px;
+  background: var(--ink-wash-4);
+  color: var(--text-tertiary);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast, 140ms) var(--ease-standard, ease);
+}
+
+.dokod-related-task-card:hover {
+  background: color-mix(in srgb, var(--text-primary) 9%, var(--card));
+}
+
+.dokod-related-task-card:focus-visible {
+  outline: 1.5px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+.dokod-related-task-card__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border-1);
+  color: var(--text-secondary);
+}
+
+.dokod-related-task-card__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dokod-related-task-card__label {
+  font-size: 11.5px;
+  line-height: 16px;
+}
+
+.dokod-related-task-card__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.dokod-related-task-card:hover :is(.dokod-related-task-card__title, .dokod-related-task-card__arrow) {
+  color: var(--text-link);
+}
+
+.dokod-related-task-card__arrow {
+  flex-shrink: 0;
+  color: var(--text-tertiary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dokod-related-task-card {
+    transition: none;
+  }
+}

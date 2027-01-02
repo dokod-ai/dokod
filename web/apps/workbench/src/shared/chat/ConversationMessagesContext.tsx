@@ -175,6 +175,7 @@ export type ConversationMessagesProps = {
   assistantVoice?: boolean;
   timeSeparators?: boolean;
   replyGroupById?: ReadonlyMap<string, string>;
+  redundantAttachmentByReplyId?: ReadonlyMap<string, string>;
   renderExecutionBoundary?: (change: ExecutionBoundaryChange) => ReactNode;
   /** Names the computer a Workspace-move notice or a run's failure points at; unknown ids show no name. */
   resolveWorkspaceName?: (computerId: string) => string | undefined;

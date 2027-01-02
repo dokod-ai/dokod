@@ -86,6 +86,9 @@ export const koSettings = {
     sophie: { name: "Sophie", style: "여성 목소리" },
     liufei: { name: "Liu Fei", style: "남성 목소리" },
     cancan: { name: "Cancan", style: "여성 목소리" },
+    usMale: "미국식 영어 남성 목소리",
+    usFemale: "미국식 영어 여성 목소리",
+    ukFemale: "영국식 영어 여성 목소리",
   },
   appearance: {
     label: "테마",

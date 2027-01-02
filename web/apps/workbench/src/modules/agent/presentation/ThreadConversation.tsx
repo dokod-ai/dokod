@@ -82,7 +82,7 @@ import { MarkdownPullRequestContext, openQuoteOrigin } from "../../../shared/cha
 import { silentAutomationInputIds } from "../domain/silentAutomationInputs";
 import type { TaskExecutionStatus } from "../domain/taskContext";
 import type { TaskSummaryDispatch, TaskSummaryPendingReport } from "../domain/taskSummaryTransition";
-import { DispatchedTaskAgentsContext, type TaskHeaderUnreadTone } from "./TaskTraceBar";
+import { DispatchedTaskAgentsContext, orderTaskLinksForOrigin, type TaskHeaderUnreadTone } from "./TaskTraceBar";
 import {
   JUMP_BACK_MIN_DISPLACEMENT_PX,
 } from "../domain/jumpBackState";
@@ -2016,6 +2016,32 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
     renderReferenceMessage,
     voiceCallByReplyId,
   ]);
+  const redundantAttachmentByReplyId = useMemo(() => {
+    if (!focusedMatterId || !dialogueOnly || !taskTrace) return undefined;
+    const redundant = new Map<string, string>();
+    // Use the filtered footer links, since a report can have its task footer suppressed.
+    for (const { replyAttachmentId, replyFooterLinks, replyOriginPrompts } of preparedChannelReplies) {
+      const primary = orderTaskLinksForOrigin(replyOriginPrompts, replyFooterLinks)[0];
+      if (primary) redundant.set(replyAttachmentId, `dispatch:${primary.threadId}`);
+    }
+    for (const message of conversationForFlow.messages) {
+      const ref = message.reference;
+      if (message.kind === "reference" && ref?.refKind === "router_reply" && ref.refId) {
+        const dispatch = redundant.get(`channel-reply:${ref.refId}`);
+        if (dispatch && inlineChannelRepliesByReplyId.has(ref.refId) && !voiceCallByReplyId.has(ref.refId)) {
+          redundant.set(message.id, dispatch);
+        }
+      } else if (message.role === "assistant" && message.kind === "text") {
+        const trace = taskTrace.byMessageId.get(message.id);
+        if (!trace?.taskLinks.length) continue;
+        const visible = filterVisibleTaskLinks(trace.taskLinks, `msg:${message.id}`);
+        const primary = orderTaskLinksForOrigin(trace.originPrompts, visible)[0];
+        if (primary) redundant.set(message.id, `dispatch:${primary.threadId}`);
+      }
+    }
+    return redundant.size ? redundant : undefined;
+  }, [focusedMatterId, dialogueOnly, taskTrace, preparedChannelReplies, conversationForFlow.messages,
+    filterVisibleTaskLinks, inlineChannelRepliesByReplyId, voiceCallByReplyId]);
   flowMessagesRef.current = conversationForFlow.messages;
   const handleRenderReferenceRow = useCallback(
     (message: DokodTranscriptMessage): ReactNode => {
@@ -2576,6 +2602,7 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
           showAssistantAgentIcon={!dialogueOnly && (!state.thread.origin || state.thread.origin === "task")}
           assistantVoice={dialogueOnly}
           replyGroupById={replyGroupById}
+          redundantAttachmentByReplyId={redundantAttachmentByReplyId}
           timeSeparators={minimalTimeline ? false : timeSeparators}
           renderExecutionBoundary={renderExecutionBoundary}
           resolveWorkspaceName={resolveWorkspaceName}

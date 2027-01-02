@@ -79,7 +79,7 @@ function TaskReportFooter(props: ComponentProps<"div"> & { "data-task-report-run
   return <div {...props} ref={register} />;
 }
 
-function orderTaskLinksForOrigin(
+export function orderTaskLinksForOrigin(
   origins: readonly AssistantOriginPrompt[],
   taskLinks: readonly AssistantTaskLink[],
 ): readonly AssistantTaskLink[] {

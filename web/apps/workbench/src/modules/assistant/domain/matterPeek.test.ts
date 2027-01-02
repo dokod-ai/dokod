@@ -34,8 +34,10 @@ const {
   computeActiveMattersCount,
   hasUnreadFailure,
   matterLocationToLocateTarget,
+  resolveMatterFailureTakeover,
   resolveMatterLatestMessage,
   resolveMatterRowStatus,
+  limitMatterPeekTasks,
   selectMatterPeekTasks,
   selectMatterPrimaryTask,
   selectMatterSeenTasks,
@@ -130,7 +132,7 @@ describe("matter rows and hover cards", () => {
     assert.equal(primary([]), undefined);
   });
 
-  it("marks every unread success beyond the old three-row limit, leaving failures and active Tasks alone", () => {
+  it("marks every unread success it is given, leaving failures and active Tasks alone", () => {
     const done = [1, 2, 3, 4].map((n) => task(`done_${n}`, "finished", `2026-12-30T1${9 - n}:00:00Z`, true));
     const failed = { ...task("failed", "finished", "2026-12-30T20:00:00Z", true), currentRunState: "failed" } as Thread;
     assert.deepEqual(
@@ -139,7 +141,7 @@ describe("matter rows and hover cards", () => {
         failed,
         task("running", "working", "2026-12-30T21:00:00Z"),
         task("already_seen", "finished", "2026-12-30T12:00:00Z"),
-      ], new Set()).map((item) => item.id),
+      ]).map((item) => item.id),
       ["done_1", "done_2", "done_3", "done_4"],
     );
   });
@@ -159,7 +161,7 @@ describe("matter rows and hover cards", () => {
     const ended = { ...task("t_1", "finished", "2026-12-30T10:00:00Z", true), currentRunState: "" } as Thread;
     const step = (status: "failed" | "complete", taskRunIds: readonly string[]) => [{ status, taskRunIds }];
     const seen = (milestones: ReturnType<typeof step>) =>
-      selectMatterSeenTasks([withMilestoneFailure(ended, milestones)], new Set()).length;
+      selectMatterSeenTasks([withMilestoneFailure(ended, milestones)]).length;
     assert.equal(seen(step("failed", ["run_0", "run_t_1"])), 0);
     assert.equal(seen(step("failed", ["run_0"])), 1);
     assert.equal(seen(step("complete", ["run_t_1"])), 1);
@@ -180,6 +182,44 @@ describe("matter rows and hover cards", () => {
     assert.equal(withKnownFailure(carried, undefined), carried);
     const laterRun = { ...carried, progress: { ...carried.progress!, runId: "run_later" } };
     assert.equal(withKnownFailure(laterRun, failed), laterRun);
+  });
+
+  it("names the Task that took over the newest failure only once every unseen failure was taken over", () => {
+    const failed = (id: string, at: string, errorClass?: string, canMarkDone = true) =>
+      ({
+        ...task(id, "finished", at, canMarkDone),
+        currentRunState: "failed",
+        ...(errorClass ? { preview: { currentRun: { runId: `run_${id}`, failure: { errorClass } } } } : {}),
+      }) as Thread;
+    const takeover = (taskThreadId: string, successorThreadId: string) =>
+      ({ taskThreadId, taskRunId: `run_${taskThreadId}`, successorThreadId, successorTitle: `Title of ${successorThreadId}` });
+    const older = failed("older", "2026-12-30T08:00:00Z", "FAILURE_CLASS_COMPUTER_QUOTA");
+    const newer = failed("newer", "2026-12-30T09:00:00Z", "FAILURE_CLASS_USAGE_LIMIT");
+    const both = [takeover("older", "first"), takeover("newer", "second")];
+
+    assert.deepEqual(resolveMatterFailureTakeover([older, newer], both), {
+      successorThreadId: "second",
+      successorTitle: "Title of second",
+      reason: "usageLimit",
+    });
+    assert.equal(resolveMatterFailureTakeover([older, newer], both.slice(1)), undefined);
+    assert.equal(resolveMatterFailureTakeover([older, newer], []), undefined);
+    const rerun = { ...newer, progress: { ...newer.progress!, runId: "run_again" } };
+    assert.equal(resolveMatterFailureTakeover([older, rerun], both), undefined, "a later Run failed");
+
+    const seen = failed("seen", "2026-12-30T10:00:00Z", undefined, false);
+    const done = task("done", "finished", "2026-12-30T11:00:00Z", true);
+    assert.equal(resolveMatterFailureTakeover([older, seen, done], both)?.reason, "computerQuota");
+    assert.equal(resolveMatterFailureTakeover([done], [takeover("done", "second")]), undefined);
+    assert.equal(
+      resolveMatterFailureTakeover([failed("newer", "2026-12-30T09:00:00Z")], both)?.reason,
+      "other",
+    );
+    const listed = {
+      ...failed("newer", "2026-12-30T09:00:00Z"),
+      activity: { latestRun: { runId: "run_newer", errorClass: "FAILURE_CLASS_BALANCE_INSUFFICIENT" } },
+    } as Thread;
+    assert.equal(resolveMatterFailureTakeover([listed], both)?.reason, "balance");
   });
 
   it("finds the newest reply, and the owner's message while no reply came yet", () => {
@@ -252,5 +292,22 @@ describe("matter rows and hover cards", () => {
       shown.map((item) => item.thread.id),
       ["waiting", "running", "unread", "new", "old"],
     );
+  });
+
+  it("shows five Tasks at most and three per computer, those to act on first", () => {
+    const on = (computerId: string, item: Thread) => ({ ...item, workspaceComputerId: computerId }) as Thread;
+    const done = (id: string, hour: number) => task(id, "finished", `2026-12-30T${hour}:00:00Z`, true);
+    const failed = { ...task("failed", "finished", "2026-12-30T01:00:00Z", true), currentRunState: "failed" } as Thread;
+    const ids = (tasks: readonly Thread[], asking: readonly string[] = []) =>
+      limitMatterPeekTasks(selectMatterPeekTasks(tasks), new Set(asking), (id) => id === "a" || id === "b").map(
+        ({ thread }) => thread.id,
+      );
+    const onA = [20, 19, 18, 17].map((hour) => on("a", done(`a_${hour}`, hour)));
+    assert.deepEqual(ids(onA), ["a_20", "a_19", "a_18"]);
+    assert.deepEqual(ids([...onA, on("a", failed)]), ["a_20", "a_19", "failed"]);
+    assert.deepEqual(ids([...onA, on("a", failed)], ["a_17"]), ["a_20", "a_17", "failed"]);
+    const gone = [16, 15, 14, 13].map((hour) => on(`gone_${hour}`, done(`gone_${hour}`, hour)));
+    assert.deepEqual(ids(gone), ["gone_16", "gone_15", "gone_14"]);
+    assert.deepEqual(ids([...onA, ...gone, on("b", done("b_12", 12))]), ["a_20", "a_19", "a_18", "gone_16", "gone_15"]);
   });
 });

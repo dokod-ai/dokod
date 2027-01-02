@@ -11,23 +11,38 @@ export function continuedReplyIds(
   groups: ReadonlyMap<string, string>,
   separators: ReadonlyMap<number, number> | null,
 ) {
-  const compact = new Set<string>();
+  return precedingItemIds(rows, messages, layout, separators, (previous, current) => {
+    const group = groups.get(current);
+    return Boolean(group && groups.get(previous) === group);
+  });
+}
+
+export function precedingItemIds(
+  rows: readonly TimelineRow[],
+  messages: readonly Item[],
+  layout: { before: AttachmentGroups; nonInReplyAt: AttachmentGroups; at: AttachmentGroups },
+  separators: ReadonlyMap<number, number> | null,
+  matches: (previous: string, current: string) => boolean,
+  start = 0,
+  end = rows.length,
+) {
+  const matched = new Set<string>();
   let previous: string | undefined;
   function visit({ id }: Item) {
-    const group = groups.get(id);
-    if (group && previous && groups.get(previous) === group) compact.add(previous);
-    previous = group ? id : undefined;
+    if (previous && matches(previous, id)) matched.add(previous);
+    previous = id;
   }
-  rows.forEach((row, position) => {
+  for (let position = start; position < end; position++) {
+    const row = rows[position]!;
     if (row.kind !== "message" || row.index === undefined) {
       previous = undefined;
-      return;
+      continue;
     }
     if (separators?.has(position)) previous = undefined;
     layout.before.get(row.index)?.forEach(visit);
     visit(messages[row.index]!);
     layout.nonInReplyAt.get(row.index)?.forEach(visit);
-  });
-  layout.at.get(messages.length)?.forEach(visit);
-  return compact;
+  }
+  if (end === rows.length) layout.at.get(messages.length)?.forEach(visit);
+  return matched;
 }

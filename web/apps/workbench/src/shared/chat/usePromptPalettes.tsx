@@ -733,7 +733,7 @@ export function usePromptPalettes({
     );
   };
 
-  /** Shows the "Fixed workspace" tab of the palette being opened, inside `folder` when given. */
+  /** Shows the "Fixed workspace" tab of the palette being opened, on `folder` when given. */
   const openFixedWorkspace = (folder?: PromptFolder) => {
     setWorkspaceTab("fixed");
     setWorkspaceStart({ folder });
@@ -1085,7 +1085,6 @@ export function usePromptPalettes({
     dismiss: close,
     openFromButton,
     openFixedWorkspace,
-    fixedWorkspaceOpen: computerOpen && pickingFolder,
     onCaretMoved,
     reopen,
     palette,

@@ -64,6 +64,10 @@
   margin-block: -7px;
 }
 
+.dokod-matter-row .dokod-home-task-card__transfer-btn {
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+}
+
 .dokod-matter-row__main {
   display: flex;
   flex-direction: column;
@@ -361,10 +365,6 @@
   margin-inline-end: -3px;
 }
 
-.dokod-matter-row .dokod-home-task-card__handoff-btn {
-  margin-inline-end: -2px;
-}
-
 /* Keep the elapsed time tight to the PR badge at rest, then give hover actions layout space so they never cover the PR badge. */
 @media (hover: hover) {
   .dokod-home-task-card.dokod-matter-row:not([data-trail-overlay="true"]):not([data-trail-slot-overlay="true"]) .dokod-home-task-card__actions {
@@ -404,6 +404,11 @@
 
   .dokod-matter-row[data-trail-slot-overlay="true"]:not([data-trail-action-count]):not([data-single-action="true"]) .dokod-home-task-card__trail {
     min-width: 48px;
+  }
+
+  /* A row handed to another Task has Locate among its hover actions. */
+  .dokod-matter-row[data-leading-status="transferred"][data-trail-slot-overlay="true"]:not([data-trail-action-count]):not([data-single-action="true"]) .dokod-home-task-card__trail {
+    min-width: 76px;
   }
 
   .dokod-matter-row[data-trail-slot-overlay="true"] .dokod-home-task-card__trail > .dokod-home-task-pr {
@@ -521,7 +526,7 @@
   margin-inline-start: 4px;
 }
 
-/* One block per computer; a long list scrolls below the progress. */
+/* One block per computer; once expanded, a long list scrolls below the progress. */
 .dokod-matter-peek__tasks {
   display: flex;
   flex-direction: column;
@@ -530,6 +535,11 @@
   max-height: 280px;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* 16px in from the computer above; as padding, so the hover fill and the model keep their edges. */
+.dokod-matter-peek__computer-tasks .dokod-home-task-peek__related-task {
+  padding-inline-start: 24px;
 }
 
 /* One line: the computer, then the model at the end. */
@@ -579,6 +589,20 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--text-tertiary);
+}
+
+button.dokod-matter-peek__more {
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+button.dokod-matter-peek__more:is(:hover, :focus-visible) {
+  background: var(--transparency-hover);
+  color: var(--text-primary);
 }
 
 /* The list stays laid out under the open Matter, so going back neither mounts it again nor loses its scroll position. */

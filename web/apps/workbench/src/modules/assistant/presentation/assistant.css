@@ -1376,36 +1376,6 @@
   box-shadow: 0 0 0 2px var(--background-thread-sidepanel);
   pointer-events: none;
 }
-/* The question on up to two lines, then the task it comes from. A Task that waits names what for below its title. */
-.dokod-home-task-card:is([data-needs-you], [data-detail]) {
-  contain-intrinsic-size: auto 68px;
-}
-.dokod-home-task-card:is([data-needs-you], [data-detail]) .dokod-home-task-card__row {
-  align-items: flex-start;
-}
-/* 2px centers the first line on the 22px icon and time slots. */
-.dokod-home-task-card:is([data-needs-you], [data-detail]) .dokod-home-task-card__lead {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 1px;
-  padding-block: 2px;
-}
-.dokod-home-task-card[data-detail] .dokod-home-task-card__title {
-  flex: none;
-}
-.dokod-home-task-card[data-needs-you] .dokod-home-task-card__title {
-  flex: none;
-  font-weight: 500;
-  white-space: normal;
-}
-.dokod-home-task-card__source {
-  overflow: hidden;
-  color: var(--text-tertiary);
-  font-size: var(--text-meta);
-  line-height: 1.4;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 /* Sits above the task groups in the Tasks tab and mirrors their header and row metrics. */
 .dokod-needs-you {
   min-width: 0;
@@ -1419,12 +1389,12 @@
   color: var(--text-secondary);
 }
 /* On the dark theme the greys of the Tasks list sit half a step brighter, still below its white titles. */
-:root[data-theme="dark"] :is(.dokod-muse-pill-bar, .dokod-home-tasks__scroll, .dokod-home-outputs__scroll) {
+:root[data-theme="dark"] :is(.dokod-muse-pill-bar, .dokod-home-tasks__scroll, .dokod-home-outputs__scroll, .chat-workspace-place-icon) {
   --home-tasks-muted-fg: color-mix(in srgb, var(--text-secondary) 50%, var(--text-tertiary));
   --home-tasks-more-fg: color-mix(in srgb, var(--text-primary) 50%, var(--text-secondary));
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) :is(.dokod-muse-pill-bar, .dokod-home-tasks__scroll, .dokod-home-outputs__scroll) {
+  :root:not([data-theme="light"]) :is(.dokod-muse-pill-bar, .dokod-home-tasks__scroll, .dokod-home-outputs__scroll, .chat-workspace-place-icon) {
     --home-tasks-muted-fg: color-mix(in srgb, var(--text-secondary) 50%, var(--text-tertiary));
     --home-tasks-more-fg: color-mix(in srgb, var(--text-primary) 50%, var(--text-secondary));
   }
@@ -3936,11 +3906,6 @@
   flex-shrink: 0;
 }
 
-.dokod-home-task-card__handoff-btn > svg {
-  width: 14px;
-  height: 14px;
-}
-
 .dokod-home-task-card__stop-btn > svg {
   width: 14px;
   height: 14px;
@@ -3961,8 +3926,6 @@
   cursor: wait;
 }
 
-.dokod-home-task-card__handoff-btn:hover:not(:disabled),
-.dokod-home-task-card__handoff-btn:focus-visible:not(:disabled),
 .dokod-home-task-card__stop-btn:hover:not(:disabled),
 .dokod-home-task-card__stop-btn:focus-visible:not(:disabled),
 .dokod-home-task-card__done-btn:hover:not(:disabled),
@@ -4106,12 +4069,15 @@
 .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"]) .dokod-home-task-card__locate-btn:disabled {
   display: none;
 }
-.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"], [data-leading-status="later"]):hover .dokod-home-task-card__leading-icon,
+.dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"], [data-leading-status="later"]):hover:has(.dokod-home-task-card__locate-btn) .dokod-home-task-card__leading-icon,
 .dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"], [data-leading-status="later"])[data-locating="true"] .dokod-home-task-card__leading-icon,
 .dokod-home-task-card:is(:not([data-leading-status]), [data-leading-status="unread-done"], [data-leading-status="later"]):has(.dokod-home-task-card__locate-btn:focus-visible) .dokod-home-task-card__leading-icon {
   opacity: 0;
 }
 @media (hover: hover) {
+  .dokod-home-task-card[data-locate-on-row-hover]:hover .dokod-home-task-card__leading-icon {
+    visibility: hidden;
+  }
   .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate] .dokod-home-task-card__locate-wrap:hover .dokod-home-task-card__leading-icon,
   .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate][data-locating="true"] .dokod-home-task-card__leading-icon,
   .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"])[data-can-locate]:has(.dokod-home-task-card__locate-btn:focus-visible) .dokod-home-task-card__leading-icon {
@@ -4127,10 +4093,9 @@
   pointer-events: auto;
 }
 
-/* A waiting or failed icon gives way only to a pointer on the icon itself, so its
-   status stays readable while the pointer crosses the row. */
+/* Keep waiting and failed icons visible until directly hovered, except on rows that opt into row hover. */
 @media (hover: hover) {
-  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"]):hover .dokod-home-task-card__locate-wrap:not(:hover) .dokod-home-task-card__locate-btn:not(:focus-visible, [aria-busy="true"]) {
+  .dokod-home-task-card:is([data-leading-status="waiting"], [data-leading-status="failed"]):not([data-locate-on-row-hover]):hover .dokod-home-task-card__locate-wrap:not(:hover) .dokod-home-task-card__locate-btn:not(:focus-visible, [aria-busy="true"]) {
     opacity: 0;
     pointer-events: none;
   }

@@ -8,6 +8,7 @@ export const deAccountCenter = {
   renewPlan: "Tarif verlängern",
   usageTitle: "Nutzung",
   cloudUsage: "Cloud-Computer-Nutzung",
+  topupEmpty: "Gib einen Betrag ein, um zu sehen, wie viele Credits du erhältst und wie lange sie reichen.",
   topupSummary: "Aufladung",
   paymentAmount: "Zahlbetrag",
   planChange: "Tarifwechsel",
@@ -251,6 +252,7 @@ export const deAccountCenter = {
     note: "Jährliche Zahlung im Voraus. Die Ersparnis bezieht sich auf 12 monatliche Zahlungen.\nRabatte für den ersten Monat gelten nur für gekennzeichnete Tarife.\nMinuten werden monatlich zurückgesetzt und nicht übertragen. Abos verlängern sich automatisch, sofern sie nicht vor der nächsten Abbuchung gekündigt werden.",
   },
   compare: {
+    catalogPrice: "Listenpreis, nicht der gezahlte Betrag für diesen Zeitraum",
     title: "Tarifleistungen im Vergleich\nPreise\nKontingent & Mehrverbrauch\nCloud-Computer-Ausstattung & Aufbewahrung\nLokal & Modelle",
     monthly: "Monatliche Abrechnung, pro Monat",
     yearly: "Jährliche Abrechnung, pro Monat",

@@ -73,8 +73,8 @@ export interface AssistantApiPort {
   matterAttribution?(scope: MatterAttributionScope, signal: AbortSignal): Promise<MatterAttribution>;
   /** Explicitly dismisses a pending owner_decision question without waking sandboxes. */
   dismissQuestion?(routerConversationId: string, replyId: string, signal: AbortSignal): Promise<RouterReply>;
-  /** Answers a pending question with one of its options, whichever Router conversation asked it. */
-  answerQuestion(routerConversationId: string, replyId: string, option: { readonly id: string; readonly label: string }, inputId: string, signal: AbortSignal): Promise<AssistantInputReply>;
+  /** Answers a pending question with one of its options, or with typed text when there is no option ID, whichever Router conversation asked it. */
+  answerQuestion(routerConversationId: string, replyId: string, answer: { readonly id?: string; readonly label: string }, inputId: string, signal: AbortSignal): Promise<AssistantInputReply>;
   /** Closes a side conversation; the server refuses the main. */
   archive(routerConversationId: string, signal: AbortSignal): Promise<void>;
   /** Resets the main conversation, the explicit counterpart of IM `/clear`; the server refuses a side. */

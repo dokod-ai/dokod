@@ -21,6 +21,8 @@ import { TASK_PEEK_OVERLAY_BOUNDARY_SELECTOR } from "../domain/taskPeekActions";
 import {
   EMPTY_PEEK_DATA,
   HomeTaskPeekCardContent,
+  PeekHandoffButton,
+  taskHandoffMention,
   NeedsYouPeekCardContent,
   TASK_PEEK_AUXILIARY_OVERLAY_SELECTOR,
   TASK_PEEK_WIDTH,
@@ -141,6 +143,7 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
   onPeekSuspendForDrawer,
   onPeekCancelClose,
   onPeekRequestClose,
+  onHandoffTask,
   onSelectThread,
   onOpenDeliverable,
   onOpenArtifact,
@@ -168,6 +171,7 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
       readonly relatedTarget?: EventTarget | null;
     },
   ): void;
+  onHandoffTask(threadId: string, title: string): void;
   onSelectThread(threadId: string): void;
   onOpenDeliverable(threadId: string, deliverable: HomeTaskDeliverable): void;
   onOpenArtifact(threadId: string, artifact: HomeTaskPrimaryArtifact): void;
@@ -217,6 +221,17 @@ const HomeTaskRailPeekOpen = memo(function HomeTaskRailPeekOpen({
       onPeekRequestClose={onPeekRequestClose}
     >
       <HomeTaskPeekCardContent
+        headerAction={entry.thread.readOnlyReason !== "guest_conversation" && peekStatus !== "stopping" ? (
+          <div className="dokod-home-task-peek__head-actions">
+            <PeekHandoffButton
+              mention={() => taskHandoffMention(threadId, derived.title)}
+              onHandoff={() => {
+                onPeekDismiss();
+                onHandoffTask(threadId, derived.title);
+              }}
+            />
+          </div>
+        ) : null}
         threadId={threadId}
         title={derived.title}
         status={peekStatus}
@@ -262,12 +277,14 @@ interface HomeTaskRailPeekHostProps {
     readonly entry: HomeTaskEntry;
     readonly peek: HomeTaskPeekData;
   };
+  needsYouSourceTitle(item: NeedsYouItem): string;
   onOpenNeedsYou(key: string): void;
   onQuoteNeedsYou(key: string): void;
-  onDismissNeedsYou(key: string): void;
+  onHandoffTask(threadId: string, title: string): void;
   isNeedsYouDismissing(item: NeedsYouItem): boolean;
   onAnswerNeedsYou(key: string, optionId: string): void;
-  onAnswerNeedsYouInConversation(key: string): void;
+  onAnswerNeedsYouText(key: string, text: string): void;
+  onHoldPeekForAnswer(editing: boolean): void;
   answeringQuestionOptionIds: Readonly<Record<string, string>>;
   isPeekHeldOpen: boolean;
   previewAttachments: HistoricalAttachmentService;
@@ -299,12 +316,13 @@ function HomeTaskRailNeedsYouPeek({
   cardDerivedByThreadId,
   computeCardDerived,
   resolveUnlistedPeek,
+  needsYouSourceTitle,
   onOpenNeedsYou,
   onQuoteNeedsYou,
-  onDismissNeedsYou,
   isNeedsYouDismissing,
   onAnswerNeedsYou,
-  onAnswerNeedsYouInConversation,
+  onAnswerNeedsYouText,
+  onHoldPeekForAnswer,
   answeringQuestionOptionIds,
   onPeekClose,
   onPeekCancelClose,
@@ -318,12 +336,13 @@ function HomeTaskRailNeedsYouPeek({
   | "cardDerivedByThreadId"
   | "computeCardDerived"
   | "resolveUnlistedPeek"
+  | "needsYouSourceTitle"
   | "onOpenNeedsYou"
   | "onQuoteNeedsYou"
-  | "onDismissNeedsYou"
   | "isNeedsYouDismissing"
   | "onAnswerNeedsYou"
-  | "onAnswerNeedsYouInConversation"
+  | "onAnswerNeedsYouText"
+  | "onHoldPeekForAnswer"
   | "answeringQuestionOptionIds"
   | "onPeekClose"
   | "onPeekCancelClose"
@@ -380,21 +399,17 @@ function HomeTaskRailNeedsYouPeek({
     item.kind === "question" ||
     (item.kind === "setup-request" && Boolean(item.routerConversationId));
   const quoteMention = useCallback(
-    () => buildNeedsYouItemQuote(item, formatNeedsYouItemTitle(item, t)),
+    () => buildNeedsYouItemQuote(item, t),
     [item, t],
   );
-  const handleDismiss = useCallback(() => {
-    onPeekDismiss();
-    onDismissNeedsYou(rowKey);
-  }, [onDismissNeedsYou, onPeekDismiss, rowKey]);
   const handleAnswer = useCallback(
     (optionId: string) => onAnswerNeedsYou(rowKey, optionId),
     [onAnswerNeedsYou, rowKey],
   );
-  const handleAnswerInConversation = useCallback(() => {
-    onPeekDismiss();
-    onAnswerNeedsYouInConversation(rowKey);
-  }, [onAnswerNeedsYouInConversation, onPeekDismiss, rowKey]);
+  const handleSubmitAnswer = useCallback(
+    (text: string) => onAnswerNeedsYouText(rowKey, text),
+    [onAnswerNeedsYouText, rowKey],
+  );
   const dismissing = isNeedsYouDismissing(item);
   const answeringOptionId =
     item.kind === "question" ? answeringQuestionOptionIds[item.replyId] : undefined;
@@ -408,12 +423,11 @@ function HomeTaskRailNeedsYouPeek({
       ...(q?.details?.trim() ? { details: q.details.trim() } : {}),
       prompt: q?.prompt || formatNeedsYouItemTitle(item, t),
       options: q?.options ?? [],
-      ...(q ? { onAnswer: handleAnswer, onAnswerInConversation: handleAnswerInConversation } : {}),
+      ...(q ? { onAnswer: handleAnswer, onSubmitAnswer: handleSubmitAnswer, onAnswerEditingChange: onHoldPeekForAnswer } : {}),
       answeringOptionId,
-      onDismiss: item.dismissible ? handleDismiss : undefined,
       dismissing: dismissing || Boolean(answeringOptionId),
     };
-  }, [answeringOptionId, dismissing, handleAnswer, handleAnswerInConversation, handleDismiss, item, rowKey, t]);
+  }, [answeringOptionId, dismissing, handleAnswer, handleSubmitAnswer, item, onHoldPeekForAnswer, rowKey, t]);
 
   // Keep Needs You cards anchored to the pending action itself rather than
   // wrapping them in a Task execution status shell. Surface any linked Task as
@@ -427,19 +441,17 @@ function HomeTaskRailNeedsYouPeek({
     const title =
       derived?.title?.trim() ||
       metadata?.title?.trim() ||
-      "";
+      needsYouSourceTitle(item);
     if (!title) return undefined;
-    const status = relatedEntry?.status;
     return {
       threadId: taskThreadId,
       title,
-      ...(status ? { status, statusLabel: t(`assistant.tasksRail.status.${status}`) } : {}),
       onOpen: () => {
         onPeekDismiss();
         onSelectThread(taskThreadId);
       },
     };
-  }, [cardDerivedByThreadId, computeCardDerived, item, metadata, onPeekDismiss, onSelectThread, relatedEntry, t, taskThreadId]);
+  }, [cardDerivedByThreadId, computeCardDerived, item, metadata, needsYouSourceTitle, onPeekDismiss, onSelectThread, relatedEntry, taskThreadId]);
 
   return (
     <HomeTaskRailPeekShell
@@ -471,12 +483,14 @@ export const HomeTaskRailPeekHost = memo(function HomeTaskRailPeekHost({
   peekByThreadId,
   needsYouByKey,
   resolveUnlistedPeek,
+  needsYouSourceTitle,
   onOpenNeedsYou,
   onQuoteNeedsYou,
-  onDismissNeedsYou,
+  onHandoffTask,
   isNeedsYouDismissing,
   onAnswerNeedsYou,
-  onAnswerNeedsYouInConversation,
+  onAnswerNeedsYouText,
+  onHoldPeekForAnswer,
   answeringQuestionOptionIds,
   isPeekHeldOpen,
   previewAttachments,
@@ -510,12 +524,13 @@ export const HomeTaskRailPeekHost = memo(function HomeTaskRailPeekHost({
         cardDerivedByThreadId={cardDerivedByThreadId}
         computeCardDerived={computeCardDerived}
         resolveUnlistedPeek={resolveUnlistedPeek}
+        needsYouSourceTitle={needsYouSourceTitle}
         onOpenNeedsYou={onOpenNeedsYou}
         onQuoteNeedsYou={onQuoteNeedsYou}
-        onDismissNeedsYou={onDismissNeedsYou}
         isNeedsYouDismissing={isNeedsYouDismissing}
         onAnswerNeedsYou={onAnswerNeedsYou}
-        onAnswerNeedsYouInConversation={onAnswerNeedsYouInConversation}
+        onAnswerNeedsYouText={onAnswerNeedsYouText}
+        onHoldPeekForAnswer={onHoldPeekForAnswer}
         answeringQuestionOptionIds={answeringQuestionOptionIds}
         isPeekHeldOpen={isPeekHeldOpen}
         onPeekClose={onPeekClose}
@@ -547,6 +562,7 @@ export const HomeTaskRailPeekHost = memo(function HomeTaskRailPeekHost({
       onPeekSuspendForDrawer={onPeekSuspendForDrawer}
       onPeekCancelClose={onPeekCancelClose}
       onPeekRequestClose={onPeekRequestClose}
+      onHandoffTask={onHandoffTask}
       onSelectThread={onSelectThread}
       onOpenDeliverable={onOpenDeliverable}
       onOpenArtifact={onOpenArtifact}

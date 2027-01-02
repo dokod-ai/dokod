@@ -8,6 +8,7 @@ export const koAccountCenter = {
   renewPlan: "요금제 갱신",
   usageTitle: "사용량",
   cloudUsage: "클라우드 컴퓨터 사용량",
+  topupEmpty: "금액을 입력하면 충전될 크레딧과 예상 사용 시간이 표시됩니다.",
   topupSummary: "충전 내역",
   paymentAmount: "결제 금액",
   planChange: "요금제 변경",
@@ -251,6 +252,7 @@ export const koAccountCenter = {
     note: "연간 요금은 일시불로 청구됩니다. 절감액은 월간 결제 12회 기준과 비교한 금액입니다.\n첫 달 할인은 표시된 플랜에만 적용됩니다.\n머신 분은 매월 초기화되며 이월되지 않습니다. 다음 결제 전에 취소하지 않으면 자동 갱신됩니다.",
   },
   compare: {
+    catalogPrice: "이번 결제 금액이 아닌 요금제 정가입니다",
     title: "요금제 혜택 비교\n요금\n사용량 및 초과 사용\n클라우드 컴퓨터 사양 및 보관\n로컬 및 모델",
     monthly: "월간 결제, 월 요금",
     yearly: "연간 결제, 월 환산 요금",

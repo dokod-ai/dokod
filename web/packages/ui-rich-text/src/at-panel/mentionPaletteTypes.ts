@@ -191,6 +191,7 @@ export interface MentionPaletteProps<TItem> {
   maxHeightPx: number;
   onHighlightChange: (key: string) => void;
   onSelectItem: (item: TItem, group: MentionPaletteGroup<TItem>) => void;
+  onDoubleClickItem?: (item: TItem) => void;
   onSelectCategory: (categoryId: MentionPaletteFilterId) => void;
   onSelectFilter: (filter: MentionPaletteFilterId) => void;
   onReorderCategories?: (nextCategoryIds: MentionPaletteFilterId[]) => void;
@@ -217,6 +218,8 @@ export interface MentionPaletteProps<TItem> {
    * filter summary) that would otherwise be invisible once a control collapses.
    */
   subHeader?: ReactNode;
+  /** Stays below the scrolling list, including empty folders. */
+  footer?: ReactNode;
   /** Optional recovery action rendered with the terminal error state. */
   errorAction?: ReactNode;
   /**

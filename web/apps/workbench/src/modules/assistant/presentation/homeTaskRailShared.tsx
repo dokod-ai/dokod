@@ -217,7 +217,7 @@ export function useHomeTaskEntries({ threadsById, unreadState, showRouterThreads
   }, [rawThreads, unreadState]);
 }
 
-/** Second line of a Task that stopped for the owner without a question or setup request. */
+/** Status line of a Task that stopped for the owner without a question or setup request. */
 export function waitingLaterLabel(progress: Thread["progress"], t: DokodTranslateFn): string {
   const reason = progress?.waitingSummary?.trim();
   return reason ? t("assistant.tasksRail.status.laterReason", { reason }) : t("assistant.tasksRail.status.later");

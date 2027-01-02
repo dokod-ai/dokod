@@ -86,6 +86,9 @@ export const itSettings = {
     sophie: { name: "Sophie", style: "Femminile" },
     liufei: { name: "Liu Fei", style: "Maschile" },
     cancan: { name: "Cancan", style: "Femminile" },
+    usMale: "Maschile, inglese americano",
+    usFemale: "Femminile, inglese americano",
+    ukFemale: "Femminile, inglese britannico",
   },
   appearance: {
     label: "Tema",

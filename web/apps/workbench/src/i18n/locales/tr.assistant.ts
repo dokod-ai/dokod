@@ -828,7 +828,6 @@ export const trAssistant = {
     setupCustomMcpFallback: "Özel MCP bağla",
     setupCustomMcpStepUp: "{{name}} için izin ver",
     setupCustomMcpStepUpFallback: "Özel MCP izinleri ver",
-    fromTask: "Kaynak görev: {{task}}",
     relatedTask: "İlgili görev",
     openToRespond: "Yanıtlamak için aç",
   },

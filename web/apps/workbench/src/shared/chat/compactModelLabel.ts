@@ -491,6 +491,13 @@ export function shortModelLabel(label: string): string {
   return distinctModelName(short) ? short : label;
 }
 
+/** Always without the maker, even when only a version is left ("GPT-5.5" is "5.5"); show the full name on hover. */
+export function brandlessModelLabel(label: string): string {
+  const unnamed = UNNAMED_MODEL_VERSION_RE.exec(label);
+  if (unnamed) return unnamed[1]! + brandlessModelLabel(unnamed[2]!) + unnamed[3]!;
+  return label.replace(MODEL_VENDOR_RE, "").replace(BRAND_PREFIX_RE, "");
+}
+
 /** Compare the complete list before filtering so a search cannot hide a collision. */
 export function distinctModelLabels(
   labels: readonly string[],

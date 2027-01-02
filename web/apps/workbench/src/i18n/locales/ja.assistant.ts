@@ -826,7 +826,6 @@ export const jaAssistant = {
     setupCustomMcpFallback: "カスタム MCP に接続",
     setupCustomMcpStepUp: "{{name}} に権限を付与",
     setupCustomMcpStepUpFallback: "カスタム MCP に権限を付与",
-    fromTask: "タスク「{{task}}」から",
     relatedTask: "関連タスク",
     openToRespond: "開いて対応",
   },

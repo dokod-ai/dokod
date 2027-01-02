@@ -826,7 +826,6 @@ export const deAssistant = {
     setupCustomMcpFallback: "Benutzerdefinierten MCP verbinden",
     setupCustomMcpStepUp: "Berechtigungen für {{name}} erteilen",
     setupCustomMcpStepUpFallback: "Benutzerdefinierte MCP-Berechtigungen erteilen",
-    fromTask: "Aus Aufgabe: {{task}}",
     relatedTask: "Zugehörige Aufgabe",
     openToRespond: "Zum Antworten öffnen",
   },

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { FixedWorkspaceTag } from "../shared/chat/FixedWorkspaceTag";
+import { FixedWorkspacePicker } from "../shared/chat/FixedWorkspacePicker";
 import { PromptWorkspacePalette } from "../shared/chat/PromptWorkspacePalette";
 import {
   PromptFolderError,
@@ -139,9 +139,9 @@ export function useMockFolderSource(
 
   const source: PromptFolderSource = {
     Palette: PromptWorkspacePalette,
-    Tag: FixedWorkspaceTag,
+    Picker: FixedWorkspacePicker,
     pinned,
-    recent: (computerId) => recent.filter((folder) => folder.computerId === computerId),
+    recentAll: () => recent,
     async list(computerId, path) {
       await wait(LIST_DELAY_MS);
       const computer = COMPUTERS.find((item) => item.id === computerId)!;
@@ -158,16 +158,15 @@ export function useMockFolderSource(
       await wait(WAKE_DELAY_MS);
       setAwake((current) => new Set(current).add(computerId));
     },
-    pin(folder) {
-      setPinned(folder);
+    pin: setPinned,
+    unpin: () => setPinned(null),
+    markUsed: (folder) =>
       setRecent((current) => [
         folder,
         ...current.filter(
           (item) => item.computerId !== folder.computerId || item.path !== folder.path,
         ),
-      ]);
-    },
-    unpin: () => setPinned(null),
+      ]),
     async locateDropped(file) {
       // A web page never learns where a dropped folder is; only the Mac app can tell.
       if (client === "web") return null;

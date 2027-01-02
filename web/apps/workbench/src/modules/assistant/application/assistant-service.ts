@@ -110,6 +110,8 @@ const MAX_KEPT_ROUTER_CONTEXTS = 8;
 // Only the Home response is capped. The client batches all remaining IDs.
 const MAX_HOME_HANDOFF_IDS = 200;
 const ACTIVE_RUN_STATES: ReadonlySet<string> = new Set(["pending", "running", "cancel_requested"]);
+/** Stands in for the option ID while a typed answer is on its way; no option uses it. */
+const TYPED_ANSWER_MARK = "typed-answer";
 /** How long Server accepts the return from one Slack authorization. */
 const SLACK_OAUTH_LIFETIME_MS = 10 * 60_000;
 const EMPTY_MATTER_ATTRIBUTION = EMPTY_CONVERSATION_MATTER_ATTRIBUTION;
@@ -4877,13 +4879,29 @@ export class AssistantService {
     });
   }
   async answerPendingQuestion(routerConversationId: string, replyId: string, optionId: string): Promise<void> {
+    await this.deliverPendingAnswer(routerConversationId, replyId, { optionId });
+  }
+  async answerPendingQuestionText(routerConversationId: string, replyId: string, text: string): Promise<void> {
+    const trimmed = text.trim();
+    if (trimmed) await this.deliverPendingAnswer(routerConversationId, replyId, { text: trimmed });
+  }
+  private async deliverPendingAnswer(
+    routerConversationId: string,
+    replyId: string,
+    answer: { readonly optionId: string } | { readonly text: string },
+  ): Promise<void> {
     if (!this.state.homeReady || this.lifetime.signal.aborted) return;
     if (this.state.answeringQuestionOptionIds[replyId] || this.state.dismissingQuestionReplyIds[replyId]) return;
     if (this.locallyAnsweredSet(routerConversationId).has(replyId)) return;
     const question = this.allQuestionRepliesFor(routerConversationId).find(item => item.id === replyId)?.question;
-    const option = question?.pending ? question.options.find(item => item.id === optionId) : undefined;
+    if (!question?.pending) return;
+    const option: { readonly id?: string; readonly label: string } | undefined =
+      "text" in answer ? { label: answer.text } : question.options.find(item => item.id === answer.optionId);
     if (!option) return;
-    this.state.answeringQuestionOptionIds = { ...this.state.answeringQuestionOptionIds, [replyId]: option.id };
+    this.state.answeringQuestionOptionIds = {
+      ...this.state.answeringQuestionOptionIds,
+      [replyId]: option.id ?? TYPED_ANSWER_MARK,
+    };
     const inputId = crypto.randomUUID();
     const signal = this.lifetime.signal;
     try {

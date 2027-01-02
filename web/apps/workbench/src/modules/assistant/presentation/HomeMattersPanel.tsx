@@ -45,7 +45,6 @@ import {
 import {
   IAgentWorkbench,
   isActiveTaskThread,
-  progressTimeLabel,
   threadLabel,
 } from "../../agent/contract";
 import {
@@ -67,12 +66,18 @@ import type { ArchiveUndoPrompt } from "../domain/archiveUndo";
 import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import {
   hasUnreadFailure,
+  limitMatterPeekTasks,
+  matterLocationToLocateTarget,
+  resolveMatterLatestMessage,
   selectMatterCurrentTask,
+  selectMatterPeekTasks,
   selectMatterSeenTasks,
   selectNewestTask,
   computeActiveMattersCount,
+  resolveMatterFailureTakeover,
   withKnownFailure,
   withMilestoneFailure,
+  type MatterFailureTakeover,
 } from "../domain/matterPeek";
 import { TASK_PEEK_OVERLAY_BOUNDARY } from "../domain/taskPeekActions";
 import type { ConversationLocateTarget } from "../domain/taskConversationTarget";
@@ -92,7 +97,7 @@ import { AssistantNeedsYouSection } from "./AssistantNeedsYouSection";
 import { HomeTaskCard } from "./HomeTaskCard";
 import { LiveOverviewAction } from "./HomeTasksHeaderActions";
 import type { HomeTaskRailLocator } from "./HomeTasksPanel";
-import { recordTaskListPointerY, waitingLaterLabel } from "./homeTaskRailShared";
+import { recordTaskListPointerY } from "./homeTaskRailShared";
 import { HomeMatterDetail, type MatterTaskWorkspaceEnv } from "./HomeMatterDetail";
 import { HomeMatterContextMenu, HomeMatterPeekHost } from "./HomeMatterPeekHost";
 import { HomeMatterRow, type MatterRowHover } from "./HomeMatterRow";
@@ -395,13 +400,17 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     return map;
   }, [listState.active, listState.detailById, stoppingThreadIdSet, threadsById]);
   /** Matters with a failure the owner has not opened yet, as far as the Task directory has loaded their Tasks. */
-  const unreadFailureIds = useMemo(() => {
+  const { unreadFailureIds, failureTakeoverByMatterId } = useMemo(() => {
     const ids = new Set<string>();
+    const takeovers = new Map<string, MatterFailureTakeover>();
     for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
       const tasks = matter.taskThreadIds.flatMap((id) => (threadsById[id] as Thread | undefined) ?? []);
-      if (hasUnreadFailure(tasks)) ids.add(matter.id);
+      if (!hasUnreadFailure(tasks)) continue;
+      ids.add(matter.id);
+      const takeover = resolveMatterFailureTakeover(tasks, matter.taskTakeovers);
+      if (takeover) takeovers.set(matter.id, takeover);
     }
-    return ids;
+    return { unreadFailureIds: ids, failureTakeoverByMatterId: takeovers };
   }, [listState.active, listState.archived, listState.recent, threadsById]);
   const { actions: taskArchive } = useTaskArchive(workbench);
   const needsYouItems = useNeedsYouItems({ visible: panelActive });
@@ -455,7 +464,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         readonly waitsLater: boolean;
         readonly isWaitingLater: boolean;
         readonly canMarkDone: boolean;
-        readonly waitingReason: string | undefined;
       }
     >();
     const stoppingSet = new Set(stoppingThreadIds);
@@ -501,16 +509,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       const waitingTasks = shownTasks.filter((task) => resolveHomeTaskStatus(task) === "waiting");
       const canMarkDone =
         isWaitingLater && waitingTasks.length > 0 && waitingTasks.every((task) => task.progress?.canMarkWaitDone);
-      const waitingTask = isWaitingLater
-        ? ((currentTask && resolveHomeTaskStatus(currentTask) === "waiting" ? currentTask : undefined) ??
-            shownTasks.find(
-              (task) =>
-                resolveHomeTaskStatus(task) === "waiting" &&
-                Boolean(task.progress?.waitingSummary?.trim()),
-            ) ??
-            shownTasks.find((task) => resolveHomeTaskStatus(task) === "waiting"))
-        : undefined;
-      const waitingReason = isWaitingLater ? waitingLaterLabel(waitingTask?.progress, t) : undefined;
 
       map.set(matter.id, {
         isRunningActive,
@@ -519,7 +517,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         waitsLater,
         isWaitingLater,
         canMarkDone,
-        waitingReason,
       });
     }
     return map;
@@ -530,7 +527,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     listState.recent,
     needsYouTaskIds,
     stoppingThreadIds,
-    t,
     threadsById,
   ]);
   const rowMetaByMatterIdRef = useRef(rowMetaByMatterId);
@@ -1120,12 +1116,13 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     Readonly<Record<string, string>>
   >({});
   const hoverSeenInFlightRef = useRef(new Set<string>());
+  const peekUnreadIdsRef = useRef<ReadonlySet<string>>(new Set());
 
   const handleHoverSeenRecentMatter = useDetachedCallback(
-    (matter: MatterSummary) => {
+    (matter: MatterSummary, tasksExpanded = false) => {
       if (matter.section !== "recent" || matter.archivedAt || !matter.hasUnreadDone) return;
       const token = matterHoverReadToken(matter);
-      const inFlightKey = `${matter.id}:${token}`;
+      const inFlightKey = `${matter.id}:${token}:${tasksExpanded}`;
       if (hoverSeenInFlightRef.current.has(inFlightKey)) return;
       hoverSeenInFlightRef.current.add(inFlightKey);
 
@@ -1149,7 +1146,15 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
             if (!milestones) return;
             tasks = readLoadedTasks().map((task) => withMilestoneFailure(task, milestones));
           }
-          const seen = selectMatterSeenTasks(tasks, needsYouTaskIds);
+          // The same Tasks the card shows; those it folds away stay unread until it is expanded.
+          const listed = selectMatterPeekTasks(tasks, peekUnreadIdsRef.current);
+          const { computers } = computerDirectory.store.directory;
+          const shown = tasksExpanded
+            ? listed
+            : limitMatterPeekTasks(listed, needsYouTaskIds, (id) =>
+                computers.some((computer) => computer.computerId === id),
+              );
+          const seen = selectMatterSeenTasks(shown.map(({ thread }) => thread));
           const unread = tasks.filter((task) => task.progress?.canMarkDone);
           // The dot goes at once only when nothing unread is left behind it.
           if (seen.length > 0 && seen.length === unread.length && tasks.length >= matter.taskCount) {
@@ -1164,7 +1169,14 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       };
       void run();
     },
-    [markTasksSeen, matters, needsYouTaskIds, workbench],
+    [computerDirectory, markTasksSeen, matters, needsYouTaskIds, workbench],
+  );
+  const handleExpandPeekTasks = useCallback(
+    (matterId: string) => {
+      const matter = matters.findSummary(matterId);
+      if (matter) handleHoverSeenRecentMatter(matter, true);
+    },
+    [handleHoverSeenRecentMatter, matters],
   );
 
   const handlePrefetchMatter = useCallback(
@@ -1332,22 +1344,25 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     const held = item.section === "active" ? finishingHoldByMatterId.get(item.id) : undefined;
     const holdRunningVisual = Boolean(held);
     const isWaitingLater = Boolean(meta?.isWaitingLater);
+    const recent = item.section === "recent" && !item.archivedAt;
+    const direct = recent && matterLocationToLocateTarget(item.latestMessageLocation);
+    const slice = recent && !direct ? mattersState.sliceById[item.id] : undefined;
+    const target = direct || (slice && resolveMatterLatestMessage(slice)?.target);
+    const canLocate = !recent || Boolean(target?.routerConversationId && (target.messageId || target.replyId || target.runId));
     return (
       <HomeMatterRow
         key={item.id}
         item={item}
-        summaryMode={isWaitingLater ? "always" : "hover"}
-        taskProgressSummary={meta?.waitingReason}
-        suppressAssistantReply={isWaitingLater}
+        summaryMode="hover"
         runningLive={Boolean(meta?.isRunningActive)}
         holdRunningVisual={holdRunningVisual}
         waitingLater={isWaitingLater}
         unreadFailure={unreadFailureIds.has(item.id)}
+        failureTakeover={failureTakeoverByMatterId.get(item.id)}
         hoverRead={
           item.section === "recent" &&
           hoverReadTokenByMatterId[item.id] === matterHoverReadToken(item)
         }
-        agentKey={agentKeyByMatterId.get(item.id)}
         runningAgentKeys={runningAgentKeysByMatterId.get(item.id) ?? held?.agentKeys}
         workspaceEnv={workspaceEnvByMatterId.get(item.id)}
         highlighted={item.id === highlightedMatterId}
@@ -1360,9 +1375,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         onRegisterRow={registerRow}
         onSelect={handleSelectMatter}
         onPrefetch={handlePrefetchMatter}
-        onLocateLatest={handleLocateLatest}
-        handoffMention={matterHandoffMention}
-        onHandoff={handleHandoffMatter}
+        onLocateLatest={canLocate ? handleLocateLatest : undefined}
+        onOpenTask={onSelectThread}
         onStop={requestStopMatter}
         onMarkDone={meta?.canMarkDone ? handleMarkMatterDone : undefined}
         onToggleArchive={handleCardToggleArchive}
@@ -1587,15 +1601,12 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
             onToggleExpanded={() => setNeedsYouExpanded((prev) => !prev)}
             renderItem={(item) => {
               const key = needsYouRowKey(item);
-              const sourceTitle = needsYouSourceTitle(item);
               return (
                 <HomeTaskCard
                   key={key}
                   threadId={key}
                   needsYouKind={item.kind}
                   title={formatNeedsYouItemTitle(item, t)}
-                  detail={sourceTitle ? t("assistant.needsYou.fromTask", { task: sourceTitle }) : undefined}
-                  restingTimeLabel={item.timestamp ? progressTimeLabel(item.timestamp) : ""}
                   status="waiting"
                   stopping={false}
                   timeLabel=""
@@ -1622,8 +1633,6 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
                   onSelectThread={needsYouActions.handleLocateNeedsYou}
                   locating={false}
                   onLocateInConversation={needsYouActions.handleLocateNeedsYou}
-                  onHandoffTask={needsYouActions.handleQuoteNeedsYou}
-                  handoffMention={needsYouActions.needsYouHandoffMention}
                   onToggleArchive={noop}
                   onStopTask={noop}
                 />
@@ -1731,20 +1740,16 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
                 if (!taskThreadId) return undefined;
                 const title = needsYouSourceTitle(item);
                 if (!title) return undefined;
-                const thread = threadsById[taskThreadId] as Thread | undefined;
-                return {
-                  threadId: taskThreadId,
-                  title,
-                  ...(thread ? { status: resolveHomeTaskStatus(thread) } : {}),
-                };
+                return { threadId: taskThreadId, title };
               }}
               answeringQuestionOptionIds={answeringQuestionOptionIds}
               onOpenNeedsYou={needsYouActions.handleLocateNeedsYou}
               onQuoteNeedsYou={needsYouActions.handleQuoteNeedsYou}
-              onDismissNeedsYou={needsYouActions.handleDismissNeedsYou}
+              handoffMention={matterHandoffMention}
+              onHandoff={handleHandoffMatter}
               isNeedsYouDismissing={needsYouActions.isNeedsYouDismissing}
               onAnswerNeedsYou={needsYouActions.handleAnswerNeedsYou}
-              onAnswerNeedsYouInConversation={needsYouActions.handleAnswerNeedsYouInConversation}
+              onAnswerNeedsYouText={needsYouActions.handleAnswerNeedsYouText}
               findMatter={(id) => {
                 const matter = listed.get(id);
                 return (
@@ -1780,6 +1785,8 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
               onSelectTask={onSelectThread}
               onPrefetchTask={handlePrefetchTask}
               onPrefetchMatter={handlePrefetchMatter}
+              peekUnreadIdsRef={peekUnreadIdsRef}
+              onExpandTasks={handleExpandPeekTasks}
             />
             <HomeMatterContextMenu
               menu={hoverPeek.contextMenu}

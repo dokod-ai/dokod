@@ -1,5 +1,6 @@
 export const enAccountCenter = {
   cloudUsage: "Cloud Computer usage",
+  topupEmpty: "Enter an amount to see how many credits you’ll get and how long they’ll last.",
   topupSummary: "Top-up summary",
   paymentAmount: "Payment",
   planChange: "Plan change",
@@ -247,6 +248,7 @@ export const enAccountCenter = {
     note: "Pay for the year upfront. Savings are compared with 12 monthly payments.\nFirst-month discounts apply only to marked plans.\nMinutes reset monthly and do not roll over. Subscriptions renew automatically unless cancelled before the next charge.",
   },
   compare: {
+    catalogPrice: "List price, not the amount paid this period",
     title: "Compare plan benefits\nPricing\nUsage and overages\nCloud computer specifications and retention\nLocal & models",
     monthly: "Billed monthly, per month",
     yearly: "Billed yearly, per month",

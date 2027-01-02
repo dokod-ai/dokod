@@ -826,7 +826,6 @@ export const koAssistant = {
     setupCustomMcpFallback: "사용자 지정 MCP 연결",
     setupCustomMcpStepUp: "{{name}} 권한 부여",
     setupCustomMcpStepUpFallback: "사용자 지정 MCP 권한 부여",
-    fromTask: "작업 출처: {{task}}",
     relatedTask: "관련 작업",
     openToRespond: "열어서 응답",
   },

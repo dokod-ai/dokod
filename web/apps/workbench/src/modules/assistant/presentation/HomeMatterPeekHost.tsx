@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { useSnapshot } from "valtio";
 import type { Snapshot } from "valtio/vanilla";
 import { useService } from "@dokod/infra/di";
@@ -26,8 +26,9 @@ import { splitWaitingStatus, useNeedsYouTasks } from "../../../shared/needsYouTa
 import { accountPlanStore } from "../../../shared/planUpgrade";
 import { QuickTooltip } from "../../../shared/QuickTooltip";
 import { resolveAgentArtwork } from "../../../shared/chat/ChatLayout";
-import { distinctModelLabels, resolveThreadDisplayModel, threadDisplayModelLabel } from "../../../shared/chat/compactModelLabel";
+import { brandlessModelLabel, resolveThreadDisplayModel, threadDisplayModelLabel } from "../../../shared/chat/compactModelLabel";
 import { runFailureMessage } from "../../../shared/chat/failure";
+import { formatReasoningEffortLabel } from "../../../shared/chat/reasoningEffortLabel";
 import type { TaskPromptRound } from "../../../shared/chat/taskPromptHistory";
 import { getHoverPrefetcher, isMouseHoverPointer } from "../../../shared/hoverPrefetch";
 import { stripMarkdownForPlainText } from "../../../shared/chat/textPreview";
@@ -41,7 +42,7 @@ import {
 } from "../../agent/contract";
 import { agentRefKey } from "../../agent-management/contract";
 import {
-  computerShortNames,
+  computerTitle,
   computerUnavailable,
   isLocalComputer,
   type ComputerRecord,
@@ -64,6 +65,8 @@ import {
   type NeedsYouItem,
 } from "../domain/needsYouItems";
 import {
+  limitMatterPeekTasks,
+  matterPeekComputerId,
   selectMatterPeekTasks,
   selectMatterPrimaryTask,
   withMilestoneFailure,
@@ -90,6 +93,7 @@ import {
   HomeTaskPeekArtifactButton,
   HomeTaskPeekAssistantAvatar,
   HomeTaskPeekAvatar,
+  PeekHandoffButton,
   HomeTaskPeekHeaderDiff,
   HomeTaskPeekStepsReveal,
   HomeTaskPeekStepsTrigger,
@@ -135,14 +139,12 @@ function resolvePill(
   return matter.taskCount > 0 ? "done" : null;
 }
 
-/** The model a Task runs on; nothing while it is unknown. */
+/** The model a Task runs on and its reasoning effort; either is left out while it is unknown. */
 function MatterPeekTaskModel({
   thread,
-  labels,
   onOpenAgent,
 }: {
   readonly thread: Thread;
-  readonly labels: ReadonlyMap<string, string>;
   readonly onOpenAgent?: (computerId: string, agentKey: string) => void;
 }) {
   const displayModel = resolveThreadDisplayModel(thread);
@@ -152,7 +154,12 @@ function MatterPeekTaskModel({
   if (!displayModel.model) return null;
   const title = homeTaskAgentTitle({ agentLabel, ...displayModel });
   const name = threadDisplayModelLabel(displayModel);
-  const text = <span className="dokod-matter-peek__task-model">{labels.get(name) ?? name}</span>;
+  const effort = formatReasoningEffortLabel(displayModel.reasoningEffort);
+  const text = (
+    <span className="dokod-matter-peek__task-model">
+      {[brandlessModelLabel(name), effort].filter(Boolean).join(" ")}
+    </span>
+  );
   return (
     <QuickTooltip label={title} side="top">
       {onOpenAgent && agentKey && agentComputerId ? (
@@ -249,6 +256,7 @@ function isImageDeliverable(item: HomeTaskDeliverable): boolean {
 
 /** The Task peek card's face for a Matter: its state, task progress/summary, PRs and Tasks. */
 function MatterPeekCardContent({
+  headerAction,
   matter,
   tasks,
   detail,
@@ -263,7 +271,10 @@ function MatterPeekCardContent({
   onPeekDismiss,
   onPeekCancelClose,
   onPeekRequestClose,
+  peekUnreadIdsRef,
+  onExpandTasks,
 }: {
+  readonly headerAction?: ReactNode;
   readonly matter: MatterSummary;
   readonly tasks: readonly Thread[];
   readonly detail: MatterPeekDetailSlice | null;
@@ -279,6 +290,8 @@ function MatterPeekCardContent({
   readonly onPeekDismiss: () => void;
   readonly onPeekCancelClose: () => void;
   readonly onPeekRequestClose: () => void;
+  readonly peekUnreadIdsRef: RefObject<ReadonlySet<string>>;
+  readonly onExpandTasks: () => void;
 }) {
   const { locale, t } = useDokodI18n();
   const needsYou = useNeedsYouTasks();
@@ -300,29 +313,36 @@ function MatterPeekCardContent({
       ),
     [detail?.milestones, matter.previewTasks, tasks],
   );
-  const shortNames = useMemo(
-    () => computerShortNames([...homeComputers.computerById.values()]),
-    [homeComputers, locale],
-  );
   const heldUnreadIdsRef = useRef(new Set<string>());
-  const shown = useMemo(() => {
+  useLayoutEffect(() => {
+    peekUnreadIdsRef.current = heldUnreadIdsRef.current;
+  }, [peekUnreadIdsRef]);
+  const listed = useMemo(() => {
     for (const task of resolvedTasks) {
       if (task.progress?.canMarkDone) heldUnreadIdsRef.current.add(task.id);
     }
     return selectMatterPeekTasks(resolvedTasks, heldUnreadIdsRef.current);
   }, [resolvedTasks]);
+  const [tasksExpanded, setTasksExpanded] = useState(false);
+  const shown = useMemo(
+    () =>
+      tasksExpanded
+        ? listed
+        : limitMatterPeekTasks(listed, needsYou.taskIds, (id) => homeComputers.computerById.has(id)),
+    [homeComputers, listed, needsYou.taskIds, tasksExpanded],
+  );
   /** By the computer that has their files; a Task whose computer is not known is listed last, under no name. */
   const taskGroups = useMemo(() => {
     const groups = new Map<string, MatterPeekTask[]>();
     const unknown: MatterPeekTask[] = [];
     for (const item of shown) {
-      const computerId = item.thread.workspaceComputerId?.trim() || "";
-      const group = shortNames.has(computerId) ? (groups.get(computerId) ?? []) : unknown;
+      const computerId = matterPeekComputerId(item.thread, (id) => homeComputers.computerById.has(id));
+      const group = computerId ? (groups.get(computerId) ?? []) : unknown;
       group.push(item);
       if (group !== unknown) groups.set(computerId, group);
     }
     return [...groups, ...(unknown.length > 0 ? [["", unknown] as const] : [])];
-  }, [shortNames, shown]);
+  }, [homeComputers, shown]);
   const summaryTask = useMemo(
     () => selectMatterPrimaryTask(resolvedTasks, needsYou.taskIds),
     [needsYou.taskIds, resolvedTasks],
@@ -459,15 +479,6 @@ function MatterPeekCardContent({
       })
     : "";
   const matterTitle = matter.title || t("assistant.matters.untitled");
-  const modelLabels = useMemo(
-    () =>
-      distinctModelLabels(
-        shown.map(({ thread }) => threadDisplayModelLabel(resolveThreadDisplayModel(thread))),
-        // No icon stands beside it, so only Claude's own names go without the maker.
-        (label) => label.replace(/^Claude /, ""),
-      ),
-    [shown],
-  );
   const pill = resolvePill(matter, summaryTask, isSummaryStopping, asksOwner);
   const summaryTone =
     summaryTaskStatus && splitWaitingStatus(summaryTaskStatus, summaryTask?.id, needsYou);
@@ -753,6 +764,7 @@ function MatterPeekCardContent({
               <HomeTaskPeekHeaderDiff diff={taskDiff} identityKey={taskDiffIdentityKey} />
             ) : null}
           </div>
+          {headerAction}
         </div>
         <HomeTaskPeekStepsReveal
           threadId={stepsTaskId}
@@ -896,13 +908,12 @@ function MatterPeekCardContent({
             {singleComputer ? (
               <MatterPeekComputer
                 computer={singleComputer}
-                name={shortNames.get(singleComputer.computerId) ?? singleComputer.name}
+                name={computerTitle(singleComputer, homeComputers.computers)}
                 tasks={[summaryTask]}
               />
             ) : null}
             <MatterPeekTaskModel
               thread={summaryTask}
-              labels={modelLabels}
               onOpenAgent={(computerId, agentKey) => {
                 onPeekDismiss();
                 handleOpenAgent(computerId, agentKey);
@@ -917,12 +928,15 @@ function MatterPeekCardContent({
             const threads = items.map(({ thread }) => thread);
             const offline = isHeldUpOffline(computer, threads);
             return (
-              <div key={computerId}>
+              <div
+                key={computerId}
+                className={computer || taskGroups.length > 1 ? "dokod-matter-peek__computer-tasks" : undefined}
+              >
                 <div className="dokod-matter-peek__tasks-head">
                   {computer ? (
                     <MatterPeekComputer
                       computer={computer}
-                      name={shortNames.get(computerId) ?? computer.name}
+                      name={computerTitle(computer, homeComputers.computers)}
                       tasks={threads}
                     />
                   ) : taskGroups.length > 1 ? (
@@ -978,14 +992,26 @@ function MatterPeekCardContent({
                           {todo.completedSteps}/{todo.totalSteps}
                         </span>
                       ) : null}
-                      <MatterPeekTaskModel thread={thread} labels={modelLabels} />
+                      <MatterPeekTaskModel thread={thread} />
                     </button>
                   );
                 })}
               </div>
             );
           })}
-          {hiddenCount > 0 ? (
+          {shown.length < listed.length ? (
+            <button
+              type="button"
+              className="dokod-matter-peek__more"
+              onClick={() => {
+                playUiSound("tick");
+                setTasksExpanded(true);
+                onExpandTasks();
+              }}
+            >
+              {t("assistant.matters.moreTasks", { count: hiddenCount })}
+            </button>
+          ) : hiddenCount > 0 ? (
             <span className="dokod-matter-peek__more">
               {t("assistant.matters.moreTasks", { count: hiddenCount })}
             </span>
@@ -1005,10 +1031,9 @@ function MatterNeedsYouPeek({
   answeringQuestionOptionIds,
   onOpenNeedsYou,
   onQuoteNeedsYou,
-  onDismissNeedsYou,
   isNeedsYouDismissing,
   onAnswerNeedsYou,
-  onAnswerNeedsYouInConversation,
+  onAnswerNeedsYouText,
   onSelectTask,
 }: {
   readonly rowKey: string;
@@ -1020,18 +1045,18 @@ function MatterNeedsYouPeek({
     | "handlePeekClose"
     | "handlePeekCancelClose"
     | "handlePeekRequestClose"
+    | "holdPeekForAnswer"
     | "dismissPeekAndRowTooltip"
   >;
   readonly resolveNeedsYouTask: (
     item: NeedsYouItem,
-  ) => { readonly threadId: string; readonly title: string; readonly status?: HomeTaskStatus } | undefined;
+  ) => { readonly threadId: string; readonly title: string } | undefined;
   readonly answeringQuestionOptionIds: Readonly<Record<string, string>>;
   readonly onOpenNeedsYou: (key: string) => void;
   readonly onQuoteNeedsYou: (key: string) => void;
-  readonly onDismissNeedsYou: (key: string) => void;
   readonly isNeedsYouDismissing: (item: NeedsYouItem) => boolean;
   readonly onAnswerNeedsYou: (key: string, optionId: string) => void;
-  readonly onAnswerNeedsYouInConversation: (key: string) => void;
+  readonly onAnswerNeedsYouText: (key: string, text: string) => void;
   readonly onSelectTask: (threadId: string) => void;
 }) {
   const { t } = useDokodI18n();
@@ -1047,21 +1072,18 @@ function MatterNeedsYouPeek({
     item.kind === "question" ||
     (item.kind === "setup-request" && Boolean(item.routerConversationId));
   const quoteMention = useCallback(
-    () => buildNeedsYouItemQuote(item, formatNeedsYouItemTitle(item, t)),
+    () => buildNeedsYouItemQuote(item, t),
     [item, t],
   );
-  const handleDismiss = useCallback(() => {
-    hoverPeek.dismissPeekAndRowTooltip();
-    onDismissNeedsYou(rowKey);
-  }, [hoverPeek, onDismissNeedsYou, rowKey]);
   const handleAnswer = useCallback(
     (optionId: string) => onAnswerNeedsYou(rowKey, optionId),
     [onAnswerNeedsYou, rowKey],
   );
-  const handleAnswerInConversation = useCallback(() => {
-    hoverPeek.dismissPeekAndRowTooltip();
-    onAnswerNeedsYouInConversation(rowKey);
-  }, [hoverPeek, onAnswerNeedsYouInConversation, rowKey]);
+  const { holdPeekForAnswer } = hoverPeek;
+  const handleSubmitAnswer = useCallback(
+    (text: string) => onAnswerNeedsYouText(rowKey, text),
+    [onAnswerNeedsYouText, rowKey],
+  );
   const dismissing = isNeedsYouDismissing(item);
   const answeringOptionId =
     item.kind === "question" ? answeringQuestionOptionIds[item.replyId] : undefined;
@@ -1075,17 +1097,16 @@ function MatterNeedsYouPeek({
       ...(q?.details?.trim() ? { details: q.details.trim() } : {}),
       prompt: q?.prompt || formatNeedsYouItemTitle(item, t),
       options: q?.options ?? [],
-      ...(q ? { onAnswer: handleAnswer, onAnswerInConversation: handleAnswerInConversation } : {}),
+      ...(q ? { onAnswer: handleAnswer, onSubmitAnswer: handleSubmitAnswer, onAnswerEditingChange: holdPeekForAnswer } : {}),
       answeringOptionId,
-      onDismiss: item.dismissible ? handleDismiss : undefined,
       dismissing: dismissing || Boolean(answeringOptionId),
     };
   }, [
     answeringOptionId,
     dismissing,
     handleAnswer,
-    handleAnswerInConversation,
-    handleDismiss,
+    handleSubmitAnswer,
+    holdPeekForAnswer,
     item,
     rowKey,
     t,
@@ -1097,18 +1118,12 @@ function MatterNeedsYouPeek({
     return {
       threadId: linkedTask.threadId,
       title: linkedTask.title,
-      ...(linkedTask.status
-        ? {
-            status: linkedTask.status,
-            statusLabel: t(`assistant.tasksRail.status.${linkedTask.status}`),
-          }
-        : {}),
       onOpen: () => {
         hoverPeek.dismissPeekAndRowTooltip();
         onSelectTask(linkedTask.threadId);
       },
     };
-  }, [hoverPeek, linkedTask, onSelectTask, t]);
+  }, [hoverPeek, linkedTask, onSelectTask]);
 
   return (
     <HomeTaskRailPeekShell
@@ -1139,10 +1154,11 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
   answeringQuestionOptionIds,
   onOpenNeedsYou,
   onQuoteNeedsYou,
-  onDismissNeedsYou,
+  handoffMention,
+  onHandoff,
   isNeedsYouDismissing,
   onAnswerNeedsYou,
-  onAnswerNeedsYouInConversation,
+  onAnswerNeedsYouText,
   findMatter,
   findTasks,
   findDetail,
@@ -1152,6 +1168,8 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
   onSelectTask,
   onPrefetchTask,
   onPrefetchMatter,
+  peekUnreadIdsRef,
+  onExpandTasks,
 }: {
   readonly hoverPeek: Pick<
     HoverPeek,
@@ -1160,6 +1178,7 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
     | "handlePeekClose"
     | "handlePeekCancelClose"
     | "handlePeekRequestClose"
+    | "holdPeekForAnswer"
     | "handlePullRequestOpen"
     | "dismissPeekAndRowTooltip"
   >;
@@ -1167,14 +1186,15 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
   readonly findNeedsYou: (rowKey: string) => NeedsYouItem | undefined;
   readonly resolveNeedsYouTask: (
     item: NeedsYouItem,
-  ) => { readonly threadId: string; readonly title: string; readonly status?: HomeTaskStatus } | undefined;
+  ) => { readonly threadId: string; readonly title: string } | undefined;
   readonly answeringQuestionOptionIds: Readonly<Record<string, string>>;
   readonly onOpenNeedsYou: (key: string) => void;
   readonly onQuoteNeedsYou: (key: string) => void;
-  readonly onDismissNeedsYou: (key: string) => void;
+  readonly handoffMention: (item: MatterSummary) => string;
+  readonly onHandoff: (item: MatterSummary) => void;
   readonly isNeedsYouDismissing: (item: NeedsYouItem) => boolean;
   readonly onAnswerNeedsYou: (key: string, optionId: string) => void;
-  readonly onAnswerNeedsYouInConversation: (key: string) => void;
+  readonly onAnswerNeedsYouText: (key: string, text: string) => void;
   readonly findMatter: (matterId: string) => MatterSummary | undefined;
   readonly findTasks: (matter: MatterSummary) => readonly Thread[];
   readonly findDetail: (matterId: string) => MatterPeekDetailSlice | null;
@@ -1184,6 +1204,9 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
   readonly onSelectTask: (threadId: string) => void;
   readonly onPrefetchTask: (threadId: string) => Promise<void>;
   readonly onPrefetchMatter: (matterId: string) => Promise<void>;
+  /** Receives the Tasks that were unread when the card opened; they keep their place on it. */
+  readonly peekUnreadIdsRef: RefObject<ReadonlySet<string>>;
+  readonly onExpandTasks: (matterId: string) => void;
 }) {
   const { peekController } = hoverPeek;
   const { threadId: matterId, syncEnabled } = useSyncExternalStore(
@@ -1204,10 +1227,9 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
         answeringQuestionOptionIds={answeringQuestionOptionIds}
         onOpenNeedsYou={onOpenNeedsYou}
         onQuoteNeedsYou={onQuoteNeedsYou}
-        onDismissNeedsYou={onDismissNeedsYou}
         isNeedsYouDismissing={isNeedsYouDismissing}
         onAnswerNeedsYou={onAnswerNeedsYou}
-        onAnswerNeedsYouInConversation={onAnswerNeedsYouInConversation}
+        onAnswerNeedsYouText={onAnswerNeedsYouText}
         onSelectTask={onSelectTask}
       />
     );
@@ -1225,6 +1247,17 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
     >
       <MatterPeekCardContent
         key={matterId}
+        headerAction={matter.taskThreadIds.length > 0 ? (
+          <div className="dokod-home-task-peek__head-actions">
+            <PeekHandoffButton
+              mention={() => handoffMention(matter)}
+              onHandoff={() => {
+                hoverPeek.dismissPeekAndRowTooltip();
+                onHandoff(matter);
+              }}
+            />
+          </div>
+        ) : null}
         matter={matter}
         tasks={findTasks(matter)}
         detail={findDetail(matterId)}
@@ -1244,6 +1277,8 @@ export const HomeMatterPeekHost = memo(function HomeMatterPeekHost({
         onPeekDismiss={hoverPeek.dismissPeekAndRowTooltip}
         onPeekCancelClose={() => hoverPeek.handlePeekCancelClose(matterId)}
         onPeekRequestClose={() => hoverPeek.handlePeekRequestClose(matterId)}
+        peekUnreadIdsRef={peekUnreadIdsRef}
+        onExpandTasks={() => onExpandTasks(matterId)}
       />
     </HomeTaskRailPeekShell>
   );

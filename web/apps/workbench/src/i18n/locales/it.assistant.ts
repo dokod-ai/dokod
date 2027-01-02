@@ -826,7 +826,6 @@ export const itAssistant = {
     setupCustomMcpFallback: "Connetti MCP personalizzato",
     setupCustomMcpStepUp: "Concedi autorizzazioni per {{name}}",
     setupCustomMcpStepUpFallback: "Concedi autorizzazioni MCP personalizzate",
-    fromTask: "Dall’attività: {{task}}",
     relatedTask: "Attività correlata",
     openToRespond: "Apri per rispondere",
   },

@@ -1,5 +1,6 @@
 import { useDriveSave } from "../../modules/drive/presentation";
 import "./chat.css";
+import { precedingItemIds } from "./replySpacing";
 import "../inlineCard.css";
 import "../../modules/agent/presentation/taskTrace.css";
 import {
@@ -753,7 +754,17 @@ function Thread(p: ConversationMessagesProps) {
     }
     return "idle";
   };
-  const renderTimelineAttachment = (a: Attachment) => displayAttachment(a, compactReplies);
+  const redundantAttachments = useMemo(() => {
+    const byReply = p.redundantAttachmentByReplyId;
+    if (!byReply) return undefined;
+    return precedingItemIds(
+      rows, messages, layout, timeSeparatorByIndex,
+      (previous, current) => byReply.get(current) === previous,
+      windowBounds.start, windowBounds.end,
+    );
+  }, [p.redundantAttachmentByReplyId, rows, messages, layout, timeSeparatorByIndex, windowBounds.start, windowBounds.end]);
+  const renderTimelineAttachment = (a: Attachment) =>
+    redundantAttachments?.has(a.id) ? null : displayAttachment(a, compactReplies);
   const callbackRef = useRef({
     onLinkAction: p.onLinkAction,
     loadMessageBody: p.loadMessageBody,

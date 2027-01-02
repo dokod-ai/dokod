@@ -828,7 +828,6 @@ export const esAssistant = {
     setupCustomMcpFallback: "Conectar MCP personalizado",
     setupCustomMcpStepUp: "Conceder permisos a {{name}}",
     setupCustomMcpStepUpFallback: "Conceder permisos de MCP personalizado",
-    fromTask: "De la tarea: {{task}}",
     relatedTask: "Tarea relacionada",
     openToRespond: "Abrir para responder",
   },

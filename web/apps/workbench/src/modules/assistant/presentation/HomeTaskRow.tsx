@@ -1,10 +1,9 @@
 import { memo, type ComponentProps } from "react";
-import { useDokodI18n } from "../../../i18n";
 import type { TaskWorkspaceEnvironment } from "../../../shared/taskWorkspaceLocation";
 import type { HomeTaskPeekData } from "../domain/homeTaskPeek";
 import { canArchiveAsTask, canQuickArchiveHomeTask, isTakenByArchiveAll } from "../domain/homeTasksOrder";
 import { HomeTaskCard } from "./HomeTaskCard";
-import { waitingLaterLabel, type HomeTaskCardDerived, type HomeTaskEntry } from "./homeTaskRailShared";
+import type { HomeTaskCardDerived, HomeTaskEntry } from "./homeTaskRailShared";
 import { TaskHeightRowSlot, type HeightPresencePhase } from "./HomeTasksHeightMotion";
 
 /** What a row can do. One object for all rows, so a changed Task redraws only its own row. */
@@ -25,8 +24,6 @@ export type HomeTaskRowActions = Pick<
   | "onSelectThread"
   | "onLocateInConversation"
   | "onPrefetchThread"
-  | "onHandoffTask"
-  | "handoffMention"
   | "onToggleArchive"
   | "onMarkDone"
   | "onStopTask"
@@ -76,7 +73,6 @@ export const HomeTaskRow = memo(function HomeTaskRow({
     thread.currentRunState === "pending" ||
     thread.currentRunState === "running" ||
     thread.currentRunState === "cancel_requested";
-  const { t } = useDokodI18n();
   // Archiving a Task that waits stays in its menu; what its row offers is to set the wait aside.
   const canArchive = canQuickArchiveHomeTask(thread, status, archived);
   const canMarkDone =
@@ -105,7 +101,6 @@ export const HomeTaskRow = memo(function HomeTaskRow({
               title={derived.title}
               status={status}
               stopping={stopping}
-              detail={status === "waiting" ? waitingLaterLabel(thread.progress, t) : undefined}
               timeLabel={derived.timeLabel}
               runningStartedAtMs={derived.runningStartedAtMs}
               canArchive={canArchive}

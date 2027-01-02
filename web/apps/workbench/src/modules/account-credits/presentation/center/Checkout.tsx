@@ -92,7 +92,7 @@ function TopUpOptions({
   tier?: string;
   onUsage(): void;
 }) {
-  const { t, locale } = useDokodI18n();
+  const { t } = useDokodI18n();
   const session = useCenter(),
     state = useCenterState();
   const balance = state.wallet.data?.balance ?? available;
@@ -225,7 +225,7 @@ function TopUpOptions({
           ) : (
             <p>{t(selection !== "custom" || input.trim()
               ? "accountCenter.invalidAmount"
-              : locale === "zh-CN" ? "accountCenter.topupEmpty" : "accountCenter.enter")}</p>
+              : size ? "accountCenter.topupEmpty" : "accountCenter.enter")}</p>
           )}
         </div>
         <div className="ac-review-pay">
