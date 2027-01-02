@@ -18,7 +18,7 @@ import { CloseIcon } from "@dokod/ui-system/icons/system-icons";
 
 import { formatLocaleNumber, useDokodI18n } from "../../../i18n";
 import { formatBytes } from "../../workspaces/contract";
-import { chooseDownload, downloadPercent, roughTime } from "../application/downloads";
+import { chooseDownload, downloadPercent, roughTime, savePickedFile, type WrongDownload } from "../application/downloads";
 import type { DesktopBrowserDownload, DesktopBrowserDownloadAction } from "../contract";
 import { DownloadStateIcon } from "./DownloadStateIcon";
 
@@ -79,25 +79,69 @@ function useMainAction({ state }: DesktopBrowserDownload) {
   return { action, label: t(`workspaces.preview.desktopBrowserDownload.${action}`) } as const;
 }
 
-function SaveDownload({ id }: { id: string }) {
+/** The upload of a saved download to Drive: the file that the user picks may be another one. */
+function useDownloadSave(download: DesktopBrowserDownload) {
   const { t } = useDokodI18n();
   const saves = useService(IDriveSaves);
   const viewer = useService(IDriveItemViewer);
-  const state = useSnapshot(saves.store)["file:desktop:" + id];
+  const [choosing, setChoosing] = useState(false);
+  const [wrong, setWrong] = useState<WrongDownload | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const state = useSnapshot(saves.store)["file:desktop:" + download.id];
   const item = state?.item;
   const saving = state?.status === "saving";
-  return (
-    <Button type="button" variant="outline" size="xs" disabled={saving}
-      onClick={() => item ? viewer.openById(item.id) : chooseDownload(saves, id)}>
-      {item ? t("agent.deliverables.viewSavedInDrive") : saving ? t("drive.preview.savingToDrive") : t("common.driveSave.choose")}
-    </Button>
-  );
+  // Downloading it again keeps the id, but a file picked for the last one says nothing about this one.
+  const downloading = download.state === "saving";
+  useEffect(() => {
+    if (downloading) setWrong(null);
+  }, [downloading]);
+  const choose = () => {
+    setChoosing(true);
+    chooseDownload(saves, download, (result) => {
+      setChoosing(false);
+      if (result !== "cancelled") setWrong(result === "uploading" ? null : result);
+    });
+  };
+  const uploadSeparately = (file: File) => {
+    setUploading(true);
+    void savePickedFile(saves, file).finally(() => {
+      setUploading(false);
+      setWrong(null);
+    });
+  };
+  if (download.state !== "saved") return { busy: false, button: null, notice: null };
+  return {
+    /** The user is in the middle of it, so the line has to stay. */
+    busy: choosing || wrong !== null,
+    button: wrong ? null : (
+      <Button type="button" variant="outline" size="xs" disabled={saving}
+        onClick={() => item ? viewer.openById(item.id) : choose()}>
+        {item ? t("agent.deliverables.viewSavedInDrive") : saving ? t("drive.preview.savingToDrive") : t("common.driveSave.choose")}
+      </Button>
+    ),
+    notice: wrong ? (
+      <div role="alert" data-slot="desktop-browser-download-wrong-file" className="flex flex-col gap-1.5">
+        <span className="[overflow-wrap:anywhere] text-[var(--status-warning-strong)]">
+          {t(`common.driveSave.wrongFile.${wrong.reason}`, { downloaded: download.filename, picked: wrong.file.name })}
+        </span>
+        <span className="flex flex-wrap gap-2">
+          <Button type="button" size="xs" disabled={uploading} onClick={choose}>
+            {t("common.driveSave.chooseAgain")}
+          </Button>
+          <Button type="button" size="xs" variant="outline" disabled={uploading} onClick={() => uploadSeparately(wrong.file)}>
+            {uploading ? t("drive.preview.savingToDrive") : t("common.driveSave.uploadSeparately")}
+          </Button>
+        </span>
+      </div>
+    ) : null,
+  };
 }
 
 /** A download in a tab that has no page, where the page would be. */
 export function DownloadCard({ download, act }: DownloadProps) {
   const { t } = useDokodI18n();
   const { action, label } = useMainAction(download);
+  const save = useDownloadSave(download);
   return (
     <Empty
       className="text-[var(--text-primary)]"
@@ -117,7 +161,8 @@ export function DownloadCard({ download, act }: DownloadProps) {
       </EmptyHeader>
       <EmptyContent className="gap-4">
         <DownloadProgress download={download} />
-        {download.state === "saved" ? <SaveDownload id={download.id} /> : null}
+        {save.notice}
+        {save.button}
         <Button
           type="button"
           size="sm"
@@ -162,7 +207,8 @@ function DownloadLine({ download, act, mayLeave }: DownloadProps & { readonly ma
   const { action, label } = useMainAction(download);
   const leave = useRef(() => {});
   leave.current = () => act(download.id, "dismiss");
-  const leaves = download.state === "saved" && mayLeave;
+  const save = useDownloadSave(download);
+  const leaves = download.state === "saved" && mayLeave && !save.busy;
   useEffect(() => {
     if (!leaves) return undefined;
     const timer = setTimeout(() => leave.current(), SAVED_LINE_MS);
@@ -182,8 +228,9 @@ function DownloadLine({ download, act, mayLeave }: DownloadProps & { readonly ma
           <DownloadStatus download={download} />
         </div>
         <DownloadProgress download={download} />
+        {save.notice}
       </div>
-      {download.state === "saved" ? <SaveDownload id={download.id} /> : null}
+      {save.button}
       <Button type="button" size="xs" variant="ghost" onClick={() => act(download.id, action)}>
         {label}
       </Button>

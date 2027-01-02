@@ -1,6 +1,12 @@
 export const enCommon = {
   driveSave: {
     choose: "Choose downloaded file to upload to Drive",
+    wrongFile: {
+      name: "You downloaded {{downloaded}}, but chose {{picked}}.",
+      size: "The {{picked}} you chose is not the same size as the downloaded file.",
+    },
+    chooseAgain: "Choose again",
+    uploadSeparately: "Upload this file separately",
     imageUnavailable: "The browser cannot read the original image. Check whether the site allows cross-origin access and direct downloads.",
   },
   desktopUpdate: {

@@ -836,7 +836,7 @@ export function DesktopBrowserPanel({
         {activeVisibleTab?.failure && activeVisibleTab.ownerKind !== "agent" ? (
           <PageFailure tab={activeVisibleTab} reload={() => void bridge?.reload()} />
         ) : download ? (
-          <DownloadCard download={download} act={actOnDownload} />
+          <DownloadCard key={download.id} download={download} act={actOnDownload} />
         ) : activeVisibleTab?.loading ? (
           <div className="absolute inset-0">
             <DelayedDocumentLoader kind="website" delayMs={150} />

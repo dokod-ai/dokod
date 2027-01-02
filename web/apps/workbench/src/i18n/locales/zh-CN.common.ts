@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const zhCNCommon = {
   driveSave: {
     choose: "选择刚下载的文件上传到云盘",
+    wrongFile: {
+      name: "刚下载的是 {{downloaded}}，选中的是 {{picked}}。",
+      size: "选中的 {{picked}} 和刚下载的文件大小不同，可能不是同一个。",
+    },
+    chooseAgain: "重新选择",
+    uploadSeparately: "单独上传这个文件",
     imageUnavailable: "浏览器无法读取原图，请检查原图链接是否直接可用、网站是否允许跨域访问。",
   },
   desktopUpdate: {

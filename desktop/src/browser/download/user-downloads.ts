@@ -1,6 +1,7 @@
 /** The downloads of the user in the tabs of the local browser, for the workbench to show. */
 
 import { randomUUID } from "node:crypto";
+import { statSync } from "node:fs";
 import { basename } from "node:path";
 
 import { saveUserDownload } from "./downloads.ts";
@@ -16,6 +17,8 @@ export interface UserDownload {
   readonly receivedBytes: number;
   /** 0 when the server does not say. */
   readonly totalBytes: number;
+  /** What the saved file takes on disk. */
+  readonly savedBytes?: number;
   readonly secondsLeft?: number;
 }
 
@@ -28,14 +31,23 @@ interface Entry {
   state: UserDownload["state"];
   receivedBytes: number;
   totalBytes: number;
+  savedBytes?: number | undefined;
   secondsLeft: number | undefined;
   /** Absent until Chromium has begun a repeated download. */
   item: Electron.DownloadItem | null;
 }
 
+function sizeOnDisk(path: string): number | undefined {
+  try {
+    return statSync(path).size;
+  } catch {
+    return undefined;
+  }
+}
+
 const isWebAddress = (url: string) => /^https?:/iu.test(url);
 
-function summaryOf({ id, tabId, source, filename, state, receivedBytes, totalBytes, secondsLeft }: Entry): UserDownload {
+function summaryOf({ id, tabId, source, filename, state, receivedBytes, totalBytes, savedBytes, secondsLeft }: Entry): UserDownload {
   return {
     id,
     tabId,
@@ -45,6 +57,7 @@ function summaryOf({ id, tabId, source, filename, state, receivedBytes, totalByt
     state,
     receivedBytes,
     totalBytes,
+    ...(state === "saved" && savedBytes !== undefined ? { savedBytes } : {}),
     ...(state === "saving" && secondsLeft !== undefined ? { secondsLeft } : {}),
   };
 }
@@ -173,6 +186,7 @@ export class UserDownloads {
   private settle(entry: Entry, item: Electron.DownloadItem | null, state: "saved" | "failed" | "cancelled"): void {
     if (entry.item !== item || entry.state !== "saving") return;
     entry.state = state;
+    entry.savedBytes = state === "saved" ? sizeOnDisk(entry.path) : undefined;
     this.options.onChanged();
     if (state !== "cancelled") this.options.onFinished(summaryOf(entry));
   }

@@ -149,6 +149,8 @@ export interface DesktopBrowserDownload {
   readonly receivedBytes: number;
   /** 0 when the server does not say. */
   readonly totalBytes: number;
+  /** What the saved file takes on disk. Absent in clients that do not measure it. */
+  readonly savedBytes?: number;
   readonly secondsLeft?: number;
 }
 
