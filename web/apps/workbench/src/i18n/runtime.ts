@@ -1,3 +1,4 @@
+import { UNRESOLVED_PARAMS } from "./keyParam";
 import {
   assistantSettingsSectionSet,
   coreLocaleLoaders as initialCoreLoaders,
@@ -387,9 +388,7 @@ const MAX_PARAM_TEXTS = 5000;
 const textOrigins = new Map<string, TextOrigin[]>();
 // Text without params is bounded by the dictionaries; text with params is not, so it is capped.
 const paramTexts = new Set<string>();
-/** Separates an unresolved key from its params, which have to stay with it until it resolves. */
-const UNRESOLVED_PARAMS = "\u2063";
-/** Params that hold a message `t` gave. Any other param can be a name the user chose. */
+/** Params that hold a message `t` gave. Any other param can be a name the user chose, so it stays as it is. */
 const messageParams: ReadonlySet<string> = new Set(["error", "message", "reason"]);
 
 function rememberOrigin(text: string, key: string, params?: DokodTranslateParams): void {
@@ -409,13 +408,12 @@ function rememberOrigin(text: string, key: string, params?: DokodTranslateParams
   }
 }
 
-/** A param can be a key, or a key that had not resolved yet; both are given in the language of the text. */
+/** Gives the marked keys and the messages among the params in the language of the text. */
 function translateParams(locale: DokodLocale, params: DokodTranslateParams): DokodTranslateParams {
   let translated: Record<string, unknown> | undefined;
   for (const [name, value] of Object.entries(params)) {
     if (typeof value !== "string" || !value) continue;
-    const isText = messageParams.has(name) || value.includes(UNRESOLVED_PARAMS);
-    if (!isText && !(value.includes(".") && runtimeForLocale(locale).has(value))) continue;
+    if (!messageParams.has(name) && !value.includes(UNRESOLVED_PARAMS)) continue;
     const text = translateText(locale, value);
     if (text !== value) (translated ??= { ...params })[name] = text;
   }

@@ -104,6 +104,7 @@ const {
   setDokodLocale,
   t,
 } = await import("./runtime.ts");
+const { keyParam } = await import("./keyParam.ts");
 
 describe("initDokodI18n core vs optional route namespace isolation", () => {
   it("resolves cleanly when an optional route namespace fails fast while core loads slowly, while setDokodLocale stays atomic", async () => {
@@ -209,7 +210,7 @@ describe("initDokodI18n core vs optional route namespace isolation", () => {
       await setDokodLocale("ko");
       const storedKey = t("common.boot.late", { name: "A" });
       const otherKey = t("common.boot.late", { name: "B" });
-      const nested = t("common.boot.late", { name: "common.boot.sync" + "ing" });
+      const nested = t("common.boot.late", { name: keyParam("common.boot.syncing") });
       assert.match(storedKey, /^common\.boot\.late/, "the dictionary does not have it yet");
       const storedText = t("common.boot.syncing");
       assert.equal(storedText, "core-sync-ko");
@@ -218,7 +219,13 @@ describe("initDokodI18n core vs optional route namespace isolation", () => {
       assert.equal(t(storedText), "core-sync-it");
       assert.equal(t(storedKey), "late-it-A", "a stored key keeps its params");
       assert.equal(t(otherKey), "late-it-B");
-      assert.equal(t(nested), "late-it-core-sync-it", "a param that is a key is translated");
+      assert.equal(t(nested), "late-it-core-sync-it", "a param marked as a key is translated");
+      assert.equal(
+        t("common.boot.late", { name: "common.boot.syncing" }),
+        "late-it-common.boot.syncing",
+        "a name that reads like a key stays as the user wrote it",
+      );
+      assert.equal(t("common.boot.late", { name: storedText }), "late-it-core-sync-ko", "so does one that reads like copy");
       const shared = t("common.boot.same");
       t("common.boot.sameToo");
       const storedWithParams = t(storedKey);

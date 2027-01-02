@@ -30,6 +30,7 @@ import {
   UserLinedIcon,
 } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
+import { keyParam } from "../../../i18n/keyParam";
 import {
   ASSISTANT_HOME_LAYOUT_STORAGE_KEY_BOOT,
   readHomeRightRailTabOrder,
@@ -272,7 +273,7 @@ export function WorkbenchEntriesSetting({
       "navigation",
       placeNavigationSurface(currentNav, surface, nextShown ? "sidebar" : "accountMenu"),
     );
-    const name = `common.nav.${surface}`;
+    const name = keyParam(`common.nav.${surface}`);
     announce(
       nextShown
         ? t("settings.workbenchEntries.feedback.sidebarShown", { name })
@@ -301,7 +302,7 @@ export function WorkbenchEntriesSetting({
       "hiddenComposerTriggers",
       composerTriggers.filter(item => (item === trigger ? !nextShown : currentHidden.includes(item))),
     );
-    const name = `settings.featureBar.${trigger}`;
+    const name = keyParam(`settings.featureBar.${trigger}`);
     announce(
       nextShown
         ? t("settings.workbenchEntries.feedback.composerShown", { name })

@@ -8,6 +8,7 @@ import {
   type PlanLimit,
 } from "@dokod/sdk";
 import { t } from "../i18n";
+import { keyParam } from "../i18n/keyParam";
 import { accountPlanStore, type PlanRefusal } from "./planUpgrade";
 
 const runtimeErrorTypes = [
@@ -96,10 +97,11 @@ export function planUpgradeRefusalOf(error: unknown): PlanRefusal {
 }
 
 const planTiers = new Set(["free", "lite", "plus", "ultra"]);
-const planNameKey = (group: "planTier" | "planSubject", plan: string) =>
-  planTiers.has(plan) ? `common.requestErrors.${group}.${plan}` : plan;
+const planNameParam = (group: "planTier" | "planSubject", plan: string) =>
+  planTiers.has(plan) ? keyParam(`common.requestErrors.${group}.${plan}`) : plan;
 /** A plan's name as the user knows it. */
-export const planTierName = (plan: string) => t(planNameKey("planTier", plan));
+export const planTierName = (plan: string) =>
+  planTiers.has(plan) ? t(`common.requestErrors.planTier.${plan as "free"}`) : plan;
 
 /** The plan limit a refusal names, in the user's words: the tier's limit and, when one exists, the tier that lifts it. */
 export function planLimitMessage(limit: PlanLimit): string {
@@ -108,9 +110,9 @@ export function planLimitMessage(limit: PlanLimit): string {
   const scale = limit.kind === "spec" ? 60 : 1;
   const values = {
     // Keys, so the name follows the language of the sentence.
-    plan: planNameKey("planSubject", limit.plan),
+    plan: planNameParam("planSubject", limit.plan),
     limit: limit.limit * scale,
-    required: planNameKey("planTier", limit.requiredPlan),
+    required: planNameParam("planTier", limit.requiredPlan),
     requiredLimit: limit.requiredLimit * scale,
   };
   return limit.requiredPlan
