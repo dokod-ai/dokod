@@ -765,6 +765,11 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
   const archiveMatter = useDetachedCallback(
     (item: MatterSummary, press?: ArchivePress, stopTasks = false): Promise<boolean> => {
       const undoKey = `matter:${item.id}`;
+      // Read before its Tasks stop, as the owner saw it when archiving.
+      const shownTitle = matterShownTitle(item, {
+        threadsById: workbench.store.threadsById,
+        detailById: matters.store.detailById,
+      });
       if (lastMatterUndoKeyRef.current) {
         inbox.archiveUndo.withdraw(lastMatterUndoKeyRef.current);
       }
@@ -832,7 +837,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
           if (press && !press.button) {
             if (!undone) prompt = showUndoRow(press);
           } else if (!prompt) {
-            toast(item.title || t("assistant.matters.untitled"), {
+            toast(shownTitle || t("assistant.matters.untitled"), {
               action: {
                 label: t("common.actions.undo"),
                 onClick: () => {
@@ -865,7 +870,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       }
       return archivedPromise;
     },
-    [inbox, matters, showArchivedRow, t, taskArchive],
+    [inbox, matters, showArchivedRow, t, taskArchive, workbench],
   );
 
   const handleCardToggleArchive = useDetachedCallback(

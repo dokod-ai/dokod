@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import type { MatterConversationReply, Thread } from "@dokod/sdk";
+import type { MatterConversationReply, MatterSummary, Thread } from "@dokod/sdk";
 
 const I18N_STUB_URL =
   "data:text/javascript,export function t(key){return key;} export function formatLocaleDateTime(v){return String(v ?? '');} export function getDokodLocale(){return 'en';}";
@@ -34,6 +34,7 @@ const {
   computeActiveMattersCount,
   hasUnreadFailure,
   matterLocationToLocateTarget,
+  matterShownTitle,
   resolveMatterFailureTakeover,
   resolveMatterLatestMessage,
   resolveMatterRowStatus,
@@ -309,5 +310,36 @@ describe("matter rows and hover cards", () => {
     const gone = [16, 15, 14, 13].map((hour) => on(`gone_${hour}`, done(`gone_${hour}`, hour)));
     assert.deepEqual(ids(gone), ["gone_16", "gone_15", "gone_14"]);
     assert.deepEqual(ids([...onA, ...gone, on("b", done("b_12", 12))]), ["a_20", "a_19", "a_18", "gone_16", "gone_15"]);
+  });
+});
+
+describe("matterShownTitle", () => {
+  const task = (id: string, currentRunState: string, lastActivityAt: string) =>
+    ({
+      id,
+      title: id,
+      status: "open",
+      currentRunState,
+      createdAt: "2026-01-01T00:00:00Z",
+      progress: { lastActivityAt },
+    }) as unknown as Thread;
+  const matter = (title: string, ...previewTasks: Thread[]) =>
+    ({ id: "m", title, taskThreadIds: previewTasks.map(({ id }) => id), previewTasks }) as unknown as MatterSummary;
+  const ended = task("collect", "succeeded", "2026-01-01T00:01:00Z");
+  const running = task("write", "running", "2026-01-01T00:02:00Z");
+
+  it("is the running Task's title, unless the owner wrote one", () => {
+    const loaded = { threadsById: {}, detailById: {} };
+    assert.equal(matterShownTitle(matter("collect", ended, running), loaded), "write");
+    assert.equal(matterShownTitle(matter("My report", ended, running), loaded), "My report");
+    assert.equal(matterShownTitle(matter("collect", ended), loaded), "collect");
+  });
+
+  it("follows the newer of an earlier read detail and the list", () => {
+    const now = task("write", "succeeded", "2026-01-01T00:03:00Z");
+    const detailById = { m: { tasks: [ended, running] } };
+    assert.equal(matterShownTitle(matter("collect", ended, now), { threadsById: {}, detailById }), "collect");
+    const before = task("write", "succeeded", "2026-01-01T00:01:30Z");
+    assert.equal(matterShownTitle(matter("collect", ended, before), { threadsById: {}, detailById }), "write");
   });
 });

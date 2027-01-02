@@ -125,6 +125,7 @@ import { TaskStatusIcon, waitingLaterLabel } from "./homeTaskRailShared";
 import { pullRequestGlyphIcon } from "./inboxOrigin";
 import { MatterCardLiveProgress } from "./MatterCardLiveProgress";
 import { MatterOthersWaiting } from "./MatterOthersWaiting";
+import { useMatterTitles } from "./useMatterTitles";
 import "./assistantMatters.css";
 
 function handleTaskCardClick(event: MouseEvent<HTMLDivElement>) {
@@ -349,10 +350,10 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   >;
 
   const effectiveSummary = detail?.matter ?? summary;
-  const shownTitle = (matter: MatterSummary) =>
-    matterShownTitle(matter, { threadsById: liveThreadsById, detailById: { [matterId]: detail } }) ||
+  const displayTitle =
+    (effectiveSummary &&
+      matterShownTitle(effectiveSummary, { threadsById: liveThreadsById, detailById: { [matterId]: detail } })) ||
     t("assistant.matters.untitled");
-  const displayTitle = effectiveSummary ? shownTitle(effectiveSummary) : t("assistant.matters.untitled");
   const isArchived = Boolean(effectiveSummary?.archivedAt);
   const isPinned = Boolean(effectiveSummary?.pinned);
 
@@ -371,6 +372,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
   const mergeOptionRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
 
   const [mergeOpen, setMergeOpen] = useState(false);
+  const listedTitles = useMatterTitles(mergeOpen);
   const [mergeTargetId, setMergeTargetId] = useState("");
   const [locatingMilestoneId, setLocatingMilestoneId] = useState("");
   const locateMilestoneSeqRef = useRef(0);
@@ -2029,7 +2031,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
             {availableMergeTargets.map((candidate, index) => {
               const selected = selectedMergeTarget?.id === candidate.id;
               const isTabStop = selected || (!selectedMergeTarget && index === 0);
-              const candidateTitle = shownTitle(candidate);
+              const candidateTitle = listedTitles.get(candidate.id) || t("assistant.matters.untitled");
               return (
                 <OverflowTooltip
                   key={candidate.id}
@@ -2069,7 +2071,7 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
             {selectedMergeTarget
               ? t("assistant.matters.mergeSummary", {
                   source: displayTitle,
-                  target: shownTitle(selectedMergeTarget),
+                  target: listedTitles.get(selectedMergeTarget.id) || t("assistant.matters.untitled"),
                 })
               : t("assistant.matters.mergeSelectHint")}
           </p>

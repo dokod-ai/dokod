@@ -1737,7 +1737,6 @@ export class AutomationService implements Contract {
     this.syncRunPending();
     this.store.error = "";
     this.store.notice = "";
-    delete this.store.unconfirmedRuns[id];
     const startedSelectedId = this.store.selectedId;
     const nowIso = new Date(this.now()).toISOString();
     const optimisticRun: AutomationRun = {
@@ -1797,6 +1796,7 @@ export class AutomationService implements Contract {
     try {
       const run = await this.port.definitions.run(id, this.lifetime.signal);
       if (this.lifetime.signal.aborted) return;
+      delete this.store.unconfirmedRuns[id];
       if (this.optimisticRuns.get(id)?.id === optimisticRun.id) {
         this.optimisticRuns.delete(id);
       }

@@ -254,17 +254,17 @@ export interface LoadedMatterTasks {
   >;
 }
 
-/** The Tasks of a Matter that are already in memory. */
+/** The Tasks of a Matter that are already in memory. A detail read earlier gives way to a newer list. */
 export function loadedMatterTasks(
   matter: MatterSummary,
   loaded: LoadedMatterTasks,
 ): readonly Thread[] {
   const detailTasks = loaded.detailById[matter.id]?.tasks;
   return matter.taskThreadIds.flatMap((taskId) => {
-    const thread = (loaded.threadsById[taskId] ??
-      detailTasks?.find((task) => task.id === taskId) ??
-      matter.previewTasks.find((task) => task.id === taskId)) as Thread | undefined;
-    return thread ? [thread] : [];
+    const live = loaded.threadsById[taskId] as Thread | undefined;
+    if (live) return [live];
+    const read = [...(detailTasks ?? []), ...matter.previewTasks].filter((task) => task.id === taskId);
+    return selectNewestTask(read as Thread[]) ?? [];
   });
 }
 
