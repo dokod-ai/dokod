@@ -1847,19 +1847,21 @@ export function ConversationImageContextMenu(p: {
   attachmentId?: string;
   onCopy?: () => void;
   onDownload?: () => void;
+  downloadLabel?: string;
+  disabled?: boolean;
   asChild?: boolean;
   children: ReactNode;
 }) {
   const { t } = useDokodI18n();
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild={p.asChild}>{p.children}</ContextMenuTrigger>
+      <ContextMenuTrigger asChild={p.asChild} disabled={p.disabled}>{p.children}</ContextMenuTrigger>
       <ContextMenuContent>
         {p.onCopy ? <ContextMenuItem onSelect={p.onCopy}>
           {t("drive.preview.copyImage")}
         </ContextMenuItem> : null}
         {p.onDownload ? <ContextMenuItem onSelect={p.onDownload}>
-          {t("common.chat.messages.downloadImage")}
+          {p.downloadLabel ?? t("common.chat.messages.downloadImage")}
         </ContextMenuItem> : null}
         {p.attachmentId ? <ImageSaveMenuItem attachmentId={p.attachmentId} /> : null}
       </ContextMenuContent>

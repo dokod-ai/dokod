@@ -455,15 +455,7 @@ export function HistoricalUserInput({
     }
     return entries;
   }, [orderedBlocks, referencedWebsiteImages, service, state.items, state.localPreviews]);
-  // Image context menu reuses DriveItemViewer download; user cards preview on click.
-  const handleDownloadAttachment = async (attachmentId: string, name: string) => {
-    try {
-      const result = await driveViewer.downloadAttachmentInput({ attachmentId, name, resolver: service });
-      if (result === "started") toast.success(t("agent.deliverables.downloadStarted", { name }));
-    } catch (error) {
-      toast.error(errorMessage(error, t("agent.deliverables.downloadFailed")), { description: name });
-    }
-  };
+  const handleDownloadAttachment = useAttachmentDownload(service);
   const handleCopyImage = async (attachmentId: string) => {
     try {
       const copied = await copyImageUrlToClipboard(
@@ -639,6 +631,11 @@ export function HistoricalUserInput({
               error={access?.status === "error" ? access.error : undefined}
               onWarm={warmAttachment}
               onPreview={openFileAttachment}
+              onDownload={
+                access?.status === "error"
+                  ? undefined
+                  : () => void handleDownloadAttachment(block.attachmentId, attachmentName)
+              }
               onRetry={
                 access?.status === "error"
                   ? () => void service.prepare(block.attachmentId, { forceRefresh: true })
@@ -727,6 +724,20 @@ export function HistoricalUserInput({
     </div>
     </WebsiteCommentImagesContext.Provider>
   );
+}
+
+/** Context menu download for the images and file cards in user messages. */
+export function useAttachmentDownload(service: HistoricalAttachmentService) {
+  const { t } = useDokodI18n();
+  const driveViewer = useService(IDriveItemViewer);
+  return async (attachmentId: string, name: string) => {
+    try {
+      const result = await driveViewer.downloadAttachmentInput({ attachmentId, name, resolver: service });
+      if (result === "started") toast.success(t("agent.deliverables.downloadStarted", { name }));
+    } catch (error) {
+      toast.error(errorMessage(error, t("agent.deliverables.downloadFailed")), { description: name });
+    }
+  };
 }
 
 function isLongAttachment(
