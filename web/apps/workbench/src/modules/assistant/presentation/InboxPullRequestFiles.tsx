@@ -1,5 +1,5 @@
 import { prefersReducedMotion } from "@dokod/ui-system/motion";
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import type { InboxPullRequestFile } from "@dokod/sdk";
@@ -410,7 +410,17 @@ function ancestorDirectoryPaths(filePath: string): string[] {
   return dirs;
 }
 
+/** How the user left the files of one commit, for when they come back from another tab. */
+export interface PullRequestFilesView {
+  readonly headSha: string;
+  readonly expandedFiles: ReadonlySet<string>;
+  readonly collapsedDirs: ReadonlySet<string>;
+  readonly wrapped: boolean;
+  readonly scrollTop: number;
+}
+
 export function InboxPullRequestFiles({
+  viewRef,
   requestKey,
   headSha,
   totalFiles,
@@ -422,6 +432,8 @@ export function InboxPullRequestFiles({
   locateRevision,
   onLocateConsumed,
 }: {
+  /** Outlives this component, which goes away with its tab. */
+  readonly viewRef?: RefObject<PullRequestFilesView | null>;
   readonly requestKey: string;
   readonly headSha: string;
   readonly totalFiles?: number;
@@ -440,9 +452,21 @@ export function InboxPullRequestFiles({
   const result = pullRequestFiles[key];
   const files = result?.files ?? noFiles;
   const nodes = useMemo(() => pullRequestFileTree(files), [files]);
-  const [expandedFiles, setExpandedFiles] = useState<ReadonlySet<string>>(() => new Set());
-  const [collapsedDirs, setCollapsedDirs] = useState<ReadonlySet<string>>(() => new Set());
-  const [wrapped, setWrapped] = useState(false);
+  const [left] = useState(() => (viewRef?.current?.headSha === headSha ? viewRef.current : null));
+  const [expandedFiles, setExpandedFiles] = useState<ReadonlySet<string>>(() => left?.expandedFiles ?? new Set());
+  const [collapsedDirs, setCollapsedDirs] = useState<ReadonlySet<string>>(() => left?.collapsedDirs ?? new Set());
+  const [wrapped, setWrapped] = useState(left?.wrapped ?? false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const scrollTopRef = useRef(left?.scrollTop ?? 0);
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollTopRef.current;
+  }, []);
+  useLayoutEffect(
+    () => () => {
+      if (viewRef) viewRef.current = { headSha, expandedFiles, collapsedDirs, wrapped, scrollTop: scrollTopRef.current };
+    },
+    [collapsedDirs, expandedFiles, headSha, viewRef, wrapped],
+  );
   const sectionRef = useRef<HTMLElement | null>(null);
   const expandedLocateRevRef = useRef<number | null>(null);
   const landedLocateRevRef = useRef<number | null>(null);
@@ -818,7 +842,14 @@ export function InboxPullRequestFiles({
           </div>
         </div>
       ) : null}
-      <div className="dokod-inbox-pr-files-scroll" data-quote-selection-bounds="true">
+      <div
+        ref={scrollRef}
+        className="dokod-inbox-pr-files-scroll"
+        data-quote-selection-bounds="true"
+        onScroll={(event) => {
+          scrollTopRef.current = event.currentTarget.scrollTop;
+        }}
+      >
         {wrapScrollContent ? wrapScrollContent(scrollContent) : scrollContent}
       </div>
     </section>
