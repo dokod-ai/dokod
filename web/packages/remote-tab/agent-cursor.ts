@@ -93,8 +93,8 @@ export class AgentCursor {
   constructor() {
     this.#badge.className = "agent-cursor-badge";
     this.#badge.alt = "";
-    this.#badge.width = 18;
-    this.#badge.height = 18;
+    this.#badge.width = 16;
+    this.#badge.height = 16;
     this.#badge.hidden = true;
     this.element.setAttribute("aria-hidden", "true");
     this.element.hidden = true;

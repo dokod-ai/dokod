@@ -64,8 +64,8 @@
 .agent-cursor-arrow path { fill: var(--agent-deep); stroke: white; stroke-width: 1.75; stroke-linejoin: round; }
 .agent-cursor.pressing .agent-cursor-arrow { transform: scale(.8) translate(1px, 1px); }
 .agent-cursor.dragging .agent-cursor-arrow::before { content: ""; position: absolute; left: -6px; top: -6px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid rgb(from var(--agent-light) r g b / 78%); background: rgb(from var(--agent-blue) r g b / 28%); }
-.agent-cursor-tag { display: inline-flex; align-items: center; gap: 5px; margin: 14px 0 0 -5px; }
-.agent-cursor-badge { display: block; width: 18px; height: 18px; border-radius: 9999px; object-fit: contain; filter: drop-shadow(0 1px 3px rgb(15 23 42 / 24%)); }
+.agent-cursor-tag { display: inline-flex; align-items: center; gap: 4px; margin: 11px 0 0 -11px; }
+.agent-cursor-badge { display: block; width: 16px; height: 16px; border-radius: 9999px; object-fit: contain; filter: drop-shadow(0 1px 3px rgb(15 23 42 / 24%)); }
 .agent-cursor-badge[hidden] { display: none; }
 .agent-cursor-dots { display: none; align-items: center; gap: 2.5px; height: 16px; padding: 0 5px; border-radius: 9999px; background: rgb(15 23 42 / 72%); box-shadow: 0 1px 4px rgb(0 0 0 / 18%); }
 .agent-cursor.typing .agent-cursor-dots { display: inline-flex; }
