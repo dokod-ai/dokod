@@ -21,6 +21,7 @@ export {
   mostRecentComputer,
   nextComputerName,
 } from "./domain/computer";
+export { computerShortNames } from "./domain/computerShortNames";
 export {
   computerChoice,
   deletionDaysLeft,

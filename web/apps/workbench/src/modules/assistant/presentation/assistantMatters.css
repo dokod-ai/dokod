@@ -143,6 +143,22 @@
   min-width: 0;
 }
 
+.dokod-matter-row__place {
+  flex-shrink: 0;
+  font-size: var(--text-meta, 12px);
+  line-height: 20px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--home-tasks-muted-fg, var(--text-tertiary));
+}
+
+/* The row actions take its room, and the hover card names the computers in full. */
+@media (hover: hover) {
+  .dokod-matter-row:is(:hover, :focus-visible, :has(:focus-visible), [data-menu-open="true"]) .dokod-matter-row__place {
+    display: none;
+  }
+}
+
 /* Keep full title width at rest; on hover/focus/menu-open, give actions real layout space on the title line only so the title ellipsizes cleanly without moving the second line. */
 .dokod-matter-row[data-trail-overlay="true"]:is(
   :hover,
@@ -501,6 +517,40 @@
   font-weight: 500;
   line-height: 1.4;
   color: var(--text-tertiary);
+}
+
+.dokod-matter-peek__task-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dokod-matter-peek__task-text > .dokod-home-task-peek__related-task-title {
+  flex: none;
+}
+
+.dokod-matter-peek__place,
+.dokod-matter-peek__online {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+.dokod-matter-peek__place {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dokod-home-task-peek__env-bar > .dokod-matter-peek__place {
+  margin-top: 5px;
+}
+
+.dokod-home-task-peek__related-task-bar > .dokod-matter-peek__online {
+  padding: 2px 8px 3px;
 }
 
 .dokod-matter-peek__task-status {

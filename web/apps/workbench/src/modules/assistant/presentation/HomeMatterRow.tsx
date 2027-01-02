@@ -120,6 +120,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   agentKey,
   runningAgentKeys,
   workspaceEnv,
+  place = "",
   highlighted,
   locating,
   busy,
@@ -148,6 +149,8 @@ export const HomeMatterRow = memo(function HomeMatterRow({
   readonly agentKey?: string;
   readonly runningAgentKeys?: readonly string[];
   readonly workspaceEnv?: MatterTaskWorkspaceEnv;
+  /** Short names of the computers the Matter's files are on; empty with a single computer. */
+  readonly place?: string;
   readonly highlighted: boolean;
   readonly locating: boolean;
   readonly busy: boolean;
@@ -404,6 +407,7 @@ export const HomeMatterRow = memo(function HomeMatterRow({
         <div className="dokod-matter-row__main">
           <div className="dokod-matter-row__title-line">
             <span className="dokod-home-task-card__title">{title}</span>
+            {place ? <span className="dokod-matter-row__place">{place}</span> : null}
             <div className="dokod-home-task-card__trail">
               {showPinnedIndicator ? (
                 <span className="dokod-home-task-card__pin" aria-label={t("assistant.matters.pinned")}>

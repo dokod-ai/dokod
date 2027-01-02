@@ -49,6 +49,7 @@ import {
   threadLabel,
 } from "../../agent/contract";
 import {
+  computerShortNames,
   computerTitle,
   IComputerDirectory,
   isCloudComputer,
@@ -64,6 +65,7 @@ import {
   IPullRequestViewerService,
 } from "../contract";
 import type { ArchiveUndoPrompt } from "../domain/archiveUndo";
+import { selectMatterPlaceTasks, taskWorkspaceComputerId } from "../domain/computerTasks";
 import { resolveHomeTaskStatus } from "../domain/homeTaskStatus";
 import {
   hasUnreadFailure,
@@ -329,6 +331,25 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }
     return map;
   }, [listState.active, listState.archived, listState.recent, resolveMatterWorkspaceEnv]);
+  /** Where the files of each Matter's current Tasks are, once there is more than one computer to tell apart. */
+  const placeByMatterId = useMemo(() => {
+    const map = new Map<string, string>();
+    if (directoryComputers.length < 2) return map;
+    const shortNames = computerShortNames(directoryComputers);
+    for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
+      const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
+      const ids = new Set(selectMatterPlaceTasks(tasks).map(taskWorkspaceComputerId));
+      const names = [...ids].flatMap((id) => shortNames.get(id) ?? []);
+      if (names.length === 0) continue;
+      map.set(
+        matter.id,
+        names.length > 2
+          ? t("assistant.matters.severalComputers", { computer: names[0]!, count: names.length })
+          : names.join(t("assistant.workspace.overloadSeparator")),
+      );
+    }
+    return map;
+  }, [directoryComputers, listState.active, listState.archived, listState.detailById, listState.recent, t, threadsById]);
   const agentKeyByMatterId = useMemo(() => {
     const map = new Map<string, string>();
     for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
@@ -1281,6 +1302,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         agentKey={agentKeyByMatterId.get(item.id)}
         runningAgentKeys={runningAgentKeysByMatterId.get(item.id) ?? held?.agentKeys}
         workspaceEnv={workspaceEnvByMatterId.get(item.id)}
+        place={placeByMatterId.get(item.id)}
         highlighted={item.id === highlightedMatterId}
         locating={item.id === activeLocatingMatterId}
         busy={Boolean(mattersState.busyById[item.id])}

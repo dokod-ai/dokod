@@ -1250,6 +1250,7 @@ export const zhCNAssistant = {
     copyLinkFailed: "复制事项链接失败",
     taskCount: "{{count}} 个任务",
     moreTasks: "还有 {{count}} 个任务",
+    severalComputers: "{{computer}} 等 {{count}} 台",
     deliverablesFrom: "来自「{{title}}」",
     openMatter: "进入事项：{{title}}",
     moreMatters: "另外 {{count}} 个事项",
