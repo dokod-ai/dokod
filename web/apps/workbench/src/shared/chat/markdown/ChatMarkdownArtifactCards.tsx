@@ -354,6 +354,8 @@ export function ArtifactLinkCard({
     );
     // Only the desktop client reads files from this Mac, and never for a guest conversation.
     if (staticPreview || !files.localFiles || !desktopRunFilesBridge()) return card;
+    // A page known to be too large to show inline is not read only to find that out.
+    if (Number(sizeBytes) > MAX_INLINE_HTML_BYTES) return card;
     return (
       <LocalHtmlArtifact
         key={artifactId}
