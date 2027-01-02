@@ -1398,7 +1398,7 @@ export function AssistantHomeLayout({
                         onOpenSettings();
                       }}
                     >
-                      <DokoSettingsIcon size={16} strokeWidth={1.4} className="size-4" />
+                      <DokoSettingsIcon size={16} strokeWidth={1.4} viewBox="-1 -1 26 26" className="size-4" />
                     </BareIconButton>
                   </QuickTooltip>
                 ) : null}
