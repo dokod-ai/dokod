@@ -704,6 +704,8 @@ export const jaAssistant = {
       slackOAuthDenied: "Slack の認可がキャンセルされました。",
       slackOAuthAlreadyBound: "この Slack ユーザーはすでに別の dokod アカウントに連携されています。",
       slackOAuthExpired: "Slack の認可が期限切れです。もう一度お試しください。",
+      slackOAuthAccountMismatch: "認可を開始した dokod アカウントでサインインしてから、Slack に接続し直してください。",
+      slackOAuthReconnect: "再接続",
       slackOAuthWorkspaceMismatch: "別の Slack ワークスペースまたはアカウントが選択されました。元のワークスペースを選んで再接続してください。",
       slackOAuthOtherUser: "設定トークンを生成したのと同じ Slack アカウントでアプリをインストールしてください。",
       slackOAuthFailed: "Slack に接続できませんでした。もう一度お試しください。",

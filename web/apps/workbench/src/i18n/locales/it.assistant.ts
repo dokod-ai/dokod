@@ -704,6 +704,8 @@ export const itAssistant = {
       slackOAuthDenied: "Autorizzazione Slack annullata.",
       slackOAuthAlreadyBound: "Questo utente Slack è già collegato a un altro account dokod.",
       slackOAuthExpired: "Autorizzazione Slack scaduta. Riprova.",
+      slackOAuthAccountMismatch: "Accedi con l'account dokod che ha avviato l'autorizzazione, poi ricollega Slack.",
+      slackOAuthReconnect: "Ricollega",
       slackOAuthWorkspaceMismatch: "È stato selezionato un workspace o account Slack diverso. Scegli il workspace originale per riconnetterti.",
       slackOAuthOtherUser: "Installa l'app con lo stesso account Slack con cui hai generato il token di configurazione.",
       slackOAuthFailed: "Impossibile connettere Slack. Riprova.",

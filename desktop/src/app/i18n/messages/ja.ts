@@ -77,9 +77,9 @@ const messages: Messages = {
     title: "dokodを読み込めませんでした",
     detail: "ネットワーク接続を確認して、もう一度お試しください。",
     retry: "再試行",
-    failedDetail: "Try again in a moment.",
-    timedOut: { title: "The workbench took too long to open", detail: "", retry: "Try Again" },
-    crashed: { title: "The workbench closed unexpectedly", detail: "Reopen it. If it still won’t open, restart dokod.", retry: "Reopen" },
+    failedDetail: "しばらくしてから、もう一度お試しください。",
+    timedOut: { title: "ワークベンチを開くのに時間がかかりすぎました", detail: "", retry: "再試行" },
+    crashed: { title: "ワークベンチが予期せず終了しました", detail: "開き直してください。それでも開けない場合は、dokodを再起動してください。", retry: "開き直す" },
   },
   diskAccess: {
     title: "フルディスクアクセス",

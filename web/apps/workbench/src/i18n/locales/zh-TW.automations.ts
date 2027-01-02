@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const zhTWAutomations = {
   page: {
+    refreshHistory: "重新整理執行紀錄",
     title: "自動化",
     workspaceLabel: "自動化內容區",
     newAction: "建立",
@@ -87,6 +88,7 @@ export const zhTWAutomations = {
     recentCount_other: "最近 {{count}} 次",
     refreshAria: "重新整理執行紀錄",
     loadingAria: "正在讀取執行紀錄…",
+    readFailed: "暫時無法讀取執行紀錄。",
     emptyTitle: "還沒有執行紀錄",
     emptyDescription: "首次執行後，結果會顯示在這裡。",
     openThread: "開啟執行對話",
@@ -432,6 +434,7 @@ export const zhTWAutomations = {
   service: {
     summaryReadFailed: "暫時無法讀取自動化詳情",
     genericError: "操作未完成，請重試",
+    runUnconfirmed: "尚未確認任務是否已啟動，請先不要重複執行。",
     filePreviewTooLarge: "請選擇可預覽的檔案，大小上限為 1 MB。",
     webhookCleanupManual:
       "已中斷該儲存庫連線，但未能自動移除 GitHub 上的 Webhook，請前往儲存庫設定手動刪除。",

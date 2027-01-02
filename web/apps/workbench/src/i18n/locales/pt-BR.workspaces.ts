@@ -562,6 +562,8 @@ export const ptBRWorkspaces = {
       downloadSaving: "Baixando {{name}}…",
       downloadSaved: "{{name}} salvo",
       downloadFailed: "Não foi possível baixar {{name}}. Cada arquivo pode ter até 50 MB.",
+      downloadStopped: "O download de {{name}} não foi concluído. Baixe novamente na página original. Arquivos com mais de 50 MB não podem ser baixados.",
+      downloadTooLarge: "{{name}} tem mais de 50 MB e não pode ser baixado.",
       fileTooLarge: "Cada arquivo pode ter até 50 MB",
       noRoom: "O navegador na nuvem não tem mais espaço. Feche as guias em que você enviou arquivos e tente novamente.",
       copyFailed: "O texto só foi copiado no navegador na nuvem, porque este navegador bloqueia o acesso à área de transferência",

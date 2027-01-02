@@ -706,6 +706,8 @@ export const esAssistant = {
       slackOAuthDenied: "Se canceló la autorización de Slack.",
       slackOAuthAlreadyBound: "Este usuario de Slack ya está vinculado a otra cuenta de dokod.",
       slackOAuthExpired: "La autorización de Slack caducó. Inténtalo de nuevo.",
+      slackOAuthAccountMismatch: "Inicia sesión con la cuenta de dokod que inició la autorización y vuelve a conectar Slack.",
+      slackOAuthReconnect: "Volver a conectar",
       slackOAuthWorkspaceMismatch: "Se seleccionó un espacio de trabajo o cuenta de Slack diferente. Elige el espacio de trabajo original para reconectar.",
       slackOAuthOtherUser: "Instala la app con la misma cuenta de Slack con la que generaste el token de configuración.",
       slackOAuthFailed: "No se pudo conectar Slack. Inténtalo de nuevo.",

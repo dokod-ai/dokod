@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const itAutomations = {
   page: {
+    refreshHistory: "Aggiorna cronologia esecuzioni",
     title: "Automazioni",
     workspaceLabel: "Contenuto automazioni",
     newAction: "Nuova",
@@ -88,6 +89,7 @@ export const itAutomations = {
     recentCount_other: "Ultime {{count}} esecuzioni",
     refreshAria: "Aggiorna cronologia esecuzioni",
     loadingAria: "Caricamento cronologia esecuzioni…",
+    readFailed: "La cronologia esecuzioni non è al momento disponibile.",
     emptyTitle: "Ancora nessuna esecuzione",
     emptyDescription: "I risultati appariranno qui dopo la prima esecuzione.",
     openThread: "Apri sessione",
@@ -438,6 +440,7 @@ export const itAutomations = {
   service: {
     summaryReadFailed: "Impossibile caricare i dettagli dell'automazione al momento",
     genericError: "Impossibile completare l'azione. Riprova.",
+    runUnconfirmed: "Non siamo riusciti a confermare se l'attività è stata avviata. Per ora non eseguirla di nuovo.",
     filePreviewTooLarge: "Seleziona un file visualizzabile in anteprima fino a 1 MB.",
     webhookCleanupManual:
       "Repository disconnesso, ma il webhook su GitHub non è stato rimosso automaticamente. Eliminalo manualmente nelle impostazioni del repository.",

@@ -77,9 +77,9 @@ const messages: Messages = {
     title: "dokod yüklenemedi",
     detail: "Ağ bağlantınızı denetleyip yeniden deneyin.",
     retry: "Yeniden Dene",
-    failedDetail: "Try again in a moment.",
-    timedOut: { title: "The workbench took too long to open", detail: "", retry: "Try Again" },
-    crashed: { title: "The workbench closed unexpectedly", detail: "Reopen it. If it still won’t open, restart dokod.", retry: "Reopen" },
+    failedDetail: "Birazdan yeniden deneyin.",
+    timedOut: { title: "Workbench’in açılması çok uzun sürdü", detail: "", retry: "Yeniden Dene" },
+    crashed: { title: "Workbench beklenmedik şekilde kapandı", detail: "Yeniden açın. Yine açılmazsa dokod’u yeniden başlatın.", retry: "Yeniden Aç" },
   },
   diskAccess: {
     title: "Tam Disk Erişimi",

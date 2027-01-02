@@ -77,9 +77,9 @@ const messages: Messages = {
     title: "Impossible de charger dokod",
     detail: "Vérifiez votre connexion réseau et réessayez.",
     retry: "Réessayer",
-    failedDetail: "Try again in a moment.",
-    timedOut: { title: "The workbench took too long to open", detail: "", retry: "Try Again" },
-    crashed: { title: "The workbench closed unexpectedly", detail: "Reopen it. If it still won’t open, restart dokod.", retry: "Reopen" },
+    failedDetail: "Réessayez dans un instant.",
+    timedOut: { title: "Le Workbench a mis trop de temps à s’ouvrir", detail: "", retry: "Réessayer" },
+    crashed: { title: "Le Workbench s’est fermé de façon inattendue", detail: "Rouvrez-le. S’il ne s’ouvre toujours pas, redémarrez dokod.", retry: "Rouvrir" },
   },
   diskAccess: {
     title: "Accès complet au disque",

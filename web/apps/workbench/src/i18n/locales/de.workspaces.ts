@@ -567,6 +567,8 @@ export const deWorkspaces = {
       downloadSaving: "{{name}} wird heruntergeladen…",
       downloadSaved: "{{name}} gespeichert",
       downloadFailed: "{{name}} konnte nicht heruntergeladen werden. Eine Datei darf höchstens 50 MB groß sein.",
+      downloadStopped: "{{name}} wurde nicht vollständig heruntergeladen. Lade die Datei auf der ursprünglichen Seite erneut herunter. Dateien über 50 MB können nicht heruntergeladen werden.",
+      downloadTooLarge: "{{name}} ist größer als 50 MB und kann nicht heruntergeladen werden.",
       fileTooLarge: "Eine Datei darf höchstens 50 MB groß sein",
       noRoom: "Im Cloud-Browser ist kein Platz für weitere Dateien. Schließe Tabs, in denen du Dateien hochgeladen hast, und versuche es erneut.",
       copyFailed: "Der Text wurde nur im Cloud-Browser kopiert, weil dieser Browser den Zugriff auf die Zwischenablage blockiert",

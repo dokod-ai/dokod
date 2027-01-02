@@ -704,6 +704,8 @@ export const koAssistant = {
       slackOAuthDenied: "Slack 권한 부여가 취소되었습니다.",
       slackOAuthAlreadyBound: "이 Slack 사용자는 이미 다른 dokod 계정에 연결되어 있습니다.",
       slackOAuthExpired: "Slack 권한 부여가 만료되었습니다. 다시 시도해 주세요.",
+      slackOAuthAccountMismatch: "권한 부여를 시작한 dokod 계정으로 로그인한 다음 Slack을 다시 연결해 주세요.",
+      slackOAuthReconnect: "다시 연결",
       slackOAuthWorkspaceMismatch: "다른 Slack 워크스페이스 또는 계정이 선택되었습니다. 원래 워크스페이스를 선택해 다시 연결해 주세요.",
       slackOAuthOtherUser: "구성 토큰을 생성한 동일한 Slack 계정으로 앱을 설치하세요.",
       slackOAuthFailed: "Slack을 연결하지 못했습니다. 다시 시도해 주세요.",

@@ -3,6 +3,7 @@ import type { enAutomations } from "./en.automations";
 
 export const jaAutomations = {
   page: {
+    refreshHistory: "実行履歴を更新",
     title: "オートメーション",
     workspaceLabel: "オートメーションコンテンツ",
     newAction: "新規作成",
@@ -88,6 +89,7 @@ export const jaAutomations = {
     recentCount_other: "直近 {{count}}回",
     refreshAria: "実行履歴を更新",
     loadingAria: "実行履歴を読み込み中…",
+    readFailed: "現在、実行履歴を読み込めません。",
     emptyTitle: "実行履歴はまだありません",
     emptyDescription: "初回実行が完了すると結果がここに表示されます。",
     openThread: "実行セッションを開く",
@@ -438,6 +440,7 @@ export const jaAutomations = {
   service: {
     summaryReadFailed: "現在オートメーション詳細を読み込めません",
     genericError: "操作を完了できませんでした。もう一度お試しください。",
+    runUnconfirmed: "タスクが開始されたか確認できていません。まだ再実行しないでください。",
     filePreviewTooLarge: "1 MB 以下のプレビュー可能なファイルを選択してください。",
     webhookCleanupManual:
       "リポジトリの接続を解除しましたが、GitHub 上の Webhook を自動削除できませんでした。リポジトリ設定から手動で削除してください。",

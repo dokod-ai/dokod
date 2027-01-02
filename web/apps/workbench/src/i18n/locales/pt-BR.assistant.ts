@@ -706,6 +706,8 @@ export const ptBRAssistant = {
       slackOAuthDenied: "A autorização do Slack foi cancelada.",
       slackOAuthAlreadyBound: "Este usuário do Slack já está vinculado a outra conta dokod.",
       slackOAuthExpired: "A autorização do Slack expirou. Tente novamente.",
+      slackOAuthAccountMismatch: "Entre com a conta dokod que iniciou a autorização e conecte o Slack novamente.",
+      slackOAuthReconnect: "Reconectar",
       slackOAuthWorkspaceMismatch: "Foi selecionado outro workspace ou conta do Slack. Escolha o workspace original para reconectar.",
       slackOAuthOtherUser: "Instale o app com a mesma conta do Slack que gerou o token de configuração.",
       slackOAuthFailed: "Não foi possível conectar o Slack. Tente novamente.",
