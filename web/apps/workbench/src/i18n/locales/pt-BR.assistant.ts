@@ -887,6 +887,7 @@ export const ptBRAssistant = {
     actions: {
       archive: "Arquivar",
       unarchive: "Desarquivar",
+      markDone: "Marcar como concluída",
       locateInChat: "Ir para a mensagem original",
       locating: "Buscando a mensagem vinculada",
       locateFailed: "Não foi possível carregar a mensagem vinculada. Tente novamente.",
@@ -1252,6 +1253,7 @@ export const ptBRAssistant = {
     copyLinkFailed: "Não foi possível copiar o link do assunto",
     taskCount: "Tarefas: {{count}}",
     moreTasks: "Mais {{count}}",
+    severalComputers: "{{computer}}, {{count}} no total",
     deliverablesFrom: "De “{{title}}”",
     openMatter: "Abrir assunto: {{title}}",
     moreMatters: "Mais assuntos: {{count}}",

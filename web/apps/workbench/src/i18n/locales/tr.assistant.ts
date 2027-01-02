@@ -887,6 +887,7 @@ export const trAssistant = {
     actions: {
       archive: "Arşivle",
       unarchive: "Arşivden çıkar",
+      markDone: "Tamamlandı olarak işaretle",
       locateInChat: "Orijinal mesaja git",
       locating: "Bağlantılı mesaj aranıyor",
       locateFailed: "Bağlantılı mesaj yüklenemedi. Tekrar deneyin.",
@@ -1252,6 +1253,7 @@ export const trAssistant = {
     copyLinkFailed: "Konu bağlantısı kopyalanamadı",
     taskCount: "{{count}} görev",
     moreTasks: "{{count}} daha",
+    severalComputers: "{{computer}}, toplam {{count}}",
     deliverablesFrom: "“{{title}}” konusundan",
     openMatter: "Konuyu aç: {{title}}",
     moreMatters: "{{count}} konu daha",

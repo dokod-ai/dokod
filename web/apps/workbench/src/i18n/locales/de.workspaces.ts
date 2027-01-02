@@ -511,7 +511,7 @@ export const deWorkspaces = {
     desktopBrowserPageForward: "Seite vor",
     desktopBrowserStopLoading: "Laden stoppen",
     desktopBrowserCloseOtherTabs: "Andere Tabs schließen",
-    desktopBrowserCloseTabsToRight: "Tabs rechts schließen",
+    desktopBrowserCloseTabsToRight: "Lokale Tabs rechts schließen",
     desktopBrowserReopenClosedTab: "Geschlossenen Tab wieder öffnen",
     desktopBrowserTabAgentOperating: "{{agent}} arbeitet",
     desktopBrowserCloseTabAria: "Tab schließen",

@@ -887,6 +887,7 @@ export const esAssistant = {
     actions: {
       archive: "Archivar",
       unarchive: "Desarchivar",
+      markDone: "Marcar como completada",
       locateInChat: "Ir al mensaje original",
       locating: "Buscando el mensaje vinculado",
       locateFailed: "No se pudo cargar el mensaje vinculado. Inténtalo de nuevo.",
@@ -1252,6 +1253,7 @@ export const esAssistant = {
     copyLinkFailed: "No se pudo copiar el enlace del asunto",
     taskCount: "Tareas: {{count}}",
     moreTasks: "{{count}} más",
+    severalComputers: "{{computer}}, {{count}} en total",
     deliverablesFrom: "De «{{title}}»",
     openMatter: "Abrir asunto: {{title}}",
     moreMatters: "Más asuntos: {{count}}",

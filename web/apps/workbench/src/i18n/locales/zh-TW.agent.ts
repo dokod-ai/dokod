@@ -360,8 +360,8 @@ export const zhTWAgent = {
     jumpToUnread_one: "{{count}} 則新回覆",
     jumpToUnread_other: "{{count}} 則新回覆",
     jumpToUnreadOverflow: "{{count}}+ 則新回覆",
-    jumpToChoices: "下一步建議",
-    jumpToChoicesMultiple: "下一步建議（{{count}}）",
+    jumpToChoices: "還有建議沒看",
+    jumpToChoicesMultiple: "還有建議沒看（{{count}}）",
     needsYou_one: "{{count}} 則待你決定",
     needsYou_other: "{{count}} 則待你決定",
     pendingChoice: {

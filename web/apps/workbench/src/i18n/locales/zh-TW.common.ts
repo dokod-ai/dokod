@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const zhTWCommon = {
   driveSave: {
     choose: "選擇剛下載的檔案上傳至雲端硬碟",
+    wrongFile: {
+      name: "剛下載的是 {{downloaded}}，選取的是 {{picked}}。",
+      size: "選取的 {{picked}} 與剛下載的檔案大小不同，可能不是同一個。",
+    },
+    chooseAgain: "重新選擇",
+    uploadSeparately: "單獨上傳這個檔案",
     imageUnavailable: "瀏覽器無法讀取原圖，請檢查連結與跨來源存取權限。",
   },
   desktopUpdate: {

@@ -506,7 +506,7 @@ export const jaWorkspaces = {
     desktopBrowserPageForward: "ページを進む",
     desktopBrowserStopLoading: "読み込みを停止",
     desktopBrowserCloseOtherTabs: "他のタブを閉じる",
-    desktopBrowserCloseTabsToRight: "右側のタブを閉じる",
+    desktopBrowserCloseTabsToRight: "右側のローカルタブを閉じる",
     desktopBrowserReopenClosedTab: "閉じたタブを開き直す",
     desktopBrowserTabAgentOperating: "{{agent}} が操作中",
     desktopBrowserCloseTabAria: "タブを閉じる",

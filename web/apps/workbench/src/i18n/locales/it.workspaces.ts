@@ -506,7 +506,7 @@ export const itWorkspaces = {
     desktopBrowserPageForward: "Pagina successiva",
     desktopBrowserStopLoading: "Interrompi caricamento",
     desktopBrowserCloseOtherTabs: "Chiudi le altre schede",
-    desktopBrowserCloseTabsToRight: "Chiudi schede a destra",
+    desktopBrowserCloseTabsToRight: "Chiudi schede locali a destra",
     desktopBrowserReopenClosedTab: "Riapri scheda chiusa",
     desktopBrowserTabAgentOperating: "{{agent}} sta operando",
     desktopBrowserCloseTabAria: "Chiudi scheda",

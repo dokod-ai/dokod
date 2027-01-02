@@ -885,6 +885,7 @@ export const deAssistant = {
     actions: {
       archive: "Archivieren",
       unarchive: "Wiederherstellen",
+      markDone: "Als erledigt markieren",
       locateInChat: "Zur ursprünglichen Nachricht",
       locating: "Verknüpfte Nachricht wird gesucht",
       locateFailed: "Die verknüpfte Nachricht konnte nicht geladen werden. Versuche es erneut.",
@@ -1249,6 +1250,7 @@ export const deAssistant = {
     copyLinkFailed: "Link zum Thema konnte nicht kopiert werden",
     taskCount: "Aufgaben: {{count}}",
     moreTasks: "{{count}} weitere",
+    severalComputers: "{{computer}}, insgesamt {{count}}",
     deliverablesFrom: "Aus „{{title}}“",
     openMatter: "Thema öffnen: {{title}}",
     moreMatters: "Weitere Themen: {{count}}",

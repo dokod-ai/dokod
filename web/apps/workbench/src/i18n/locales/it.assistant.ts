@@ -885,6 +885,7 @@ export const itAssistant = {
     actions: {
       archive: "Archivia",
       unarchive: "Ripristina",
+      markDone: "Segna come completata",
       locateInChat: "Vai al messaggio originale",
       locating: "Ricerca del messaggio collegato",
       locateFailed: "Impossibile caricare il messaggio collegato. Riprova.",
@@ -1249,6 +1250,7 @@ export const itAssistant = {
     copyLinkFailed: "Impossibile copiare il link dell’argomento",
     taskCount: "Attività: {{count}}",
     moreTasks: "+{{count}}",
+    severalComputers: "{{computer}}, {{count}} in totale",
     deliverablesFrom: "Da «{{title}}»",
     openMatter: "Apri argomento: {{title}}",
     moreMatters: "Altri argomenti ({{count}})",

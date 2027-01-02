@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const ruCommon = {
   driveSave: {
     choose: "Выбрать скачанный файл для загрузки на Диск",
+    wrongFile: {
+      name: "Скачан файл {{downloaded}}, а выбран {{picked}}.",
+      size: "Размер выбранного файла {{picked}} не совпадает с размером скачанного.",
+    },
+    chooseAgain: "Выбрать заново",
+    uploadSeparately: "Загрузить этот файл отдельно",
     imageUnavailable: "Не удалось прочитать оригинал изображения. Проверьте прямую ссылку и разрешения на доступ с других доменов.",
   },
   desktopUpdate: {

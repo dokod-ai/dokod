@@ -885,6 +885,7 @@ export const zhTWAssistant = {
     actions: {
       archive: "封存",
       unarchive: "取消封存",
+      markDone: "標為完成",
       locateInChat: "定位到原訊息",
       locating: "正在定位關聯訊息",
       locateFailed: "載入關聯訊息失敗，請重試。",
@@ -1246,6 +1247,7 @@ export const zhTWAssistant = {
     copyLinkFailed: "無法複製事項連結",
     taskCount: "{{count}} 個任務",
     moreTasks: "還有 {{count}} 個任務",
+    severalComputers: "{{computer}} 等 {{count}} 台",
     deliverablesFrom: "來自「{{title}}」",
     openMatter: "進入事項：{{title}}",
     moreMatters: "另外 {{count}} 個事項",

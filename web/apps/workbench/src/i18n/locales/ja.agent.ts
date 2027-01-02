@@ -360,8 +360,8 @@ export const jaAgent = {
     jumpToUnread_one: "{{count}} 件の新しい返信",
     jumpToUnread_other: "{{count}} 件の新しい返信",
     jumpToUnreadOverflow: "{{count}}+ 件の新しい返信",
-    jumpToChoices: "次のステップの提案",
-    jumpToChoicesMultiple: "次のステップの提案（{{count}}）",
+    jumpToChoices: "未確認の提案",
+    jumpToChoicesMultiple: "未確認の提案（{{count}}）",
     needsYou_one: "あなたの判断待ち {{count}} 件",
     needsYou_other: "あなたの判断待ち {{count}} 件",
     pendingChoice: {

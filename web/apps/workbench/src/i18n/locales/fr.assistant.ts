@@ -885,6 +885,7 @@ export const frAssistant = {
     actions: {
       archive: "Archiver",
       unarchive: "Désarchiver",
+      markDone: "Marquer comme terminée",
       locateInChat: "Aller au message d'origine",
       locating: "Recherche du message associé",
       locateFailed: "Impossible de charger le message associé. Réessayez.",
@@ -1249,6 +1250,7 @@ export const frAssistant = {
     copyLinkFailed: "Impossible de copier le lien du sujet",
     taskCount: "Tâches : {{count}}",
     moreTasks: "{{count}} de plus",
+    severalComputers: "{{computer}}, {{count}} au total",
     deliverablesFrom: "De « {{title}} »",
     openMatter: "Ouvrir le sujet : {{title}}",
     moreMatters: "Autres sujets : {{count}}",

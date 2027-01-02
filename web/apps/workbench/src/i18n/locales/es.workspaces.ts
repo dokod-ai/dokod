@@ -506,7 +506,7 @@ export const esWorkspaces = {
     desktopBrowserPageForward: "Página siguiente",
     desktopBrowserStopLoading: "Detener carga",
     desktopBrowserCloseOtherTabs: "Cerrar otras pestañas",
-    desktopBrowserCloseTabsToRight: "Cerrar pestañas a la derecha",
+    desktopBrowserCloseTabsToRight: "Cerrar pestañas locales a la derecha",
     desktopBrowserReopenClosedTab: "Reabrir pestaña cerrada",
     desktopBrowserTabAgentOperating: "{{agent}} está operando",
     desktopBrowserCloseTabAria: "Cerrar pestaña",

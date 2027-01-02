@@ -4,6 +4,12 @@ import type { enCommon } from "./en.common";
 export const jaCommon = {
   driveSave: {
     choose: "ダウンロードしたファイルを選んでドライブにアップロード",
+    wrongFile: {
+      name: "ダウンロードしたのは {{downloaded}} ですが、選択したのは {{picked}} です。",
+      size: "選択した {{picked}} は、ダウンロードしたファイルとサイズが異なります。",
+    },
+    chooseAgain: "選び直す",
+    uploadSeparately: "このファイルを別途アップロード",
     imageUnavailable: "元の画像を読み取れません。直接リンクとクロスオリジンのアクセス許可を確認してください。",
   },
   desktopUpdate: {

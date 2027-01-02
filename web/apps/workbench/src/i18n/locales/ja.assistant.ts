@@ -885,6 +885,7 @@ export const jaAssistant = {
     actions: {
       archive: "アーカイブ",
       unarchive: "アーカイブ解除",
+      markDone: "完了にする",
       locateInChat: "元のメッセージへ移動",
       locating: "関連メッセージを検索中",
       locateFailed: "関連メッセージを読み込めませんでした。もう一度お試しください。",
@@ -1249,6 +1250,7 @@ export const jaAssistant = {
     copyLinkFailed: "案件のリンクをコピーできませんでした",
     taskCount: "{{count}} 件のタスク",
     moreTasks: "ほか {{count}} 件のタスク",
+    severalComputers: "{{computer}} など {{count}} 台",
     deliverablesFrom: "「{{title}}」から",
     openMatter: "案件を開く: {{title}}",
     moreMatters: "他 {{count}} 件の案件",

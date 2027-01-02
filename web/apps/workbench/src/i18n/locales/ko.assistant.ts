@@ -885,6 +885,7 @@ export const koAssistant = {
     actions: {
       archive: "보관",
       unarchive: "보관 해제",
+      markDone: "완료로 표시",
       locateInChat: "원본 메시지로 이동",
       locating: "연결된 메시지 찾는 중",
       locateFailed: "연결된 메시지를 불러오지 못했습니다. 다시 시도해 주세요.",
@@ -1249,6 +1250,7 @@ export const koAssistant = {
     copyLinkFailed: "사안 링크를 복사하지 못했습니다",
     taskCount: "작업 {{count}}개",
     moreTasks: "작업 {{count}}개 더",
+    severalComputers: "{{computer}} 등 {{count}}대",
     deliverablesFrom: "‘{{title}}’에서",
     openMatter: "사안 열기: {{title}}",
     moreMatters: "외 {{count}}개 사안",

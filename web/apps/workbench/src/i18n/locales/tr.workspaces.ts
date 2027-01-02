@@ -508,7 +508,7 @@ export const trWorkspaces = {
     desktopBrowserPageForward: "Sayfada ileri",
     desktopBrowserStopLoading: "Yüklemeyi durdur",
     desktopBrowserCloseOtherTabs: "Diğer sekmeleri kapat",
-    desktopBrowserCloseTabsToRight: "Sağdaki sekmeleri kapat",
+    desktopBrowserCloseTabsToRight: "Sağdaki yerel sekmeleri kapat",
     desktopBrowserReopenClosedTab: "Kapatılan sekmeyi yeniden aç",
     desktopBrowserTabAgentOperating: "{{agent}} işlem yapıyor",
     desktopBrowserCloseTabAria: "Sekmeyi kapat",

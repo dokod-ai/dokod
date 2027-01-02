@@ -506,7 +506,7 @@ export const ptBRWorkspaces = {
     desktopBrowserPageForward: "Página seguinte",
     desktopBrowserStopLoading: "Parar carregamento",
     desktopBrowserCloseOtherTabs: "Fechar outras abas",
-    desktopBrowserCloseTabsToRight: "Fechar abas à direita",
+    desktopBrowserCloseTabsToRight: "Fechar abas locais à direita",
     desktopBrowserReopenClosedTab: "Reabrir aba fechada",
     desktopBrowserTabAgentOperating: "{{agent}} está operando",
     desktopBrowserCloseTabAria: "Fechar guia",

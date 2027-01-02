@@ -901,6 +901,7 @@ export const ruAssistant = {
     actions: {
       archive: "В архив",
       unarchive: "Из архива",
+      markDone: "Отметить как готовое",
       locateInChat: "Перейти к исходному сообщению",
       locating: "Поиск связанного сообщения",
       locateFailed: "Не удалось загрузить связанное сообщение. Попробуйте ещё раз.",
@@ -1268,6 +1269,7 @@ export const ruAssistant = {
     copyLinkFailed: "Не удалось скопировать ссылку на тему",
     taskCount: "Задач: {{count}}",
     moreTasks: "Ещё {{count}}",
+    severalComputers: "{{computer}}, всего {{count}}",
     deliverablesFrom: "Из «{{title}}»",
     openMatter: "Открыть тему: {{title}}",
     moreMatters: "Ещё тем: {{count}}",
