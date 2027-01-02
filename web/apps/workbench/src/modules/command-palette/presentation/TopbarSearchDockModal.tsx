@@ -73,6 +73,7 @@ import { ErrorStateAction, WorkbenchError } from "../../../shared/WorkbenchError
 import { MarkdownPullRequestContext } from "../../../shared/chat/MarkdownPullRequestContext";
 import { createPointerAim, POINTER_AIM_REST_MS } from "../../../shared/pointerAim";
 import { useDelayedLoading } from "../../../shared/useDelayedLoading";
+import { useDetachedCallback } from "../../../shared/useDetachedCallback";
 import { useShortcuts } from "../../../shared/useShortcuts";
 import { ArchiveHistoryIcon, DokoSettingsIcon } from "../../../shared/WorkbenchSurfaceIcons";
 import { IAgentWorkbench, type WorkbenchSurface } from "../../agent/contract";
@@ -1012,7 +1013,7 @@ function TopbarSearchDockExpanded({
     }
   }, [selectedItem, service, state.activeTab, state.open, state.selected]);
 
-  const handleTabChange = useCallback(
+  const handleTabChange = useDetachedCallback(
     (nextTab: PaletteTab) => {
       if (nextTab === state.activeTab) return;
       // Flush dirty domains synchronously before switching tabs so the first render
@@ -1188,7 +1189,7 @@ function TopbarSearchDockExpanded({
     [contextController],
   );
 
-  const handleOpenArchived = useCallback(
+  const handleOpenArchived = useDetachedCallback(
     (item: PaletteArchivedItem) => {
       contextController.openArchivedItem(item, filterTerms);
     },
@@ -1202,7 +1203,7 @@ function TopbarSearchDockExpanded({
     [contextController],
   );
 
-  const activateItem = useCallback(
+  const activateItem = useDetachedCallback(
     (item: PaletteDisplayItem) => {
       if (item.kind === "output") {
         handleOpenOutput(item.output);

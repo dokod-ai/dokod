@@ -372,7 +372,9 @@ function subscribeSharedRunProgress(
     const controller = new AbortController();
     entry.controller = controller;
     const activeEntry = entry;
-    entry.unsubscribe = workbench.subscribeThreadLive(
+    /** Until the first snapshot of a stream: the subagent calls that may have ended before it. */
+    let unconfirmedCalls: Set<string> | null = new Set(entry.runningSubagentCalls);
+    const connect = () => workbench.subscribeThreadLive(
       threadId,
       {
         onSnapshot(snapshot) {
@@ -396,6 +398,24 @@ function subscribeSharedRunProgress(
           for (const message of snapshot.messages) {
             if (ingestRunMessage(activeEntry, message, false)) updated = true;
           }
+          if (unconfirmedCalls) {
+            for (const message of snapshot.messages) unconfirmedCalls.delete(message.id);
+            for (const id of unconfirmedCalls) activeEntry.runningSubagentCalls.delete(id);
+            unconfirmedCalls = null;
+            // A tool that ran and ended before the stream can be newer than any other progress.
+            const ordered = orderedTailMessages(activeEntry);
+            const known = retainHomeTaskPeekActivity(
+              memory?.lastActivity ?? null,
+              latestHomeTaskProgress(ordered, runId, (m) => describeTaskPeekToolAction(m, activeEntry.translate)),
+            );
+            const settled = recoverSettledToolActivity(ordered, runId, activeEntry.translate);
+            if (memory && known && settled && settled.ordinal > known.ordinal) {
+              memory.lastActivity = settled;
+              memory.hasTaskProgress = true;
+              memory.lastTaskLabel = settled.text;
+              updated = true;
+            }
+          }
           if (memory && activeEntry.lastActivityMs > memory.lastActivityMs) {
             memory.lastActivityMs = activeEntry.lastActivityMs;
           }
@@ -406,6 +426,7 @@ function subscribeSharedRunProgress(
           activeEntry.receivedAtMs = Date.now();
           let updated = false;
           for (const change of incoming) {
+            if (change.message) unconfirmedCalls?.delete(change.message.id);
             if (change.message && ingestRunMessage(activeEntry, change.message, true)) {
               updated = true;
             }
@@ -427,6 +448,17 @@ function subscribeSharedRunProgress(
         maxBodyBytes: LIVE_SNAPSHOT_MAX_BODY_BYTES,
       },
     );
+    // A hidden page holds no live stream. The entry stays, and the next stream brings it up to date.
+    let disconnect = document.hidden ? undefined : connect();
+    const releaseVisibility = observeDocumentVisibility((visible) => {
+      disconnect?.();
+      unconfirmedCalls = new Set(activeEntry.runningSubagentCalls);
+      disconnect = visible ? connect() : undefined;
+    });
+    entry.unsubscribe = () => {
+      releaseVisibility();
+      disconnect?.();
+    };
   }
 
   entry.listeners.add(listener);
@@ -589,6 +621,8 @@ export const MatterCardLiveProgress = memo(function MatterCardLiveProgress({
   waitingOnSubagentRef.current = waitingOnSubagent;
   /** When the page last came back; the quiet time waits for data newer than this. */
   const resumedAtMsRef = useRef(0);
+  /** Since when nobody can see this line, or 0. */
+  const awaySinceMsRef = useRef(0);
 
   const currentMemory = getOrCreateRunMemory(workbench, threadId, runId, t);
   const memoryRef = useRef<RunProgressMemory | null>(currentMemory);
@@ -753,30 +787,37 @@ export const MatterCardLiveProgress = memo(function MatterCardLiveProgress({
 
   useEffect(() => {
     if (!active) return;
-    syncDisplay();
     // At most one wait per AWAY_MS, so a flapping connection cannot hide the quiet time for good.
     const markResumed = () => {
       const nowMs = Date.now();
       if (document.hidden || Math.abs(nowMs - resumedAtMsRef.current) < AWAY_MS) return;
       resumedAtMsRef.current = nowMs;
     };
-    let lastTickMs = Date.now();
-    const timer = setInterval(() => {
-      const nowMs = Date.now();
-      // A visible page only skips this many ticks when the computer slept.
-      if (nowMs - lastTickMs >= AWAY_MS) markResumed();
-      lastTickMs = nowMs;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const resume = () => {
+      const awayMs = awaySinceMsRef.current > 0 ? Date.now() - awaySinceMsRef.current : 0;
+      awaySinceMsRef.current = 0;
+      if (awayMs >= AWAY_MS) markResumed();
       syncDisplay();
-    }, ELAPSED_TICK_MS);
-    let hiddenAtMs = document.hidden ? lastTickMs : 0;
+      let lastTickMs = Date.now();
+      timer = setInterval(() => {
+        const nowMs = Date.now();
+        // A visible page only skips this many ticks when the computer slept.
+        if (nowMs - lastTickMs >= AWAY_MS) markResumed();
+        lastTickMs = nowMs;
+        syncDisplay();
+      }, ELAPSED_TICK_MS);
+    };
+    const pause = () => {
+      clearInterval(timer);
+      timer = undefined;
+      awaySinceMsRef.current ||= Date.now();
+    };
+    if (document.hidden) pause();
+    else resume();
     const releaseVisibility = observeDocumentVisibility((visible) => {
-      if (!visible) {
-        hiddenAtMs = Date.now();
-        return;
-      }
-      if (hiddenAtMs > 0 && Date.now() - hiddenAtMs >= AWAY_MS) markResumed();
-      hiddenAtMs = 0;
-      syncDisplay();
+      pause();
+      if (visible) resume();
     });
     const releaseRealtime = subscribeKey(
       workbench.store,
@@ -789,7 +830,7 @@ export const MatterCardLiveProgress = memo(function MatterCardLiveProgress({
       true,
     );
     return () => {
-      clearInterval(timer);
+      pause();
       releaseVisibility();
       releaseRealtime();
     };
