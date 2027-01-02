@@ -31,7 +31,7 @@ function visibleFace(before, after) {
 }
 
 export class TypingFrames {
-  frames = new Array(8);
+  frames = new Array(5);
 
   constructor(canvas, dark, coat) {
     this.width = canvas.width;
@@ -46,14 +46,15 @@ export class TypingFrames {
       this.dark === dark && this.coat === coat;
   }
 
-  draw(g, time, eyes, render) {
+  draw(g, time, eyes, gazeX, gazeY, render) {
     // The opposing key strokes run at 24 radians per second.
-    const index = Math.round(time * 24 * this.frames.length / (2 * Math.PI)) % this.frames.length;
+    // Both directions cross the same pair of key heights.
+    const index = Math.round((1 + Math.cos(time * 24)) * 2);
     const [x, y, width, height] = this.strip;
     let cell = this.frames[index];
     let face;
     if (cell) {
-      face = cell.replay(g, eyes);
+      face = cell.replay(g, eyes, gazeX, gazeY);
       g.save();
       g.resetTransform();
       g.drawImage(cell.image, x, y);
@@ -80,7 +81,7 @@ export class TypingFrames {
     g.clip(cell.mask);
     g.setTransform(cell.transform);
     g.lineCap = g.lineJoin = "round";
-    cell.paint(face);
+    cell.paint(face, -.54 * gazeX, -.8 * gazeY);
     g.restore();
     return cell.hits;
   }

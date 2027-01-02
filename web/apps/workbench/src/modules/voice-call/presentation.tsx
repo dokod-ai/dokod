@@ -6,24 +6,15 @@ import { toast } from "@dokod/ui-system/components/sonner";
 import { PhoneLinedIcon } from "@dokod/ui-system/icons";
 
 import { useDokodI18n } from "../../i18n";
-import { preloadableLazy, retryDynamicImport } from "../../shared/preloadableLazy";
+import { preloadableLazy } from "../../shared/preloadableLazy";
 import { QuickTooltip } from "../../shared/QuickTooltip";
 import { usePaneSnapshot, useVisibleSnapshot } from "../../shared/useVisibleSnapshot";
-import type { CatHeadset } from "../assistant/domain/assistant-avatar/catHeadset";
 import { IVoiceCall } from "./contract";
 
 const controls = preloadableLazy(() => import("./presentation/VoiceCallControls"));
 const panel = preloadableLazy(() => import("./presentation/VoiceCallPanel"));
-const loadHeadset = () => import("../assistant/domain/assistant-avatar/catHeadset");
-let headset: CatHeadset | undefined;
-
-async function getHeadset() {
-  const { createCatHeadset } = await retryDynamicImport(loadHeadset);
-  headset ??= createCatHeadset();
-}
-
-function loadCall(onHeadsetReady?: () => void) {
-  return Promise.all([getHeadset().then(onHeadsetReady), controls.preload(), panel.preload()]);
+function loadCall() {
+  return Promise.all([controls.preload(), panel.preload()]);
 }
 
 /**
@@ -50,7 +41,7 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
 
   const pointAtEntry = (button: HTMLButtonElement) => {
     const hovered = button.matches(":hover");
-    call.pointAtEntry(hovered || button.matches(":focus-visible"), hovered && placement === "rail" && !!headset);
+    call.pointAtEntry(hovered || button.matches(":focus-visible"));
   };
   useEffect(() => () => call.pointAtEntry(false), [call]);
 
@@ -94,14 +85,9 @@ export function VoiceCall({ placement }: { readonly placement: "rail" | "topbar"
                 if (event.currentTarget.matches(":focus-visible")) pointAtEntry(event.currentTarget);
               }}
               onBlur={(event) => pointAtEntry(event.currentTarget)}
-              onPointerEnter={(event) => {
-                const button = event.currentTarget;
-                call.pointAtEntry(true, placement === "rail" && !!headset);
-                void loadCall(() => {
-                  if (placement === "rail" && button.isConnected && button.matches(":hover")) {
-                    call.pointAtEntry(true, true);
-                  }
-                }).catch(() => undefined);
+              onPointerEnter={() => {
+                call.pointAtEntry(true);
+                void loadCall().catch(() => undefined);
               }}
               onClick={() => void dial()}
             >
@@ -121,16 +107,16 @@ export function useTopbarVoiceCall({ inRail, withEntry }: { inRail: boolean; wit
   return !inRail && (active || withEntry);
 }
 
-/** The button can catch the cat’s attention. The rail previews the headset without starting a call. */
+/** The button can catch the cat’s attention. */
 export function useVoiceCallAvatar(visible: boolean) {
   const store = useService(IVoiceCall).store;
   const { active: calling } = useSnapshot(store);
-  const { entryPointed, previewHeadset, active, connectedAt, speaking } = useVisibleSnapshot(
+  const { entryPointed, active, connectedAt, speaking } = useVisibleSnapshot(
     store,
     visible,
   );
   const call = active
-    ? { headset, activity: !connectedAt ? "idle" : speaking ? "speaking" : "listening" } as const
+    ? { callActive: true, activity: !connectedAt ? "idle" : speaking ? "speaking" : "listening" } as const
     : undefined;
-  return { entryPointed, call, calling, previewHeadset: previewHeadset ? headset : undefined };
+  return { entryPointed, call, calling };
 }

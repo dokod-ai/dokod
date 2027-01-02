@@ -77,6 +77,7 @@ export interface AssistantAvatarProps {
   /** Semantic live work activity (overrides idle state with work-matched curated motion rotation). */
   readonly activity?: AssistantWorkActivity;
   /** Put on when given, taken off when no longer given. */
+  readonly callActive?: boolean;
   readonly headset?: CatHeadset;
   /** Held out when given, put away when no longer given. */
   readonly nameCard?: CatNameCard;
@@ -765,6 +766,7 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
   pointedControl,
   state = "idle",
   activity,
+  callActive,
   headset: headsetToWear,
   nameCard: nameCardToShow,
   ambientCycle = false,
@@ -826,7 +828,7 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
   const canPlay = keepPlaying && animated && isVisible;
   const idle = (!activity || activity === "idle") && flowSignal?.ready !== false &&
     !flowSignal?.run && !flowSignal?.pending && !flowSignal?.waiting && !flowSignal?.runningCount &&
-    !flowSignal?.stopping && !headsetToWear;
+    !flowSignal?.stopping && !callActive && !headsetToWear;
   useEffect(() => {
     if (!hero) return;
     dokoAppearance.canPlay = canPlay;
@@ -936,7 +938,7 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
   const canvasCssHeight = Math.round(size * (custom ? 172 / 96 : CAT_CANVAS_BLEED_Y));
   const frame = { custom, full, hero, pointedControl, inviting: inDialogue, activity: activity ?? "idle", signal: flowSignal,
     playing: together && keepPlaying, onHomePage: animated && isVisible, dark: darkTheme, card: nameCard, showing: showsNameCard,
-    monitor: browserDesk?.drawBrowserMonitor, headset, wearing: wearsHeadset, still, reduced: reducedMotion, size,
+    monitor: browserDesk?.drawBrowserMonitor, headset, wearing: callActive || wearsHeadset, still, reduced: reducedMotion, size,
     // Work starting next to a dialog is blended into from its first frame, before the lease follows.
     active: hasAnimationLease || playingLive || (atWork && !still), coat: cat };
   const frameRef = useRef(frame);
@@ -1565,7 +1567,7 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
   }, []);
 
   // Not on a call, on a trip or while anything waits for the user, starts or stops.
-  const mayOffer = canPlay && !headsetToWear && !headset &&
+  const mayOffer = canPlay && !callActive && !headsetToWear && !headset &&
     flowSignal?.ready !== false && !flowSignal?.pending && !flowSignal?.waiting && !flowSignal?.stopping &&
     !flowSignal?.delivered &&
     (idle || (isActiveAssistantWorkActivity(activity) && activity !== "waiting" &&
@@ -1600,6 +1602,11 @@ const CatCanvasAvatar = memo(function CatCanvasAvatar({
       onPointerLeave={canTrackHover || hovered ? handlePointerLeave : undefined}
       onClick={interactive || onClick ? handleClick : undefined}
     >
+      {pointedControl === "call" && !outPlaying && !callActive && (
+        <span aria-hidden className="dokod-call-invitation">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4Q6 1 7.5 3.6L10 8Q10.6 9.2 9.4 10.2L8 11.4Q9.6 14.5 13 16L14.2 14.5Q15 13.3 16.5 14L21 16.4Q23 17.6 20.5 20.5C16 25 0 12 2 5.6Q2.2 4.8 3 4"/><path d="M14 5l1-2.8M17.5 7.5l3-1.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"/></svg>
+        </span>
+      )}
       {custom && rig === null && (
         <img src={cat ? personaCatIcon(cat, darkTheme) : dokoIcon(darkTheme)} alt="" width={size} height={size} />
       )}
