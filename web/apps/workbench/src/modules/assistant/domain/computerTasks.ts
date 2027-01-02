@@ -20,16 +20,6 @@ export function isRunningTask(task: Thread): boolean {
   return status === "running" || status === "stopping";
 }
 
-/** How many of the loaded Tasks are running and use a computer. */
-export function countRunningTasksOn(computerId: string, tasks: Iterable<Thread>): number {
-  let count = 0;
-  for (const task of tasks) {
-    if (task.origin && task.origin !== "task") continue;
-    if (taskComputerIds(task).includes(computerId) && isRunningTask(task)) count += 1;
-  }
-  return count;
-}
-
 /**
  * The Tasks that say where a Matter is now, latest first: those running, else those waiting, else all of them.
  */

@@ -183,7 +183,7 @@ export function PromptComputerPalette({
                   status
                 )}
               </div>
-              {TaskCount ? <TaskCount computerId={item.computerId} /> : null}
+              {TaskCount && item.status === "ready" ? <TaskCount computerId={item.computerId} /> : null}
             </>
           );
         }}

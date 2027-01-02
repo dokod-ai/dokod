@@ -1,27 +1,26 @@
-import { useMemo } from "react";
-import type { Thread } from "@dokod/sdk";
+import { useEffect } from "react";
 import { useService } from "@dokod/infra/di";
 import { useDokodI18n } from "../../../i18n";
 import type { PromptComputerTaskCountProps } from "../../../shared/chat/promptTypes";
-import { usePaneSnapshot } from "../../../shared/useVisibleSnapshot";
+import { usePaneVisibility } from "../../../shared/useVisibleSnapshot";
 import { IAgentWorkbench } from "../../agent/contract";
-import { IAssistantMatters } from "../contract";
-import { countRunningTasksOn } from "../domain/computerTasks";
+import { useRunningThreads } from "../../workspaces/presentation/useRunningThreads";
 
 /**
- * How many running Tasks use a computer, in its row of the composer `/` palette; nothing for none. Only loaded
- * Tasks count. It reads them itself, so their changes do not render the page and composer around it.
+ * How many running Tasks work in a computer's files, in its row of the composer `/` palette; nothing for none.
+ * It is the count on that computer's card of the computers page, kept whole the same way. It reads the Tasks
+ * itself, so their changes do not render the page and composer around it.
  */
 export function ComputerTaskCount({ computerId }: PromptComputerTaskCountProps) {
   const { t } = useDokodI18n();
-  const { threadsById } = usePaneSnapshot(useService(IAgentWorkbench).store);
-  const { active } = usePaneSnapshot(useService(IAssistantMatters).store);
-  const count = useMemo(() => {
-    // A Matter also brings Tasks the directory has not loaded; the directory's copy is the newer one.
-    const tasks = new Map(active.flatMap((matter) => matter.previewTasks.map((task) => [task.id, task as Thread])));
-    for (const task of Object.values(threadsById)) tasks.set(task.id, task as Thread);
-    return countRunningTasksOn(computerId, tasks.values());
-  }, [active, computerId, threadsById]);
+  const workbench = useService(IAgentWorkbench);
+  const paneVisible = usePaneVisibility();
+  useEffect(() => {
+    if (!paneVisible) return;
+    workbench.taskProgress.activate();
+    return workbench.taskProgress.retainWorkingSectionConsumer?.();
+  }, [paneVisible, workbench.taskProgress]);
+  const count = useRunningThreads(workbench).countByComputer.get(computerId) ?? 0;
   if (count === 0) return null;
   return (
     <span

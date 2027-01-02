@@ -103,8 +103,11 @@ const fixtures = {
   "@dokod/infra/di": `
     import { proxy } from "valtio";
     const empty = {
-      "dokod-agent-workbench": { store: proxy({ threadsById: {} }) },
-      "personal-assistant-matters": { store: proxy({ active: [] }) },
+      "dokod-agent-workbench": {
+        store: proxy({ threadsById: {} }),
+        taskProgress: { store: proxy({ sections: { active: { ids: [], loaded: true, error: "", cursor: "" } } }), activate() {} },
+        view: { store: proxy({ showRouterThreads: false }) },
+      },
     };
     export const useService=(token)=>globalThis.pageServices?.[token] ?? (token === 'dokod-computer-directory' ? globalThis.computerDirectory : undefined) ?? globalThis.pageService ?? empty[token],createDecorator=(key)=>key;
   `,
