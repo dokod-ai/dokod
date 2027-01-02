@@ -1,5 +1,5 @@
 import type { Automation } from "@dokod/sdk";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
@@ -64,6 +64,8 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
   useEffect(preloadAutomationEditor, []);
   const content = useRef<HTMLElement>(null);
   const [narrowView, setNarrowView] = useState<"list" | "detail">("detail");
+  const [revealRunOf, setRevealRunOf] = useState("");
+  const handleRunRevealed = useCallback(() => setRevealRunOf(""), []);
   useEffect(() => {
     void service.activate();
     return () => service.deactivate();
@@ -382,6 +384,8 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
             setNarrowView("detail");
             void service.select(id);
           }}
+          onRevealRun={setRevealRunOf}
+          onAskAssistant={(item) => handleAskAssistant(JSON.parse(JSON.stringify(item)) as Automation)}
         />
         <section
           id="automation-workspace"
@@ -396,6 +400,8 @@ export function AutomationsPage({ showLoadingSkeleton, onOpenAssistantSettings }
               <Suspense fallback={<AutomationWorkspaceSkeleton />}>
                 <AutomationDetail
                   item={selectedDetail}
+                  revealRun={revealRunOf === selectedDetail.id}
+                  onRunRevealed={handleRunRevealed}
                   onBackToList={() => setNarrowView("list")}
                   onAskAssistant={handleAskAssistant}
                   onOpenAssistantSettings={onOpenAssistantSettings}

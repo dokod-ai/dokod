@@ -2115,6 +2115,23 @@ export class AutomationService implements Contract {
     this.historyIntent.warm(id, signal => this.port.definitions.runs(id, 6, "", signal));
   }
 
+  async checkRuns(id: string) {
+    const { signal } = this.lifetime;
+    const skip = () => signal.aborted || id === this.store.selectedId ||
+      this.isRunningCommand(id) || this.pendingDeletes.has(id);
+    if (skip()) return;
+    try {
+      const page = await this.historyIntent.read(id, signal, () => this.port.definitions.runs(id, 6, "", signal));
+      if (!skip()) this.cacheRuns(id, page.runs, page.nextPageToken);
+    } catch {
+      // The menu keeps what was known; opening the automation reports the error.
+    }
+  }
+
+  cachedActiveRun(id: string) {
+    return this.runsCache.get(id)?.runs.find(activeRun);
+  }
+
   private async readHistory(mode: "refresh" | "select" | "more" = "refresh") {
     const more = mode === "more";
     const id = this.store.selectedId;

@@ -145,6 +145,25 @@ it("shows preloaded empty history for the second rule synchronously", async () =
   service.dispose();
 });
 
+it("knows a run in progress of a rule that is not open, and when it is over", async () => {
+  let state = "running";
+  const service = new AutomationService({ definitions: {
+    list: async () => ({ automations: [makeAutomation("a"), makeAutomation("b")], nextPageToken: "" }),
+    runs: async (id: string) => ({ runs: id === "b" ? [makeRun("r1", "b", state)] : [], nextPageToken: "" }),
+  } } as never, {} as never, Date.now, "UTC");
+  await service.refresh();
+  assert.equal(service.cachedActiveRun("b"), undefined);
+  await service.checkRuns("b");
+  assert.equal(service.cachedActiveRun("b")?.id, "r1");
+  assert.deepEqual(service.store.runningAutomationIds, ["b"]);
+  assert.equal(service.store.selectedId, "a");
+  state = "succeeded";
+  await service.checkRuns("b");
+  assert.equal(service.cachedActiveRun("b"), undefined);
+  assert.deepEqual(service.store.runningAutomationIds, []);
+  service.dispose();
+});
+
 it("opens a result at the Run that produced it", async () => {
   const opened: string[][] = [];
   const navigation = {

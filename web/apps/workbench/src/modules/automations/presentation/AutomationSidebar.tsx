@@ -1,4 +1,5 @@
 import { type ReactNode, useMemo, useRef, useState } from "react";
+import type { Snapshot } from "valtio";
 import { Button } from "@dokod/ui-system/components/button";
 import { RollingText } from "@dokod/ui-system/components/rolling-number";
 import { SearchInput } from "@dokod/ui-system/components/search-input";
@@ -13,6 +14,8 @@ import { isImeKeyboardEvent } from "@dokod/ui-system/utils";
 import { useDokodI18n } from "../../../i18n";
 import { type AutomationFilter, matchesAutomationFilter } from "../domain/models";
 import { triggerListSummary } from "../domain/summary";
+import type { Automation } from "../contract";
+import { AutomationRowMenu } from "./AutomationActions";
 import { Hint, useAutomations } from "./shared";
 import { AutomationListSkeleton } from "./AutomationsLoading";
 
@@ -22,12 +25,16 @@ export function AutomationSidebar({
   initialLoading,
   onSelectRule,
   onPreloadRule,
+  onRevealRun,
+  onAskAssistant,
 }: {
   filters: ReactNode;
   onFilterChange: (filter: AutomationFilter) => void;
   initialLoading: boolean;
   onSelectRule?: (id: string) => void;
   onPreloadRule?: (id: string) => void;
+  onRevealRun: (id: string) => void;
+  onAskAssistant: (item: Snapshot<Automation>) => void;
 }) {
   const { t, locale } = useDokodI18n();
   const { state, service } = useAutomations();
@@ -158,6 +165,8 @@ export function AutomationSidebar({
               if (
                 event.defaultPrevented || isImeKeyboardEvent(event) || editing ||
                 filteredItems.length === 0 ||
+                // Keys from a row's menu and its confirmation bubble up here too.
+                !(event.target instanceof Element && event.target.closest(".automation-rule-row")) ||
                 event.altKey ||
                 event.ctrlKey ||
                 event.metaKey ||
@@ -274,6 +283,13 @@ export function AutomationSidebar({
                         <StatusBadge size="sm" tone="idle" label={t("automations.status.paused")} />
                       </span>
                     ) : null}
+                    <AutomationRowMenu
+                      item={item}
+                      disabled={editing}
+                      onOpen={handleSelect}
+                      onRevealRun={onRevealRun}
+                      onAskAssistant={onAskAssistant}
+                    />
                   </div>
                 </li>
               );
