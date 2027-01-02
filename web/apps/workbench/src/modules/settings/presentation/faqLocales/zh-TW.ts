@@ -612,7 +612,7 @@ export const faqCopy: SettingsFaqLocale = {
           "segments": [
             {
               "kind": "text",
-              "value": "可以。dokod 開源且支援私有化部署，也可直接連接本機 Claude Code / Codex 使用雲端驗收與預覽。"
+              "value": "部分開源。Web 應用、Mac 應用、用戶端 SDK 與助手提示詞已以 MIT 授權開源；後端目前尚未開源，由 dokod 託管，因此僅靠公開倉庫暫無法私有化部署。不過，你仍可直接連接本機 Claude Code / Codex 使用雲端驗收與預覽。"
             }
           ]
         }

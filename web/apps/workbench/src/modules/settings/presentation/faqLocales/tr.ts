@@ -612,7 +612,7 @@ export const faqCopy: SettingsFaqLocale = {
           "segments": [
             {
               "kind": "text",
-              "value": "Evet. dokod açık kaynaklıdır ve kendi altyapınızda barındırılabilir; ayrıca yerel Claude Code / Codex ile bulut QA ve önizleme kullanabilirsiniz."
+              "value": "Kısmen. Web uygulaması, Mac uygulaması, istemci SDK'sı ve asistan istemleri MIT lisansı altında açık kaynaklıdır. Arka uç henüz açık kaynak değildir ve dokod tarafından barındırılır; bu nedenle yalnızca bu depoyla kendi altyapınızda barındırma desteklenmez. Yine de yerel Claude Code / Codex ile bulut QA ve önizleme kullanabilirsiniz."
             }
           ]
         }

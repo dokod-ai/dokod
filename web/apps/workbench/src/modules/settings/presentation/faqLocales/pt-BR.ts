@@ -612,7 +612,7 @@ export const faqCopy: SettingsFaqLocale = {
           "segments": [
             {
               "kind": "text",
-              "value": "Sim. O dokod é open source e oferece suporte a self-hosting, e você também pode conectar seu Claude Code / Codex local para usar verificação e previews na nuvem."
+              "value": "Em parte. O aplicativo web, o aplicativo de Mac, o SDK cliente e os prompts do assistente são open source sob licença MIT. O backend ainda não é open source e é hospedado pelo dokod, portanto não há suporte para self-hosting apenas com o repositório. Mesmo assim, você pode conectar seu Claude Code / Codex local para usar verificação e previews na nuvem."
             }
           ]
         }
