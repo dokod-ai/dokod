@@ -8,6 +8,7 @@ export const ptBRAccountCenter = {
   renewPlan: "Renovar plano",
   usageTitle: "Uso",
   cloudUsage: "Uso de computadores na nuvem",
+  topupEmpty: "Digite um valor para ver quantos créditos você vai receber e quanto tempo eles vão durar.",
   topupSummary: "Resumo da recarga",
   paymentAmount: "Valor a pagar",
   planChange: "Mudança de plano",
@@ -251,6 +252,7 @@ export const ptBRAccountCenter = {
     note: "Pagamento anual à vista. A economia é comparada a 12 pagamentos mensais.\nDescontos de primeiro mês valem apenas para os planos marcados.\nOs minutos são renovados todo mês e não acumulam. As assinaturas renovam automaticamente se não forem canceladas antes da próxima cobrança.",
   },
   compare: {
+    catalogPrice: "Preço de tabela, não o valor pago neste período",
     title: "Comparar benefícios\nPreços\nUso e excedentes\nConfigurações na nuvem e retenção\nLocal e modelos",
     monthly: "Cobrança mensal, por mês",
     yearly: "Cobrança anual, por mês",

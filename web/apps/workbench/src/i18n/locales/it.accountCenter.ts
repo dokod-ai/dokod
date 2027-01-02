@@ -8,6 +8,7 @@ export const itAccountCenter = {
   renewPlan: "Rinnova piano",
   usageTitle: "Utilizzo",
   cloudUsage: "Uso dei computer cloud",
+  topupEmpty: "Inserisci un importo per vedere quanti crediti riceverai e quanto dureranno.",
   topupSummary: "Riepilogo ricarica",
   paymentAmount: "Importo",
   planChange: "Cambio piano",
@@ -251,6 +252,7 @@ export const itAccountCenter = {
     note: "Pagamento annuale in un'unica soluzione. Il risparmio è calcolato rispetto a 12 pagamenti mensili.\nGli sconti del primo mese valgono solo per i piani contrassegnati.\nI minuti si azzerano ogni mese e non si accumulano. Gli abbonamenti si rinnovano automaticamente salvo disdetta prima del prossimo addebito.",
   },
   compare: {
+    catalogPrice: "Prezzo di listino, non l’importo pagato per questo periodo",
     title: "Confronta i vantaggi\nPrezzi\nUtilizzo ed eccedenze\nSpecifiche cloud e conservazione\nLocale e modelli",
     monthly: "Fatturazione mensile, al mese",
     yearly: "Fatturazione annuale, al mese",

@@ -86,6 +86,9 @@ export const trSettings = {
     sophie: { name: "Sophie", style: "Kadın" },
     liufei: { name: "Liu Fei", style: "Erkek" },
     cancan: { name: "Cancan", style: "Kadın" },
+    usMale: "Erkek, Amerikan İngilizcesi",
+    usFemale: "Kadın, Amerikan İngilizcesi",
+    ukFemale: "Kadın, Britanya İngilizcesi",
   },
   appearance: {
     label: "Tema",

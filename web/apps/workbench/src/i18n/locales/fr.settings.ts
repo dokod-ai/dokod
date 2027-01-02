@@ -86,6 +86,9 @@ export const frSettings = {
     sophie: { name: "Sophie", style: "Féminine" },
     liufei: { name: "Liu Fei", style: "Masculine" },
     cancan: { name: "Cancan", style: "Féminine" },
+    usMale: "Masculine, anglais américain",
+    usFemale: "Féminine, anglais américain",
+    ukFemale: "Féminine, anglais britannique",
   },
   appearance: {
     label: "Thème",

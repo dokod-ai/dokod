@@ -86,6 +86,9 @@ export const ptBRSettings = {
     sophie: { name: "Sophie", style: "Feminina" },
     liufei: { name: "Liu Fei", style: "Masculina" },
     cancan: { name: "Cancan", style: "Feminina" },
+    usMale: "Masculina, inglês americano",
+    usFemale: "Feminina, inglês americano",
+    ukFemale: "Feminina, inglês britânico",
   },
   appearance: {
     label: "Tema",

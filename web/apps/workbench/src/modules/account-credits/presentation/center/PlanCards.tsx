@@ -546,7 +546,7 @@ function Price({ product: quote }: { product: TierProduct }) {
     : firstMonth
       ? t("accountCenter.renewsNextMonth", { price: money(renewalAmount(product), currency) })
       : quote.displayAmount !== undefined
-        ? t(locale === "zh-CN" ? "accountCenter.compare.catalogPrice" : "accountCenter.current")
+        ? t("accountCenter.compare.catalogPrice")
         : t("accountCenter.monthlyRenewal");
   const [firstLine, secondLine] = bill.split("\n");
   const firstMonthPrefix = firstMonth && locale === "zh-CN" ? t("accountCenter.firstMonth.period") : "";

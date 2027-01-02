@@ -46,6 +46,9 @@ export const enSettings = {
     sophie: { name: "Sophie", style: "Female" },
     liufei: { name: "Liu Fei", style: "Male" },
     cancan: { name: "Cancan", style: "Female" },
+    usMale: "US Male",
+    usFemale: "US Female",
+    ukFemale: "UK Female",
   },
   appearance: {
     label: "Theme",

@@ -86,6 +86,9 @@ export const deSettings = {
     sophie: { name: "Sophie", style: "Weiblich" },
     liufei: { name: "Liu Fei", style: "Männlich" },
     cancan: { name: "Cancan", style: "Weiblich" },
+    usMale: "Männlich, US-Englisch",
+    usFemale: "Weiblich, US-Englisch",
+    ukFemale: "Weiblich, britisches Englisch",
   },
   appearance: {
     label: "Farbschema",

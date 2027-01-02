@@ -8,6 +8,7 @@ export const zhTWAccountCenter = {
   renewPlan: "續訂方案",
   usageTitle: "用量",
   cloudUsage: "雲端電腦用量",
+  topupEmpty: "輸入金額後，這裡會顯示可獲得的點數和預估可用時數。",
   topupSummary: "本次儲值",
   paymentAmount: "付款金額",
   planChange: "方案變更",
@@ -251,6 +252,7 @@ export const zhTWAccountCenter = {
     note: "年費一次付清。節省金額以 12 個月月付總額對照計算。\n首月優惠僅適用於標有首月價的方案。\n機器分鐘每月重設，不累積。訂閱依所選週期自動續訂，可在下次扣款前取消。",
   },
   compare: {
+    catalogPrice: "方案定價，非本期實付金額",
     title: "方案權益比較\n價格\n用量與超額\n雲端電腦規格與保留\n本機與模型",
     monthly: "按月付，每月",
     yearly: "按年付，換算每月",

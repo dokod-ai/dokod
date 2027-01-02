@@ -8,6 +8,7 @@ export const esAccountCenter = {
   renewPlan: "Renovar el plan",
   usageTitle: "Uso",
   cloudUsage: "Uso de equipos en la nube",
+  topupEmpty: "Indica un importe para ver cuántos créditos recibirás y cuánto tiempo podrás usarlos.",
   topupSummary: "Resumen de recarga",
   paymentAmount: "Importe",
   planChange: "Cambio de plan",
@@ -251,6 +252,7 @@ export const esAccountCenter = {
     note: "Pago anual por adelantado. El ahorro se compara con 12 pagos mensuales.\nLos descuentos del primer mes solo se aplican a los planes indicados.\nLos minutos se renuevan cada mes y no se acumulan. Las suscripciones se renuevan automáticamente salvo cancelación antes del próximo cobro.",
   },
   compare: {
+    catalogPrice: "Precio de lista, no el importe pagado este periodo",
     title: "Comparar ventajas\nPrecios\nUso y consumo adicional\nEspecificaciones y retención en la nube\nLocal y modelos",
     monthly: "Facturación mensual, al mes",
     yearly: "Facturación anual, al mes",

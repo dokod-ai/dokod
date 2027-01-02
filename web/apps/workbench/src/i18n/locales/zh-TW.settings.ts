@@ -86,6 +86,9 @@ export const zhTWSettings = {
     sophie: { name: "蘇菲", style: "女聲" },
     liufei: { name: "劉飛", style: "男聲" },
     cancan: { name: "燦燦", style: "女聲" },
+    usMale: "US Male",
+    usFemale: "US Female",
+    ukFemale: "UK Female",
   },
   appearance: {
     label: "深淺模式",
