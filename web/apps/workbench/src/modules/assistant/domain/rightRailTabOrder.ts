@@ -19,13 +19,15 @@ export interface StoredAssistantLayoutPreferences {
   panelTabOrder?: AssistantRail[];
   panelWidth?: number;
   panelCustomWidth?: boolean;
+  waitingTasksCollapsed?: boolean;
   activeTasksCollapsed?: boolean;
   completedTasksCollapsed?: boolean;
 }
 
-export type HomeTaskSectionKind = "active" | "completed";
+export type HomeTaskSectionKind = "waiting" | "active" | "completed";
 
 export interface HomeTaskSectionsCollapsedState {
+  readonly waiting: boolean;
   readonly active: boolean;
   readonly completed: boolean;
 }
@@ -130,6 +132,22 @@ export function writeAssistantPanelTab(
   }
 }
 
+export function writeWaitingTasksCollapsed(
+  waitingTasksCollapsed: boolean,
+  storage: WritableStorage | null = defaultStorage(),
+): void {
+  if (!storage) return;
+  try {
+    const saved = readRawAssistantLayoutPreferences(storage) ?? {};
+    storage.setItem(
+      ASSISTANT_HOME_LAYOUT_STORAGE_KEY,
+      JSON.stringify({ ...saved, waitingTasksCollapsed }),
+    );
+  } catch {
+    // Keep the current view usable if storage is blocked.
+  }
+}
+
 export function writeActiveTasksCollapsed(
   activeTasksCollapsed: boolean,
   storage: WritableStorage | null = defaultStorage(),
@@ -167,6 +185,7 @@ export function readHomeTaskSectionsCollapsed(
 ): HomeTaskSectionsCollapsedState {
   const saved = readRawAssistantLayoutPreferences(storage);
   return {
+    waiting: saved?.waitingTasksCollapsed === true,
     active: saved?.activeTasksCollapsed === true,
     completed: saved?.completedTasksCollapsed === true,
   };
@@ -177,24 +196,32 @@ export function toggleHomeTaskSectionCollapsed(
   section: HomeTaskSectionKind,
   storage: WritableStorage | null = defaultStorage(),
 ): HomeTaskSectionsCollapsedState {
+  if (section === "waiting") {
+    const next = !current.waiting;
+    writeWaitingTasksCollapsed(next, storage);
+    return { waiting: next, active: current.active, completed: current.completed };
+  }
   if (section === "active") {
     const next = !current.active;
     writeActiveTasksCollapsed(next, storage);
-    return { active: next, completed: current.completed };
+    return { waiting: current.waiting, active: next, completed: current.completed };
   }
   const next = !current.completed;
   writeCompletedTasksCollapsed(next, storage);
-  return { active: current.active, completed: next };
+  return { waiting: current.waiting, active: current.active, completed: next };
 }
 
 export function revealHomeTaskSectionEphemerally(
   current: HomeTaskSectionsCollapsedState,
   section: HomeTaskSectionKind,
 ): HomeTaskSectionsCollapsedState {
-  if (section === "active") {
-    return current.active ? { active: false, completed: current.completed } : current;
+  if (section === "waiting") {
+    return current.waiting ? { waiting: false, active: current.active, completed: current.completed } : current;
   }
-  return current.completed ? { active: current.active, completed: false } : current;
+  if (section === "active") {
+    return current.active ? { waiting: current.waiting, active: false, completed: current.completed } : current;
+  }
+  return current.completed ? { waiting: current.waiting, active: current.active, completed: false } : current;
 }
 
 export function resolveRightRailTabSliderIndex(

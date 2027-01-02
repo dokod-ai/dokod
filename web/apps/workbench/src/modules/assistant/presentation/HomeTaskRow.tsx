@@ -35,6 +35,7 @@ export const HomeTaskRow = memo(function HomeTaskRow({
   entry,
   phase,
   exitingGhost,
+  waitingSection = false,
   completedSection,
   derived,
   peek,
@@ -53,6 +54,7 @@ export const HomeTaskRow = memo(function HomeTaskRow({
   entry: HomeTaskEntry;
   phase: HeightPresencePhase;
   exitingGhost: boolean;
+  waitingSection?: boolean;
   completedSection: boolean;
   derived: HomeTaskCardDerived;
   peek: HomeTaskPeekData;
@@ -74,7 +76,9 @@ export const HomeTaskRow = memo(function HomeTaskRow({
     thread.currentRunState === "running" ||
     thread.currentRunState === "cancel_requested";
   const { t } = useDokodI18n();
-  const canArchive = canQuickArchiveHomeTask(thread, status, archived);
+  const canArchive = canQuickArchiveHomeTask(thread, status, archived, {
+    waitingLater: waitingSection,
+  });
   return (
     <TaskHeightRowSlot
       itemId={thread.id}
