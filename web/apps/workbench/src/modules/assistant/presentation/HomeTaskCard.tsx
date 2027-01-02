@@ -13,6 +13,7 @@ import {
   CloseIcon,
   LocateCrosshairLinedIcon,
   PinIcon,
+  RecentLinedIcon,
   SendToChatLinedIcon,
   ShieldLinedIcon,
   StopIcon,
@@ -357,6 +358,14 @@ export const HomeTaskCard = memo(function HomeTaskCard({
         ) : (
           <ShieldLinedIcon aria-hidden size={15} />
         )}
+      </span>
+    ) : leadingRestingIcon === "waiting" ? (
+      <span
+        className="dokod-home-task-card__leading-icon is-later"
+        role="img"
+        aria-label={t("assistant.tasksRail.status.later")}
+      >
+        <RecentLinedIcon aria-hidden size={15} />
       </span>
     ) : leadingRestingIcon === "failed" ? (
       <span

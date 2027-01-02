@@ -95,8 +95,20 @@ export function canArchiveAsTask(thread: Pick<Thread, "origin" | "readOnlyReason
   return thread.origin !== "router" && thread.readOnlyReason !== "guest_conversation";
 }
 
-export function canQuickArchiveHomeTask(thread: Thread, status: HomeTaskStatus, archived: boolean): boolean {
-  return canArchiveAsTask(thread) && (archived || status === "done" || status === "stopped" || status === "failed");
+export function canQuickArchiveHomeTask(
+  thread: Thread,
+  status: HomeTaskStatus,
+  archived: boolean,
+  options?: { readonly waitingLater?: boolean },
+): boolean {
+  return (
+    canArchiveAsTask(thread) &&
+    (archived ||
+      status === "done" ||
+      status === "stopped" ||
+      status === "failed" ||
+      (status === "waiting" && Boolean(options?.waitingLater)))
+  );
 }
 
 export function isTakenByArchiveAll(entry: HomeTaskOrderableEntry): boolean {

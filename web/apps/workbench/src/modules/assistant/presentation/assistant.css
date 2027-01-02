@@ -3982,6 +3982,10 @@
   color: var(--state-warning);
 }
 
+.dokod-home-task-card__leading-icon.is-later {
+  color: var(--text-tertiary);
+}
+
 .dokod-home-task-card__leading-icon.is-failed {
   color: color-mix(in srgb, var(--status-danger-strong) 84%, var(--text-tertiary));
 }
