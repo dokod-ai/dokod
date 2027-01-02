@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { locale, onLocaleChange, text } from "../../app/i18n/current.ts";
 import {
   computeAgentOverlayState,
+  computeGlowCutoutRects,
   computeGlowScreenBounds,
   computeMaxPillWidth,
   computePillContentBounds,
@@ -12,6 +13,8 @@ import {
   type AgentOverlayConfig,
   type AgentOverlayRenderState,
   type AgentPointerEvent,
+  type GlowCutoutRect,
+  type GlowCutoutUpdate,
   type PillPlace,
 } from "./agent-overlay-state.ts";
 import type { BrowserPresentationInfo, LocalBrowserHostSnapshot } from "../host.ts";
@@ -28,6 +31,7 @@ export const browserAgentPillPageUrl = new URL("./browser-agent-pill.html", impo
 const ACTIVITY_HOLD_MS = 650;
 const ERROR_AUTO_CLEAR_MS = 6_000;
 const DEFAULT_PILL_SIZE = { width: 394, height: 58 };
+const PILL_GLIDE_DURATION_MS = 130;
 
 type PanelKeyHandler = (event: { preventDefault(): void }, input: Electron.Input) => void;
 
@@ -52,6 +56,8 @@ export class AgentOverlayController {
   private errorClearTimer: ReturnType<typeof setTimeout> | null = null;
   private config: AgentOverlayConfig = {};
   private measuredPillSize = DEFAULT_PILL_SIZE;
+  private measuredPillShapes: readonly GlowCutoutRect[] = [];
+  private pillReady = false;
   /** Where the user put the pill, by tab. */
   private readonly pillPlaces = new Map<string, PillPlace>();
   /** The press on the pill that is under way. It ends when its tab goes out of view. */
@@ -62,8 +68,11 @@ export class AgentOverlayController {
   private boundWindow: BrowserWindow | null = null;
   private lastState: AgentOverlayRenderState;
   private lastStateKey = "";
+  private lastGlowBounds: PixelRect | null = null;
   private lastGlowBoundsKey = "";
   private lastPillBoundsKey = "";
+  private lastCutout: GlowCutoutUpdate = { rects: [] };
+  private lastCutoutKey = "";
   private hasActivePointer = false;
   private disposed = false;
   private readonly stopFollowingLocale = onLocaleChange(() => this.sync());
@@ -192,7 +201,7 @@ export class AgentOverlayController {
 
   updatePillSize(raw: unknown): void {
     if (this.disposed || !raw || typeof raw !== "object") return;
-    const candidate = raw as { width?: unknown; height?: unknown };
+    const candidate = raw as { width?: unknown; height?: unknown; shapes?: unknown };
     if (
       typeof candidate.width !== "number" ||
       typeof candidate.height !== "number" ||
@@ -205,8 +214,42 @@ export class AgentOverlayController {
       width: Math.max(48, Math.min(900, Math.ceil(candidate.width))),
       height: Math.max(32, Math.min(260, Math.ceil(candidate.height))),
     };
-    if (this.measuredPillSize.width === size.width && this.measuredPillSize.height === size.height) return;
+    const nextShapes: GlowCutoutRect[] = [];
+    if (Array.isArray(candidate.shapes)) {
+      for (const item of candidate.shapes.slice(0, 4)) {
+        if (!item || typeof item !== "object") continue;
+        const s = item as Record<string, unknown>;
+        if (
+          typeof s.x !== "number" || !Number.isFinite(s.x) ||
+          typeof s.y !== "number" || !Number.isFinite(s.y) ||
+          typeof s.width !== "number" || !Number.isFinite(s.width) || s.width < 2 ||
+          typeof s.height !== "number" || !Number.isFinite(s.height) || s.height < 2
+        ) {
+          continue;
+        }
+        const radius = typeof s.radius === "number" && Number.isFinite(s.radius) ? Math.max(0, s.radius) : 12;
+        nextShapes.push({
+          x: Math.max(0, Math.min(size.width, s.x)),
+          y: Math.max(0, Math.min(size.height, s.y)),
+          width: Math.min(size.width, s.width),
+          height: Math.min(size.height, s.height),
+          radius,
+        });
+      }
+    }
+    const shapesEqual =
+      nextShapes.length === this.measuredPillShapes.length &&
+      nextShapes.every((s, i) => {
+        const prev = this.measuredPillShapes[i];
+        return prev && prev.x === s.x && prev.y === s.y && prev.width === s.width && prev.height === s.height && prev.radius === s.radius;
+      });
+    const wasReady = this.pillReady;
+    this.pillReady = true;
+    if (wasReady && this.measuredPillSize.width === size.width && this.measuredPillSize.height === size.height && shapesEqual) {
+      return;
+    }
     this.measuredPillSize = size;
+    this.measuredPillShapes = nextShapes;
     this.syncPillBounds();
   }
 
@@ -349,6 +392,7 @@ export class AgentOverlayController {
     win.webContents.on("did-finish-load", () => {
       if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
         win.webContents.send("browser-agent-overlay:state", this.lastState);
+        win.webContents.send("browser-agent-overlay:cutout", { rects: this.lastCutout.rects });
       }
     });
     void win.loadFile(fileURLToPath(browserAgentGlowPageUrl));
@@ -384,6 +428,9 @@ export class AgentOverlayController {
   }
 
   private hideGlowWindow(): void {
+    this.lastGlowBounds = null;
+    this.clearGlowCutout();
+    this.lastCutoutKey = "";
     if (this.glowWindow && !this.glowWindow.isDestroyed()) {
       this.clearPointer();
       if (this.glowWindow.isVisible()) {
@@ -416,8 +463,13 @@ export class AgentOverlayController {
         glow.destroy();
       }
     }
+    this.lastGlowBounds = null;
     this.lastGlowBoundsKey = "";
     this.lastPillBoundsKey = "";
+    this.pillReady = false;
+    this.measuredPillShapes = [];
+    this.lastCutout = { rects: [] };
+    this.lastCutoutKey = "";
     this.lastStateKey = "";
   }
 
@@ -544,12 +596,14 @@ export class AgentOverlayController {
 
     if (computed.glowVisible && canDisplayInWindow && mainWin && glowLayout) {
       const glow = this.ensureGlowWindow(mainWin);
+      this.lastGlowBounds = glowLayout.bounds;
       const boundsKey = `${glowLayout.bounds.x},${glowLayout.bounds.y},${glowLayout.bounds.width},${glowLayout.bounds.height}`;
       if (boundsKey !== this.lastGlowBoundsKey) {
         glow.setBounds(glowLayout.bounds);
         this.lastGlowBoundsKey = boundsKey;
       }
       if (!glow.isVisible()) {
+        this.lastCutoutKey = "";
         glow.showInactive();
       }
       if (stateChanged && !glow.webContents.isDestroyed()) {
@@ -574,8 +628,11 @@ export class AgentOverlayController {
         pill.webContents.send("browser-agent-overlay:state", nextState);
       }
       this.syncPillBounds();
-    } else if (this.pillView && !this.pillView.webContents.isDestroyed()) {
-      this.pillView.setVisible(false);
+    } else {
+      if (this.pillView && !this.pillView.webContents.isDestroyed()) {
+        this.pillView.setVisible(false);
+      }
+      this.clearGlowCutout();
     }
   }
 
@@ -596,25 +653,70 @@ export class AgentOverlayController {
   private syncPillBounds(glide = false): void {
     const pill = this.pillView;
     const stage = this.pillStage();
-    if (!pill || pill.webContents.isDestroyed()) return;
+    if (!pill || pill.webContents.isDestroyed()) {
+      this.clearGlowCutout();
+      return;
+    }
     if (!this.lastState.pillVisible || !stage) {
       pill.setVisible(false);
+      this.clearGlowCutout();
       return;
     }
     const place = this.pillPlaces.get(this.lastState.tabId ?? "");
     const rect = computePillContentBounds({ ...stage, ...(place ? { place } : {}) });
     if (!rect) {
       pill.setVisible(false);
+      this.clearGlowCutout();
       return;
     }
     const key = `${rect.x},${rect.y},${rect.width},${rect.height}`;
-    if (key !== this.lastPillBoundsKey) {
-      const animated = glide && !systemPreferences.getAnimationSettings().prefersReducedMotion;
-      pill.setBounds(rect, animated ? { animate: { duration: 130, easing: "ease-out" } } : undefined);
+    const boundsChanged = key !== this.lastPillBoundsKey;
+    const animated = boundsChanged && glide && !systemPreferences.getAnimationSettings().prefersReducedMotion;
+    if (boundsChanged) {
+      pill.setBounds(rect, animated ? { animate: { duration: PILL_GLIDE_DURATION_MS, easing: "ease-out" } } : undefined);
       this.lastPillBoundsKey = key;
     }
     if (!pill.getVisible()) {
       pill.setVisible(true);
     }
+    this.syncGlowCutout(rect, animated ? PILL_GLIDE_DURATION_MS : 0);
+  }
+
+  private syncGlowCutout(pillBounds: PixelRect, animateMs: number): void {
+    const mainWin = this.presentation?.mainWindow ?? this.options.getMainWindow();
+    const glowBounds = this.lastGlowBounds;
+    if (
+      !this.pillReady ||
+      !this.lastState.glowVisible ||
+      !this.lastState.pillVisible ||
+      !mainWin ||
+      mainWin.isDestroyed() ||
+      !glowBounds
+    ) {
+      this.clearGlowCutout();
+      return;
+    }
+    const rects = computeGlowCutoutRects({
+      contentBounds: mainWin.getContentBounds(),
+      glowBounds,
+      pillBounds,
+      shapes: this.measuredPillShapes,
+    });
+    this.sendGlowCutout(rects, animateMs);
+  }
+
+  private clearGlowCutout(): void {
+    this.sendGlowCutout([], 0);
+  }
+
+  private sendGlowCutout(rects: readonly GlowCutoutRect[], animateMs: number): void {
+    const key = rects.map((r) => `${r.x},${r.y},${r.width},${r.height},${r.radius}`).join(";");
+    if (key === this.lastCutoutKey) return;
+    this.lastCutoutKey = key;
+    const payload: GlowCutoutUpdate = animateMs > 0 ? { rects, animateMs } : { rects };
+    this.lastCutout = payload;
+    const glow = this.glowWindow;
+    if (!glow || glow.isDestroyed() || glow.webContents.isDestroyed()) return;
+    glow.webContents.send("browser-agent-overlay:cutout", payload);
   }
 }

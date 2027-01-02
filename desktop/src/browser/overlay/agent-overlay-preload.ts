@@ -1,6 +1,11 @@
 import { contextBridge, ipcRenderer } from "electron";
 
-import type { AgentOverlayRenderState, AgentPointerEvent } from "./agent-overlay-state.ts";
+import type {
+  AgentOverlayRenderState,
+  AgentPointerEvent,
+  GlowCutoutRect,
+  GlowCutoutUpdate,
+} from "./agent-overlay-state.ts";
 
 contextBridge.exposeInMainWorld("browserAgentOverlay", {
   init: (): Promise<AgentOverlayRenderState | null> =>
@@ -15,6 +20,11 @@ contextBridge.exposeInMainWorld("browserAgentOverlay", {
     ipcRenderer.on("browser-agent-overlay:pointer", handle);
     return () => ipcRenderer.removeListener("browser-agent-overlay:pointer", handle);
   },
+  onCutout(listener: (update: GlowCutoutUpdate) => void): () => void {
+    const handle = (_event: unknown, payload: GlowCutoutUpdate): void => listener(payload);
+    ipcRenderer.on("browser-agent-overlay:cutout", handle);
+    return () => ipcRenderer.removeListener("browser-agent-overlay:cutout", handle);
+  },
   takeover: (): Promise<boolean> => ipcRenderer.invoke("browser-agent-overlay:takeover"),
   handback: (): Promise<{ ok: boolean; reason?: string }> =>
     ipcRenderer.invoke("browser-agent-overlay:handback"),
@@ -23,7 +33,7 @@ contextBridge.exposeInMainWorld("browserAgentOverlay", {
   drag(step: { type: "start" | "move" | "end" | "home"; tabId: string; dx: number; dy: number }): void {
     ipcRenderer.send("browser-agent-overlay:drag", step);
   },
-  reportSize(size: { width: number; height: number }): void {
+  reportSize(size: { width: number; height: number; shapes?: readonly GlowCutoutRect[] }): void {
     ipcRenderer.send("browser-agent-overlay:size", size);
   },
 });
