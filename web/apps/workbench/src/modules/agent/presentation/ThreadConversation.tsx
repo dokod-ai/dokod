@@ -447,6 +447,9 @@ export const ThreadConversation = memo(function ThreadConversation(
   );
 });
 
+/** Clears the floating pills above the composer. */
+const CHOICES_REVEAL_ALIGNMENT = { bottomClearance: 48 } as const;
+
 function findChoicesInRow(row: HTMLElement): HTMLElement | null {
   return row.querySelector<HTMLElement>(".chat-inline-choices-wrap");
 }
@@ -2290,10 +2293,10 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
   const {
     choicesToPointAt,
     down,
-    firstChoices,
     handleGoDown,
     handleJumpToBlockingConfirmation,
     handleUnreadDigestChange,
+    nearestChoices,
     showPendingConfirmationCue,
     unreadDigest,
     unreadDivider,
@@ -2468,7 +2471,7 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
                       : t("agent.conversation.jumpToUnread", { count: down.count }),
               onPress: handleGoDown,
             },
-            choices: firstChoices
+            choices: nearestChoices
               ? {
                   label:
                     choicesToPointAt.length > 1
@@ -2476,8 +2479,10 @@ const ThreadConversationContent = memo(function ThreadConversationContent({ serv
                       : t("agent.conversation.jumpToChoices"),
                   onPress: () =>
                     jump.to({
-                      targetId: firstChoices.id,
+                      targetId: nearestChoices.id,
                       locate: findChoicesInRow,
+                      alignment: CHOICES_REVEAL_ALIGNMENT,
+                      onLanded: () => unseenChoices.markSeen(nearestChoices.id),
                       offPage: "live-then-load",
                     }),
                   onDismiss: () => unseenChoices.dismiss(choicesToPointAt.map((item) => item.id)),

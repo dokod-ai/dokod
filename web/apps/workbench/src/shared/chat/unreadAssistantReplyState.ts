@@ -381,6 +381,8 @@ export interface RevealAlignmentOptions {
   readonly align?: "center" | "top";
   /** Preferred top inset (px) when `align === "top"` (clamped to fit the effective viewport). */
   readonly topOffset?: number;
+  /** Space (px) kept free below the target when `align` is "center", if it fits. */
+  readonly bottomClearance?: number;
 }
 
 /**
@@ -432,7 +434,7 @@ export function computeRevealScrollDeltaInViewport(
   }
   const preferredOffset = effectiveHeight / 3;
   const topMargin = Math.min(24, Math.floor(effectiveHeight * 0.15));
-  const bottomMargin = Math.min(24, Math.floor(effectiveHeight * 0.15));
+  const bottomMargin = options?.bottomClearance ?? Math.min(24, Math.floor(effectiveHeight * 0.15));
   const desiredOffset =
     targetRect.height + topMargin + bottomMargin <= effectiveHeight
       ? Math.min(

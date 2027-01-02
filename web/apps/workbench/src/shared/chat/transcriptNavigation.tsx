@@ -16,6 +16,8 @@ export interface RevealMessageOptions {
   readonly align?: "center" | "top";
   /** Preferred top inset (px) when `align === "top"` (automatically clamped to fit). */
   readonly topOffset?: number;
+  /** Space (px) kept free below the target when `align` is "center", if it fits. */
+  readonly bottomClearance?: number;
   /** Suppresses re-triggering the reveal highlight sheen (e.g. post-hydration alignment pass). */
   readonly skipHighlight?: boolean;
 }

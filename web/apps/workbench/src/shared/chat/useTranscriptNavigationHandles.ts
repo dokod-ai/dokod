@@ -214,8 +214,8 @@ export function useTranscriptNavigationHandles({
           const waitForBodyHydrated = Boolean(options?.waitForBodyHydrated);
           const animate = options?.behavior !== "instant";
           const alignment: RevealAlignmentOptions | undefined =
-            options?.align || options?.topOffset !== undefined
-              ? { align: options?.align, topOffset: options?.topOffset }
+            options?.align || options?.topOffset !== undefined || options?.bottomClearance !== undefined
+              ? { align: options?.align, topOffset: options?.topOffset, bottomClearance: options?.bottomClearance }
               : undefined;
           let expandWaited = 0;
           let attemptedJump = false;
@@ -254,6 +254,7 @@ export function useTranscriptNavigationHandles({
                     animate,
                     align: options?.align,
                     topOffset: options?.topOffset,
+                    bottomClearance: options?.bottomClearance,
                   },
                 );
                 signal.throwIfAborted();
@@ -557,8 +558,8 @@ export function useTranscriptNavigationHandles({
           const waitForExpanded = id.startsWith("channel-reply:");
           const animate = options?.behavior !== "instant";
           const alignment: RevealAlignmentOptions | undefined =
-            options?.align || options?.topOffset !== undefined
-              ? { align: options?.align, topOffset: options?.topOffset }
+            options?.align || options?.topOffset !== undefined || options?.bottomClearance !== undefined
+              ? { align: options?.align, topOffset: options?.topOffset, bottomClearance: options?.bottomClearance }
               : undefined;
           const isReady = (el: HTMLElement) => !waitForExpanded || !isReplyStillCollapsed(el);
           const nextFrame = () => new Promise<void>((res) => requestAnimationFrame(() => res()));
@@ -578,6 +579,7 @@ export function useTranscriptNavigationHandles({
                 animate,
                 align: options?.align,
                 topOffset: options?.topOffset,
+                bottomClearance: options?.bottomClearance,
               });
               if (outcome === "cancelled" || !shouldCommitRevealedLanding({ aborted: signal.aborted, outcome })) {
                 if (signal.aborted && !isProgrammaticRevealActive(viewport)) {

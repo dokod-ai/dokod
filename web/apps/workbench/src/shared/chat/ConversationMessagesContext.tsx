@@ -106,7 +106,7 @@ export interface AttachmentNavigation {
     id: string,
     signal: AbortSignal,
     locate?: (row: HTMLElement) => HTMLElement | Range | null,
-    options?: Pick<RevealMessageOptions, "behavior" | "align" | "topOffset" | "skipHighlight">,
+    options?: Pick<RevealMessageOptions, "behavior" | "align" | "topOffset" | "bottomClearance" | "skipHighlight">,
   ): Promise<HTMLElement | null>;
 }
 

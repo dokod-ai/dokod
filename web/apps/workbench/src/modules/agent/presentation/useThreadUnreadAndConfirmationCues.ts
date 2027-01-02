@@ -333,7 +333,7 @@ export function useThreadUnreadAndConfirmationCues({
   const choicesToPointAt = unseenChoices.offScreen.filter(
     ({ id, side }) => side === "above" && !newRepliesBelow?.ids.includes(id),
   );
-  const firstChoices = choicesToPointAt[0];
+  const nearestChoices = choicesToPointAt.at(-1);
   const down = resolveDownControl({
     awayFromEnd:
       scroll.scrolledPastScreen ||
@@ -365,10 +365,10 @@ export function useThreadUnreadAndConfirmationCues({
   return {
     choicesToPointAt,
     down,
-    firstChoices,
     handleGoDown,
     handleJumpToBlockingConfirmation,
     handleUnreadDigestChange,
+    nearestChoices,
     showPendingConfirmationCue,
     unreadDigest,
     unreadDivider,
