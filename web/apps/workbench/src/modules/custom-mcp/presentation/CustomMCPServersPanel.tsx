@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import type { CustomMCPServer } from "@dokod/sdk";
-import { CustomMCPDialog, type EditableServer } from "./CustomMCPDialog";
+import type { EditableServer } from "./CustomMCPDialog";
+import { CustomMCPDialogGate } from "./CustomMCPDialogGate";
 import { Button } from "@dokod/ui-system/components/button";
 import { ConfirmationDialog } from "@dokod/ui-system/components/confirmation-dialog";
 import { Empty } from "@dokod/ui-system/components/empty";
@@ -127,11 +128,11 @@ export function CustomMCPServersPanel({
       ) : null}
 
       {!onRequestAdd && addDialogOpen ? (
-        <CustomMCPDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
+        <CustomMCPDialogGate open={addDialogOpen} onOpenChange={setAddDialogOpen} />
       ) : null}
 
       {editing ? (
-        <CustomMCPDialog server={editing} open onOpenChange={open => { if (!open) setEditing(null); }} />
+        <CustomMCPDialogGate server={editing} open onOpenChange={open => { if (!open) setEditing(null); }} />
       ) : null}
       {state.actionNote ? <p className="m-0 mb-3 type-meta text-[var(--text-secondary)]">{t(state.actionNote)}</p> : null}
       {state.actionError ? (

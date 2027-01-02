@@ -96,6 +96,7 @@ export const enComputers = {
     card: {
       officialAccount: "Official account",
       installFailed: "Install failed",
+      canTakeTasks: "Available",
       waitingToWake: "Ready to wake",
       unavailable: "Unavailable",
       unavailableWithReason: "Unavailable: {{reason}}",

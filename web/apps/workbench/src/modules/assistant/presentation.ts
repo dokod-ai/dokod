@@ -70,12 +70,6 @@ export function preloadSettingsPanels() {
   void import("./presentation/WorkbenchSettingsPanels")
     .then(mod => mod.preloadPromptDebugSettings()).catch(() => undefined);
 }
-export {
-  RouterMigrationSection,
-  routerMigrationCandidateKey,
-  type RouterMigrationAction,
-  type RouterMigrationCandidate,
-} from "./presentation/RouterMigrationSection";
 
 const assistantSettingsDialog = preloadableLazy(async () => {
   const [{ AssistantSettingsDialog }] = await Promise.all([

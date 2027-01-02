@@ -161,8 +161,6 @@ export interface MatterPeekTask {
   readonly unreadDone: boolean;
 }
 
-const PEEK_TASK_LIMIT = 3;
-
 function peekTaskRank(task: MatterPeekTask): number {
   if (task.status === "waiting") return 0;
   if (task.status === "running" || task.status === "stopping") return 1;
@@ -225,7 +223,7 @@ export function selectMatterSeenTasks(
   needsYouTaskIds: ReadonlySet<string>,
 ): readonly Thread[] {
   const primary = selectMatterPrimaryTask(tasks, needsYouTaskIds);
-  const shown = new Set(selectMatterPeekTasks(tasks).shown.map(({ thread }) => thread.id));
+  const shown = new Set(selectMatterPeekTasks(tasks).map(({ thread }) => thread.id));
   if (primary) shown.add(primary.id);
   return tasks.filter(
     (task) =>
@@ -236,17 +234,14 @@ export function selectMatterSeenTasks(
 }
 
 /**
- * The Tasks a Matter's card names: those that need the owner first, then the latest. A Task in
+ * Every Task of a Matter, as its card lists them: those that need the owner first, then the latest. A Task in
  * `heldUnreadIds` keeps its place as unread, so marking it does not reorder an open card.
  */
 export function selectMatterPeekTasks(
   tasks: readonly Thread[] = [],
   heldUnreadIds?: ReadonlySet<string>,
-): {
-  readonly shown: readonly MatterPeekTask[];
-  readonly hiddenCount: number;
-} {
-  const ranked = tasks
+): readonly MatterPeekTask[] {
+  return tasks
     .map((thread): MatterPeekTask => ({
       thread,
       status: resolveHomeTaskStatus(thread),
@@ -255,8 +250,4 @@ export function selectMatterPeekTasks(
     .sort(
       (a, b) => peekTaskRank(a) - peekTaskRank(b) || activityMs(b.thread) - activityMs(a.thread),
     );
-  return {
-    shown: ranked.slice(0, PEEK_TASK_LIMIT),
-    hiddenCount: Math.max(0, ranked.length - PEEK_TASK_LIMIT),
-  };
 }

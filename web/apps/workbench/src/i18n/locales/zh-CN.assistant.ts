@@ -927,6 +927,8 @@ export const zhCNAssistant = {
       expandEarlierRunsAria: "展开更早 {{count}} 轮对话",
       collapseEarlierRunsAria: "收起更早对话",
       workspaceLabel: "电脑：",
+      filesOffline: "已离线，改不了里面的文件",
+      computerUnknown: "电脑未知",
     },
     archiveMenu: {
       archiveAllDone: "全部归档",
@@ -1254,7 +1256,6 @@ export const zhCNAssistant = {
     copyLinkFailed: "复制事项链接失败",
     taskCount: "{{count}} 个任务",
     moreTasks: "还有 {{count}} 个任务",
-    severalComputers: "{{computer}} 等 {{count}} 台",
     deliverablesFrom: "来自「{{title}}」",
     openMatter: "进入事项：{{title}}",
     moreMatters: "另外 {{count}} 个事项",

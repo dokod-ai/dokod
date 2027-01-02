@@ -44,6 +44,12 @@ export interface ExecutionBoundaryChange {
   readonly modelChanged: boolean;
   readonly computerChanged: boolean;
   readonly workspaceChanged: boolean;
+  /** The backup runs the message of `previousRun` again. */
+  readonly resumedOnBackup?: boolean;
+}
+/** Server runs the message of a Run that used up its quota again under this input ID. */
+export function backupReplayInputId(runId: string): string {
+  return `usage-backup-${runId}`;
 }
 type LinkAction =
   | { type: "open-url"; url: string }
@@ -195,6 +201,10 @@ export type ConversationMessagesProps = {
   canSaveToInbox?: (m: DokodTranscriptMessage, final: boolean) => boolean;
   onSaveToInbox?: (m: DokodTranscriptMessage) => void;
   routerBackup?: "unknown" | "configured" | "none";
+  /** Inputs the server still holds in the queue, without the blocked ones. */
+  queuedInputIds?: readonly string[];
+  /** Names the Agent and model a Run uses. */
+  resolveRunTargetName?: (run: TranscriptRun) => string;
   renderRunFailureActions?: (run: TranscriptRun) => ReactNode;
   onOpenAgentThread?: (threadId: string) => void;
   onRetryStoppedRun?: (run: TranscriptRun, text: string) => void;
@@ -481,6 +491,8 @@ export const RunFooterContext = createContext<{
   readonly renderRunFailureActions?: ConversationMessagesProps["renderRunFailureActions"];
   readonly routerBackup?: ConversationMessagesProps["routerBackup"];
   readonly switchedRunIds: ReadonlySet<string>;
+  /** Failed Runs whose message waits to start on the backup, with the backup's name once its Run is known. */
+  readonly switchingRunTargets: ReadonlyMap<string, string>;
   readonly retryableStoppedRun: {
     readonly runId: string;
     readonly text: string;
@@ -488,6 +500,7 @@ export const RunFooterContext = createContext<{
   readonly retryStoppedRunDisabled: boolean;
 }>({
   switchedRunIds: new Set(),
+  switchingRunTargets: new Map(),
   retryableStoppedRun: null,
   retryStoppedRunDisabled: false,
 });
@@ -567,6 +580,7 @@ export function RunFooter({
     routerBackup,
     renderRunFailureActions,
     switchedRunIds,
+    switchingRunTargets,
     retryableStoppedRun,
     retryStoppedRunDisabled,
   } = useContext(RunFooterContext);
@@ -576,6 +590,7 @@ export function RunFooter({
   const usageLimit = run.errorClass === "FAILURE_CLASS_USAGE_LIMIT";
   const usageExhausted = usageLimit || run.errorClass === "FAILURE_CLASS_BALANCE_INSUFFICIENT";
   const showError = failed && Boolean(run.errorClass || run.errorMessage) && !(usageExhausted && switchedRunIds.has(run.id));
+  const switchingTarget = showError && usageExhausted ? switchingRunTargets.get(run.id) : undefined;
   const isStopped = isStoppedRunWithoutError(run);
   const retryText =
     (isStopped || isResendableFailedRun(run)) && retryableStoppedRun?.runId === run.id
@@ -620,6 +635,18 @@ export function RunFooter({
       )}
     </>
   );
+  if (switchingTarget !== undefined) {
+    return (
+      <div className="chat-run-error" data-tone="warning">
+        <span role="status" className="min-w-0 flex-[1_1_20rem]">
+          {switchingTarget
+            ? t("common.chat.failures.usageLimitSwitching", { target: switchingTarget })
+            : t("common.chat.failures.usageLimitSwitchingBackup")}
+        </span>
+        <div className="chat-run-error__actions" />
+      </div>
+    );
+  }
   return (
     <>
       {showError && (

@@ -76,6 +76,7 @@ const fixtures = {
     const setupTranslations = ${JSON.stringify(setupTranslations)};
     export const ensureI18nNamespaces = async () => {};
     export const formatLocaleDateTime = String;
+    export const compareLocaleStrings = (a, b) => a.localeCompare(b, "zh-CN");
     export const formatLocaleNumber = String;
     export const t = (k, v) => {
       const text = setupTranslations[k] ?? k;

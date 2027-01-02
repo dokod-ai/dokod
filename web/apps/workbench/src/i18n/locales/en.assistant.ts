@@ -924,6 +924,8 @@ export const enAssistant = {
       expandEarlierRunsAria: "Show {{count}} earlier turns",
       collapseEarlierRunsAria: "Hide earlier turns",
       workspaceLabel: "Computer:",
+      filesOffline: "Offline, so its files can't be changed",
+      computerUnknown: "Unknown computer",
     },
     archiveMenu: {
       archiveAllDone: "Archive all",
@@ -1254,7 +1256,6 @@ export const enAssistant = {
     copyLinkFailed: "Couldn't copy matter link",
     taskCount: "{{count}} tasks",
     moreTasks: "{{count}} more",
-    severalComputers: "{{computer}}, {{count}} in all",
     deliverablesFrom: "From “{{title}}”",
     openMatter: "Open matter: {{title}}",
     moreMatters: "More matters ({{count}})",

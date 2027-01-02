@@ -833,12 +833,12 @@
 }
 .chat-inline-choices__option[data-highlight-linked="true"]:focus-visible,
 .chat-inline-choices__option[data-split="true"][data-highlight-linked="true"]:focus-within,
-.chat-inline-choices__option[data-quote-card-open="true"] {
+.chat-inline-choices__option[data-quote-card-open] {
   border-color: var(--choice-highlight-border);
 }
 .chat-inline-choices__option[data-highlight-linked="true"]:focus-visible .chat-inline-choices__icon,
 .chat-inline-choices__option[data-split="true"][data-highlight-linked="true"]:focus-within .chat-inline-choices__icon,
-.chat-inline-choices__option[data-quote-card-open="true"] .chat-inline-choices__icon {
+.chat-inline-choices__option[data-quote-card-open] .chat-inline-choices__icon {
   color: var(--choice-highlight-accent);
 }
 .chat-inline-choices__option:disabled,

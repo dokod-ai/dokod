@@ -6,6 +6,7 @@ export type MentionPaletteGroupId = string;
 export interface MentionPaletteCategory {
   id: MentionPaletteFilterId;
   label: string;
+  icon?: ReactNode;
   disabled?: boolean;
   disabledReason?: string;
 }

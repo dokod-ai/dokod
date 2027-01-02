@@ -1,11 +1,18 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useSyncExternalStore } from "react";
 import { useSnapshot } from "valtio";
 import { useService } from "@dokod/infra/di";
 import { Button } from "@dokod/ui-system/components/button";
 import { Checkbox } from "@dokod/ui-system/components/checkbox";
+import { Switch } from "@dokod/ui-system/components/switch";
+import { playUiSound } from "@dokod/ui-system/sound";
 import { FileCodeIcon } from "@dokod/ui-system/icons/system-icons";
 import { useDokodI18n } from "../../../i18n";
 import { WorkbenchError } from "../../../shared/WorkbenchError";
+import {
+  isFixedWorkspaceEnabled,
+  setFixedWorkspaceEnabled,
+  subscribeFixedWorkspaceEnabled,
+} from "../../../shared/chat/fixedWorkspaceSwitch";
 import { preloadableLazy } from "../../../shared/preloadableLazy";
 import { IAssistantPromptDebug, IAssistantService } from "../contract";
 import { IAgentWorkbench } from "../../agent/contract";
@@ -32,9 +39,32 @@ export function DeveloperSettings() {
   const view = useSnapshot(workbench.view.store);
   const debug = useSnapshot(promptDebug.store);
 
+  const fixedWorkspace = useSyncExternalStore(subscribeFixedWorkspaceEnabled, isFixedWorkspaceEnabled);
+
   useEffect(() => { void promptDebug.load(); }, [promptDebug]);
 
   return <>
+    <div className="dokod-settings-card">
+      <div className="dokod-settings-row">
+        <div className="min-w-0">
+          <p id="setting-fixedWorkspace" className="type-small-strong">
+            {t("assistant.developer.fixedWorkspace.label")}
+          </p>
+          <p id="setting-fixedWorkspace-description" className="mt-1 type-meta text-[var(--text-tertiary)]">
+            {t("assistant.developer.fixedWorkspace.description")}
+          </p>
+        </div>
+        <Switch
+          aria-labelledby="setting-fixedWorkspace"
+          aria-describedby="setting-fixedWorkspace-description"
+          checked={fixedWorkspace}
+          onCheckedChange={(checked) => {
+            playUiSound("tick");
+            setFixedWorkspaceEnabled(checked);
+          }}
+        />
+      </div>
+    </div>
     <div className="dokod-settings-card flex flex-col gap-4 p-5">
       <div>
         <h3 className="m-0 flex items-center gap-2 type-small-strong"><FileCodeIcon aria-hidden size={16} className="text-[var(--status-info-strong)]" />{t("assistant.developer.title")}</h3>

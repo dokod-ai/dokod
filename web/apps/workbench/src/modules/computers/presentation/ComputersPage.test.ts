@@ -522,6 +522,7 @@ const fixtures: Record<string, string> = {
     export const AgentTileAvatar = ({ agentKey }) => <span data-avatar={agentKey} />;
   `,
   "./NewComputerDialog": `
+    await globalThis.newComputerDialogLoad;
     export const NewComputerDialog = ({ open }) =>
       open ? (
         <div
@@ -578,6 +579,12 @@ const result = await esbuild.build({
       },
     },
   ],
+});
+
+// The page loads the dialog once per process, so the first test holds it back and lets it go.
+let finishDialogLoad: (() => void) | undefined;
+Object.assign(globalThis, {
+  newComputerDialogLoad: new Promise<void>((resolve) => { finishDialogLoad = resolve; }),
 });
 
 const entry = new URL("./test-computers-page.mjs", import.meta.url).href;
@@ -729,7 +736,10 @@ function getInstallButton(id: string): HTMLButtonElement {
   return button;
 }
 
+let goTo: ReturnType<typeof useNavigate>;
+
 function CurrentPath() {
+  goTo = useNavigate();
   return h("output", { "data-testid": "current-path" }, useLocation().pathname);
 }
 
@@ -841,6 +851,25 @@ describe("ComputersPage install flow and in-place router switch", () => {
 
   after(() => {
     dom.window.close();
+  });
+
+  it("does not open a new computer dialog that was still loading when the user left the page", async () => {
+    const view = await mountPage(makeManagement([], {}), { initialPath: "/workbench/computers?action=create" });
+    const dialog = () => document.body.querySelector('[data-testid="new-computer-dialog"]');
+    const settle = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    try {
+      assert.ok(!dialog());
+      await act(async () => { await goTo("/workbench/usage"); });
+      finishDialogLoad?.();
+      await settle();
+      assert.ok(!dialog());
+
+      await act(async () => { await goTo("/workbench/computers?action=create"); });
+      await settle();
+      assert.ok(dialog());
+    } finally {
+      await view.unmount();
+    }
   });
 
   it("keeps the capacity fault notice on the affected computer's unit", async () => {

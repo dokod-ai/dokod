@@ -33,7 +33,7 @@ import type { AgentManagementService } from "../../agent-management/contract";
 import { cloudComputers, IComputerDirectory } from "../../computer-directory/contract";
 import { useDokodI18n } from "../../../i18n";
 import type { WorkRegion } from "../../work-region/contract";
-import { WorkRegionEntry } from "../../work-region/presentation";
+import { WorkRegionEntry } from "../../work-region/presentation/WorkRegionEntry";
 import {
   computerAgentStatus,
   installableAgentKinds,

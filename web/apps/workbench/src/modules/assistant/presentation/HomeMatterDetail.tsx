@@ -59,7 +59,6 @@ import {
   AskLinedIcon,
   CheckIcon,
   ChevronDownIcon,
-  ChevronRightIcon,
   ClockPlusLinedIcon,
   CopyIcon,
   GitMergeIcon,
@@ -1684,20 +1683,6 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                         }}
                                       >
                                         <span className="dokod-matter-tl-card__lead">
-                                          {primary.isDecision &&
-                                          hasMultiplePrimary &&
-                                          (primary.visualStatus === "running" ||
-                                            primary.visualStatus === "failed") ? (
-                                            <span
-                                              className="dokod-matter-tl-card__status-icon"
-                                              aria-hidden="true"
-                                            >
-                                              <TaskStatusIcon
-                                                status={primary.visualStatus}
-                                                size={13}
-                                              />
-                                            </span>
-                                          ) : null}
                                           <span className="dokod-matter-tl-agent" aria-hidden="true">
                                             {primary.isDecision ? (
                                               <AskLinedIcon
@@ -1715,33 +1700,14 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                           <span className="dokod-matter-tl-card__title dokod-clamp-text">
                                             <SoftWrapText text={primary.item.title} />
                                           </span>
-                                          {!primary.isDecision ? (
-                                            <span
-                                              className="dokod-matter-tl-card__status-icon"
-                                              aria-hidden="true"
-                                            >
-                                              <TaskStatusIcon
-                                                status={primary.visualStatus}
-                                                size={14}
-                                              />
-                                            </span>
-                                          ) : null}
                                         </span>
-                                        <span className="dokod-matter-tl-card__meta">
-                                          {(!origin || primaryIndex > 0) &&
-                                          primary.timeLabel ? (
+                                        {(!origin || primaryIndex > 0) && primary.timeLabel ? (
+                                          <span className="dokod-matter-tl-card__meta">
                                             <time className="dokod-matter-tl-time">
                                               {primary.timeLabel}
                                             </time>
-                                          ) : null}
-                                          {primary.clickable ? (
-                                            <ChevronRightIcon
-                                              size={13}
-                                              aria-hidden
-                                              className="dokod-matter-tl-card__chevron"
-                                            />
-                                          ) : null}
-                                        </span>
+                                          </span>
+                                        ) : null}
                                       </button>
                                     </OverflowTooltip>
                                     {hasMultiplePrimary && primary.canLocate ? (
@@ -1763,6 +1729,17 @@ export const HomeMatterDetail = memo(function HomeMatterDetail({
                                           <LocateCrosshairLinedIcon size={13} aria-hidden />
                                         )}
                                       </BareIconButton>
+                                    ) : null}
+                                    {!primary.isDecision ||
+                                    (hasMultiplePrimary &&
+                                      (primary.visualStatus === "running" ||
+                                        primary.visualStatus === "failed")) ? (
+                                      <span
+                                        className="dokod-matter-tl-card__status-icon"
+                                        aria-hidden="true"
+                                      >
+                                        <TaskStatusIcon status={primary.visualStatus} size={14} />
+                                      </span>
                                     ) : null}
                                   </div>
 

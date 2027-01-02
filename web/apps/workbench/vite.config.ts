@@ -659,7 +659,7 @@ export default defineConfig({
               // These controls are only used in secondary panels or on some pages.
               name: (id) => "vendor-ui-" + id.split(/[\\/]/).at(-2),
               includeDependenciesRecursively: false,
-              test: /packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:(?:empty|image-with-fallback|progress|search-input|viewport-menu-surface)[\\/]|highlighted-code[\\/]codeHighlighter\.ts)/,
+              test: /packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:(?:empty|image-with-fallback|progress|search-input|segment-bar|viewport-menu-surface)[\\/]|highlighted-code[\\/]codeHighlighter\.ts)/,
               priority: 29,
               minSize: 0,
             },
@@ -668,6 +668,14 @@ export default defineConfig({
               name: "vendor-ui-checkbox",
               includeDependenciesRecursively: false,
               test: /(?:node_modules[\\/]@radix-ui[\\/]react-checkbox|packages[\\/]ui-system[\\/]src[\\/]components[\\/]checkbox)[\\/]/,
+              priority: 29,
+              minSize: 0,
+            },
+            {
+              // Settings and some pages use selects.
+              name: "vendor-ui-select",
+              includeDependenciesRecursively: false,
+              test: /(?:node_modules[\\/]@radix-ui[\\/]react-select|packages[\\/]ui-system[\\/]src[\\/]components[\\/]select)[\\/]/,
               priority: 29,
               minSize: 0,
             },
@@ -747,20 +755,22 @@ export default defineConfig({
               // sidebarCite is called by the shell for a file open in a tab and by the conversation; the same holds for it.
               // ModelLabel and compactModelLabel are used in the first primary notice, usage pages and conversations.
               // agentSignInToast is read by that notice and by the Agent cards; unclaimed, it drags the Computers page into the shell.
+              // voiceInputSupport and VoiceInputPickerGate are read by the shell, the editor and Settings; the same holds for them.
               // microphoneHold tells the conversation and its composer of a call, which the shell holds; the same holds for it.
               // The shell maps cloud Browser tabs, and holds the pool of their views, before the conversation opens.
               // transientError is shared by Workbench services and lazy channel services; unclaimed, it drags lazy-channels into the shell.
               // githubConnection is shared by the Workbench services and GitHub's callback page; unclaimed, it drags the callback pages into the shell.
               // Tab indicators use needsYouItems before the Home panels and chat editor load.
               name: "app-shell-core",
-              test: /(packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:radio-indicator|page-hint)[\\/]|apps[\\/]workbench[\\/]src[\\/](shared[\\/]chat[\\/]artwork[\\/]models[\\/](?:claude-color|grok|openai)\.svg|shared[\\/](?:ConfirmPopover|RunningBars|copyImage|voiceInput[\\/]microphoneHold|formatFileSize|windowFocus|localeAffinity|websitePreconnect|agentSpotlight|agentSignInToast|useSurfaceBootReady|workspaceSpotlight|openComputerStatusContext|taskWorkspaceLocation|deferredForegroundTask|channelPresentation|imConnectionState|paintMatches|transientError|githubConnection|AssistantRoutingInlineLink|chat[\\/](?:agentArtwork|draftAttachments|videoPosterCache|promptThreadPeekContext|workflowPaletteIntent|GitHubPullRequestCard|quickPromptLibraryLazy|promptTemplatesIntent|mentions|conversation|defaultModelSelection|sendMotion|taskPromptHistory|skillChipCatalog|workflowSkill|markdownPlugins|longImage|workspaceNameContext|threadReadPosition|compactModelLabel|ModelLabel))\.tsx?|modules[\\/](?:[^\\/]+[\\/]contract\.ts|browser[\\/]application[\\/](?:openPanel|cloudBrowserTab|cloudLiveTabPool)\.ts|command-palette[\\/](?:application[\\/]commandPaletteService|domain[\\/](?:actions|highlight|paletteOutputs|query))\.ts|computer-directory[\\/]presentation(?:\.ts|[\\/]useCloudComputers\.ts)|computers[\\/](?:connectorCallbackComposition|domain[\\/](?:connector|computer))\.ts|agent[\\/](?:presentation[\\/](?:composerExtensionMentions\.ts|composerAskAssistantContext\.ts|websiteCommentImagesContext\.ts|inputMentionsContext\.ts|conversationFindLazy\.ts|sidebarCite\.ts|AgentWorkbench\.tsx|WorkbenchFrame\.tsx)|application[\\/]citeSidebarAttachment\.ts|domain[\\/](?:durableChoiceAnswers|conversationInputs|localRunFile|replies|stop)\.ts)|workspaces[\\/]domain[\\/](?:usage|telemetrySparkline)\.ts|drive[\\/](?:presentation\.ts|presentation[\\/]driveDocumentViewerPreload\.ts)|settings[\\/]presentation\.ts|voice-call[\\/]presentation\.tsx|assistant[\\/](?:presentation\.ts|domain[\\/](?:workspaceOverload|setup|routerTabActivity|handoffExecutionStatus|taskPeekActions|stopCommand|homeTaskStatus|homeTaskPeek|taskRunTiming|handoff-anchor|questionBinding|needsYouItems|computerMemoryRecovery|hostMemoryRecovery)\.ts|presentation[\\/](?:createAssistantProjectIntent|locateAssistantConversationIntent|LocalGitDiffDrawerGate|InboxItemDetailDrawerGate|inboxOrigin|AssistantHostedIntegrations|RouterMigrationSection)\.tsx?|application[\\/](?:router-conversations-service|right-pane-coordinator|lazy-channel-services)\.ts))))/,
+              test: /(packages[\\/]ui-system[\\/]src[\\/]components[\\/](?:radio-indicator|page-hint)[\\/]|apps[\\/]workbench[\\/]src[\\/](shared[\\/]chat[\\/]artwork[\\/]models[\\/](?:claude-color|grok|openai)\.svg|shared[\\/](?:ConfirmPopover|RunningBars|copyImage|voiceInput[\\/](?:microphoneHold|voiceInputSupport|VoiceInputPickerGate)|formatFileSize|windowFocus|localeAffinity|websitePreconnect|agentSpotlight|agentSignInToast|useSurfaceBootReady|workspaceSpotlight|openComputerStatusContext|taskWorkspaceLocation|deferredForegroundTask|channelPresentation|imConnectionState|paintMatches|transientError|githubConnection|AssistantRoutingInlineLink|chat[\\/](?:agentArtwork|draftAttachments|videoPosterCache|promptThreadPeekContext|workflowPaletteIntent|GitHubPullRequestCard|quickPromptLibraryLazy|promptTemplatesIntent|mentions|conversation|defaultModelSelection|sendMotion|taskPromptHistory|skillChipCatalog|workflowSkill|markdownPlugins|longImage|workspaceNameContext|threadReadPosition|compactModelLabel|ModelLabel))\.tsx?|modules[\\/](?:[^\\/]+[\\/]contract\.ts|browser[\\/]application[\\/](?:openPanel|cloudBrowserTab|cloudLiveTabPool)\.ts|command-palette[\\/](?:application[\\/]commandPaletteService|domain[\\/](?:actions|highlight|paletteOutputs|query))\.ts|computer-directory[\\/]presentation(?:\.ts|[\\/]useCloudComputers\.ts)|computers[\\/](?:connectorCallbackComposition|domain[\\/](?:connector|computer))\.ts|agent[\\/](?:presentation[\\/](?:composerExtensionMentions\.ts|composerAskAssistantContext\.ts|websiteCommentImagesContext\.ts|inputMentionsContext\.ts|conversationFindLazy\.ts|sidebarCite\.ts|AgentWorkbench\.tsx|WorkbenchFrame\.tsx)|application[\\/]citeSidebarAttachment\.ts|domain[\\/](?:durableChoiceAnswers|conversationInputs|localRunFile|replies|stop)\.ts)|workspaces[\\/]domain[\\/](?:usage|telemetrySparkline)\.ts|drive[\\/](?:presentation\.ts|presentation[\\/]driveDocumentViewerPreload\.ts)|settings[\\/]presentation\.ts|voice-call[\\/]presentation\.tsx|assistant[\\/](?:presentation\.ts|domain[\\/](?:workspaceOverload|setup|routerTabActivity|handoffExecutionStatus|taskPeekActions|stopCommand|homeTaskStatus|homeTaskPeek|taskRunTiming|handoff-anchor|questionBinding|needsYouItems|computerMemoryRecovery|hostMemoryRecovery)\.ts|presentation[\\/](?:createAssistantProjectIntent|locateAssistantConversationIntent|LocalGitDiffDrawerGate|InboxItemDetailDrawerGate|inboxOrigin|AssistantHostedIntegrations)\.tsx?|application[\\/](?:router-conversations-service|right-pane-coordinator|lazy-channel-services)\.ts))))/,
               priority: 14,
             },
             {
               // Home and the computer pages share notices and paywall actions. Keep them out of
               // the shell on other routes, and out of the chunks that pull in the chat editor.
+              // Both also count the running threads of a computer.
               name: "computer-notices",
-              test: /(?:shared[\\/](?:NoticeBanner|IdleDeletionNotice)|account-credits[\\/]presentation[\\/]PaywallActions|agent[\\/]presentation[\\/]useLocalHandoff)\.tsx?$/,
+              test: /(?:shared[\\/](?:NoticeBanner|IdleDeletionNotice)|account-credits[\\/]presentation[\\/]PaywallActions|agent[\\/]presentation[\\/]useLocalHandoff|workspaces[\\/]presentation[\\/]useRunningThreads)\.tsx?$/,
               priority: 14,
               minSize: 0,
             },
@@ -845,25 +855,35 @@ export default defineConfig({
             },
             {
               // Shared lightweight connectors & custom MCP surfaces (used by Home & Extensions). The request cards
-              // appear only in a conversation and load on their own.
+              // appear only in a conversation, and the dialog opens on request: both load on their own.
               name: "feature-connectors",
-              test: /apps[\\/]workbench[\\/]src[\\/]modules[\\/](?:custom-mcp[\\/]presentation(?:\.ts|[\\/](?!CustomMCPC(?:ards|allbackPage)))|computers[\\/]presentation[\\/]connectors[\\/]ConnectorModals\.tsx)/,
+              test: /apps[\\/]workbench[\\/]src[\\/]modules[\\/](?:custom-mcp[\\/]presentation(?:\.ts|[\\/](?!CustomMCP(?:Cards|CallbackPage|Dialog)\.tsx))|computers[\\/]presentation[\\/]connectors[\\/]ConnectorModals\.tsx)/,
               priority: 12,
             },
             {
               // Shared sub-components for Workspaces & AgentHosts pages (non-lazy).
               // The usable-Agents list is read by both the Computers page and the lazy install dialog;
               // unclaimed, it lands in lazy-assistant-drawers and drags that into the page.
-              // Both pages also show work regions; unclaimed, those land in lazy-settings with the chat engines.
+              // Both pages also show work regions, and where the assistant moves when its computer goes; unclaimed,
+              // those land in lazy-settings with the chat engines.
               name: "feature-computer-shared",
-              test: /apps[\\/]workbench[\\/]src[\\/](?:shared[\\/](?:SortableRail|AutoHeightMorph|chat[\\/]ModelSource)\.tsx|modules[\\/](?:computers[\\/](?:presentation[\\/]agentCatalog|domain[\\/](?:sharedAgents|crossModelReviewHint))\.ts|work-region[\\/]presentation(?:\.ts|[\\/])))/,
+              test: /apps[\\/]workbench[\\/]src[\\/](?:shared[\\/](?:SortableRail|AutoHeightMorph)\.tsx|modules[\\/](?:computers[\\/](?:presentation[\\/]agentCatalog|domain[\\/](?:sharedAgents|crossModelReviewHint))\.ts|assistant[\\/]presentation[\\/]RouterMigrationSection\.tsx|work-region[\\/]presentation(?:\.ts|[\\/](?!WorkRegionEntry\.tsx))))/,
               priority: 12,
+              minSize: 0,
+            },
+            {
+              // Only the dialogs that create a computer ask for its region. It brings the select with it.
+              name: "work-region-entry",
+              includeDependenciesRecursively: false,
+              test: /work-region[\\/]presentation[\\/]WorkRegionEntry\.tsx$/,
+              priority: 13,
+              minSize: 0,
             },
             {
               // Agent card & management views shared by AgentHostsPage and lazy settings
               // (kept apart from feature-computer-shared so WorkspacesPage stays lean).
               name: "feature-agent-cards",
-              test: /apps[\\/]workbench[\\/]src[\\/]modules[\\/]agent-management[\\/]presentation(?:\.ts|[\\/](?!AgentLoginTerminal\.tsx))/,
+              test: /apps[\\/]workbench[\\/]src[\\/](?:shared[\\/]chat[\\/]ModelSource\.tsx|modules[\\/]agent-management[\\/]presentation(?:\.ts|[\\/](?!AgentLoginTerminal\.tsx)))/,
               priority: 12,
             },
             {
@@ -871,6 +891,13 @@ export default defineConfig({
               name: "lazy-channels",
               test: /apps[\\/]workbench[\\/]src[\\/]modules[\\/]assistant[\\/](?:presentation[\\/](?:SlackDialog|TelegramDialog|DiscordDialog|SlackChannelManageDialogs|FeishuResourcesDialog|RegistrationDialog|registration-qr)\.tsx?|application[\\/](?:telegram-service|registration-service|feishu-resources-service|pollError)\.ts|domain[\\/]feishu-resources\.ts)/,
               priority: 11,
+            },
+            {
+              // General settings and the assistant settings share it; unclaimed, it drags lazy-settings into the former.
+              name: "settings-navigation",
+              test: /shared[\\/]useSettingsNavigation\.ts$/,
+              priority: 12,
+              minSize: 0,
             },
             {
               // Lazy settings dialogs, panels, work-region, and memory tree actions.

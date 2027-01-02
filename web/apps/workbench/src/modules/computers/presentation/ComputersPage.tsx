@@ -70,7 +70,7 @@ import { formatEntityDocumentTitle, useSurfaceDocumentTitle } from "../../../hos
 import { useSurfaceBootReady } from "../../../shared/useSurfaceBootReady";
 import { InstallAgentDialogGate, preloadInstallAgentDialog } from "./InstallAgentDialogGate";
 import { InstallAgentFlatCard } from "./InstallAgentFlatCard";
-import { NewComputerDialog } from "./NewComputerDialog";
+import { NewComputerDialogGate, preloadNewComputerDialog } from "./NewComputerDialogGate";
 import { SharedAgentsBar } from "./SharedAgentsBar";
 import { computerAgentStatus, installableAgentKinds } from "./agentCatalog";
 import { useComputersOnboardingStrip } from "./useComputersOnboardingStrip";
@@ -601,6 +601,10 @@ export function ComputersPage({
     },
     [computersService],
   );
+  // Loaded with the page, so that the first "New computer" click opens the dialog at once.
+  useEffect(() => {
+    void preloadNewComputerDialog().catch(() => undefined);
+  }, []);
   // An account that may not create Cloud Computers is shown how to connect a local one instead.
   const { canCreate: cloudAllowed } = usePaneSnapshot(cloudComputerAccessStore);
   const addComputerDialog = useCreateWorkspaceDialog();
@@ -614,7 +618,11 @@ export function ComputersPage({
     const normalizedPath = pathname.replace(/^\/workbench(?=\/|$)/, "").replace(/\/+$/, "");
     const onTargetRoute =
       normalizedPath === "/computers" || normalizedPath === "/workspaces";
-    if (!onTargetRoute) return;
+    if (!onTargetRoute) {
+      // The page stays mounted behind the next one, where a dialog still loading would otherwise open.
+      setCreateOpen(false);
+      return;
+    }
     const params = new URLSearchParams(search);
     const action = params.get("action");
     if (action === "create") {
@@ -714,6 +722,9 @@ export function ComputersPage({
       <AgentCard
         computer={entry.computer}
         computerName={computerTitle}
+        dispatchable={usableAgents.hosts.some(
+          (host) => host.computerId === entry.computerId && host.agentKeys.includes(entry.agentKey),
+        )}
         managed={managed}
         directoryReady={directoryReady}
         focused={focused}
@@ -748,7 +759,7 @@ export function ComputersPage({
   const overlays = (
     <>
       {createSession > 0 ? (
-        <NewComputerDialog
+        <NewComputerDialogGate
           key={createSession}
           open={createOpen && cloudAllowed}
           onOpenChange={setCreateOpen}
