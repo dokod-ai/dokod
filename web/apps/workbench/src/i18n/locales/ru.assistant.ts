@@ -632,6 +632,7 @@ export const ruAssistant = {
     },
     channels: {
       connect: "Подключить",
+      comingSoon: "Скоро",
       manageChannel: "Управление каналом",
       guestPermissions: "Права групп и гостей",
       guestPermissionsTitle: "Права групп и гостей в {{brand}}",
@@ -641,6 +642,7 @@ export const ruAssistant = {
         discord: "Общайтесь с doko в личных сообщениях и на своих серверах",
         feishu: "Командные чаты и работа с документами",
         lark: "Глобальные командные чаты и работа с документами",
+        line: "Поручайте задачи прямо из чатов LINE",
       },
       moreActionsAria: "Ещё действия для {{brand}}",
       disconnect: "Отключить",

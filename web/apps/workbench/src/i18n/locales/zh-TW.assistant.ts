@@ -618,6 +618,7 @@ export const zhTWAssistant = {
     },
     channels: {
       connect: "連線",
+      comingSoon: "即將推出",
       manageChannel: "管理管道",
       guestPermissions: "群組與訪客權限",
       guestPermissionsTitle: "{{brand}} 群組與訪客權限",
@@ -627,6 +628,7 @@ export const zhTWAssistant = {
         discord: "私訊或在伺服器中 @ doko 交辦任務",
         feishu: "企業群組協作與文件連動",
         lark: "國際版群組協作與文件連動",
+        line: "在 LINE 聊天中交辦任務",
       },
       moreActionsAria: "{{brand}} 更多操作",
       disconnect: "中斷連線",

@@ -209,6 +209,7 @@ export const frAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      line: "LINE",
       assistantFallback: "doko",
     },
     remainingSeconds: "{{count}} s restantes",

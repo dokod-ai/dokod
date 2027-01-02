@@ -620,6 +620,7 @@ export const ptBRAssistant = {
     },
     channels: {
       connect: "Conectar",
+      comingSoon: "Em breve",
       manageChannel: "Gerenciar canal",
       guestPermissions: "Permissões de grupos e convidados",
       guestPermissionsTitle: "Permissões de grupos e convidados no {{brand}}",
@@ -629,6 +630,7 @@ export const ptBRAssistant = {
         discord: "Converse com o doko por DM e nos seus servidores",
         feishu: "Chat em equipe e fluxos com documentos",
         lark: "Chat global em equipe e fluxos com documentos",
+        line: "Delegue tarefas nas suas conversas do LINE",
       },
       moreActionsAria: "Mais ações para {{brand}}",
       disconnect: "Desconectar",

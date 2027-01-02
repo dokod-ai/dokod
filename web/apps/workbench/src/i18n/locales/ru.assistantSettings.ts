@@ -209,6 +209,7 @@ export const ruAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      line: "LINE",
       assistantFallback: "doko",
     },
     remainingSeconds: "Осталось {{count}} с",

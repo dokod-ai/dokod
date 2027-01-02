@@ -209,6 +209,7 @@ export const jaAssistantSettings = {
       slack: "Slack",
       telegram: "Telegram",
       discord: "Discord",
+      line: "LINE",
       assistantFallback: "doko",
     },
     remainingSeconds: "残り {{count}}秒",

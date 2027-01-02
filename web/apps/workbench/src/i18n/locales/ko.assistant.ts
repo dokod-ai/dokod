@@ -618,6 +618,7 @@ export const koAssistant = {
     },
     channels: {
       connect: "연결",
+      comingSoon: "출시 예정",
       manageChannel: "채널 관리",
       guestPermissions: "그룹 및 게스트 권한",
       guestPermissionsTitle: "{{brand}} 그룹 및 게스트 권한",
@@ -627,6 +628,7 @@ export const koAssistant = {
         discord: "DM이나 서버에서 doko와 대화",
         feishu: "팀 채팅 및 문서 워크플로우",
         lark: "글로벌 팀 채팅 및 문서 워크플로우",
+        line: "LINE 대화에서 작업 요청",
       },
       moreActionsAria: "{{brand}} 추가 작업",
       disconnect: "연결 해제",

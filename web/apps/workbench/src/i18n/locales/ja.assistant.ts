@@ -618,6 +618,7 @@ export const jaAssistant = {
     },
     channels: {
       connect: "接続",
+      comingSoon: "近日公開",
       manageChannel: "チャネル管理",
       guestPermissions: "グループ・ゲスト権限",
       guestPermissionsTitle: "{{brand}} のグループ・ゲスト権限",
@@ -627,6 +628,7 @@ export const jaAssistant = {
         discord: "DM やサーバーで doko とやり取り",
         feishu: "チームチャットとドキュメント連携",
         lark: "グローバルチームチャットとドキュメント連携",
+        line: "LINE のトークからタスクを依頼",
       },
       moreActionsAria: "{{brand}} のその他の操作",
       disconnect: "接続解除",

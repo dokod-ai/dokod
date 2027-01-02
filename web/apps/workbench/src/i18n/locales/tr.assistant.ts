@@ -620,6 +620,7 @@ export const trAssistant = {
     },
     channels: {
       connect: "Bağlan",
+      comingSoon: "Yakında",
       manageChannel: "Kanalı yönet",
       guestPermissions: "Grup ve misafir izinleri",
       guestPermissionsTitle: "{{brand}} grup ve misafir izinleri",
@@ -629,6 +630,7 @@ export const trAssistant = {
         discord: "doko ile doğrudan mesajlarda ve sunucularınızda sohbet edin",
         feishu: "Ekip sohbeti ve belge iş akışları",
         lark: "Küresel ekip sohbeti ve belge iş akışları",
+        line: "LINE sohbetlerinizden görev verin",
       },
       moreActionsAria: "{{brand}} için diğer işlemler",
       disconnect: "Bağlantıyı kes",
