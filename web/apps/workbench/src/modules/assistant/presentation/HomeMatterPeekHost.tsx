@@ -69,6 +69,7 @@ import {
   matterPeekComputerId,
   selectMatterPeekTasks,
   selectMatterPrimaryTask,
+  selectMatterTitleTask,
   withMilestoneFailure,
   type MatterPeekTask,
 } from "../domain/matterPeek";
@@ -343,9 +344,14 @@ function MatterPeekCardContent({
     }
     return [...groups, ...(unknown.length > 0 ? [["", unknown] as const] : [])];
   }, [homeComputers, shown]);
+  const titleTask = useMemo(
+    () => selectMatterTitleTask(matter, resolvedTasks),
+    [matter, resolvedTasks],
+  );
+  /** What the card says around its title is about the Task the title names. */
   const summaryTask = useMemo(
-    () => selectMatterPrimaryTask(resolvedTasks, needsYou.taskIds),
-    [needsYou.taskIds, resolvedTasks],
+    () => titleTask ?? selectMatterPrimaryTask(resolvedTasks, needsYou.taskIds),
+    [needsYou.taskIds, resolvedTasks, titleTask],
   );
   const workspaceEnv = summaryTask ? resolveWorkspaceEnv(summaryTask) : undefined;
   const summaryTaskStatus = summaryTask ? resolveHomeTaskStatus(summaryTask) : null;
@@ -478,7 +484,7 @@ function MatterPeekCardContent({
         ...resolveThreadDisplayModel(summaryTask),
       })
     : "";
-  const matterTitle = matter.title || t("assistant.matters.untitled");
+  const matterTitle = titleTask?.title || matter.title || t("assistant.matters.untitled");
   const pill = resolvePill(matter, summaryTask, isSummaryStopping, asksOwner);
   const summaryTone =
     summaryTaskStatus && splitWaitingStatus(summaryTaskStatus, summaryTask?.id, needsYou);

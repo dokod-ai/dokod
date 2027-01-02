@@ -72,6 +72,7 @@ import {
   selectMatterCurrentTask,
   selectMatterPeekTasks,
   selectMatterSeenTasks,
+  selectMatterTitleTask,
   selectNewestTask,
   computeActiveMattersCount,
   resolveMatterFailureTakeover,
@@ -342,11 +343,14 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }
     return map;
   }, [directoryComputers, t]);
-  /** The computer of the newest loaded Task that is in the state the Matter shows. */
+  /** The computer of the Task the row is named after, else of the newest loaded one in the state the Matter shows. */
   const resolveMatterWorkspaceEnv = useDetachedCallback(
     (matter: MatterSummary): MatterTaskWorkspaceEnv | undefined => {
       const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
-      const task = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
+      const task =
+        selectMatterTitleTask(matter, tasks) ??
+        selectMatterCurrentTask(matter, tasks) ??
+        selectNewestTask(tasks);
       return task?.workspaceComputerId
         ? workspaceEnvByComputerId.get(task.workspaceComputerId)
         : undefined;
@@ -361,6 +365,15 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
     }
     return map;
   }, [listState.active, listState.archived, listState.recent, resolveMatterWorkspaceEnv]);
+  const runningTitleByMatterId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
+      const tasks = loadedMatterTasks(matter, { threadsById, detailById: listState.detailById });
+      const title = selectMatterTitleTask(matter, tasks)?.title;
+      if (title) map.set(matter.id, title);
+    }
+    return map;
+  }, [listState.active, listState.archived, listState.detailById, listState.recent, threadsById]);
   const agentKeyByMatterId = useMemo(() => {
     const map = new Map<string, string>();
     for (const matter of [...listState.active, ...listState.recent, ...listState.archived]) {
@@ -1079,7 +1092,10 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
         threadsById: workbench.store.threadsById,
         detailById: matters.store.detailById,
       });
-      const task = selectMatterCurrentTask(matter, tasks) ?? selectNewestTask(tasks);
+      const task =
+        selectMatterTitleTask(matter, tasks) ??
+        selectMatterCurrentTask(matter, tasks) ??
+        selectNewestTask(tasks);
       return task ? taskHandoffMention(task.id, threadLabel(task)) : "";
     },
     [matters, workbench],
@@ -1353,6 +1369,7 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
       <HomeMatterRow
         key={item.id}
         item={item}
+        runningTitle={runningTitleByMatterId.get(item.id)}
         summaryMode="hover"
         runningLive={Boolean(meta?.isRunningActive)}
         holdRunningVisual={holdRunningVisual}
