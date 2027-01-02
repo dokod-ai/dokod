@@ -185,7 +185,7 @@ export const zhCNWorkspaces = {
     sizeSpec: "{{cpu}} 核 {{memory}} GB",
     sizeMinutes: "每小时 {{minutes}} 机器分钟",
     sizeDefault: "默认",
-    sizeMore: "升级后最高可选 {{cpu}} 核、{{memory}} GB 内存、{{disk}} 硬盘",
+    sizeMore: "升级后最高可选 {{cpu}} 核、{{memory}} GB 内存，硬盘可扩至 {{disk}}",
     cancel: "取消",
     close: "关闭",
     createComputer: "创建云电脑",

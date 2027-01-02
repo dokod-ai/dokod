@@ -182,7 +182,7 @@ export const enWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} GB",
     sizeMinutes: "{{minutes}} machine minutes per hour",
     sizeDefault: "Default",
-    sizeMore: "Upgrade for up to {{cpu}} cores, {{memory}} GB memory, and {{disk}} disk",
+    sizeMore: "Upgrade for up to {{cpu}} cores and {{memory}} GB memory, with disk expandable to {{disk}}",
     cancel: "Cancel",
     close: "Close",
     createComputer: "Create Cloud Computer",

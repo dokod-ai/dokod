@@ -107,6 +107,7 @@ export function CloudComputerSizePicker({
             className="m-0 min-w-0 type-meta leading-[18px] text-[var(--text-secondary)]"
           >
             {t("workspaces.create.sizeMore", {
+              spec: spec(largest),
               cpu: largest.cpuCount,
               memory: largest.memoryGib,
               disk: largest.diskCapGib ? formatBytes(largest.diskCapGib * 1024 ** 3) : "",
