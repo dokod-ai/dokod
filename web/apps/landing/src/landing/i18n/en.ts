@@ -1,3 +1,4 @@
+import { downloadFallback } from './download.en.ts';
 import { delivery, deliveryPage } from './delivery.en.ts';
 import { tech, techPage } from './tech.en.ts';
 /* 英文是主版本，其他语言都用同一套键名。page 是网页正文，art 是画面里的字 */
@@ -86,12 +87,10 @@ export const en = {
     'foot.top': 'Back to top',
     'foot.rights': '© 2026 dokod. All rights reserved.',
     'dl.title': 'Download dokod',
-    'dl.sub': 'Zero setup. Download and sign in to control all your computers and agents.',
+    ...downloadFallback,
     'dl.local': 'You can use dokod on your Mac without a cloud computer.',
     'dl.note': 'Requires a Mac with Apple silicon and macOS 14 or later.',
     'dl.mac': 'Download for Mac',
-    'dl.windows': 'Download for Windows',
-    'dl.copy': 'Copy download link',
     'dl.ios.note': 'Scan to join via TestFlight',
     'dl.android': 'Android',
     'dl.android.note': 'Scan to download APK',
@@ -258,5 +257,5 @@ export const en = {
 
 /* 缺键、多键、类型不对，check:next 都会拦下 */
 export type Dictionary = Omit<typeof en, 'page'> & {
-  page: Omit<typeof en.page, 'dl.sub' | 'dl.windows' | 'dl.copy'> & Partial<Pick<typeof en.page, 'dl.sub' | 'dl.windows' | 'dl.copy'>>;
+  page: Omit<typeof en.page, keyof typeof downloadFallback> & Partial<typeof downloadFallback>;
 };

@@ -1524,10 +1524,10 @@ export const HomeMattersPanel = memo(function HomeMattersPanel({
 
   const milestoneTarget = mattersState.milestoneLocateTarget;
   useEffect(() => {
-    if (!homeVisible || !progressHost || !selectedDetail || !milestoneTarget || milestoneTarget.matterId !== selectedId) return;
+    if (!homeVisible || !progressHost || progressLoading || !selectedDetail || !milestoneTarget || milestoneTarget.matterId !== selectedId) return;
     flashLocate("milestone", milestoneTarget.milestoneId);
     matters.milestoneLocated();
-  }, [flashLocate, homeVisible, matters, milestoneTarget, progressHost, selectedDetail, selectedId]);
+  }, [flashLocate, homeVisible, matters, milestoneTarget, progressHost, progressLoading, selectedDetail, selectedId]);
 
   const isEmpty =
     mattersState.loaded &&

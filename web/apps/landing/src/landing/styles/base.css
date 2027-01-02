@@ -199,7 +199,6 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
 #desktop .dl-qr img { display: block; width: 136px; max-width: 100%; height: auto; aspect-ratio: 1; padding: 6px; border-radius: 10px; background: var(--bg); }
 #desktop .dl-qr strong { font-weight: 500; }
 #desktop .dl-qr small { font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--sub); overflow-wrap: anywhere; }
-/* 还没上线的系统：只是告知，不是按钮，所以没有悬停和按下的效果 */
 #desktop .alt { margin: 20px 0 0; text-align: center; font-size: var(--t5); line-height: 1.5; color: var(--sub); }
 #desktop .alt a { color: var(--fg); font-weight: 500; text-decoration: underline; text-decoration-color: #10121740; text-underline-offset: 4px; padding: 8px 2px; }
 .dismiss { position: absolute; right: 16px; top: 16px; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--sub); transition: transform 0.22s var(--ease); }
@@ -252,7 +251,6 @@ header nav { height: 56px; display: flex; align-items: center; justify-content: 
   #desktop { width: 100%; max-width: 560px; margin: auto auto 0; padding: 32px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; corner-shape: round; transform: translateY(100%); opacity: 1; }
   #desktop:popover-open { transform: none; }
   @starting-style { #desktop:popover-open { opacity: 1; transform: translateY(100%); } }
-  #desktop h3 { margin-bottom: 18px; }
   .dismiss { width: 44px; height: 44px; right: 12px; top: 12px; }
 }
 @media (max-width: 760px) {

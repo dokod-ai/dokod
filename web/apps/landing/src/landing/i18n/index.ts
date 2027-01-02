@@ -1,7 +1,8 @@
 /* 浏览器里的当前语言。构建出来的页面已经写好文字，这里只管切换。
    正式页面每种语言一个网址，切换就是打开那个网址；单文件没有网址，原地换字。
    W 是画面里的字，换语言时原地换掉内容，引用它的地方不用改 */
-import { en, type Dictionary } from './en.ts';
+import { downloadFallback } from './download.en.ts';
+import type { Dictionary } from './en.ts';
 import { openIn, save, saved } from './choice.ts';
 import '../platform.ts';
 import { HERO_TASKS, enTasks } from './hero.ts';
@@ -12,18 +13,18 @@ import { fallback, find, type Locale } from './registry.ts';
 type PageKey = keyof Dictionary['page'];
 
 export const W = {} as Dictionary['art'];
-let page = {} as Dictionary['page'];
+let page = {} as Required<Dictionary['page']>;
 
 const root = document.documentElement;
 const routed = root.dataset.routed === 'true';
 
-export const t = (key: PageKey): string => page[key] ?? en.page[key];
+export const t = (key: PageKey): string => page[key];
 
 const use = (locale: Locale, dict: Dictionary): void => {
   cur = locale;
   setZh(cur.code === 'zh-CN');
   Object.assign(W, dict.art);
-  page = dict.page;
+  page = { ...downloadFallback, ...dict.page };
 };
 
 /* 打开页面用哪种语言。单文件：网址参数 → 上次选的 → 英文 */
