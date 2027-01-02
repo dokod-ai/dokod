@@ -228,6 +228,7 @@ describe("initDokodI18n core vs optional route namespace isolation", () => {
       assert.equal(t(storedWithParams), "late-tr-A");
       assert.equal(t("A name the user typed"), "A name the user typed");
       assert.equal(t(""), "");
+      assert.equal(t(undefined as unknown as string), "", "a message that is not there yet shows nothing");
       assert.equal(t(shared), "same", "keys that now disagree leave the text as it is");
     } finally {
       if (prevDocument) Object.defineProperty(globalThis, "document", prevDocument);

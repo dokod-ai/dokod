@@ -430,6 +430,8 @@ function translateParams(locale: DokodLocale, params: DokodTranslateParams): Dok
  * Do not pass names the user chose.
  */
 function translateText(locale: DokodLocale, key: string, params?: DokodTranslateParams): string {
+  // Places that show a stored message pass it before there is one.
+  if (!key) return "";
   maybeAutoLoadDeferredNamespace(locale, key);
   const runtime = runtimeForLocale(locale);
   const text = runtime.t(key, params && translateParams(locale, params));
