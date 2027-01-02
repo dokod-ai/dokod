@@ -185,7 +185,6 @@ export const jaWorkspaces = {
     sizeSpec: "{{cpu}} vCPU {{memory}} GB",
     sizeMinutes: "1 時間あたり {{minutes}} マシン分",
     sizeDefault: "標準",
-    sizeLockedFrom: "{{plan}} から利用可能",
     sizeMore: "アップグレードで最大 {{spec}}",
     cancel: "キャンセル",
     close: "閉じる",

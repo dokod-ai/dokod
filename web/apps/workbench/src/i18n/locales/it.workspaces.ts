@@ -185,7 +185,6 @@ export const itWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} GB",
     sizeMinutes: "{{minutes}} minuti macchina all’ora",
     sizeDefault: "Predefinita",
-    sizeLockedFrom: "Disponibile da {{plan}}",
     sizeMore: "Fino a {{spec}} con un piano superiore",
     cancel: "Annulla",
     close: "Chiudi",

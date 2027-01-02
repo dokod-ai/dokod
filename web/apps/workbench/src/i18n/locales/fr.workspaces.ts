@@ -186,7 +186,6 @@ export const frWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} Go",
     sizeMinutes: "{{minutes}} minutes machine par heure",
     sizeDefault: "Par défaut",
-    sizeLockedFrom: "Disponible dès {{plan}}",
     sizeMore: "Jusqu’à {{spec}} avec un forfait supérieur",
     cancel: "Annuler",
     close: "Fermer",

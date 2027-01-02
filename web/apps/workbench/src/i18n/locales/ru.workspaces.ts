@@ -198,7 +198,6 @@ export const ruWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} ГБ",
     sizeMinutes: "{{minutes}} машинных минут в час",
     sizeDefault: "По умолчанию",
-    sizeLockedFrom: "Доступно с {{plan}}",
     sizeMore: "До {{spec}} на старших тарифах",
     cancel: "Отмена",
     close: "Закрыть",

@@ -185,7 +185,6 @@ export const deWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} GB",
     sizeMinutes: "{{minutes}} Maschinenminuten pro Stunde",
     sizeDefault: "Standard",
-    sizeLockedFrom: "Ab {{plan}} verfügbar",
     sizeMore: "Mit Upgrade bis zu {{spec}}",
     cancel: "Abbrechen",
     close: "Schließen",

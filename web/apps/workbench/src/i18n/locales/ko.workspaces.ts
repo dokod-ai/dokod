@@ -185,7 +185,6 @@ export const koWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} GB",
     sizeMinutes: "시간당 {{minutes}} 머신 분",
     sizeDefault: "기본",
-    sizeLockedFrom: "{{plan}}부터 사용 가능",
     sizeMore: "업그레이드하면 최대 {{spec}}",
     cancel: "취소",
     close: "닫기",

@@ -185,7 +185,6 @@ export const trWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} GB",
     sizeMinutes: "Saatte {{minutes}} makine dakikası",
     sizeDefault: "Varsayılan",
-    sizeLockedFrom: "{{plan}} planından itibaren",
     sizeMore: "Üst planlarda en fazla {{spec}}",
     cancel: "İptal",
     close: "Kapat",

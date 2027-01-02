@@ -185,7 +185,6 @@ export const zhTWWorkspaces = {
     sizeSpec: "{{cpu}} 核 {{memory}} GB",
     sizeMinutes: "每小時 {{minutes}} 機器分鐘",
     sizeDefault: "預設",
-    sizeLockedFrom: "{{plan}} 起可用",
     sizeMore: "升級可選更大規格，最高 {{spec}}",
     cancel: "取消",
     close: "關閉",

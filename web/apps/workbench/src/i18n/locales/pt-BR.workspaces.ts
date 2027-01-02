@@ -185,7 +185,6 @@ export const ptBRWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} GB",
     sizeMinutes: "{{minutes}} minutos de máquina por hora",
     sizeDefault: "Padrão",
-    sizeLockedFrom: "Disponível a partir do {{plan}}",
     sizeMore: "Até {{spec}} com um plano superior",
     cancel: "Cancelar",
     close: "Fechar",

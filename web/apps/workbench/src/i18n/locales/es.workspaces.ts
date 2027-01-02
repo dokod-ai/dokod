@@ -185,7 +185,6 @@ export const esWorkspaces = {
     sizeSpec: "{{cpu}} vCPU, {{memory}} GB",
     sizeMinutes: "{{minutes}} minutos de máquina por hora",
     sizeDefault: "Predeterminado",
-    sizeLockedFrom: "Disponible desde {{plan}}",
     sizeMore: "Hasta {{spec}} con un plan superior",
     cancel: "Cancelar",
     close: "Cerrar",
