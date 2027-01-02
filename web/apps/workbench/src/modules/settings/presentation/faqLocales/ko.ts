@@ -612,7 +612,7 @@ export const faqCopy: SettingsFaqLocale = {
           "segments": [
             {
               "kind": "text",
-              "value": "네. 오픈소스로 자체 호스팅할 수 있고, 로컬 Claude Code / Codex를 연결해 클라우드 검증과 프리뷰를 바로 활용할 수도 있습니다."
+              "value": "일부만 오픈소스입니다. 웹 앱, Mac 앱, 클라이언트 SDK, 어시스턴트 프롬프트는 MIT 라이선스로 공개되어 있습니다. 백엔드는 아직 오픈소스가 아니며 dokod가 호스팅하고 있어, 이 저장소만으로는 자체 호스팅할 수 없습니다. 그래도 로컬 Claude Code / Codex를 연결해 클라우드 검증과 프리뷰를 바로 활용할 수 있습니다."
             }
           ]
         }
