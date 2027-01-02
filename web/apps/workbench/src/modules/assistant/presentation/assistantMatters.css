@@ -1920,8 +1920,40 @@
   justify-items: center;
 }
 
-.dokod-matter-dialog__body > .dokod-drawer-resize-handle::after {
-  content: none;
+.dokod-matter-dialog__body > .dokod-drawer-resize-handle::after,
+.dokod-matter-dialog__body > .dokod-drawer-resize-handle:is([aria-expanded="true"], [role="separator"]):enabled::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 7px;
+  width: 1px;
+  height: auto;
+  border-radius: 0;
+  background: var(--border-1);
+  opacity: 0;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dokod-matter-dialog__body > .dokod-drawer-resize-handle::after,
+  .dokod-matter-dialog__body > .dokod-drawer-resize-handle:is([aria-expanded="true"], [role="separator"]):enabled::after {
+    transition: opacity 140ms ease;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dokod-matter-dialog__body > .dokod-drawer-resize-handle:hover:enabled::after {
+    height: auto;
+    background: var(--border-1);
+    opacity: 1;
+  }
+}
+
+.dokod-matter-dialog__body > .dokod-drawer-resize-handle:is(:focus-visible, :active, [data-resizing="true"]):enabled::after,
+.dokod-matter-dialog__body:has(.dokod-matter-dialog__task[data-state="open"]) > .dokod-drawer-resize-handle::after {
+  height: auto;
+  background: var(--border-1);
+  opacity: 1;
 }
 
 .dokod-matter-dialog__progress {
